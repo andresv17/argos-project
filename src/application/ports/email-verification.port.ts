@@ -1,0 +1,28 @@
+/**
+ * Puerto de persistencia de `email_verification_tokens` (feature 023, Bloque F, T3810; D23-19, REQ-AUT23-010). Solo hashes: SHA-256 del token y HMAC del correo que se verifica (si el correo local cambia, el token ya no sirve).
+ * Un token vigente por cuenta: emitir uno nuevo deja los anteriores consumidos.
+ *
+ * @implements REQ-AUT23-010, INV-023-003
+ */
+export interface EmailVerificationRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly emailHash: string;
+  readonly tokenHash: string;
+  readonly createdAt: string;
+  readonly expiresAt: string;
+  readonly consumedAt: string | null;
+}
+
+export interface EmailVerificationRepositoryPort {
+  insert(record: EmailVerificationRecord): Promise<void>;
+  findByTokenHash(tokenHash: string): Promise<EmailVerificationRecord | null>;
+  /** Marca como consumidos los tokens sin consumir de la cuenta (rotacion al reenviar o al cambiar el correo); devuelve cuantos. */
+  invalidateForUser(userId: string, now: string): Promise<number>;
+  /** Compare-and-set de un solo uso: sin consumir y vigente -> consumido; `false` si ya no estaba vigente. */
+  consume(id: string, now: string): Promise<boolean>;
+  /** La cuenta tiene o tuvo algun token emitido (se registro con la verificacion activa). */
+  hasAny(userId: string): Promise<boolean>;
+  /** Retencion: borra los consumidos o vencidos con `createdAt <= cutoff`, como mucho `limit`; devuelve cuantos. */
+  purgeBefore(cutoff: string, limit: number): Promise<number>;
+}

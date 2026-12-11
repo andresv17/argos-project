@@ -16,6 +16,7 @@
  * @implements REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-TIME-001, STATE-ACCOUNT-DELETE-001, INV-AUTH2-001, INV-AUTH-005, INV-AUTH-003, INV-ARCH-001, INV-ARCH-005, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-INVALID-CREDENTIALS, ERR-ACCOUNT-CONFIRMATION-MISMATCH, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-INTERNAL-UNEXPECTED
  */
 
+import { deliverEmailVerification, issueEmailVerification, type PendingVerification } from './email-verification-use-cases.ts';
 import { reconcileSuggestionGroups } from './suggestion-retention.ts';
 import {
   DomainError,
@@ -80,7 +81,8 @@ export class UpdateProfileUseCase {
   async execute(userId: string, input: unknown): Promise<UserSelfProfile> {
     const patch = assertMatchesSchema<UpdateProfileInput>('UpdateProfileInput', validateUpdateProfileInput, input);
     if (patch.timezone !== undefined) assertIanaTimeZone(patch.timezone);
-    return this.deps.uow.runInTransaction(async (repositories) => {
+    let verification: PendingVerification | null = null;
+    const profile = await this.deps.uow.runInTransaction(async (repositories) => {
       const account = await requireAccount(repositories, userId);
       // 023 (REQ-AUT23-009, INV-023-010): el correo nuevo no puede ser el de otra cuenta (local ni de Google); 409 uniforme. Repetir el propio no cambia nada.
       if (typeof patch.email === 'string' && patch.email.toLowerCase() !== (account.email ?? '').toLowerCase() && (await repositories.users.isEmailInUse(patch.email.trim().toLowerCase(), userId))) throw new EmailInUseError();
@@ -96,10 +98,17 @@ export class UpdateProfileUseCase {
       };
       await mapEmailViolation(() => repositories.users.update(updated));
       if (emailChanged && account.emailVerifiedAt !== undefined) await repositories.users.clearEmailVerification(userId);
+      // 023 F (T3810, D23-19): con la verificacion activa, el correo local nuevo emite su enlace (los tokens del correo anterior quedan consumidos); el envio va despues de la respuesta.
+      if (emailChanged) {
+        await repositories.emailVerifications.invalidateForUser(userId, this.deps.clock.nowIsoTimestamp());
+        verification = await issueEmailVerification(this.deps, repositories, updated, this.deps.clock.nowIsoTimestamp());
+      }
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: updated });
       const emails = selfEmailsOf(updated, await repositories.authIdentities.listByUser(userId));
       return { ...toSelfProfile(updated), emails };
     });
+    deliverEmailVerification(this.deps, verification);
+    return profile;
   }
 }
 

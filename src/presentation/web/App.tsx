@@ -5,6 +5,7 @@
  * @implements REQ-SOL16-001, REQ-SES15-004, REQ-UI-001, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-004, REQ-SSO8-003, REQ-LEG10-001, INV-ARCH-004
  */
 import type { ReactNode } from 'react';
+import { VerifyEmailPage } from './pages/VerifyEmailPage.tsx';
 import { matchPath, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { capturePromoVisit } from './promo-visit.ts';
 import type { ApiClient } from './api.ts';
@@ -60,6 +61,7 @@ export function AppRoutes(): JSX.Element {
     <Routes>
       <Route path="/login" element={<Guard><LoginPage /></Guard>} />
       <Route path="/register" element={<Guard><RegisterPage /></Guard>} />
+      <Route path="/verificar-correo" element={<VerifyEmailPage />} />
       <Route path={TEMPORARY_PASSWORD_ROUTE} element={<Guard><ChangeTemporaryPasswordPage /></Guard>} />
       <Route path="/elige-usuario" element={<Guard><ChooseUsernamePage /></Guard>} />
       <Route path={ACCOUNT_STATUS_ROUTE.PENDING} element={<Guard><AccountStatusPage status="PENDING" /></Guard>} />

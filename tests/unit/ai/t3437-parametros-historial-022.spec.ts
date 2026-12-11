@@ -12,8 +12,8 @@ const read = (rows: Record<string, string>) => interpretAiParameters((key) => ro
 
 describe('T3437 parametros del historial [REQ-IAD22-019]', () => {
   it('el catalogo cerrado tiene 28 claves e incluye las dos nuevas con sus rangos y defectos', () => {
-    expect(ADMIN_PARAMETER_KEYS).toHaveLength(42); // 023 F (T3630): +4 claves de invitaciones por correo; // 023 (T3618, admin 1.15.1): +7 claves; 023 (T3615/T3616): +ai.global_quota_period y +ai.vet.link_total_cap (ai.global_daily_cap pasa a ai.global_quota_max); 26 anteriores + las 2 claves del historial + ai.owner.monthly_quota (023, T3533) (el enum del contrato admin cuenta solo 23 + 2; el catalogo incluye ademas care.* y public.*)
-    expect(ADMIN_PARAMETER_KEYS.slice(-14, -11)).toEqual(['ai.owner.history_max_turns', 'ai.owner.history_retention_days', 'ai.owner.monthly_quota']);
+    expect(ADMIN_PARAMETER_KEYS).toHaveLength(44); // 023 F (T3810): +2 claves de verificacion de correo; 023 F (T3630): +4 claves de invitaciones por correo; // 023 (T3618, admin 1.15.1): +7 claves; 023 (T3615/T3616): +ai.global_quota_period y +ai.vet.link_total_cap (ai.global_daily_cap pasa a ai.global_quota_max); 26 anteriores + las 2 claves del historial + ai.owner.monthly_quota (023, T3533) (el enum del contrato admin cuenta solo 23 + 2; el catalogo incluye ademas care.* y public.*)
+    expect(ADMIN_PARAMETER_KEYS.slice(-16, -13)).toEqual(['ai.owner.history_max_turns', 'ai.owner.history_retention_days', 'ai.owner.monthly_quota']);
     expect(ADMIN_PARAMETER_CATALOG['ai.owner.history_max_turns']).toMatchObject({ valueType: 'INTEGER', defaultValue: '10', constraints: { min: 1, max: 50 }, writable: true });
     expect(ADMIN_PARAMETER_CATALOG['ai.owner.history_retention_days']).toMatchObject({ valueType: 'INTEGER', defaultValue: '30', constraints: { min: 1, max: 365 }, writable: true });
   });

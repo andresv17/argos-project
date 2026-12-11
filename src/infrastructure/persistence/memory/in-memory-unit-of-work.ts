@@ -10,6 +10,7 @@
  */
 
 import type { PetProfile } from '../../../domain/pet/pet-invariants.ts';
+import { memoryEmailVerificationRepository, type EmailVerificationMemoryState } from './in-memory-email-verification-repository.ts';
 import { memoryEmailInvitationRepository, type EmailInvitationMemoryState } from './in-memory-email-invitation-repository.ts';
 import { memorySuggestionGroupRepository, memorySuggestionOperatorRepository, memorySuggestionRepository, type SuggestionMemoryState } from './in-memory-suggestion-repositories.ts';
 import { memoryUserExistenceTraceRepository, type TraceMemoryState } from './in-memory-user-existence-trace.ts';
@@ -90,7 +91,7 @@ import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
-export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, AiMemoryState, TraceMemoryState, SuggestionMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState, EmailInvitationMemoryState {
+export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, AiMemoryState, TraceMemoryState, SuggestionMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState, EmailInvitationMemoryState, EmailVerificationMemoryState {
   users: UserAccount[];
   sessions: Record<string, SessionRecord>;
   loginFailures: Record<string, string[]>;
@@ -1622,6 +1623,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     emergencyConsents: memoryEmergencyConsentRepository(state),
     notifications: memoryNotificationRepository(state),
     emailInvitations: memoryEmailInvitationRepository(state),
+    emailVerifications: memoryEmailVerificationRepository(state),
   };
 }
 

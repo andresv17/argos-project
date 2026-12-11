@@ -17,6 +17,7 @@
  * @implements STATE-ACCT9-001, REQ-APR9-001, REQ-APR9-002, ERR-ACCOUNT-PENDING, ERR-ACCOUNT-REJECTED, EDGE-009-005, REQ-AUTH2-001, REQ-AUTH2-002, REQ-LOG-001, REQ-LOG-002, INV-LOG-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005
  */
 
+import { deliverEmailVerification, issueEmailVerification, type PendingVerification } from './email-verification-use-cases.ts';
 import { consumeInvitationAtSignup, requireInvitationFor, splitInviteToken } from './email-invitation-signup.ts';
 import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
@@ -147,7 +148,8 @@ export class RegisterUserUseCase {
     // 023 (REQ-AUT23-001, REQ-AUT23-002): correo obligatorio, de cualquier dominio y normalizado (recorte + minusculas).
     const email = requireRegistrationEmail(valid.email);
     const now = this.deps.clock.nowIsoTimestamp();
-    return this.deps.uow.runInTransaction(async (repositories) => {
+    let verification: PendingVerification | null = null;
+    const result = await this.deps.uow.runInTransaction(async (repositories) => {
       // 023 F (T3628, EDGE-023-002): con invitacion, token invalido/vencido/usado/revocado o correo distinto del invitado = el mismo 404 uniforme, antes de cualquier otra consulta.
       const invitation = invite.token === undefined ? null : await requireInvitationFor(this.deps, repositories, invite.token, email, now);
       const existing = await repositories.users.findByUsername(valid.username);
@@ -178,8 +180,12 @@ export class RegisterUserUseCase {
       // 023 F (T3628, REQ-INV23-007/008): el token se consume en la MISMA transaccion del alta (un solo uso; la carrera pierde con 404); la cuenta ya nace PENDING y queda ligada a quien invita.
       if (invitation !== null) await consumeInvitationAtSignup(this.deps, repositories, invitation, account, now);
       if (ai.aiConsentAccepted) await grantUnifiedAiConsent(this.deps, repositories, account.id); // misma transaccion que la cuenta
+      // 023 F (T3810, D23-19): con `email.verification_required` activo el registro emite el token de verificacion (solo hash) y el correo sale despues de la respuesta; apagado, no escribe nada.
+      verification = await issueEmailVerification(this.deps, repositories, account, now);
       return { accountStatus: INITIAL_ACCOUNT_STATUS };
     });
+    deliverEmailVerification(this.deps, verification);
+    return result;
   }
 }
 

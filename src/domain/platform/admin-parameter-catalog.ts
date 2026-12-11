@@ -66,6 +66,9 @@ export const AI_MONTHLY_ADMIN_KEYS = ['ai.owner.monthly_quota'] as const;
  */
 export const EMAIL_INVITATION_ADMIN_KEYS = ['invitations.email.ttl_days', 'invitations.email.max_active_per_user', 'invitations.email.ip_limit_per_hour', 'email.sending_paused'] as const;
 
+/** Claves de la verificacion de correo (023, T3810; D23-19): `email.verification_required` nace APAGADO (lo enciende Neo con T3637) y `email.verification.ttl_hours` (24; 1..168). Pendiente de enmienda de contrato (admin-parameters). */
+export const EMAIL_VERIFICATION_ADMIN_KEYS = ['email.verification_required', 'email.verification.ttl_hours'] as const;
+
 /**
  * Claves nuevas de 023 (T3618; admin-parameters 1.15.1 APPROVED por Neo, 2026-12-10), las que muestra el prototipo aprobado y no existian. Las tres `scene.*` tambien viven en el catalogo cerrado de
  * `scene-limits` (14 claves, INV-BUG17-006 enmendada); `ai.owner.period_quota_max` reemplaza a `ai.owner.daily_quota` (DEPRECATED, sigue legible y escribible hasta su retiro).
@@ -111,6 +114,8 @@ export const ADMIN_PARAMETER_KEYS = [
   ...DELTA_1151_ADMIN_KEYS,
   // Feature 023 (T3630): invitaciones por correo (vigencia, tope por persona, tope por IP, pausa de envios), al final del catalogo.
   ...EMAIL_INVITATION_ADMIN_KEYS,
+  // Feature 023 (T3810): verificacion de correo por enlace (interruptor y vigencia).
+  ...EMAIL_VERIFICATION_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -260,6 +265,15 @@ const EMAIL_INVITATION_SPECS: Readonly<Record<(typeof EMAIL_INVITATION_ADMIN_KEY
   'email.sending_paused': { key: 'email.sending_paused', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Pausa de envio de invitaciones por correo', isCanonical: isBooleanText, isEffective: isBooleanText },
 };
 
+/** Claves de la verificacion de correo (023, T3810): interruptor APAGADO por defecto y vigencia en horas (24; 1..168). */
+const EMAIL_VERIFICATION_SPECS: Readonly<Record<(typeof EMAIL_VERIFICATION_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'email.verification_required': { key: 'email.verification_required', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Exigir verificar el correo de los registros nuevos por enlace', isCanonical: isBooleanText, isEffective: isBooleanText },
+  'email.verification.ttl_hours': (() => {
+    const ok = canonicalInRange(1, 168);
+    return { key: 'email.verification.ttl_hours', valueType: 'INTEGER', defaultValue: '24', constraints: { min: 1, max: 168 }, writable: true, description: 'Horas de vigencia del enlace de verificacion de correo', isCanonical: ok, isEffective: ok };
+  })(),
+};
+
 /** Claves de 1.15.1: enteros canonicos en rango; fila ausente o ilegible = defecto (INV-CFG9-003). */
 const DELTA_1151_SPECS: Readonly<Record<(typeof DELTA_1151_ADMIN_KEYS)[number], AdminParameterSpec>> = {
   'scene.global_period_quota_max': sceneDelta('scene.global_period_quota_max', 'Cupo global de imágenes de escena por período'),
@@ -376,6 +390,7 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
   ...AI_MONTHLY_SPECS,
   ...DELTA_1151_SPECS,
   ...EMAIL_INVITATION_SPECS,
+  ...EMAIL_VERIFICATION_SPECS,
 };
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 

@@ -206,6 +206,7 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
                   <p className="mt-1 text-sm text-text-muted">
                     Método: {METHOD_LABEL[item.method]} · Solicitada el <time dateTime={item.requestedAt}>{formatRequestedAt(item.requestedAt)}</time>
                   </p>
+                  {item.emailVerified === undefined ? null : <p className="mt-1 text-sm text-text-muted">Correo verificado: {item.emailVerified ? 'sí' : 'no'}</p>}
                   {item.invitedBy === undefined ? null : <p className="mt-1 text-sm font-semibold text-midnight">Invitado por @{item.invitedBy}</p>}
                   </div>
                   {active === null ? (

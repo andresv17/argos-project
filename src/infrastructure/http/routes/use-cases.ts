@@ -140,6 +140,7 @@ import { INVITEE_SEARCH_LIMITS } from '../../config/invitee-search-config.ts';
 import { InviteeSearchRateLimiter } from '../invitee-search-rate-limit.ts';
 import { CancelSentCoOwnerInvitationUseCase, ListSentCoOwnerInvitationsUseCase, ListSentHouseholdInvitationsUseCase, SearchPetCoOwnerInviteesUseCase } from '../../../application/use-cases/invitations-sent-use-cases.ts';
 import { ListEmailInvitationsUseCase, ResendEmailInvitationUseCase, RevokeEmailInvitationUseCase, SendEmailInvitationUseCase, ValidateInvitationTokenUseCase } from '../../../application/use-cases/email-invitation-use-cases.ts';
+import { ResendEmailVerificationUseCase, VerifyEmailUseCase } from '../../../application/use-cases/email-verification-use-cases.ts';
 import { EmailInvitationIpLimiter } from '../email-invitation-rate-limit.ts';
 import type { ApplicationDeps } from '../../../application/use-cases/use-case-support.ts';
 
@@ -163,6 +164,9 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     listEmailInvitations: new ListEmailInvitationsUseCase(deps),
     revokeEmailInvitation: new RevokeEmailInvitationUseCase(deps),
     validateInvitationToken: new ValidateInvitationTokenUseCase(deps, emailValidateLimiter),
+    // 023 F (T3810): verificacion de correo por enlace; cada accion con su propio limitador por IP.
+    verifyEmail: new VerifyEmailUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    resendEmailVerification: new ResendEmailVerificationUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
     register: new RegisterUserUseCase(deps),
     login: new LoginUseCase(deps),
     logout: new LogoutUseCase(deps),

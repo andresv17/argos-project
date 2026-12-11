@@ -9,6 +9,7 @@ describe('5B cliente de Solicitudes', () => {
   it('conserva invitedBy y no deja pasar el correo', () => {
     const page = parseRegistrationPage({ items: [item({ invitedBy: 'mara.v', email: 'lucia@ejemplo.com' })], nextCursor: null });
     expect(page?.items[0]).toEqual({ registrationId: ID, username: 'lucia', requestedAt: '2026-12-10T10:00:00.000Z', method: 'PASSWORD', invitedBy: 'mara.v' });
+    expect(parseRegistrationPage({ items: [item({ emailVerified: true })], nextCursor: null })?.items[0]?.emailVerified).toBe(true);
   });
   it('sin invitedBy o con un valor no textual lo omite', () => {
     expect(parseRegistrationPage({ items: [item({}), item({ invitedBy: 5 })], nextCursor: null })?.items.map((i) => 'invitedBy' in i)).toEqual([false, false]);

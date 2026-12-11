@@ -58,6 +58,8 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'invitations.email.max_active_per_user': 'Invitaciones por correo activas por persona',
   'invitations.email.ip_limit_per_hour': 'Envíos de invitaciones por IP y hora',
   'email.sending_paused': 'Envío de invitaciones por correo en pausa',
+  'email.verification_required': 'Exigir verificar el correo de los registros nuevos',
+  'email.verification.ttl_hours': 'Horas de vigencia del enlace de verificación',
 };
 
 export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';

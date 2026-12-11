@@ -19,6 +19,8 @@ export interface RegistrationItem {
   readonly method: RegistrationMethod;
   /** 023 F (5B): usuario de quien invito por correo; ausente si no vino de una invitacion. Nunca el correo. */
   readonly invitedBy?: string;
+  /** 023 F (T3812): correo confirmado por enlace (o cuenta de Google). Opcional para tolerar una API anterior. */
+  readonly emailVerified?: boolean;
 }
 export interface RegistrationPage {
   readonly items: readonly RegistrationItem[];
@@ -40,12 +42,12 @@ export function parsePendingCount(body: unknown): PendingCount | null {
 
 function parseItem(raw: unknown): RegistrationItem | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { registrationId, username, requestedAt, method, invitedBy } = raw as Record<string, unknown>;
+  const { registrationId, username, requestedAt, method, invitedBy, emailVerified } = raw as Record<string, unknown>;
   if (typeof registrationId !== 'string' || !UUID.test(registrationId)) return null;
   if (typeof username !== 'string' || username.length === 0) return null;
   if (typeof requestedAt !== 'string' || Number.isNaN(Date.parse(requestedAt))) return null;
   if (method !== 'PASSWORD' && method !== 'GOOGLE') return null;
-  return { registrationId, username, requestedAt, method, ...(typeof invitedBy === 'string' && invitedBy.length > 0 && invitedBy.length <= 64 ? { invitedBy } : {}) };
+  return { registrationId, username, requestedAt, method, ...(typeof emailVerified === 'boolean' ? { emailVerified } : {}), ...(typeof invitedBy === 'string' && invitedBy.length > 0 && invitedBy.length <= 64 ? { invitedBy } : {}) };
 }
 
 export function parseRegistrationPage(body: unknown): RegistrationPage | null {

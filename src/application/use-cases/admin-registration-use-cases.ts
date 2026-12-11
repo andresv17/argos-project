@@ -15,6 +15,8 @@ import type { PendingRegistrationPosition, RegistrationMethod } from '../ports/a
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { nextAccountStatus, type AccountStatusEvent } from '../../domain/account/account-status.ts';
 import { DomainError } from '../../generated/v35/index.ts';
+import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { readEmailVerificationParameters } from './email-verification-use-cases.ts';
 import { ADMIN_AUDIT_ACTIONS } from './admin-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
@@ -38,6 +40,8 @@ export interface RegistrationView {
   readonly method: RegistrationMethod;
   /** 023 F (5B, REQ-INV23-008): usuario de quien invito a esta cuenta por correo; ausente si no vino de una invitacion. Nunca el correo. */
   readonly invitedBy?: string;
+  /** 023 F (T3812): el correo local ya fue confirmado por enlace (o la cuenta nacio verificada con Google). */
+  readonly emailVerified: boolean;
 }
 export interface RegistrationPage {
   readonly items: readonly RegistrationView[];
@@ -69,7 +73,7 @@ export class ListPendingRegistrationsUseCase {
     const limit = parseLimit(input.limit);
     const after = input.cursor === undefined ? null : decodeCursor(parseCursor(input.cursor));
     const createdAfter = windowStart(this.deps.clock.nowIsoTimestamp());
-    const { rows, invitedBy } = await this.deps.uow.runInTransaction(async (repositories) => {
+    const { rows, invitedBy, verified } = await this.deps.uow.runInTransaction(async (repositories) => {
       const found = await repositories.registrations.listPending(createdAfter, limit + 1, after);
       // 023 F (5B): «Invitado por X» desde email_invitations (consumed_by_user_id e invitador); solo el usuario del invitador, nunca correos.
       const links = await repositories.emailInvitations.listInvitersOfConsumers(found.slice(0, limit).map((row) => row.registrationId));
@@ -78,11 +82,13 @@ export class ListPendingRegistrationsUseCase {
         const inviter = await repositories.users.findById(link.inviterUserId);
         if (inviter !== null) names.set(link.consumedByUserId, inviter.username);
       }
-      return { rows: found, invitedBy: names };
+      const verified = new Map<string, boolean>();
+      for (const row of found.slice(0, limit)) verified.set(row.registrationId, (await repositories.users.findById(row.registrationId))?.emailVerifiedAt !== undefined);
+      return { rows: found, invitedBy: names, verified };
     });
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
-    const items = page.map(({ registrationId, username, requestedAt, method }): RegistrationView => ({ registrationId, username, requestedAt, method, ...(invitedBy.has(registrationId) ? { invitedBy: invitedBy.get(registrationId)! } : {}) }));
+    const items = page.map(({ registrationId, username, requestedAt, method }): RegistrationView => ({ registrationId, username, requestedAt, method, emailVerified: verified.get(registrationId) === true, ...(invitedBy.has(registrationId) ? { invitedBy: invitedBy.get(registrationId)! } : {}) }));
     return { items, nextCursor: rows.length > limit && last !== undefined ? encodeCursor({ requestedAt: last.requestedAt, registrationId: last.registrationId }) : null };
   }
 }
@@ -122,6 +128,11 @@ export class DecideRegistrationUseCase {
     const now = this.deps.clock.nowIsoTimestamp();
     const createdAfter = windowStart(now);
     const decided = await this.deps.uow.runInTransaction(async (repositories) => {
+      // 023 F (T3812, D23-19): con `email.verification_required` activo no se aprueba una cuenta registrada con verificacion pendiente (409 ERR-AUTH23-EMAIL-NOT-VERIFIED); las cuentas previas no se obligan.
+      if (target === 'ACTIVE' && (await readEmailVerificationParameters(repositories)).required) {
+        const account = await repositories.users.findById(input.registrationId);
+        if (account !== null && account.emailVerifiedAt === undefined && (await repositories.emailVerifications.hasAny(account.id))) throw new DomainErrorV45('ERR-AUTH23-EMAIL-NOT-VERIFIED');
+      }
       if (!(await repositories.registrations.decide(input.registrationId, target, input.adminId, now, createdAfter))) return false;
       // Un rechazo revoca todas las sesiones de la cuenta (no hay sesion que conservar: la cadena vacia no coincide con ningun hash).
       if (target === 'REJECTED') await repositories.sessions.revokeOthersByTokenHash(input.registrationId, '', now);

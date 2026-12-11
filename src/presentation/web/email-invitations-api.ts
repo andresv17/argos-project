@@ -68,9 +68,11 @@ async function sendJson<T>(fetchImpl: typeof fetch, method: 'GET' | 'POST' | 'DE
     throw new EmailInvitationApiError(code, response.status);
   }
   if (session) notifyActivity();
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204 || response.headers.get('content-length') === '0') return undefined as T;
+  const raw = await response.text();
+  if (raw === '') return undefined as T;
   try {
-    return (await response.json()) as T;
+    return JSON.parse(raw) as T;
   } catch {
     throw new EmailInvitationApiError(EMAIL_INVITATION_UNEXPECTED_CODE, response.status);
   }
@@ -86,6 +88,10 @@ export interface EmailInvitationsApi {
   validate(token: string): Promise<ValidatedInvitationView>;
   /** Alta con Google desde la invitacion: POST con el token en el cuerpo; devuelve la URL de autorizacion de Google (el estado del flujo queda en el servidor). Publica. */
   startGoogleInvite(token: string): Promise<string>;
+  /** Verificacion de correo (T3811): publica; el token va en el cuerpo. */
+  verifyEmail(token: string): Promise<void>;
+  /** Reenvio del enlace de verificacion con las credenciales como el login; el 202 es neutro. */
+  resendVerification(identifier: string, password: string): Promise<void>;
 }
 
 export function createEmailInvitationsApi(fetchImpl: typeof fetch = (...args) => fetch(...args)): EmailInvitationsApi {
@@ -101,6 +107,12 @@ export function createEmailInvitationsApi(fetchImpl: typeof fetch = (...args) =>
       await sendJson<void>(fetchImpl, 'DELETE', `/api/invitations/email/${encodeURIComponent(id)}`);
     },
     validate: (token) => sendJson<ValidatedInvitationView>(fetchImpl, 'POST', '/api/invitations/email/validate', { body: { token }, session: false }),
+    verifyEmail: async (token) => {
+      await sendJson<void>(fetchImpl, 'POST', '/api/auth/email/verify', { body: { token }, session: false });
+    },
+    resendVerification: async (identifier, password) => {
+      await sendJson<void>(fetchImpl, 'POST', '/api/auth/email/verification/resend', { body: { identifier, password }, session: false });
+    },
     startGoogleInvite: async (token) => (await sendJson<{ authorizationUrl: string }>(fetchImpl, 'POST', '/api/auth/google/start-invite', { body: { inviteToken: token }, session: false })).authorizationUrl,
   };
 }

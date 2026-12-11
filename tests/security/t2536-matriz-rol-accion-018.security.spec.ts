@@ -86,6 +86,8 @@ const PUBLIC_BY_DESIGN: ReadonlySet<string> = new Set([
   'GET /api/auth/google/start',
   'GET /api/auth/google/callback',
   'POST /api/auth/google/start-invite', // 023 F (4B): inicio del alta con Google desde una invitacion; capacidad = token en el cuerpo, 404 uniforme
+  'POST /api/auth/email/verify', // 023 (T3810): verificacion de correo por enlace; capacidad = token en el cuerpo, 404 uniforme
+  'POST /api/auth/email/verification/resend', // 023 (T3810): reenvio con credenciales como el login, 202 neutro
   'POST /api/auth/google/username', // sesion de flujo OAuth (cookie `argos_oauth`), no de usuario
   'GET /api/about',
   'GET /api/about/photo',
@@ -163,7 +165,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 /** Archivos cuyas rutas `/api` son publicas por diseno o las protege una puerta propia (admin: `admin-gate.ts`; capacidad por token). */
-const STATIC_EXEMPT_FILES = ['auth.routes.ts', 'google-auth.routes.ts', 'about.routes.ts', 'suggestions-public.routes.ts', 'version.routes.ts', 'public-metrics.routes.ts', 'email-invitations-public.routes.ts', 'shared.routes.ts', 'care-links.routes.ts', 'emergency.routes.ts', 'admin.routes.ts', 'admin-disputes.routes.ts', 'admin-governance.routes.ts', 'scene-worker.routes.ts', 'maintenance-routes.ts', 'ops-routes.ts', 'admin-credential.routes.ts', 'admin-profile.routes.ts'];
+const STATIC_EXEMPT_FILES = ['auth.routes.ts', 'google-auth.routes.ts', 'about.routes.ts', 'suggestions-public.routes.ts', 'version.routes.ts', 'public-metrics.routes.ts', 'email-invitations-public.routes.ts', 'email-verification.routes.ts', 'shared.routes.ts', 'care-links.routes.ts', 'emergency.routes.ts', 'admin.routes.ts', 'admin-disputes.routes.ts', 'admin-governance.routes.ts', 'scene-worker.routes.ts', 'maintenance-routes.ts', 'ops-routes.ts', 'admin-credential.routes.ts', 'admin-profile.routes.ts'];
 
 describe('T2536 [REQ-SEC18-001] cada declaracion `app.<verbo>("/api/...")` de `routes/` lleva su puerta de sesion `onRequest` (analisis estatico)', () => {
   it('ninguna ruta con literal `/api/**` fuera de los archivos publicos por diseno omite `onRequest`', () => {

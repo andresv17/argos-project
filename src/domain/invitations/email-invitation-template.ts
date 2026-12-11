@@ -58,3 +58,33 @@ export function buildInvitationEmail(input: InvitationEmailInput): InvitationEma
   ].join('');
   return { subject, text, html };
 }
+
+/** Enlace de verificación de correo: el token va en el FRAGMENTO (`/verificar-correo#token=`), nunca en la consulta ni en la ruta (T3811). */
+export const verificationLink = (publicBaseUrl: string, token: string): string => `${publicBaseUrl.replace(/\/+$/, '')}/verificar-correo#token=${encodeURIComponent(token)}`;
+
+/** Correo de verificación de un registro nuevo (D23-19, REQ-AUT23-010): sin mascotas ni datos de la cuenta. */
+export function buildVerificationEmail(input: { readonly publicBaseUrl: string; readonly token: string; readonly ttlHours: number }): InvitationEmailContent {
+  const link = verificationLink(input.publicBaseUrl, input.token);
+  const subject = 'Confirma tu correo en Tipi';
+  const text = [
+    'Confirma tu correo en Tipi',
+    '',
+    'Para terminar de crear tu cuenta, confirma tu correo con este enlace:',
+    link,
+    '',
+    `El enlace vale ${input.ttlHours} horas y solo se puede usar una vez. Si no creaste una cuenta en Tipi, ignora este mensaje.`,
+    '',
+    'Tipi · tipi.pet.',
+  ].join('\n');
+  const html = [
+    '<!doctype html><html lang="es"><body style="font-family:Arial,Helvetica,sans-serif;color:#1f2a24;line-height:1.5">',
+    '<h1 style="font-size:20px">Confirma tu correo en Tipi</h1>',
+    '<p>Para terminar de crear tu cuenta, confirma tu correo con este enlace:</p>',
+    `<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#2f5d46;color:#ffffff;border-radius:8px;text-decoration:none">Confirmar mi correo</a></p>`,
+    `<p>Si el botón no funciona, copia este enlace en tu navegador:<br>${escapeHtml(link)}</p>`,
+    `<p>El enlace vale ${input.ttlHours} horas y solo se puede usar una vez. Si no creaste una cuenta en Tipi, ignora este mensaje.</p>`,
+    '<p style="font-size:12px;color:#5a6a61">Tipi · tipi.pet.</p>',
+    '</body></html>',
+  ].join('');
+  return { subject, text, html };
+}

@@ -61,7 +61,8 @@ describe('pantallas de estado (T1249, D9-18)', () => {
       expect(m).not.toMatch(/<form|<button|<input|<textarea/);
       expect(m).not.toMatch(/Eliminar|Borrar|Suprimir ahora/);
       // T1413 (010) añadió el pie legal al marco de acceso (/privacidad, /terminos) y T1431 (010) el enlace público /acerca-de: son los únicos enlaces nuevos (ninguno borra nada).
-      expect([...m.matchAll(/<a [^>]*href="([^"]*)"/g)].map((x) => x[1])).toEqual(['/login', '/privacidad', '/terminos', '/acerca-de']);
+      // 023 F (T3811): solo PENDING suma el enlace «Reenviar enlace» a /verificar-correo (reenvio de la verificacion de correo; no borra nada).
+      expect([...m.matchAll(/<a [^>]*href="([^"]*)"/g)].map((x) => x[1])).toEqual(status === 'PENDING' ? ['/login', '/verificar-correo', '/privacidad', '/terminos', '/acerca-de'] : ['/login', '/privacidad', '/terminos', '/acerca-de']);
     }
   });
 
