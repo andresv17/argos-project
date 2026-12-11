@@ -7,11 +7,11 @@ info:
     DRAFT 1.15.4 (Architect 2026-12-10). Enmienda PATCH aditiva sobre 1.15.3 (APPROVED, no se edita). Agrega al catalogo de /admin/parameters las 4 claves de invitaciones por correo
     que email-invitations 0.1.0 exige (REQ-INV23-009) y que el codigo ya implementa (T3630): vigencia, tope de activas por persona, tope por IP y hora, e interruptor de pausa.
     No cambia paths ni operaciones. El catalogo pasa de 38 a 42 claves. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 1.15.4
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, Bloque F"
     supersedes: null
     amends: "admin-parameters 1.15.3 (APPROVED; sin cambios de paths)"
     change_type: PATCH

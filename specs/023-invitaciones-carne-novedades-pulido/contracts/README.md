@@ -92,11 +92,9 @@ Enmienda `admin-parameters` 1.15.3 (2026-12-10, orden de Neo, T3618): `openapi/a
 
 Enmienda `admin-parameters` 1.15.4 (2026-12-11, orden de Neo, Bloque F): `openapi/admin-parameters-1.15.4.openapi.yaml` **APPROVED** (firmado por Neo 2026-12-11; amenda 1.15.3 APPROVED; 4 claves nuevas de invitaciones por correo, catálogo 38 → 42).
 
-Enmienda `email-invitations` 0.1.1 (2026-12-10, Architect, desvíos 1-3 de /keymaker Bloque F): `openapi/email-invitations-0.1.1.openapi.yaml` **DRAFT pendiente de firma de Neo** (0.1.0 APPROVED no se edita).
+Enmienda `email-invitations` 0.1.1 (2026-12-11, firmado por Neo): `openapi/email-invitations-0.1.1.openapi.yaml` **APPROVED** (amenda 0.1.0 APPROVED).
 
-Enmienda `admin-parameters` 1.15.4 (2026-12-10, Architect, desvío 4 de /keymaker Bloque F): `openapi/admin-parameters-1.15.4.openapi.yaml` **DRAFT pendiente de firma de Neo**; 4 claves nuevas (`invitations.email.ttl_days` 7, `invitations.email.max_active_per_user` 10, `invitations.email.ip_limit_per_hour` 20, `email.sending_paused` false); catálogo 38 → 42 (1.15.3 APPROVED no se edita).
-
-Enmiendas DRAFT sin firma (2026-12-11, Architect, punto 1 del informe de /keymaker Bloque F cero deuda; cubren lo que el código ya implementa; ningún APPROVED se edita; pendientes de firma de Neo):
-- `openapi/email-invitations-0.1.2.openapi.yaml` **DRAFT pendiente de firma de Neo** (amenda 0.1.1 APPROVED): `POST /auth/google/start-invite` (token en el cuerpo, 200 `{authorizationUrl}` + cookie `argos_oauth`, 404 `ERR-INV23-NOT-FOUND` uniforme, sin precarga del correo).
-- `openapi/admin-parameters-1.15.5.openapi.yaml` **DRAFT pendiente de firma de Neo** (amenda 1.15.4 APPROVED): `email.verification_required` (false, nace apagado) y `email.verification.ttl_hours` (24, 1..168); catálogo 42 → 44.
-- `openapi/admin-registrations-1.8.1.openapi.yaml` **DRAFT pendiente de firma de Neo** (amenda admin 1.8.0 de 011, APPROVED): `AdminRegistrationItem` +`invitedBy` (opcional, username) y +`emailVerified` (boolean), sin correo.
+Enmiendas Bloque F firmadas `APPROVED` por Neo (2026-12-11):
+- `openapi/email-invitations-0.1.2.openapi.yaml` **APPROVED** (firmado por Neo 2026-12-11; amenda 0.1.1 APPROVED): `POST /auth/google/start-invite` (token en el cuerpo, 200 `{authorizationUrl}` + cookie `argos_oauth`, 404 `ERR-INV23-NOT-FOUND` uniforme, sin precarga del correo).
+- `openapi/admin-parameters-1.15.5.openapi.yaml` **APPROVED** (firmado por Neo 2026-12-11; amenda 1.15.4 APPROVED): `email.verification_required` (false, nace apagado) y `email.verification.ttl_hours` (24, 1..168); catálogo 42 → 44.
+- `openapi/admin-registrations-1.8.1.openapi.yaml` **APPROVED** (firmado por Neo 2026-12-11; amenda admin 1.8.0 de 011, APPROVED): `AdminRegistrationItem` +`invitedBy` (opcional, username) y +`emailVerified` (boolean), sin correo.

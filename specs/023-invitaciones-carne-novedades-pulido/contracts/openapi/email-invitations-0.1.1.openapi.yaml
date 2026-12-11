@@ -5,11 +5,11 @@ info:
   version: 0.1.1
   description: >
     Contrato NUEVO. Invitacion por correo a quien no tiene cuenta. Respuesta neutra 202 sin importar si el correo ya existe. Token opaco de un solo uso; solo se guarda su hash. El correo en claro no aparece en logs ni auditoria. El interruptor email.sending_paused detiene el envio sin redeploy (la invitacion se rechaza con 503 ERR-INV23-SENDING-PAUSED solo para el invitador; el 202 sigue siendo neutro para el invitado).
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.1
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, Bloque F"
     supersedes: null
     amends: "email-invitations 0.1.0 (APPROVED; no se edita)"
     change_type: PATCH

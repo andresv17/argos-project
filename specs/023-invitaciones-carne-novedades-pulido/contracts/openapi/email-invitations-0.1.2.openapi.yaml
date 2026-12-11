@@ -7,11 +7,11 @@ info:
     DRAFT 0.1.2 (Architect 2026-12-11). Enmienda PATCH aditiva sobre email-invitations 0.1.1 (APPROVED, no se edita). Declara la ruta POST /auth/google/start-invite que el codigo ya implementa
     (commit 94aebb8, Bloque F 4B) y que 0.1.1 no cubria. Se ubica en email-invitations (y no en auth-registration) porque su unico proposito es consumir una invitacion por correo; el inicio
     de Google sin invitacion sigue en el contrato de 008. Sin cambios en las rutas de 0.1.1. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.2
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, Bloque F"
     supersedes: null
     amends: "email-invitations 0.1.1 (APPROVED; no se edita)"
     change_type: PATCH

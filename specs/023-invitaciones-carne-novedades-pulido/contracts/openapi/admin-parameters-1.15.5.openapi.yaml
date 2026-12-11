@@ -7,11 +7,11 @@ info:
     DRAFT 1.15.5 (Architect 2026-12-11). Enmienda PATCH aditiva sobre 1.15.4 (APPROVED, no se edita). Agrega al catalogo de /admin/parameters las 2 claves de verificacion de correo por enlace
     que el codigo ya implementa (T3810, D23-19; EMAIL_VERIFICATION_ADMIN_KEYS en src/domain/platform/admin-parameter-catalog.ts): el interruptor, que nace APAGADO, y la vigencia del enlace.
     No cambia paths ni operaciones. El catalogo pasa de 42 a 44 claves. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 1.15.5
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, Bloque F"
     supersedes: null
     amends: "admin-parameters 1.15.4 (APPROVED; sin cambios de paths)"
     change_type: PATCH
