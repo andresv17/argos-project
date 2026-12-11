@@ -136,6 +136,8 @@ export { addDaysIso };
  * disponible (falla cerrado: no se emitio token porque no habia como entregarlo). Las cuentas previas con envio disponible y sin token no se obligan.
  */
 export async function approvalBlockedByVerification(deps: ApplicationDeps, r: RepositorySet, account: UserAccount): Promise<boolean> {
+  // B-1 (/oracle): una cuenta SIN correo local no tiene nada que verificar; el fallo cerrado aplica solo a cuentas con correo.
+  if (account.email === null || account.email === undefined || account.email === '') return false;
   if (!(await readEmailVerificationParameters(r)).required || account.emailVerifiedAt !== undefined) return false;
   return deps.email === undefined || (await r.emailVerifications.hasAny(account.id));
 }

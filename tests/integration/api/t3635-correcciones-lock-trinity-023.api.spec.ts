@@ -83,6 +83,26 @@ describe('H-02 verificacion exigida sin envio disponible: falla cerrado [REQ-AUT
   });
 });
 
+describe('B-1 una cuenta sin correo no se bloquea [REQ-AUT23-010]', () => {
+  it('con la verificacion exigida y sin envio, una cuenta PENDING sin correo se aprueba y una con correo no', async () => {
+    const kit = adminKit([ADMIN_EMAIL, ADMIN_EMAIL_2]);
+    const a = await createApi(undefined, { admin: kit.admin });
+    api = a;
+    setParam(a, 'email.verification_required', 'true');
+    const { cookie } = await adminLogin(a);
+    const now = a.clock.nowIsoTimestamp();
+    const sinCorreo = '11111111-1111-4111-8111-111111111111';
+    const conCorreo = '22222222-2222-4222-8222-222222222222';
+    await a.deps.uow.runInTransaction(async (r) => {
+      const base = { displayName: 'x', createdAt: now, preferredLanguage: 'es' as const, timezone: 'America/Bogota', passwordHash: 'argon2$fixture', accountStatus: 'PENDING' as const };
+      await r.users.insert({ ...base, id: sinCorreo, username: 'sin.correo', email: null });
+      await r.users.insert({ ...base, id: conCorreo, username: 'con.correo', email: 'con@ejemplo.com' });
+    });
+    expect(problemOf(await a.call('POST', `/api/admin/registrations/${conCorreo}/approve`, { cookie: cookie!, contract: false }))).toEqual({ status: 409, code: 'ERR-AUTH23-EMAIL-NOT-VERIFIED' });
+    expect((await a.call('POST', `/api/admin/registrations/${sinCorreo}/approve`, { cookie: cookie!, contract: false })).status).toBe(200);
+  });
+});
+
 describe('H-10 la purga no vacia los tokens de una cuenta PENDING [REQ-AUT23-010]', () => {
   it('un token vencido hace mas de 30 dias de una cuenta PENDING se conserva; el de una cuenta ACTIVE se borra', async () => {
     const { a } = await setup();
