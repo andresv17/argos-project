@@ -40,7 +40,7 @@ describe('T3656 formulario del lector (marcado)', () => {
     expect(text).toContain('45 días');
     expect(text).toContain(LEGAL_DOCUMENTS.privacy.contact); // B-3: el canal sale del mismo metadato que el marcador {contact} de la privacidad §13
     expect(readFileSync('src/presentation/web/finder-contact-texts.ts', 'utf8')).not.toContain('contacto@tipi.pet');
-    expect(text).toContain('otras empresas');
+    expect(text).not.toContain('otras empresas'); // directiva 266: el detalle de proveedores vive en la Política §13
     expect(text).toContain('3 envíos por hora');
     expect(text).toContain('10 por día');
     expect(text).not.toMatch(/terceros/i);
@@ -124,5 +124,15 @@ describe('T3656 politica de privacidad con QR y lector (condicion C-2 de /rama T
     for (const needle of ['45 días', 'co-propietarios', '{contact}', 'otras empresas', 'proveedores que alojan', '3 envíos por hora', '10 por día']) expect(text).toContain(needle);
     expect(text).not.toMatch(/terceros/i);
     expect(PRIVACY_CONTENT.sections.map((s) => s.heading.split('.')[0])).toEqual(PRIVACY_CONTENT.sections.map((_, i) => String(i + 1)));
+  });
+});
+
+describe('T3656 textos del formulario del lector (directiva 266 de Neo)', () => {
+  it('sub sin «No necesitas cuenta», boton «Enviar» y aviso de «Para qué» sin la frase de proveedores (el detalle vive en la Política §13)', async () => {
+    const { FINDER_FORM_TEXTS, FINDER_NOTICE } = await import('../../../src/presentation/web/finder-contact-texts.ts');
+    expect(FINDER_FORM_TEXTS.sub).toBe('Deja cómo contactarte y avisamos a su familia.');
+    expect(FINDER_FORM_TEXTS.submit).toBe('Enviar');
+    const why = FINDER_NOTICE.rows('Luna').find(([term]) => term === 'Para qué');
+    expect(why?.[1]).toBe('Solo para que el dueño de Luna pueda contactarte.');
   });
 });

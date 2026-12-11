@@ -9,7 +9,7 @@ import { resolveTokens } from './content/legal/legal-segments.ts';
  */
 export const FINDER_FORM_TEXTS = {
   title: (petName: string): string => `¿Encontraste a ${petName}?`,
-  sub: 'Deja cómo contactarte y avisamos a su familia. No necesitas cuenta.',
+  sub: 'Deja cómo contactarte y avisamos a su familia.',
   required: 'Campo obligatorio',
   nameLabel: 'Tu nombre o apodo',
   namePlaceholder: 'Ej. Camila',
@@ -24,7 +24,7 @@ export const FINDER_FORM_TEXTS = {
   noteError: 'La nota admite hasta 300 caracteres y no puede llevar enlaces.',
   noteCount: (n: number): string => `${n} de 300`,
   invalidGeneric: 'Revisa lo que escribiste: sin enlaces, sin símbolos especiales y dentro de los límites de cada campo.',
-  submit: 'Enviar mis datos al dueño',
+  submit: 'Enviar',
   sending: 'Enviando…',
   retry: 'Intentar de nuevo',
   successTitle: 'Recibimos tus datos',
@@ -46,7 +46,7 @@ const NOTICE_TOKENS = { owner: LEGAL_DOCUMENTS.privacy.owner, jurisdiction: LEGA
 /** Filas con el marcador `{contact}` de la sección 13 de privacidad; el canal sale de los mismos metadatos legales. */
 const NOTICE_ROWS = (petName: string): ReadonlyArray<readonly [string, string]> => [
     ['Qué se guarda', 'Tu nombre o apodo, tu teléfono o correo y la nota.'],
-    ['Para qué', `Solo para que el dueño de ${petName} pueda contactarte. No lo usamos para publicidad ni lo compartimos con otras empresas; solo lo guardan los proveedores que alojan el servicio.`],
+    ['Para qué', `Solo para que el dueño de ${petName} pueda contactarte.`],
     ['Cuánto tiempo', '45 días. Después se borra automáticamente.'],
     ['Quién lo ve', `El dueño de ${petName} y las personas con quienes comparte su propiedad. Nadie más.`],
     ['Límite', 'Hasta 3 envíos por hora desde esta ficha y 10 por día para cada mascota.'],
