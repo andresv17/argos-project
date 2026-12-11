@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { afterEach, describe, expect, it } from 'vitest';
 import { purgeCareActionPhotos } from '../../../src/application/use-cases/care-action-photo-maintenance.ts';
 import { runMediaQueueMaintenance } from '../../../src/application/use-cases/maintenance-use-cases.ts';
@@ -293,6 +294,77 @@ describe('enlace temporal: POST /care-links/photo (REQ-FOT23-004; B3)', () => {
     for (let i = 0; i < 10; i += 1) await api.deps.uow.runInTransaction((r) => r.careActionPhotos.bumpDay(`link:${one.id}`, '2026-11-26'));
     const r = await multipart(one.token, id, jpegWithExif());
     expect([r.status, problemOf(r).code]).toEqual([429, 'ERR-FOT23-DAILY-LIMIT']);
+  });
+
+  it('403 sin X-Argos-Request (guarda global, antes de leer el cuerpo ni resolver el token): no se escribe nada ni se consume cupo (B-4 trinity, BAJA-2 oracle)', async () => {
+    const { storage, owner, routineId } = await setup();
+    const one = await link(owner);
+    const id = await linkLog(one.token, routineId);
+    const { body, type } = multipartBody([{ name: 'token', value: one.token }, { name: 'actionId', value: id }, { name: 'photo', value: jpegWithExif(), file: true }]);
+    const r = await api.call('POST', '/api/care-links/photo', { raw: body, headers: { 'content-type': type }, csrf: false, ...NC });
+    expect(r.status).toBe(403);
+    expect(await photoKeys(storage)).toEqual([]);
+    expect(await uploaded(`link:${one.id}`)).toBe(0);
+    expect((await multipart(one.token, id, jpegWithExif())).status).toBe(200); // con la cabecera, la misma peticion pasa
+  });
+
+  it('429 ERR-RATE-LIMITED por IP: la peticion 31 del minuto desde la misma IP, ANTES de resolver el token (el token invalido tambien cuenta); con Retry-After y sin escribir', async () => {
+    const { storage, owner, routineId } = await setup();
+    const one = await link(owner);
+    const id = await linkLog(one.token, routineId);
+    const { body, type } = multipartBody([{ name: 'token', value: 'x'.repeat(40) }, { name: 'actionId', value: id }, { name: 'photo', value: jpegWithExif(), file: true }]);
+    const statuses: number[] = [];
+    let last: ApiResponse | null = null;
+    for (let i = 0; i < 31; i += 1) {
+      last = await api.call('POST', '/api/care-links/photo', { raw: body, headers: { 'content-type': type }, ip: '10.7.7.7', ...NC });
+      statuses.push(last.status);
+    }
+    expect(statuses.slice(0, 30).every((st) => st === 404)).toBe(true);
+    expect(statuses[30]).toBe(429);
+    expect(problemOf(last!).code).toBe('ERR-RATE-LIMITED');
+    expect(Number(last!.headers['retry-after'])).toBeGreaterThan(0);
+    expect(last!.headers['cache-control']).toBe('no-store');
+    expect(await photoKeys(storage)).toEqual([]);
+    // otra IP no hereda el tope: la misma peticion vuelve a resolver el token (404 uniforme)
+    expect((await api.call('POST', '/api/care-links/photo', { raw: body, headers: { 'content-type': type }, ip: '10.7.7.8', ...NC })).status).toBe(404);
+  });
+
+  it('429 ERR-RATE-LIMITED por token: la escritura 61 de la hora con un token valido, aunque cambie la IP; un token inexistente nunca consume cupo (404 uniforme)', async () => {
+    const { storage, owner, routineId } = await setup();
+    const one = await link(owner);
+    const id = await linkLog(one.token, routineId);
+    const { body, type } = multipartBody([{ name: 'token', value: one.token }, { name: 'actionId', value: '00000000-0000-4000-8000-0000000000ee' }, { name: 'photo', value: jpegWithExif(), file: true }]);
+    const statuses: number[] = [];
+    let last: ApiResponse | null = null;
+    for (let i = 0; i < 60; i += 1) {
+      last = await api.call('POST', '/api/care-links/photo', { raw: body, headers: { 'content-type': type }, ip: `10.8.${Math.floor(i / 200)}.${i % 200}`, ...NC });
+      statuses.push(last.status);
+    }
+    // el registro previo con el mismo token (`linkLog`) ya gasto 1 de las 60 escrituras de la hora: la 429 llega en la peticion 60 de la foto
+    expect(statuses.slice(0, 59)).toEqual(new Array(59).fill(404));
+    expect(statuses.indexOf(429)).toBe(59);
+    expect(problemOf(last!).code).toBe('ERR-RATE-LIMITED');
+    expect(Number(last!.headers['retry-after'])).toBeGreaterThan(0);
+    expect(last!.headers['cache-control']).toBe('no-store');
+    expect(await photoKeys(storage)).toEqual([]);
+    expect(await uploaded(`link:${one.id}`)).toBe(0);
+    const bogus = multipartBody([{ name: 'token', value: 'y'.repeat(43) }, { name: 'actionId', value: id }, { name: 'photo', value: jpegWithExif(), file: true }]);
+    expect((await api.call('POST', '/api/care-links/photo', { raw: bogus.body, headers: { 'content-type': bogus.type }, ip: '10.9.9.9', ...NC })).status).toBe(404);
+  });
+
+  it('cuerpo con Transfer-Encoding: chunked sobre 2 MiB + 16 KiB: 413 ERR-FOT23-TOO-LARGE (el limite lo impone el tamano real leido, no solo Content-Length); no se escribe nada', async () => {
+    const { storage, owner, routineId } = await setup();
+    const one = await link(owner);
+    const id = await linkLog(one.token, routineId);
+    const { body, type } = multipartBody([{ name: 'token', value: one.token }, { name: 'actionId', value: id }, { name: 'photo', value: new Uint8Array(2_097_152 + 17_000).fill(1), file: true }]);
+    // Flujo sin Content-Length (chunked real): `inject` con un `Readable` no calcula la longitud; el limite lo corta Fastify al contar los bytes leidos.
+    const chunks = Array.from({ length: Math.ceil(body.byteLength / 65_536) }, (_, i) => Buffer.from(body.subarray(i * 65_536, (i + 1) * 65_536)));
+    const res = await api.app.inject({ method: 'POST', url: '/api/care-links/photo', headers: { 'content-type': type, 'transfer-encoding': 'chunked', 'x-argos-request': '1' }, payload: Readable.from(chunks) });
+    const r = { status: res.statusCode, json: res.json() as { code?: string; type?: string } };
+    expect(r.status).toBe(413);
+    expect(JSON.stringify(r.json)).toContain('ERR-FOT23-TOO-LARGE');
+    expect(await photoKeys(storage)).toEqual([]);
+    expect(await uploaded(`link:${one.id}`)).toBe(0);
   });
 
   it('revocar el enlace recalcula purgeAfter a la hora de la revocacion: la foto deja de verse y el barrido borra fila y objeto (la URL da 404)', async () => {
