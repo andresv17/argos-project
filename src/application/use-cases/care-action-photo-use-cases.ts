@@ -124,7 +124,8 @@ async function sanitizeAndStore(
         purgeAfter: carePhotoPurgeAfter(now, ctx.accessEnds),
       };
       await r.careActionPhotos.insert(record);
-      await r.careActionPhotos.bumpDay(ctx.scope, ctx.day);
+      // B-3 de /rama-trinity T3698: el contador se suma de forma atomica con el tope; dos subidas del mismo usuario en mascotas distintas (candados distintos) no pasan de 10 al dia. Sin cupo: 429 y la transaccion se revierte.
+      if (!(await r.careActionPhotos.bumpDay(ctx.scope, ctx.day, CARE_PHOTO_DAILY_LIMIT))) throw new DomainError('ERR-FOT23-DAILY-LIMIT');
       await r.mediaQueue.remove(key);
       return { actionId: ctx.actionId, purgeAfter: record.purgeAfter };
     });

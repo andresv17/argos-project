@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { CareLogRecord, CareRoutineRecord } from '../../src/application/ports/care.port.ts';
 import type { CareActionPhotoRecord } from '../../src/application/ports/care-action-photo.port.ts';
 import { DeleteAccountUseCase } from '../../src/application/use-cases/account-use-cases.ts';
+import { AttachCareActionPhotoUseCase } from '../../src/application/use-cases/care-action-photo-use-cases.ts';
 import { UnassignPetFromHouseholdUseCase } from '../../src/application/use-cases/assignment-use-cases.ts';
 import { SetCaregiverAccessUseCase } from '../../src/application/use-cases/care-routine-use-cases.ts';
 import { LeavePetUseCase } from '../../src/application/use-cases/co-ownership-use-cases.ts';
 import { ChangeMemberRoleUseCase, LeaveHouseholdUseCase, RemoveMemberUseCase } from '../../src/application/use-cases/household-use-cases.ts';
 import { CONFIRMATION_PHRASE } from '../../src/domain/account/account-deletion-guards.ts';
-import { ANDRES, ARGOS, HOUSEHOLD, MARIA, canonicalState, createHarness } from '../fixtures/application-harness.ts';
+import { ANDRES, ANDRES_PETS, ARGOS, HOUSEHOLD, MARIA, canonicalState, createHarness } from '../fixtures/application-harness.ts';
+import { ControlledStorage, DEFAULT_LIMITS } from '../fixtures/media-harness.ts';
+import { jpegWithExif } from '../fixtures/orientation-images-020.ts';
 import { ANA_PETS, BRUNO, IDENTITY_PASSWORDS, REFERENCE_NOW, REFERENCE_TODAY, identityState } from '../fixtures/identity-fixtures.ts';
 
 /**
@@ -146,5 +149,50 @@ describe('MEDIA-1: la foto del cuidador entra en la cola de borrado (mascota, ba
     const after = h.uow.snapshot();
     expect(after.careActionPhotos ?? []).toEqual([]); // la FK ya borro la fila
     expect(after.mediaQueue.find((e) => e.objectKey === mine.objectKey)).toMatchObject({ reason: 'DELETE' });
+  });
+});
+
+describe('B-3 (trinity): la cuota diaria por usuario no admite la carrera entre mascotas distintas', () => {
+  it('con 9 fotos del dia, dos subidas simultaneas del mismo usuario en dos mascotas: una se acepta (10) y la otra es 429; nunca 11', async () => {
+    const other = ANDRES_PETS.find((p) => p.id !== ARGOS.id)!;
+    const state = canonicalState();
+    const routine2: CareRoutineRecord = { ...ROUTINE_BASE, id: '55555555-5555-4555-8555-000000000002', seriesId: '55555555-5555-4555-8555-000000000002', petId: other.id };
+    const entry1: CareLogRecord = { ...ENTRY_BASE, performedByUserId: ANDRES };
+    const entry2: CareLogRecord = { ...ENTRY_BASE, id: 'e0000000-0000-4000-8000-000000000002', petId: other.id, routineId: routine2.id, seriesId: routine2.id, performedByUserId: ANDRES };
+    state.careRoutines = [{ ...ROUTINE_BASE }, routine2];
+    state.careLog = [entry1, entry2];
+    const h = createHarness(state);
+    h.clock.setClock('2026-11-26', NOW);
+    const storage = new ControlledStorage(() => new Date(NOW));
+    const deps = { ...h.deps, media: { storage, limits: DEFAULT_LIMITS }, carePhotoEnabled: true };
+    for (let i = 0; i < 9; i += 1) await h.uow.runInTransaction((r) => r.careActionPhotos.bumpDay(`user:${ANDRES}`, '2026-11-26'));
+    const attach = new AttachCareActionPhotoUseCase(deps);
+    const outcomes = await Promise.allSettled([attach.execute(ANDRES, entry1.id, jpegWithExif()), attach.execute(ANDRES, entry2.id, jpegWithExif())]);
+    expect(outcomes.filter((o) => o.status === 'fulfilled')).toHaveLength(1);
+    const rejected = outcomes.find((o) => o.status === 'rejected') as PromiseRejectedResult;
+    expect((rejected.reason as { code?: string }).code).toBe('ERR-FOT23-DAILY-LIMIT');
+    expect(await h.uow.runInTransaction((r) => r.careActionPhotos.uploadedOnDay(`user:${ANDRES}`, '2026-11-26'))).toBe(10);
+    expect(h.uow.snapshot().careActionPhotos ?? []).toHaveLength(1);
+    expect(await storage.keys('care/')).toHaveLength(1); // el objeto de la subida rechazada se compensa
+  });
+
+  it('carrera simulada (lectura de cupo desfasada, como dos transacciones con candados de mascota distintos): el incremento atomico con tope impide el undecimo y deja la fila y el objeto sin efecto', async () => {
+    const state = canonicalState();
+    state.careRoutines = [{ ...ROUTINE_BASE }];
+    state.careLog = [{ ...ENTRY_BASE, performedByUserId: ANDRES }];
+    const h = createHarness(state);
+    h.clock.setClock('2026-11-26', NOW);
+    const storage = new ControlledStorage(() => new Date(NOW));
+    for (let i = 0; i < 10; i += 1) await h.uow.runInTransaction((r) => r.careActionPhotos.bumpDay(`user:${ANDRES}`, '2026-11-26'));
+    const stale = {
+      ...h.deps,
+      media: { storage, limits: DEFAULT_LIMITS },
+      carePhotoEnabled: true,
+      uow: { ...h.deps.uow, runInTransaction: (work: Parameters<typeof h.deps.uow.runInTransaction>[0]) => h.deps.uow.runInTransaction((r) => work({ ...r, careActionPhotos: { ...r.careActionPhotos, uploadedOnDay: async () => 9 } } as typeof r)) } as typeof h.deps.uow,
+    };
+    await expect(new AttachCareActionPhotoUseCase(stale).execute(ANDRES, ENTRY_BASE.id, jpegWithExif())).rejects.toMatchObject({ code: 'ERR-FOT23-DAILY-LIMIT' });
+    expect(await h.uow.runInTransaction((r) => r.careActionPhotos.uploadedOnDay(`user:${ANDRES}`, '2026-11-26'))).toBe(10);
+    expect(h.uow.snapshot().careActionPhotos ?? []).toEqual([]);
+    expect(await storage.keys('care/')).toEqual([]);
   });
 });

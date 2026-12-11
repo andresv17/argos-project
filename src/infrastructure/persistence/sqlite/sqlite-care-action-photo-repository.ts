@@ -46,7 +46,7 @@ export function sqliteCareActionPhotoRepository(db: SqliteDatabase): CareActionP
   const keysByUser = db.prepare<[string], Row>('SELECT object_key FROM care_action_photos WHERE uploaded_by_user_id = ? ORDER BY object_key');
   const due = db.prepare<[string, number], Row>(`SELECT ${CARE_ACTION_PHOTO_COLUMNS} FROM care_action_photos WHERE hard_purge_at <= ? ORDER BY hard_purge_at ASC, id ASC LIMIT ?`);
   const dayCount = db.prepare<[string, string], Row>('SELECT uploaded FROM care_action_photo_daily WHERE scope = ? AND day = ?');
-  const bump = db.prepare('INSERT INTO care_action_photo_daily (scope, day, uploaded) VALUES (?, ?, 1) ON CONFLICT (scope, day) DO UPDATE SET uploaded = uploaded + 1');
+  const bump = db.prepare('INSERT INTO care_action_photo_daily (scope, day, uploaded) VALUES (?, ?, 1) ON CONFLICT (scope, day) DO UPDATE SET uploaded = uploaded + 1 WHERE uploaded < ?');
   const purgeDays = db.prepare('DELETE FROM care_action_photo_daily WHERE day < ?');
   return {
     async findActionRef(actionId) {
@@ -89,8 +89,8 @@ export function sqliteCareActionPhotoRepository(db: SqliteDatabase): CareActionP
       const row = dayCount.get(scope, day);
       return row === undefined ? 0 : Number(row['uploaded']);
     },
-    async bumpDay(scope, day) {
-      bump.run(scope, day);
+    async bumpDay(scope, day, limit) {
+      return bump.run(scope, day, limit ?? 2_147_483_647).changes > 0; // atomico: sin cupo no cambia ninguna fila
     },
     async purgeDaysBefore(dayExclusive) {
       return Number(purgeDays.run(dayExclusive).changes);

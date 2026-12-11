@@ -59,8 +59,13 @@ export function postgresCareActionPhotoRepository(client: PoolClientLike): CareA
       const { rows } = await client.query('SELECT uploaded FROM care_action_photo_daily WHERE scope = $1 AND day = $2', [scope, day]);
       return rows[0] === undefined ? 0 : Number(rows[0]['uploaded']);
     },
-    async bumpDay(scope, day) {
-      await client.query('INSERT INTO care_action_photo_daily (scope, day, uploaded) VALUES ($1, $2, 1) ON CONFLICT (scope, day) DO UPDATE SET uploaded = care_action_photo_daily.uploaded + 1', [scope, day]);
+    async bumpDay(scope, day, limit) {
+      // Atomico: la fila del contador es el candado por ambito (usuario o enlace); el `WHERE` impide pasar del tope aunque dos subidas de mascotas distintas coincidan.
+      const result = await client.query(
+        'INSERT INTO care_action_photo_daily (scope, day, uploaded) VALUES ($1, $2, 1) ON CONFLICT (scope, day) DO UPDATE SET uploaded = care_action_photo_daily.uploaded + 1 WHERE care_action_photo_daily.uploaded < $3',
+        [scope, day, limit ?? 2_147_483_647],
+      );
+      return (result.rowCount ?? 0) > 0;
     },
     async purgeDaysBefore(dayExclusive) {
       const result = await client.query('DELETE FROM care_action_photo_daily WHERE day < $1', [dayExclusive]);

@@ -61,7 +61,11 @@ export interface CareActionPhotoRepositoryPort {
   /** Fotos aceptadas en el ambito (`user:<id>` | `link:<id>`) el dia civil `day` (`YYYY-MM-DD`, America/Bogota): contador propio. */
   uploadedOnDay(scope: string, day: string): Promise<number>;
   /** Suma 1 al contador del dia (alta o incremento). */
-  bumpDay(scope: string, day: string): Promise<void>;
+  /**
+   * Suma 1 de forma ATOMICA: con `limit`, solo si el contador del ambito y dia es < `limit` (B-3 de /rama-trinity T3698: la cuota por usuario no admite la carrera entre mascotas distintas, cuyo candado es por mascota).
+   * Devuelve `false` (sin sumar) si el cupo ya esta lleno. Sin `limit`, siempre suma.
+   */
+  bumpDay(scope: string, day: string, limit?: number): Promise<boolean>;
   /** Borra los contadores de dias anteriores a `dayExclusive`; devuelve cuantos. */
   purgeDaysBefore(dayExclusive: string): Promise<number>;
 }

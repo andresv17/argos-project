@@ -86,11 +86,13 @@ export function memoryCareActionPhotoRepository(state: CareActionPhotoMemoryStat
     async uploadedOnDay(scope, day) {
       return (state.careActionPhotoDays ?? []).find((d) => d.scope === scope && d.day === day)?.uploaded ?? 0;
     },
-    async bumpDay(scope, day) {
+    async bumpDay(scope, day, limit) {
       const days = (state.careActionPhotoDays ??= []);
       const row = days.find((d) => d.scope === scope && d.day === day);
       if (row === undefined) days.push({ scope, day, uploaded: 1 });
+      else if (limit !== undefined && row.uploaded >= limit) return false;
       else row.uploaded += 1;
+      return true;
     },
     async purgeDaysBefore(dayExclusive) {
       const before = (state.careActionPhotoDays ?? []).length;
