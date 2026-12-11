@@ -5418,3 +5418,4 @@
 - 2026-12-11 /oracle: T3784 retiro 461aa91 PASS CON CONDICIONES (tsc 0, vitest 118 verdes, oraculos/trazabilidad 023 CUMPLE); acta claude/veredicto-oracle-T3784-retiro-461aa91-2026-12-11.md
 - 2026-12-11 keymaker: servidor omite note vacio (decision Neo, H-T3784-A); FinderContactView/Item note?: string; gates etapa 1 OK; commit local; sin push, sin [x].
 - 2026-12-11 /oracle: T3784 note 4a053e6 PASS (tsc 0, vitest 45 verdes, oraculos/trazabilidad 023 CUMPLE); acta claude/veredicto-oracle-T3784-note-4a053e6-2026-12-11.md
+- 2026-12-11 keymaker: Bloque H T3672 `408bfd2` / T3673 `fcd10b2` / T3674 `6384e96` (carné digital PNG, QR-1, ficha); gates etapa 1 verdes; sin push, sin [x]

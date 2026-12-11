@@ -5571,3 +5571,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - `ListFinderContactsUseCase` omite la clave `note` si es null/vacío; `FinderContactView.note?: string`; cliente `FinderContactItem.note?: string` (Panel ya toleraba ausencia). t3654 ajustada (`note` undefined y claves sin `note`).
 - contracts/ y generated/ intactos; 4 archivos de Neo y settings.json intactos. FinderContactItem/View no retirados a alias v46 (no trivial: import de generated en capas; ahora alineados, candidato a T3784 posterior).
 - Gates etapa 1: tsc 0; vitest 4 archivos 45 verdes (17 skip previos); oráculos 1233 CUMPLE; trazabilidad 023 CUMPLE. Sin push, sin [x].
+
+## 2026-12-11 — Bloque H carné digital (T3672..T3674, GH:#103)
+- T3672 (`408bfd2`): `pet-card-view.ts` (pura: filas, tramos de nombre, QR como módulos, nombre de archivo, alt) + `pet-card-render.ts` (canvas 1080x1440, QR con `fillRect`, foto con `coverSource`, PNG por `toDataURL`+`atob`, Web Share) + `parseQrModules` exportado en `emergency-view.ts`.
+- T3673 (`fcd10b2`): `PetCardDownload.tsx` (interruptores microchip=false / fecha=true, vista previa data:, descargar, compartir oculto sin Web Share, «Ver a tamaño completo» con ImageLightbox); montaje: `cardSlot` nuevo en `PetDashboard`, `PetsPage` (sin consulta y sin READER) y `issuedSlot` en `EmergencyCardPanel` (QR-1: con QR solo justo tras activar/regenerar). Fallecida: «En memoria», sin QR.
+- T3674 (`6384e96`): 3 suites (32 pruebas) con contexto 2D falso. Gates etapa 1: tsc 0; vitest 13 archivos 157 verdes; oráculos CUMPLE; trazabilidad 023 CUMPLE. T3675 (/mifune) y T3676/T3677 no son mías; sin push, sin [x]; contracts/generated y WIP de Neo intactos.
