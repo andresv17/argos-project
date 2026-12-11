@@ -49,6 +49,7 @@ export interface PendingVerification {
  */
 export async function issueEmailVerification(deps: ApplicationDeps, r: RepositorySet, account: UserAccount, now: string): Promise<PendingVerification | null> {
   const params = await readEmailVerificationParameters(r);
+  // H-02 (/lock): con la verificacion exigida y SIN envio disponible no se emite token (no hay forma de entregarlo); la aprobacion queda bloqueada por `requiresVerifiedEmail`.
   if (!params.required || deps.email === undefined || account.email === null || account.email === undefined || account.emailVerifiedAt !== undefined) return null;
   const email = account.email.trim().toLowerCase();
   const token = deps.tokens.nextConfirmationToken();
@@ -129,3 +130,12 @@ export class ResendEmailVerificationUseCase {
 }
 
 export { addDaysIso };
+
+/**
+ * Regla de aprobacion (T3812, H-02 /lock): con `email.verification_required` activo se bloquea la aprobacion de una cuenta con correo SIN verificar si la cuenta se registro con verificacion pendiente (tiene token) o si NO hay envio
+ * disponible (falla cerrado: no se emitio token porque no habia como entregarlo). Las cuentas previas con envio disponible y sin token no se obligan.
+ */
+export async function approvalBlockedByVerification(deps: ApplicationDeps, r: RepositorySet, account: UserAccount): Promise<boolean> {
+  if (!(await readEmailVerificationParameters(r)).required || account.emailVerifiedAt !== undefined) return false;
+  return deps.email === undefined || (await r.emailVerifications.hasAny(account.id));
+}

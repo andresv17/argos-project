@@ -37,6 +37,11 @@ describe('T3631 pendientes (vista)', () => {
     expect(markup).toContain('Revocar');
     expect(markup).not.toContain('@');
   });
+  it('una invitacion vencida no ofrece Reenviar (H-01), solo Revocar', () => {
+    const markup = renderToStaticMarkup(h(PendingInvitationsView, { ...baseProps, items: [{ id: 'x', code: '5c61e2a0', status: 'EXPIRED', createdAt: '2026-12-03T10:00:00.000Z', expiresAt: '2026-12-10T10:00:00.000Z' }] }));
+    expect(markup).not.toContain('Reenviar');
+    expect(markup).toContain('Revocar');
+  });
   it('revocar pide confirmacion y reenviar pide escribir otra vez el correo', () => {
     const item = { id: 'a', code: 'a3f9c21b', status: 'PENDING' as const, createdAt: '2026-12-08T10:00:00.000Z', expiresAt: '2026-12-15T10:00:00.000Z' };
     expect(renderToStaticMarkup(h(PendingInvitationsView, { ...baseProps, items: [item], confirmingId: 'a' }))).toContain('¿Revocar esta invitación?');

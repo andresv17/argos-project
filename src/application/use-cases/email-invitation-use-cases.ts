@@ -118,6 +118,8 @@ export class EmailInvitationService {
     if (delivery === null || email === undefined) return;
     const task = async (): Promise<void> => {
       try {
+        // H-07 (/lock): la pausa se reevalua al ENVIAR (el envio es diferido): si /admin la activo despues de aceptar la peticion, el correo no sale.
+        if ((await this.deps.uow.runInTransaction((r) => readEmailInvitationParameters(r))).sendingPaused) return;
         const content = buildInvitationEmail({ inviterDisplayName: delivery.inviterDisplayName, inviterUsername: delivery.inviterUsername, publicBaseUrl: email.publicBaseUrl, token: delivery.token, ttlDays: delivery.ttlDays });
         await email.sender.send({ to: delivery.to, ...content });
       } catch (error) {
@@ -171,8 +173,8 @@ export class SendEmailInvitationUseCase {
 
   async execute(userId: string, input: unknown, clientIp: string): Promise<InvitationAccepted> {
     const email = parseSendBody(input);
-    const now = this.deps.clock.nowIsoTimestamp();
     const delivery = await this.deps.uow.runInTransaction(async (r) => {
+      const now = this.deps.clock.nowIsoTimestamp(); // H-08 (/lock): el instante se toma dentro de la transaccion
       const params = await readEmailInvitationParameters(r);
       assertSendingAllowed(this.deps, params);
       this.ipLimiter.consume(clientIp, params.ipPerHour);
@@ -216,14 +218,17 @@ export class ResendEmailInvitationUseCase {
 
   async execute(userId: string, id: string, input: unknown, clientIp: string): Promise<InvitationAccepted> {
     const email = parseSendBody(input);
-    const now = this.deps.clock.nowIsoTimestamp();
     const delivery = await this.deps.uow.runInTransaction(async (r) => {
+      // H-08 (/lock): el instante se toma DENTRO de la transaccion (el candado), no antes: una invitacion que vence mientras se espera el candado ya no se reenvia.
+      const now = this.deps.clock.nowIsoTimestamp();
       const params = await readEmailInvitationParameters(r);
       assertSendingAllowed(this.deps, params);
       this.ipLimiter.consume(clientIp, params.ipPerHour);
       const row = await r.emailInvitations.findById(id);
-      // Ajena, inexistente, ya no pendiente o con otro correo: el mismo 404 (no revela cuál).
-      if (row === null || row.inviterUserId !== userId || row.status !== 'PENDING' || row.emailHash !== this.service.emailHash(email)) throw notFound();
+      // Ajena, inexistente, ya no pendiente, VENCIDA (H-01: reenviar no resucita una invitacion vencida) o con otro correo: el mismo 404 (no revela cuál).
+      if (row === null || row.inviterUserId !== userId || row.status !== 'PENDING' || row.expiresAt <= now || row.emailHash !== this.service.emailHash(email)) throw notFound();
+      // H-01: el tope de activas rige tambien al reenviar. La fila reenviada ya cuenta como activa; si las DEMAS ya llenan el tope (p. ej. /admin lo bajo), no se reenvia.
+      if ((await r.emailInvitations.countActiveByInviter(userId, now)) - 1 >= params.maxActive) throw new DomainErrorV45('ERR-INV23-LIMIT-REACHED');
       const token = this.deps.tokens.nextConfirmationToken();
       if (!(await r.emailInvitations.rotateToken(id, hashInviteToken(token), addDaysIso(now, params.ttlDays), now))) throw notFound();
       const inviter = await r.users.findById(userId);

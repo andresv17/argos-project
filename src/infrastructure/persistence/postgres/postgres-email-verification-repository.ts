@@ -39,7 +39,7 @@ export function postgresEmailVerificationRepository(client: PoolClientLike): Ema
       return Number(rows[0]?.['n'] ?? 0) > 0;
     },
     async purgeBefore(cutoff, limit) {
-      const result = await client.query('DELETE FROM email_verification_tokens WHERE id IN (SELECT id FROM email_verification_tokens WHERE created_at <= $1 AND (consumed_at IS NOT NULL OR expires_at <= $1) ORDER BY created_at ASC, id ASC LIMIT $2)', [cutoff, limit]);
+      const result = await client.query(`DELETE FROM email_verification_tokens WHERE id IN (SELECT t.id FROM email_verification_tokens t WHERE t.created_at <= $1 AND (t.consumed_at IS NOT NULL OR t.expires_at <= $1) AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = t.user_id AND u.account_status = 'PENDING') ORDER BY created_at ASC, id ASC LIMIT $2)`, [cutoff, limit]);
       return result.rowCount ?? 0;
     },
   };

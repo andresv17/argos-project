@@ -142,9 +142,11 @@ export function PendingInvitationsView(props: PendingInvitationsViewProps): JSX.
               </form>
             ) : (
               <div className="flex flex-wrap gap-3">
-                <Button type="button" variant="secondary" disabled={busyId === item.id} onClick={() => props.onResendStart(item.id)}>
-                  Reenviar
-                </Button>
+                {item.status === 'EXPIRED' ? null : (
+                  <Button type="button" variant="secondary" disabled={busyId === item.id} onClick={() => props.onResendStart(item.id)}>
+                    Reenviar
+                  </Button>
+                )}
                 <Button type="button" variant="secondary" disabled={busyId === item.id} onClick={() => props.onRevokeStart(item.id)}>
                   Revocar
                 </Button>

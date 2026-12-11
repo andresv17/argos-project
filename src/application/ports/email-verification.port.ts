@@ -23,6 +23,6 @@ export interface EmailVerificationRepositoryPort {
   consume(id: string, now: string): Promise<boolean>;
   /** La cuenta tiene o tuvo algun token emitido (se registro con la verificacion activa). */
   hasAny(userId: string): Promise<boolean>;
-  /** Retencion: borra los consumidos o vencidos con `createdAt <= cutoff`, como mucho `limit`; devuelve cuantos. */
+  /** Retencion: borra los consumidos o vencidos con `createdAt <= cutoff`, como mucho `limit`, y NUNCA los de una cuenta aun PENDING (H-10: asi `hasAny` no se vacia mientras la solicitud pueda aprobarse; al purgarse la cuenta PENDING caen por la FK); devuelve cuantos. */
   purgeBefore(cutoff: string, limit: number): Promise<number>;
 }

@@ -178,7 +178,7 @@ export class RegisterUserUseCase {
       await mapEmailViolation(() => mapUsernameViolation(() => repositories.users.insert(account)));
       await recordAudit(this.deps, repositories, { executorUserId: account.id, mutationType: 'CREATE', entityType: 'USER', entityId: account.id, previous: null, next: account });
       // 023 F (T3628, REQ-INV23-007/008): el token se consume en la MISMA transaccion del alta (un solo uso; la carrera pierde con 404); la cuenta ya nace PENDING y queda ligada a quien invita.
-      if (invitation !== null) await consumeInvitationAtSignup(this.deps, repositories, invitation, account, now);
+      if (invitation !== null) await consumeInvitationAtSignup(this.deps, repositories, invitation, account, this.deps.clock.nowIsoTimestamp()); // H-08 (/lock): instante fresco al consumir (el hash de contrasena tardo)
       if (ai.aiConsentAccepted) await grantUnifiedAiConsent(this.deps, repositories, account.id); // misma transaccion que la cuenta
       // 023 F (T3810, D23-19): con `email.verification_required` activo el registro emite el token de verificacion (solo hash) y el correo sale despues de la respuesta; apagado, no escribe nada.
       verification = await issueEmailVerification(this.deps, repositories, account, now);

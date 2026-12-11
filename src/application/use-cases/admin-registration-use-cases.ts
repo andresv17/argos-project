@@ -16,7 +16,7 @@ import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { nextAccountStatus, type AccountStatusEvent } from '../../domain/account/account-status.ts';
 import { DomainError } from '../../generated/v35/index.ts';
 import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
-import { readEmailVerificationParameters } from './email-verification-use-cases.ts';
+import { approvalBlockedByVerification } from './email-verification-use-cases.ts';
 import { ADMIN_AUDIT_ACTIONS } from './admin-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
@@ -129,9 +129,9 @@ export class DecideRegistrationUseCase {
     const createdAfter = windowStart(now);
     const decided = await this.deps.uow.runInTransaction(async (repositories) => {
       // 023 F (T3812, D23-19): con `email.verification_required` activo no se aprueba una cuenta registrada con verificacion pendiente (409 ERR-AUTH23-EMAIL-NOT-VERIFIED); las cuentas previas no se obligan.
-      if (target === 'ACTIVE' && (await readEmailVerificationParameters(repositories)).required) {
+      if (target === 'ACTIVE') {
         const account = await repositories.users.findById(input.registrationId);
-        if (account !== null && account.emailVerifiedAt === undefined && (await repositories.emailVerifications.hasAny(account.id))) throw new DomainErrorV45('ERR-AUTH23-EMAIL-NOT-VERIFIED');
+        if (account !== null && (await approvalBlockedByVerification(this.deps, repositories, account))) throw new DomainErrorV45('ERR-AUTH23-EMAIL-NOT-VERIFIED');
       }
       if (!(await repositories.registrations.decide(input.registrationId, target, input.adminId, now, createdAfter))) return false;
       // Un rechazo revoca todas las sesiones de la cuenta (no hay sesion que conservar: la cadena vacia no coincide con ningun hash).
