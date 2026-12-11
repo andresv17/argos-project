@@ -1,0 +1,78 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (cupo mensual del Asistente IA; #163; periodo de la cuota personal)"
+  version: 0.5.3
+  description: >
+    Enmienda aditiva sobre ai-assistant 0.1.0 (AssistantStatus de 022): GET /api/assistant/status conserva quota{dailyLimit,remaining,resetsAt}, consentRequired, noticeVersion, globalCapReached y limits tal como los emite el runtime, y gana monthlyQuota y monthlyRemaining (siempre presentes); la pregunta rechazada por cupo mensual usa ERR-AI-MONTHLY-QUOTA-EXCEEDED (429). Corrige la errata de redaccion de 0.5.0, que citaba 0.4.0 como base y listaba campos planos dailyQuota/dailyRemaining inexistentes. 0.5.2 agrega quota.period (DAY|WEEK|MONTH = ai.global_quota_period, la ventana de la cuota personal) y monthlyResetsAt, para que los textos de pantalla dejen de prometer «hoy/mañana» con periodo semanal o mensual. 0.5.3 agrega globalCapWindow (opcional, nullable): la ventana del tope global que bloquea, para que el aviso de tope global diga la fecha de reinicio correcta cuando el que se agoto es el global mensual (ai.global_monthly_quota_max).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.5.3
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, MEDIA-1 T3618"
+    previous_approval: "0.5.2 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, D-4 de T3618. Anterior: 0.5.1 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3824"
+    supersedes: 0.5.2
+    change_type: MINOR
+    change_note: "0.5.3 DRAFT (Architect 2026-12-10, hallazgo MEDIA-1 de /oracle sobre 7e043a8). Solo agrega globalCapWindow (enum DAY|WEEK|MONTH|null, OPCIONAL en el esquema; el runtime lo emite siempre) a AssistantStatusDelta. No cambia ningun campo ni regla de 0.5.2; 0.5.2 no se edita (firmado) y queda superado al firmarse 0.5.3. El estado lo fija solo Neo. Nota previa 0.5.2: 0.5.2 DRAFT (Architect 2026-12-10, orden de Neo, D-4 de T3618). Con admin-parameters 1.15.2 (a) la ventana de la cuota personal sigue ai.global_quota_period; los textos «hoy/mañana» de assistant-view.ts (disponibilidad, aviso de tope global, cupo agotado, nota de rechazo) y la plantilla de ERR-AI-QUOTA-EXCEEDED resultan falsos con WEEK/MONTH. 0.5.2 agrega a AssistantStatusDelta: quota.period (enum DAY|WEEK|MONTH, requerido) y monthlyResetsAt (date-time, requerido), y fija en x-sdd-derived (e)-(h) el significado de resetsAt y los textos por periodo. NO renombra dailyLimit (nombre heredado; ahora es el limite del periodo) para no romper clientes. 0.5.1 no se edita (firmado) y queda superado al firmarse 0.5.2. El estado lo fija solo Neo. Nota previa 0.5.1: 0.5.1 DRAFT (Architect 2026-12-10, orden de Neo). Errata de redaccion de 0.5.0: su AssistantStatusDelta se redacto como esquema sustitutivo con campos planos (dailyQuota, dailyRemaining) y omitio quota, consentRequired, noticeVersion, globalCapReached y limits, y se describio como enmienda sobre 0.4.0 cuando la base real es 0.1.0. 0.5.1 alinea el contrato con el runtime (v44) y agrega solo monthlyQuota y monthlyRemaining. 0.5.0 no se edita (firmado) y queda superado por 0.5.1 al firmarse. El estado lo fija solo Neo."
+    traceability: [REQ-CUP23-001, REQ-CUP23-003, REQ-CUP23-004, EDGE-023-014]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+paths:
+  /assistant/status:
+    get:
+      operationId: getAssistantStatus
+      summary: Estado y limites del Asistente IA del usuario
+      responses:
+        '200':
+          description: Estado propio; Cache-Control no-store
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantStatusDelta' }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+  schemas:
+    AssistantStatusDelta:
+      type: object
+      additionalProperties: false
+      required: [enabled, consentRequired, noticeVersion, quota, globalCapReached, limits, monthlyQuota, monthlyRemaining, monthlyResetsAt]
+      properties:
+        enabled: { type: boolean, description: "Interruptor ai.owner.enabled; false = la interfaz muestra la funcion deshabilitada en gris." }
+        consentRequired: { type: boolean, description: "true si falta el consentimiento de la version vigente del aviso." }
+        noticeVersion: { type: string, minLength: 1, maxLength: 64, description: "Version vigente del aviso de proveedor." }
+        quota:
+          type: object
+          additionalProperties: false
+          required: [dailyLimit, remaining, resetsAt, period]
+          properties:
+            dailyLimit: { type: integer, minimum: 0, maximum: 1000, description: "Limite de consultas POR PERIODO (ai.owner.period_quota_max; respaldo ai.owner.daily_quota). El nombre es heredado de 0.1.0 y no se renombra; con period WEEK o MONTH NO es un limite diario." }
+            remaining: { type: integer, minimum: 0, maximum: 1000, description: "Consultas que quedan en la ventana vigente de period." }
+            resetsAt: { type: string, format: date-time, description: "Inicio de la ventana SIGUIENTE de period (00:00 America/Bogota): DAY = manana; WEEK = el proximo lunes; MONTH = el dia 1 del mes siguiente. Antes (0.5.1) era siempre la medianoche siguiente." }
+            period: { type: string, enum: [DAY, WEEK, MONTH], description: "NUEVO. Ventana de la cuota personal = ai.global_quota_period. La interfaz elige con este campo la palabra del texto (hoy / esta semana / este mes)." }
+        globalCapReached: { type: boolean, description: "true si el tope global de la ventana vigente (ai.global_quota_period) o el global mensual esta agotado (derivada g de 0.1.0): solo indicador, sin consumo ajeno. 0.5.1 decia «diario»." }
+        globalCapWindow:
+          oneOf: [{ type: 'null' }, { type: string, enum: [DAY, WEEK, MONTH] }]
+          description: "NUEVO en 0.5.3, OPCIONAL (clientes de 0.5.2 lo ignoran; ausente se trata como null). Ventana del tope global que bloquea. null si globalCapReached = false. Si el global mensual (ai.global_monthly_quota_max) esta agotado = MONTH; si no, y el global del periodo (ai.global_quota_period) esta agotado = quota.period. Si ambos estan agotados = MONTH (reabre despues). Fecha de reinicio para el aviso: MONTH -> monthlyResetsAt; DAY|WEEK -> quota.resetsAt (como globalCapWindow = quota.period en ese caso)."
+        limits:
+          type: object
+          additionalProperties: false
+          required: [maxQuestionChars, maxOutputTokens, maxTurns]
+          properties:
+            maxQuestionChars: { type: integer, const: 500 }
+            maxOutputTokens: { type: integer, const: 512 }
+            maxTurns: { type: integer, const: 6 }
+        monthlyQuota: { type: integer, minimum: 0, description: "ai.owner.monthly_quota; NUEVO" }
+        monthlyRemaining: { type: integer, minimum: 0, description: "NUEVO; mes civil America/Bogota" }
+        monthlyResetsAt: { type: string, format: date-time, description: "NUEVO en 0.5.2. Dia 1 del mes siguiente, 00:00 America/Bogota. Antes la interfaz lo derivaba de quota.resetsAt, lo que deja de ser valido con period WEEK o MONTH." }
+x-sdd-derived:
+  - "(a) El rechazo se evalua en orden: funcion apagada, tope global, cupo mensual, cupo diario. Reiniciar el cupo por admin vuelve a cero el contador del periodo (EDGE-023-014)."
+  - "(b) Sin datos de otros usuarios ni de costo en la respuesta."
+  - "(c) Reemplazo explicito: esta ruta y su operationId getAssistantStatus reemplazan a los de ai-assistant 0.1.0 (022) en la compilacion de la rama 023, igual que ai-consent 0.2.0 reemplaza a 0.1.0 en 022; 0.1.0 queda en disco y en v44 como historial. La rama --feature 023 de compile-contracts.sh debe compilar solo este archivo para getAssistantStatus (no la 0.1.0) y el esquema se llama AssistantStatusDelta (distinto de AssistantStatus de 0.1.0) para no chocar en $ref."
+  - "(d) Superseded: 0.5.0 (errata de redaccion); al firmarse 0.5.1 no se compila 0.5.0."
+  - "(e) Nada cambia en el motor de rechazo (ai-assistant-use-cases.ts): este delta fija el contrato de lo que ya describe admin-parameters 1.15.2 (a)/(d). quota.resetsAt = nextPeriodStartDay(period) a las 00:00 America/Bogota; monthlyResetsAt = dia 1 del mes siguiente. dailyLimit/remaining se evaluan contra la ventana de period."
+  - "(f) Textos de pantalla por periodo (assistant-view.ts; fuente de verdad del texto: este apartado). Palabra de ventana W: DAY 'hoy', WEEK 'esta semana', MONTH 'este mes'. Fecha de reinicio R: DAY 'mañana', WEEK 'el lunes', MONTH 'el 1 de <mes de resetsAt>'; todas con 'a las 00:00'. Fila de periodo: rotulo 'Hoy' | 'Esta semana' | 'Este mes'; con cupo: 'Te quedan N de M preguntas. Se renuevan R a las 00:00.'; agotado: 'Agotado. Hiciste tus M preguntas de W. Vuelves a preguntar R a las 00:00.' (DAY IDENTICO a 0.5.1). Linea: 'Te quedan N de M preguntas W. Se reinician R a las 00:00.' Panel de cupo agotado: titulo 'Hoy|Esta semana|Este mes ya has hecho todas tus preguntas'; cuerpo 'El asistente descansa hasta R a las 00:00 y entonces vuelves a tener tus M preguntas.'; pista 'Vuelve R a partir de las 00:00 para hacer otra pregunta.' Aviso de tope global: 'El asistente llegó W a su límite de consultas para todos. Vuelve R a las 00:00.' (W = ventana que bloqueo). Nota de rechazo fuera de tema: 'Esta pregunta no ha gastado ninguna de tus preguntas de W.' La fila mensual (ai.owner.monthly_quota) conserva su texto de 0.5.1 y usa monthlyResetsAt. Prohibido 'hoy' o 'mañana' cuando period != DAY."
+  - "(g) Con period MONTH conviven dos filas de mes (periodo y ai.owner.monthly_quota). Para no mostrar dos rotulos 'Este mes' iguales, la fila del tope mensual se rotula 'Tope del mes' SOLO cuando period = MONTH (decision D-a de Neo). La plantilla de error ERR-AI-QUOTA-EXCEEDED por ventana vive en errors/error-catalog-0.2.4.json (DRAFT)."
+  - "(h) Superseded: 0.5.1 (al firmarse 0.5.2 se compila este archivo para getAssistantStatus; 0.5.1 queda en disco como historial)."
+  - "(i) 0.5.3: invariante globalCapReached = (globalCapWindow != null). Aviso de tope global (f): W y R se toman de globalCapWindow (no de quota.period) y R de monthlyResetsAt cuando es MONTH. Con globalCapWindow = null no hay aviso. Sin cambio en el orden de rechazo (a) ni en el 429, que ya es correcto. 0.5.2 se mantiene como historial al firmarse 0.5.3."
