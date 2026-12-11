@@ -7,11 +7,11 @@ info:
     DRAFT 1.16.0 (Architect 2026-12-11, orden de Neo D23-26). Enmienda MINOR aditiva sobre 1.15.5 (APPROVED, no se edita). Agrega al catalogo de /admin/parameters 8 claves: modo de envio ALL|CRITICAL_ONLY|PAUSED,
     vigencia y limites del restablecimiento de contrasena, limite de la baja en un clic, aviso a administradores y tope de destinatarios del aviso de Novedades. No cambia paths ni operaciones. El catalogo pasa de
     44 a 52 claves. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 1.16.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, T3771"
     supersedes: null
     amends: "admin-parameters 1.15.5 (APPROVED; sin cambios de paths)"
     change_type: MINOR

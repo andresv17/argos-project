@@ -7,11 +7,11 @@ info:
     Enmienda PATCH DRAFT sobre email-transactional 0.1.0 APPROVED (Architect 2026-12-11, BAJA-1 del oracle R1/R2): PASSWORD_CHANGED declara el campo de entrada `scope` (ALL | OTHERS) y retira `supportHint`. Resto identico a 0.1.0. Contrato original (0.1.0): Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Sin endpoints: declara el CATALOGO CERRADO de plantillas de correo que EmailSenderPort puede emitir, su familia (TRANSACTIONAL, NOTIFICATION, LIST),
     los campos permitidos por tipo y las reglas de baja y de modo de envio. Fija que ningun correo lleva datos clinicos, microchip, identidad de la contraparte ni datos del lector del QR (INV-023-011). No edita
     contratos firmados. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.1
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, R1/R2"
     supersedes: email-transactional 0.1.0
     change_type: PATCH
     change_note: "0.1.1 DRAFT (Architect 2026-12-11, BAJA-1 oracle R1/R2). PASSWORD_CHANGED: fields [changedAt, scope] (scope ALL|OTHERS, obligatorio; ALL = reset, se cerraron todas las sesiones; OTHERS = cambio en Mi cuenta, la sesion actual sigue abierta) y se retira supportHint (la plantilla no lo usa; el texto de ayuda es fijo). Sin otro cambio sobre 0.1.0 APPROVED, que no se edita."
