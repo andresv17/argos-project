@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Pies de baja en correos (R4)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="correo.css"><link rel="stylesheet" href="pref.css"><link rel="stylesheet" href="r4.css"></head>
+<body class="bg-clay font-sans text-text-primary antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:ring-2 focus:ring-primary">Saltar al contenido</a>
+<header class="border-b border-hairline bg-white px-4 py-4"><p class="text-sm font-semibold text-text-muted">Prototipo [DESIGN] T3758 · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1 class="font-display text-2xl text-primary">Pies de baja en correos (R4)</h1>
+<p class="mt-1 max-w-prose text-sm text-text-muted">REQ-INV23-022 y 023. Correo de lista (Novedades): enlace «Darte de baja». Correo de notificación (R3): enlace «Apagar este tipo de correos». Ambos apuntan a <code>/baja-correo#token=…</code>; la cabecera <code>List-Unsubscribe</code> usa otro URL (one-click, RFC 8058). Los correos transaccionales (verificación, restablecer) no llevan baja. Remitente tipi.pet.</p></header>
+<main id="main" class="mx-auto mx-grid px-4 py-6" style="max-width:72rem">
+
+<section class="mx-sec" aria-labelledby="s1"><div><h2 id="s1">1. Correo de lista: Novedades de Tipi</h2><p>El pie dice por qué llega, cómo darse de baja y cómo ajustar en Mi cuenta. «Darte de baja» es un enlace de texto con 44 px de alto, subrayado.</p></div>
+<div class="mx-frame"><dl class="mx-meta"><div><dt>De</dt><dd>Tipi &lt;no-responder@tipi.pet&gt;</dd></div><div><dt>Para</dt><dd>ana@ejemplo.com</dd></div><div><dt>Asunto</dt><dd>Novedades de Tipi: recordatorios más claros</dd></div></dl>
+<div class="mx-body"><article class="mx-mail" aria-label="Cuerpo del correo: Novedades"><p class="mx-brand">Tipi</p><h3>Recordatorios más claros</h3><p>Hola, <strong>ana_ruiz</strong>. Esta semana mejoramos los recordatorios de salud para que veas de un vistazo qué toca.</p><p><a class="mx-btn" href="#">Ver qué hay de nuevo</a></p>
+<p class="mx-foot">Recibes este correo porque pediste las novedades de Tipi. <a class="pf-unsub" href="#">Darte de baja</a> o ajústalo en Mi cuenta → Preferencias de correo. No respondas a este mensaje.</p></article></div></div>
+<div class="mx-note"><p>Cabeceras técnicas del mensaje (no visibles para quien lee):</p><p class="mx-hdrs">List-Unsubscribe: &lt;https://tipi.pet/api/email/unsubscribe?token=…&gt;<br>List-Unsubscribe-Post: List-Unsubscribe=One-Click</p></div></section>
+
+<section class="mx-sec" aria-labelledby="s2"><div><h2 id="s2">2. Correo de notificación (R3, sin cambios de texto)</h2><p>Igual que el pie aprobado en R3 (decisión 3c): «Apagar este tipo de correos». Con el correo no verificado el despachador no envía, así que este pie solo existe en mensajes enviados.</p></div>
+<div class="mx-frame"><dl class="mx-meta"><div><dt>De</dt><dd>Tipi &lt;no-responder@tipi.pet&gt;</dd></div><div><dt>Para</dt><dd>ana@ejemplo.com</dd></div><div><dt>Asunto</dt><dd>Alguien dejó un mensaje sobre tu mascota. Míralo en Tipi.</dd></div></dl>
+<div class="mx-body"><article class="mx-mail" aria-label="Cuerpo del correo: notificación"><p class="mx-brand">Tipi</p><h3>Alguien dejó un mensaje sobre tu mascota</h3><p>Hola, <strong>ana_ruiz</strong>. Alguien dejó un mensaje sobre tu mascota <strong>Luna</strong>. Míralo en Tipi.</p><p><a class="mx-btn" href="#">Ver la ficha de Luna</a></p>
+<p class="mx-foot">Recibes este correo porque tienes activado el tema «Alguien dejó un mensaje sobre tu mascota». <a class="pf-unsub" href="#">Apagar este tipo de correos</a> o ajústalo en Mi cuenta → Preferencias de correo. No respondas a este mensaje.</p></article></div></div>
+<p class="mx-note">Con el enlace de un tema de notificación, <code>/baja-correo</code> muestra el nombre del tema (por ejemplo «Alguien dejó un mensaje sobre tu mascota») en lugar de «Novedades de Tipi».</p></section>
+
+<section class="mx-sec" aria-labelledby="s3"><div><h2 id="s3">3. Pie de lista en texto plano</h2><p>La versión de solo texto lleva la dirección completa, porque no hay enlaces activos.</p></div>
+<div class="mx-frame"><div class="mx-body"><article class="mx-mail" aria-label="Cuerpo en texto plano"><p class="mx-small" style="white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace">Recibes este correo porque pediste las novedades de Tipi.
+Darte de baja: https://tipi.pet/baja-correo#token=…
+Ajustes: Mi cuenta → Preferencias de correo.</p></article></div></div></section>
+</main></body></html>

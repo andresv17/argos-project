@@ -697,3 +697,16 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 ## 2026-12-11 sati — Marca Tipi en prototipos de #76 (directiva 258, REQ-INV23-004)
 - En correos-cuenta, correos-restablecer y restablecer-clave (claude/prototipos-023-r1r2/): ARGOS -> Tipi, argos.example -> tipi.pet (De, asuntos, marca, enlaces, pies). Ejemplo de clave «Argos-2026-Luna» -> «Tipi-2026-Luna»; «ARGOS_ADMIN_EMAILS» -> «correos configurados» (nombre interno fuera de la maqueta). Estructura y estados intactos.
 - grep -i argos: 0 coincidencias. 9 capturas regeneradas a 320/1024/1280 con Playwright, sin desborde horizontal. Sin [x], sin push.
+
+## 2026-12-11 sati — T3750 [DESIGN] prototipo Mi cuenta → Preferencias de correo (R3, directiva 258)
+- Creado claude/prototipos-023-r3/preferencias-correo.html (+ base.css, correo.css reutilizados de r1r2, pref.css nuevo): cinco temas (QR_CONTACT_LEFT «activado por defecto», QR_SCANNED, ACTION_REQUIRED, HEALTH_REMINDERS, CAREGIVER; sin ACTIVITY), switches role=switch con aria-checked y guardado por interruptor; estados cargando, error, no verificado, sin correo principal; correo mínimo de QR_CONTACT_LEFT. Marca Tipi / tipi.pet, 0 coincidencias de «argos».
+- axe wcag2a/2aa/21aa + best-practice 0 violaciones a 320/1024/1280; sin desborde horizontal; objetivos >=44 px. 3 capturas captura-preferencias-correo-{320,1024,1280}.png. Pendiente aprobación de Neo; sin [x], sin firmas.
+
+## 2026-12-11 — R3 T3750: quitar «Reenviar confirmación» (directiva 260, decisión 3b)
+- Editado claude/prototipos-023-r3/preferencias-correo.html: estado no verificado ahora dice «Confirma tu correo para recibir correos… Esto se gestiona desde tu cuenta.» sin acción de reenvío.
+- Confirmado 3a (interruptores disabled + aviso sin correo verificado/principal) y 3c (pie «Apagar este tipo de correos»).
+- Capturas 320/1024/1280 regeneradas; grep «Reenviar» = 0; axe 0 violaciones; sin desborde en 320/1024/1280.
+
+## 2026-12-11 sati — T3758 [DESIGN] prototipos R4 (directiva 266): baja de correo, casilla de registro, pies de baja, Novedades en Mi cuenta
+- Creada claude/prototipos-023-r4/ (baja-correo, registro-novedades, correos-baja, preferencias-novedades .html + base/correo/pref/r4.css + 12 capturas 320/1024/1280). /baja-correo: botón «Confirmar baja» (prefetch no baja), cargando, éxito sin correo ni nombre, 404 uniforme, error de conexión. Casilla «Quiero recibir las novedades de Tipi» sin premarcar (normal, marcada, sin correo, error). Pies «Darte de baja» y «Apagar este tipo de correos». Mi cuenta: lista Novedades con switch role=switch y guardado por interruptor, coherente con R3.
+- axe wcag2a/2aa/21aa + best-practice 0 violaciones (4 páginas x 3 anchos; 1 contraste propio corregido en .mx-hdrs); scrollWidth == clientWidth; objetivos >= 44 px; grep argos = 0. Sin tocar src/tests/contratos/tasks.md; sin [x], sin firmas, sin push. Pendiente aprobación de Neo.

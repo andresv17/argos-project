@@ -5345,3 +5345,6 @@
 - 2026-12-11 morpheus: Logos ON; directiva 266 de Neo; despachados keymaker, architect y sati.
 - 2026-12-11 architect: R4 contratos DRAFT corregidos (email-subscriptions y email-provider-webhooks 0.1.0, auth-registration 0.6.0 nota; D-R4-01..05, H-R4-01/02); T3759/T3761..T3763/T3774 ajustadas; sin firma ni [x]; commit local sin push
 - 2026-12-11 keymaker: directiva 266 (C3 Politica base interes legitimo, textos Bloque G, QR_CONTACT_LEFT abre ?pet=<id>&tab=qr); gates verdes; version legal pendiente al cierre de 023; commits locales sin push
+- 2026-12-11 morpheus: architect contratos R4 DRAFT (e8937f7, 9b870eb); pendientes keymaker y sati.
+- 2026-12-11 morpheus: keymaker C3 y Bloque G listos (3333e09..c64c18f); pendiente sati T3758.
+- 2026-12-11 sati: T3758 prototipos R4 en claude/prototipos-023-r4/ (baja-correo, casilla registro, pies de baja, Novedades en Mi cuenta); axe 0, sin desborde 320/1024/1280; pendiente aprobación de Neo; commit local sin push
