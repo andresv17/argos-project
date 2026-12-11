@@ -5602,3 +5602,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - t2618: `cardCaps` (única conversión a mayúsculas del PNG, en pet-card-view.ts) usada por render y por la inicial; excepciones acotadas y documentadas en la suite (paleta hex del canvas solo en pet-card-render.ts; línea de `cardCaps`). PNG idéntico.
 - t3014: PetCardDownload, NotificationEmailPreferences y UnsubscribePage migran a `StatusBubble` (mensajes) o `aria-live="polite"` (estados/cargas); 0 estilos manuales. Cambia la apariencia de esos mensajes a la burbuja del catálogo.
 - Gates etapa 1: tsc 0; 10 suites dirigidas verdes (t2618 12, t3014 4, carné, t3692, t3754, t3764); oráculos y trazabilidad 023 CUMPLE. Sin push ni [x].
+
+## 2026-12-11 — Bloque I, T3693 (foto opcional del cuidador, [GH:#112]; base `cc18f6d`)
+- Migraciones confirmadas libres y creadas: PG `0074_care_action_photos_023.sql` / SQLite `0078_care_action_photos_023.sql` (`care_action_photos`: 1 foto por accion UNIQUE, `care_access_ref`, `hard_purge_at`, FK CASCADE a accion/mascota/cuenta/enlace; `care_action_photo_daily`: contador por ambito y dia de Bogota). Paridad PG/SQLite verde.
+- Dominio puro `care-action-photo.ts` (saneo B1 sin recomprimir, regla de fin B2, ventana B4), clave `care/<petId>/photo/<objectId>` (media-keys, guardas, conciliacion `care/`), puerto + repos memoria/SQLite/PG, lector multipart acotado `care-photo-multipart.ts` (3 campos, extras = 400), constantes en `feature-023-limits.ts` (cuota 10, 90 d, 16 KiB). Sin libreria de imagenes nueva.
+- Tests de paridad/esquema actualizados (schema-parity, sqlite-repositories, postgres-pool, t831, media-keys-escena-006).

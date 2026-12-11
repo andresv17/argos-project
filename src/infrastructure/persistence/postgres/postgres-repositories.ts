@@ -69,6 +69,7 @@ import { postgresNotificationRepository } from './postgres-notification-reposito
 import { postgresCareLinkAuditRepository, postgresCareLinkRepository, postgresCareLinkRoutineOptInRepository } from './postgres-care-link-repositories.ts';
 import { postgresCareLogRepository, postgresCareRoutineRepository, postgresCaregiverAccessRepository } from './postgres-care-repositories.ts';
 import { postgresFinderContactRepository } from './postgres-finder-contact-repository.ts';
+import { postgresCareActionPhotoRepository } from './postgres-care-action-photo-repository.ts';
 import { postgresEmergencyCardRepository, postgresEmergencyConsentRepository } from './postgres-emergency-repositories.ts';
 import { postgresCoOwnerRepository, postgresCoOwnerUnresolvedRepository, postgresOwnerRequestRepository, postgresOwnershipOps } from './postgres-ownership-repositories.ts';
 import { postgresSceneEmailQuotaRepository } from './postgres-scene-email-quota.ts';
@@ -1018,6 +1019,7 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     notifications: postgresNotificationRepository(client),
     emergencyCards: postgresEmergencyCardRepository(client),
     finderContacts: postgresFinderContactRepository(client),
+    careActionPhotos: postgresCareActionPhotoRepository(client),
     emergencyConsents: postgresEmergencyConsentRepository(client),
     emailInvitations: postgresEmailInvitationRepository(client),
     emailVerifications: postgresEmailVerificationRepository(client),

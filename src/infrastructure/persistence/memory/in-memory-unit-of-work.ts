@@ -88,6 +88,7 @@ import { memoryNotificationRepository, type NotificationMemoryState } from './in
 import { memoryCareLinkAuditRepository, memoryCareLinkRepository, memoryCareLinkRoutineOptInRepository } from './in-memory-care-link-repositories.ts';
 import { memoryCareLogRepository, memoryCareRoutineRepository, memoryCaregiverAccessRepository, type CareMemoryState } from './in-memory-care-repositories.ts';
 import { memoryFinderContactRepository, type FinderContactMemoryState } from './in-memory-finder-contact-repository.ts';
+import { memoryCareActionPhotoRepository, type CareActionPhotoMemoryState } from './in-memory-care-action-photo-repository.ts';
 import { memoryEmergencyCardRepository, memoryEmergencyConsentRepository, type EmergencyMemoryState } from './in-memory-emergency-repositories.ts';
 import { memoryCoOwnerRepository, memoryCoOwnerUnresolvedRepository, memoryOwnerRequestRepository, memoryOwnershipOps } from './in-memory-ownership-repositories.ts';
 import type { RecordModule, RecordOf } from '../../../domain/records/record-invariants.ts';
@@ -95,7 +96,7 @@ import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
-export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, AiMemoryState, TraceMemoryState, SuggestionMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState, EmailInvitationMemoryState, EmailVerificationMemoryState, PasswordResetMemoryState, FinderContactMemoryState, NotificationEmailMemoryState, EmailListsMemoryState {
+export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, AiMemoryState, TraceMemoryState, SuggestionMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState, EmailInvitationMemoryState, EmailVerificationMemoryState, PasswordResetMemoryState, FinderContactMemoryState, CareActionPhotoMemoryState, NotificationEmailMemoryState, EmailListsMemoryState {
   users: UserAccount[];
   sessions: Record<string, SessionRecord>;
   loginFailures: Record<string, string[]>;
@@ -353,6 +354,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       if (state.careLinks !== undefined) state.careLinks = state.careLinks.map((l) => (l.createdByUserId === userId || l.revokedByUserId === userId ? { ...l, createdByUserId: l.createdByUserId === userId ? null : l.createdByUserId, revokedByUserId: l.revokedByUserId === userId ? null : l.revokedByUserId } : l));
       if (state.careLinkOptIns !== undefined) state.careLinkOptIns = state.careLinkOptIns.map((o) => (o.enabledByUserId === userId ? { ...o, enabledByUserId: null } : o));
       if (state.careLinkAudit !== undefined) state.careLinkAudit = state.careLinkAudit.map((a) => (a.actorUserId === userId ? { ...a, actorUserId: null } : a));
+      if (state.careActionPhotos !== undefined) state.careActionPhotos = state.careActionPhotos.filter((c) => c.uploadedByUserId !== userId); // como ON DELETE CASCADE de care_action_photos.uploaded_by_user_id (023 I, INV-023-006)
       if (state.careLog !== undefined) state.careLog = state.careLog.map((e) => (e.performedByUserId === userId || e.revertedByUserId === userId ? { ...e, performedByUserId: e.performedByUserId === userId ? null : e.performedByUserId, revertedByUserId: e.revertedByUserId === userId ? null : e.revertedByUserId } : e));
     },
     async findAvatar(userId) {
@@ -597,6 +599,7 @@ function petRepository(state: MemoryState): PetRepositoryPort {
       if (state.emergencyConsents !== undefined) state.emergencyConsents = state.emergencyConsents.filter((c) => c.petId !== petId);
       if (state.finderContacts !== undefined) state.finderContacts = state.finderContacts.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de pet_finder_contacts (023 G)
       if (state.finderContactDays !== undefined) state.finderContactDays = state.finderContactDays.filter((d) => d.petId !== petId); // como ON DELETE CASCADE de pet_finder_contact_daily
+      if (state.careActionPhotos !== undefined) state.careActionPhotos = state.careActionPhotos.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de care_action_photos (023 I; el objeto lo recoge la conciliacion)
       if (state.petAllergies !== undefined) delete state.petAllergies[petId];
     },
     async findAvatarVersions(petIds) {
@@ -1631,6 +1634,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     emergencyCards: memoryEmergencyCardRepository(state),
     emergencyConsents: memoryEmergencyConsentRepository(state),
     finderContacts: memoryFinderContactRepository(state),
+    careActionPhotos: memoryCareActionPhotoRepository(state),
     notifications: memoryNotificationRepository(state),
     emailInvitations: memoryEmailInvitationRepository(state),
     emailVerifications: memoryEmailVerificationRepository(state),
