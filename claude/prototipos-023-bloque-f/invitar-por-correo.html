@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T3621 · Invitar por correo</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="proto-head"><p class="tag">Prototipo T3621 [DESIGN] · Bloque F · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1>«Mi cuenta»: Invitar por correo</h1><p class="lede">REQ-INV23-002. Un solo campo de correo (hasta 254 caracteres) y una respuesta neutra: el mensaje es el mismo exista o no una cuenta con ese correo.</p>
+<nav class="proto-nav" aria-label="Prototipos"><a href="invitar-por-correo.html">1. Invitar por correo</a><a href="pendientes.html">2. Pendientes</a><a href="correo-invitacion.html">3. Texto del correo</a><a href="registro-invite.html">4. Registro con invitación</a></nav></header>
+<main id="main" class="proto-main">
+<section class="case" aria-labelledby="a1"><h2 id="a1">1. Formulario</h2><p>Tarjeta nueva dentro de «Mi cuenta», debajo de los datos de la cuenta.</p>
+<div class="card"><h3 class="card-title">Invitar por correo</h3><p class="sub">Invita a alguien a unirse a Tipi. Le llegará un enlace de registro que vale 7 días.</p>
+<form novalidate onsubmit="return false"><p class="hint"><span class="req" aria-hidden="true">*</span> Campo obligatorio</p>
+<div class="field"><label for="c1">Correo de la persona <span class="req" aria-hidden="true">*</span></label><input id="c1" type="email" autocomplete="off" maxlength="254" placeholder="nombre@ejemplo.com" aria-describedby="c1h"><p id="c1h" class="hint">Máximo 254 caracteres.</p></div>
+<button type="button" class="btn btn-primary">Enviar invitación</button></form></div></section>
+<section class="case" aria-labelledby="a2"><h2 id="a2">2. Confirmación neutra (siempre la misma)</h2><p>El mensaje no dice si el correo ya tiene cuenta, si se envió o si se alcanzó algún tope. Se anuncia con rol status; el foco no se mueve.</p>
+<div class="card"><h3 class="card-title">Invitar por correo</h3>
+<form novalidate onsubmit="return false"><div class="field"><label for="c2">Correo de la persona <span class="req" aria-hidden="true">*</span></label><input id="c2" type="email" value="lucia@ejemplo.com" autocomplete="off" maxlength="254"></div>
+<div role="status" class="status"><span class="ic" aria-hidden="true">✉</span><div><p class="t">Listo</p><p>Si el correo puede recibir la invitación, le llegará en unos minutos. Puedes seguir su estado en «Invitaciones pendientes».</p></div></div>
+<button type="button" class="btn btn-secondary">Invitar a otra persona</button></form></div></section>
+<section class="case" aria-labelledby="a3"><h2 id="a3">3. Error de formato (único error visible)</h2><p>Solo se valida el formato localmente; nada se revela del servidor.</p>
+<div class="card"><h3 class="card-title">Invitar por correo</h3>
+<form novalidate onsubmit="return false"><div class="field"><label for="c3">Correo de la persona <span class="req" aria-hidden="true">*</span></label><input id="c3" type="email" value="lucia@ejemplo" aria-invalid="true" aria-describedby="c3e" style="border-color:#b91c1c"><p id="c3e" class="hint" style="color:#b91c1c;font-weight:600">Escribe un correo válido, por ejemplo nombre@ejemplo.com.</p></div>
+<button type="button" class="btn btn-primary">Enviar invitación</button></form></div></section>
+</main></body></html>
