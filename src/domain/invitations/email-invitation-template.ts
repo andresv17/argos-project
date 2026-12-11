@@ -1,0 +1,60 @@
+/**
+ * Plantilla del correo de invitación (feature 023, Bloque F, T3625; REQ-INV23-004). PURA: dice quién invita y lleva el enlace `/register?invite=<token>`; NO incluye mascotas, hogares ni datos clínicos,
+ * ni el motivo de la invitación. Los textos del invitador se escapan para HTML y se limpian de saltos de línea para el asunto (sin inyección de cabeceras).
+ *
+ * @implements REQ-INV23-004, REQ-INV23-010
+ */
+export interface InvitationEmailInput {
+  readonly inviterDisplayName: string;
+  readonly inviterUsername: string;
+  /** Origen público sin barra final (`ARGOS_PUBLIC_BASE_URL`). */
+  readonly publicBaseUrl: string;
+  readonly token: string;
+  readonly ttlDays: number;
+}
+
+export interface InvitationEmailContent {
+  readonly subject: string;
+  readonly text: string;
+  readonly html: string;
+}
+
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
+const clean = (value: string, max: number): string => value.replace(CONTROL, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+const escapeHtml = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+/** Enlace de registro con la invitación (el token es base64url: no necesita codificación adicional). */
+export const invitationLink = (publicBaseUrl: string, token: string): string => `${publicBaseUrl.replace(/\/+$/, '')}/register?invite=${encodeURIComponent(token)}`;
+
+export function buildInvitationEmail(input: InvitationEmailInput): InvitationEmailContent {
+  const name = clean(input.inviterDisplayName, 60) || 'Alguien';
+  const username = clean(input.inviterUsername, 40);
+  const link = invitationLink(input.publicBaseUrl, input.token);
+  const subject = `${name} te invita a unirte a Tipi`;
+  const who = username === '' ? name : `${name} (@${username})`;
+  const text = [
+    `${name} te invita a unirte a Tipi`,
+    '',
+    `Hola. ${who} te invitó a crear una cuenta en Tipi, la app para cuidar la salud de las mascotas del hogar.`,
+    '',
+    'Para aceptar, crea tu cuenta con este mismo correo:',
+    link,
+    '',
+    `El enlace vale ${input.ttlDays} días y solo se puede usar una vez. Si no conoces a ${name} o no esperabas este correo, ignóralo: no se crea ninguna cuenta.`,
+    '',
+    'Tipi · tipi.pet. Este mensaje se envió porque alguien escribió tu correo en una invitación.',
+  ].join('\n');
+  const html = [
+    '<!doctype html><html lang="es"><body style="font-family:Arial,Helvetica,sans-serif;color:#1f2a24;line-height:1.5">',
+    `<h1 style="font-size:20px">${escapeHtml(name)} te invita a unirte a Tipi</h1>`,
+    `<p>Hola. ${escapeHtml(who)} te invitó a crear una cuenta en Tipi, la app para cuidar la salud de las mascotas del hogar.</p>`,
+    '<p>Para aceptar, crea tu cuenta con este mismo correo:</p>',
+    `<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#2f5d46;color:#ffffff;border-radius:8px;text-decoration:none">Crear mi cuenta</a></p>`,
+    `<p>Si el botón no funciona, copia este enlace en tu navegador:<br>${escapeHtml(link)}</p>`,
+    `<p>El enlace vale ${input.ttlDays} días y solo se puede usar una vez. Si no conoces a ${escapeHtml(name)} o no esperabas este correo, ignóralo: no se crea ninguna cuenta.</p>`,
+    '<p style="font-size:12px;color:#5a6a61">Tipi · tipi.pet. Este mensaje se envió porque alguien escribió tu correo en una invitación.</p>',
+    '</body></html>',
+  ].join('');
+  return { subject, text, html };
+}

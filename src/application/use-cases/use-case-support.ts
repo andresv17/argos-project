@@ -9,6 +9,7 @@
  */
 
 import type { AiAssistantPort } from '../ports/ai-assistant.port.ts';
+import type { EmailSenderPort } from '../ports/email-sender.port.ts';
 import type { EmbeddingPort } from '../ports/embedding.port.ts';
 import type { AvatarFocus } from '../../domain/media/avatar-focus.ts';
 import type { PromptBlocks } from '../../domain/scene/prompt-blocks.ts';
@@ -124,6 +125,16 @@ export interface AiServices {
   readonly noticeVersion: string;
   /** Plazo de la llamada al proveedor, en segundos. */
   readonly timeoutSeconds: number;
+}
+
+/**
+ * Correo transaccional (023, Bloque F, T3625; REQ-INV23-001). Ausente: el correo esta desconectado (sin `EMAIL_DRIVER`) y el envio de invitaciones responde 503 `ERR-INV23-SENDING-PAUSED`.
+ * En runtime el emisor es el adaptador HTTP de Resend; nulo y memoria son solo de vitest.
+ */
+export interface EmailServices {
+  readonly sender: EmailSenderPort;
+  /** Origen publico sin barra final para armar enlaces (`ARGOS_PUBLIC_BASE_URL`). */
+  readonly publicBaseUrl: string;
 }
 
 export interface SceneServices {
@@ -271,6 +282,8 @@ export interface ApplicationDeps {
   readonly scene?: SceneServices;
   /** Asistente de IA del dueno (022, T3269). Ausente: sin rutas (404 uniforme). */
   readonly ai?: AiServices;
+  /** Correo transaccional (023, Bloque F). Ausente: el envio de invitaciones por correo responde 503. */
+  readonly email?: EmailServices;
   /** Acceso con Google (feature 008, T1121). Ausente: las operaciones de Google fallan cerrado. */
   readonly google?: GoogleServices;
   /** Portal de administración (feature 009, Fase 3). Ausente: no hay rutas de administración (404 uniforme). */
