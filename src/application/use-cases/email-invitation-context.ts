@@ -1,5 +1,5 @@
 /**
- * Enlace del contexto de la invitación por correo con la cuenta recién creada (feature 023, Bloque F, T3629; REQ-INV23-007). Si la invitación venía de invitar a una Manada (o a un cuidador, que es un rol de Manada) o de
+ * Enlace del contexto de la invitación por correo con la cuenta recién creada (feature 023, Bloque F, T3629; REQ-INV23-007). Si la invitación venía de invitar a un Tipi (o a un cuidador, que es un rol de Tipi) o de
  * co-propiedad, al terminar el alta queda una invitación dirigida a la cuenta nueva, lista en «Solicitudes» cuando la cuenta se apruebe. Si el contexto ya no es válido (hogar borrado, invitador sin potestad, mascota con
  * más de un titular que exige aprobación conjunta, etc.) simplemente no se crea nada: la cuenta nace igual y el alta no falla.
  *

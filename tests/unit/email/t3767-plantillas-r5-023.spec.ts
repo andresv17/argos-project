@@ -82,14 +82,14 @@ describe('T3767 contenido [REQ-INV23-025, REQ-INV23-026, REQ-INV23-027, INV-023-
     }
   });
 
-  it('INVITE_EXISTING_USER: texto generico por inviteKind (Manada o co-propiedad), SIN mascota, hogar ni invitador, con boton a Solicitudes', () => {
+  it('INVITE_EXISTING_USER: texto generico por inviteKind (Tipi o co-propiedad), SIN mascota, hogar ni invitador, con boton a Solicitudes', () => {
     const house = buildNotificationEmail('INVITE_EXISTING_USER', ORIGIN, FIELDS['INVITE_EXISTING_USER']!, { unsubscribeUrl: null });
     expect(house.subject).toBe('Tienes una acción pendiente en Tipi');
-    expect(house.text).toContain('invitación a una Manada');
+    expect(house.text).toContain('invitación a un Tipi');
     expect(house.text).toContain(`${ORIGIN}/solicitudes`);
     const co = buildNotificationEmail('INVITE_EXISTING_USER', ORIGIN, { ...FIELDS['INVITE_EXISTING_USER']!, inviteKind: 'CO_OWNER' }, { unsubscribeUrl: null });
     expect(co.text).toContain('invitación de co-propiedad');
-    expect(co.text).not.toContain('Manada');
+    expect(co.text).not.toContain('invitación a un Tipi');
     expect(() => buildNotificationEmail('INVITE_EXISTING_USER', ORIGIN, { ...FIELDS['INVITE_EXISTING_USER']!, inviteKind: 'CAREGIVER' }, { unsubscribeUrl: null })).toThrow(NotificationTemplateError); // BF-023-03: sin cuidador en 023
     for (const extra of ['petName', 'householdName', 'inviterUsername', 'inviterName']) expect(() => buildNotificationEmail('INVITE_EXISTING_USER', ORIGIN, { ...FIELDS['INVITE_EXISTING_USER']!, [extra]: 'x' }, { unsubscribeUrl: null }), extra).toThrow(NotificationTemplateError);
   });

@@ -5,7 +5,7 @@ import { ADMIN_EMAIL, ADMIN_EMAIL_2, adminKit, adminLogin } from '../../fixtures
 import { createApi, username, type Api, type ApiResponse } from './api-harness.ts';
 
 /**
- * T3629 por HTTP sobre SQLite (023, Bloque F, [GH:#76]): invitar a una Manada o por co-propiedad con un correo SIN cuenta deja la invitacion por correo, el 202 es identico al de una cuenta existente y, tras el alta
+ * T3629 por HTTP sobre SQLite (023, Bloque F, [GH:#76]): invitar a un Tipi o por co-propiedad con un correo SIN cuenta deja la invitacion por correo, el 202 es identico al de una cuenta existente y, tras el alta
  * con el enlace, la invitacion queda dirigida a la cuenta nueva. REQ-INV23-002, REQ-INV23-007, INV-020-005, EDGE-023-001.
  */
 let api: Api | null = null;
@@ -28,8 +28,8 @@ async function setup(): Promise<{ a: Api; sender: MemoryEmailSender; cookie: str
 const approve = async (a: Api, name: string): Promise<ApiResponse> => a.call('POST', `/api/admin/registrations/${a.db.prepare('SELECT id FROM users WHERE username = ?').pluck().get(name) as string}/approve`, { cookie: adminCookie, contract: false });
 const tokenOf = (text: string): string => /invite=([A-Za-z0-9_-]+)/.exec(text)![1]!;
 
-describe('T3629 invitar a una Manada por correo [REQ-INV23-002, REQ-INV23-007]', () => {
-  it('invitar a la Manada, abrir el enlace y registrarse deja la invitacion dirigida a la cuenta nueva', async () => {
+describe('T3629 invitar a un Tipi por correo [REQ-INV23-002, REQ-INV23-007]', () => {
+  it('invitar al Tipi, abrir el enlace y registrarse deja la invitacion dirigida a la cuenta nueva', async () => {
     const { a, sender, cookie } = await setup();
     await a.call('POST', `/api/households/${HOUSEHOLD.id}/invitations`, { cookie, body: { email: 'lucia@ejemplo.com', role: 'READER' }, contract: false });
     await flush();

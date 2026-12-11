@@ -48,7 +48,7 @@ interface Case {
 const DUE = '2026-12-05T05:00:00.000Z';
 const CASES: readonly Case[] = [
   { type: 'CO_OWNER_INVITE_RECEIVED', template: 'INVITE_EXISTING_USER', directed: true, target: { kind: 'SOLICITUDES', ref: 'co-propiedad' }, anchor: 'co-propiedad', topic: 'ACTION_REQUIRED', body: /invitación de co-propiedad/ },
-  { type: 'HOUSEHOLD_INVITE_RECEIVED', template: 'INVITE_EXISTING_USER', directed: true, target: { kind: 'SOLICITUDES', ref: 'tipi' }, anchor: 'tipi', topic: 'ACTION_REQUIRED', body: /invitación a una Manada/ },
+  { type: 'HOUSEHOLD_INVITE_RECEIVED', template: 'INVITE_EXISTING_USER', directed: true, target: { kind: 'SOLICITUDES', ref: 'tipi' }, anchor: 'tipi', topic: 'ACTION_REQUIRED', body: /invitación a un Tipi/ },
   { type: 'CHIP_CLAIM_RECEIVED', template: 'CHIP_CLAIM_RECEIVED', target: { kind: 'SOLICITUDES', ref: 'disputas' }, params: { petName: 'Argos' }, topic: 'ACTION_REQUIRED', body: /solicitud pendiente sobre tu mascota Argos/ },
   { type: 'DISPUTE_OPENED', template: 'DISPUTE_OPENED', target: { kind: 'PET', ref: PET }, params: { petName: 'Argos' }, topic: 'ACTION_REQUIRED', body: /solicitud pendiente sobre tu mascota Argos/ },
   { type: 'DISPUTE_RESOLVED', template: 'DISPUTE_RESOLVED', target: { kind: 'PET', ref: PET }, params: { petName: 'Argos' }, topic: 'ACTION_REQUIRED', body: /novedad sobre una solicitud de tu mascota Argos/ },
@@ -134,6 +134,20 @@ describe('T3767 los tipos de §6 por el despachador [REQ-INV23-025, REQ-INV23-02
 });
 
 describe('T3767 condiciones de envio de los tipos de R5 [EDGE-023-026, EDGE-023-029]', () => {
+  it('M-02: dos rutinas de la misma mascota vencidas el MISMO dia civil de Bogota a horas distintas envian un solo correo; otro dia envia otro', async () => {
+    const { a, sender, andres } = await boot();
+    await enable(a, andres, { CAREGIVER: true });
+    const overdue = CASES.find((c) => c.type === 'CARE_ROUTINE_OVERDUE')!;
+    await emit(a, overdue, 'CARE_ROUTINE_OVERDUE:r1:a', { occurredAt: '2026-11-25T13:00:00.000Z' }); // 08:00 en Bogota
+    await emit(a, overdue, 'CARE_ROUTINE_OVERDUE:r2:b', { occurredAt: '2026-11-26T02:30:00.000Z' }); // 21:30 del 25 en Bogota: mismo dia civil
+    await flush();
+    expect(sender.sent).toHaveLength(1);
+    await emit(a, overdue, 'CARE_ROUTINE_OVERDUE:r3:c', { occurredAt: '2026-11-26T13:00:00.000Z' }); // 26 en Bogota
+    await flush();
+    expect(sender.sent).toHaveLength(2);
+    expect(dispatchKeys(a).filter((k) => k.startsWith('W:CARE_ROUTINE_OVERDUE:'))).toEqual([`W:CARE_ROUTINE_OVERDUE:${PET}:2026-11-25`, `W:CARE_ROUTINE_OVERDUE:${PET}:2026-11-26`]);
+  });
+
   it('cuenta que no esta ACTIVE (en baja) o sin correo verificado: no sale nada ni se reserva', async () => {
     const { a, sender, andres } = await boot();
     await enable(a, andres, { HEALTH_REMINDERS: true });

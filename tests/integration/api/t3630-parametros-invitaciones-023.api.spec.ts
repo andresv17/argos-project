@@ -48,7 +48,7 @@ describe('T3630 interruptor de pausa [REQ-INV23-009]', () => {
     expect(sender.sent).toHaveLength(1);
   });
 
-  it('la pausa no rompe los flujos que ya responden 202 neutro (invitar a una Manada o co-propiedad se mantienen) ni deja filas', async () => {
+  it('la pausa no rompe los flujos que ya responden 202 neutro (invitar a un Tipi o co-propiedad se mantienen) ni deja filas', async () => {
     const { a, cookie } = await setup();
     setParam(a, 'email.sending_paused', 'true');
     const household = a.db.prepare('SELECT id FROM households LIMIT 1').pluck().get() as string;

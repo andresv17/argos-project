@@ -163,7 +163,7 @@ export function buildNotificationEmail(type: NotificationTemplateType, publicBas
         subject: `Tienes una acción pendiente en ${BRAND}`,
         heading: 'Tienes una acción pendiente',
         lead: `Hola, ${username}.`,
-        body: kind === 'HOUSEHOLD' ? `Tienes una invitación a una Manada esperando tu respuesta en ${BRAND}.` : `Tienes una invitación de co-propiedad esperando tu respuesta en ${BRAND}.`,
+        body: kind === 'HOUSEHOLD' ? `Tienes una invitación a un Tipi esperando tu respuesta en ${BRAND}.` : `Tienes una invitación de co-propiedad esperando tu respuesta en ${BRAND}.`,
         strong: [username],
         button: { label: 'Ver mis solicitudes', url: fields['appLink']! },
       };

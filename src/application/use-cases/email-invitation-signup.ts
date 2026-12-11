@@ -37,7 +37,7 @@ export async function linkApprovedAccountContext(deps: ApplicationDeps, r: Repos
 /** Consume el token (un solo uso) y deja el contexto listo en Solicitudes; si perdió la carrera, 404 y la transacción se revierte. */
 export async function consumeInvitationAtSignup(_deps: ApplicationDeps, r: RepositorySet, invitation: EmailInvitationRecord, account: UserAccount, now: string): Promise<void> {
   if (!(await r.emailInvitations.consume(invitation.id, account.id, now))) throw new DomainErrorV45('ERR-INV23-NOT-FOUND');
-  // H-05: el contexto (Manada, cuidador, co-propiedad) NO se enlaza aqui: la cuenta nace PENDING y su ventana de 7 dias corre desde la APROBACION (`linkApprovedAccountContext`).
+  // H-05: el contexto (Tipi, cuidador, co-propiedad) NO se enlaza aqui: la cuenta nace PENDING y su ventana de 7 dias corre desde la APROBACION (`linkApprovedAccountContext`).
 }
 
 /** Variante por id (alta con Google: el id viaja en el estado del flujo OAuth, nunca el token): vigente y con el correo de Google igual al invitado, o el mismo 404 uniforme (EDGE-023-003). */

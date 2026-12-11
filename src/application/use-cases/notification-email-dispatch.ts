@@ -7,11 +7,12 @@
  *   se registra (tipo y motivo, sin correo) y se descarta: la notificacion in-app es el respaldo.
  * - R5 (T3767; contrato `email-transactional` 0.1.3): 11 tipos de 016 -> 8 plantillas NOTIFICATION (`templateOfNotificationType`); los de ACTION_REQUIRED llevan texto generico con enlace a Solicitudes (sin mascota
  *   del hogar, invitador, contraparte ni microchip) y los recordatorios solo `petName`, fecha y enlace a la ficha. Un tipo sin plantilla no se envia ni reserva.
- * - Deduplicacion (EDGE-023-029): la clave de 016 (usuario + tipo + objeto + ventana) y, en los cuatro recordatorios, ademas (usuario, tipo, mascota, fecha de vencimiento): dos objetos del mismo dia no duplican el correo.
+ * - Deduplicacion (EDGE-023-029): la clave de 016 (usuario + tipo + objeto + ventana) y, en los cuatro recordatorios, ademas (usuario, tipo, mascota, DIA CIVIL de vencimiento en Bogota; M-02): dos objetos del mismo dia no duplican el correo.
  *   `CARE_LINK_EXPIRING` de un enlace ya revocado, vencido o inexistente al entregar NO sale.
  *
  * @implements REQ-INV23-019, REQ-INV23-020, REQ-INV23-025, REQ-INV23-026, REQ-INV23-027, INV-023-011, INV-023-013, EDGE-023-026, EDGE-023-029
  */
+import { bogotaCivilDate } from '../../domain/care/care-time.ts';
 import { listUnsubscribeHeaders } from '../../domain/email/list-email-footer.ts';
 import { buildNotificationEmail, petLinkOf, REMINDER_TEMPLATES, requestsLinkOf, templateOfNotificationType, NOTIFICATION_TEMPLATE_CATALOG, type NotificationFields } from '../../domain/email/notification-templates.ts';
 import { effectiveEmailTopics, emailTopicOfType } from '../../domain/notifications/email-topics.ts';
@@ -80,7 +81,7 @@ async function deliverOne(deps: ApplicationDeps, candidate: EmailCandidate): Pro
   if (email.requireUnsubscribe === true && (links === null || headers === null)) return; // R4: sin enlace de baja valido el correo NO sale (falla cerrado, antes de reservar)
   const content = buildNotificationEmail(type, email.publicBaseUrl, fields as NotificationFields, { unsubscribeUrl: links?.pageUrl ?? null }); // falla cerrado antes de reservar
   const now = deps.clock.nowIsoTimestamp();
-  const windowKey = REMINDER_TEMPLATES.includes(type) && candidate.petId !== null && candidate.occurredAt !== null ? `W:${type}:${candidate.petId}:${candidate.occurredAt}` : null;
+  const windowKey = REMINDER_TEMPLATES.includes(type) && candidate.petId !== null && candidate.occurredAt !== null ? `W:${type}:${candidate.petId}:${bogotaCivilDate(candidate.occurredAt)}` : null;
   const reserved = await deps.uow.runInTransaction(async (r) => {
     if (!(await r.notificationEmail.reserveDispatch(candidate.userId, candidate.dedupeKey, now))) return false; // ya se envio (o se intento) una vez
     return windowKey === null || (await r.notificationEmail.reserveDispatch(candidate.userId, windowKey, now)); // otro objeto del mismo tipo, mascota y vencimiento ya avisó

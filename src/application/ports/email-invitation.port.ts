@@ -16,9 +16,9 @@ export interface EmailInvitationRecord {
   readonly expiresAt: string;
   readonly status: EmailInvitationStatus;
   readonly contextKind: EmailInvitationContextKind | null;
-  /** Hogar de la invitación de Manada o cuidador (sin dato personal). */
+  /** Hogar de la invitación de Tipi o cuidador (sin dato personal). */
   readonly contextRef: string | null;
-  /** Rol propuesto en el hogar (`roleOnJoin`) cuando el contexto es Manada o cuidador. */
+  /** Rol propuesto en el hogar (`roleOnJoin`) cuando el contexto es Tipi o cuidador. */
   readonly contextRole: string | null;
   readonly createdAt: string;
   readonly lastSentAt: string;

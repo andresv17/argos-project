@@ -82,7 +82,7 @@ const notFound = (): DomainErrorV45 => new DomainErrorV45('ERR-INV23-NOT-FOUND')
 const sendingPaused = (): DomainErrorV45 => new DomainErrorV45('ERR-INV23-SENDING-PAUSED');
 const invalid = (detail: string, field: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field);
 
-/** Contexto que fijan las integraciones internas (Manada, cuidador, co-propiedad); el endpoint público no lo acepta (se ignora). */
+/** Contexto que fijan las integraciones internas (Tipi, cuidador, co-propiedad); el endpoint público no lo acepta (se ignora). */
 export interface InvitationContext {
   readonly kind: EmailInvitationContextKind;
   readonly ref: string;
@@ -152,7 +152,7 @@ export class EmailInvitationService {
 }
 
 /**
- * Integración con invitar a Manada, co-propiedad y cuidador (T3629): la fila de la invitación por correo se escribe SIEMPRE que haya correo conectado, sin pausa y con cupo (mismas lecturas y escrituras exista o no la cuenta,
+ * Integración con invitar a Tipi, co-propiedad y cuidador (T3629): la fila de la invitación por correo se escribe SIEMPRE que haya correo conectado, sin pausa y con cupo (mismas lecturas y escrituras exista o no la cuenta,
  * INV-020-005); no cambia el `202` ni lanza errores propios (tope, duplicado y pausa se omiten en silencio). Devuelve la entrega pendiente si el correo no tiene cuenta.
  */
 export async function issueForIntegration(deps: ApplicationDeps, r: RepositorySet, input: { readonly inviterUserId: string; readonly email: string; readonly context: InvitationContext; readonly now: string }): Promise<PendingDelivery | null> {
