@@ -276,3 +276,50 @@ resource "google_secret_manager_secret_version" "scene_quota_hmac_secret" {
     create_before_destroy = true
   }
 }
+
+# Correo de invitaciones (023, Bloque F, T3637; REQ-INV23-001, decisión de Neo: proveedor Resend, dominio tipi.pet verificado).
+# Solo los contenedores: NO hay google_secret_manager_secret_version, así que ni la clave de Resend ni el secreto HMAC entran al
+# repositorio ni al state. Carga inicial (fuera de Terraform, por Neo):
+#   printf '%s' "$RESEND_API_KEY" | gcloud secrets versions add argos-resend-api-key --data-file=- --project=<project_id>
+#   printf '%s' "$INVITE_HMAC_SECRET" | gcloud secrets versions add argos-invite-hmac-secret --data-file=- --project=<project_id>
+# Opcionales en el despliegue: sin versión habilitada, deploy-argos.yml no define EMAIL_DRIVER y el correo queda desconectado
+# (las invitaciones por correo responden 503, fail-closed). Nunca latest: solo la versión numérica más alta.
+resource "google_secret_manager_secret" "resend_api_key" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-resend-api-key"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_secret_manager_secret" "invite_hmac_secret" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-invite-hmac-secret"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}

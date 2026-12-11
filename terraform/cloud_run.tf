@@ -20,6 +20,12 @@
 # GOOGLE_OAUTH_CLIENT_SECRET desde Secret Manager (secreto argos-google-oauth-client-secret, versión numérica resuelta por CI, nunca el valor).
 # El secreto solo lo lee argos-run (secretAccessor, iam.tf). Mientras no exista versión, el despliegue con la referencia falla.
 # Portal /admin (009, REQ-ADM9-003): ARGOS_ADMIN_EMAILS desde Secret Manager (secreto argos-admin-emails, versión numérica resuelta por CI).
+# Correo de invitaciones (023, Bloque F, T3637; decisión de Neo: Resend, remitente no-reply@tipi.pet). Contrato que inyecta deploy-argos.yml
+# (Terraform no fija el entorno ni los secretos del servicio: ignore_changes los cubre):
+#   EMAIL_DRIVER=resend y EMAIL_FROM=no-reply@tipi.pet, solo si existe versión habilitada de argos-resend-api-key e argos-invite-hmac-secret.
+#   RESEND_API_KEY desde argos-resend-api-key:<versión numérica>; ARGOS_INVITE_HMAC_SECRET desde argos-invite-hmac-secret:<versión numérica>.
+# Sin versión, EMAIL_DRIVER no se define: la app arranca con el correo DESCONECTADO (503 en invitaciones). EMAIL_DRIVER=resend sin clave o
+# remitente NO arranca (email-config.ts, fail-closed), por eso ambos van juntos. Neo enciende email.verification_required aparte, con el envío probado.
 
 resource "google_cloud_run_v2_service" "argos" {
   project  = var.project_id

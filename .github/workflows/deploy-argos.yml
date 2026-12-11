@@ -214,6 +214,26 @@ jobs:
             echo "Secreto argos-origin-verify-secret sin versión numérica habilitada: sin ella *.run.app no queda protegido; se aborta el despliegue." >&2
             exit 1
           fi
+          # Correo de invitaciones (023, T3637; Resend, remitente no-reply@tipi.pet): opcional. EMAIL_DRIVER=resend solo si hay versión habilitada de
+          # la clave de Resend Y del HMAC de invitaciones; sin ambas el correo queda desconectado (503 en invitaciones) y la app arranca. Nunca latest.
+          RESEND_API_KEY_VERSION="$(optional_latest_version argos-resend-api-key)"
+          INVITE_HMAC_VERSION="$(optional_latest_version argos-invite-hmac-secret)"
+          EMAIL_ENV_FLAG=""
+          EMAIL_SECRET_FLAG=""
+          if [ -n "$RESEND_API_KEY_VERSION" ] && [ -n "$INVITE_HMAC_VERSION" ]; then
+            for v in "$RESEND_API_KEY_VERSION" "$INVITE_HMAC_VERSION"; do
+              if ! printf '%s' "$v" | grep -Eq '^[0-9]+$'; then
+                echo "Versión de secreto de correo no numérica; se aborta el despliegue." >&2
+                exit 1
+              fi
+            done
+            echo "::add-mask::${RESEND_API_KEY_VERSION}"
+            echo "::add-mask::${INVITE_HMAC_VERSION}"
+            EMAIL_ENV_FLAG=",EMAIL_DRIVER=resend,EMAIL_FROM=no-reply@tipi.pet"
+            EMAIL_SECRET_FLAG=",RESEND_API_KEY=argos-resend-api-key:${RESEND_API_KEY_VERSION},ARGOS_INVITE_HMAC_SECRET=argos-invite-hmac-secret:${INVITE_HMAC_VERSION}"
+          else
+            echo "Secretos de correo sin versión habilitada (resend o invite HMAC): EMAIL_DRIVER no se define; el correo queda desconectado." >&2
+          fi
           echo "::add-mask::${ORIGIN_VERIFY_VERSION}"
           for v in "$DB_VERSION" "$HMAC_VERSION" "$SHARE_HMAC_VERSION" "$OAUTH_SECRET_VERSION" "$ADMIN_EMAILS_VERSION" "$SCENE_QUOTA_HMAC_VERSION"; do
             if ! printf '%s' "$v" | grep -Eq '^[0-9]+$'; then
@@ -230,6 +250,8 @@ jobs:
           {
             echo "GEMINI_SECRET_FLAG=${GEMINI_SECRET_FLAG}"
             echo "PHONE_SECRET_FLAG=${PHONE_SECRET_FLAG}"
+            echo "EMAIL_ENV_FLAG=${EMAIL_ENV_FLAG}"
+            echo "EMAIL_SECRET_FLAG=${EMAIL_SECRET_FLAG}"
             echo "DB_VERSION=${DB_VERSION}"
             echo "HMAC_VERSION=${HMAC_VERSION}"
             echo "SHARE_HMAC_VERSION=${SHARE_HMAC_VERSION}"
@@ -296,8 +318,8 @@ jobs:
             --project "$PROJECT_ID" --region "$REGION" \
             --image "$IMAGE" \
             --no-traffic --tag "$TAG" \
-            --set-env-vars "COOKIE_SECURE=true,ARGOS_SCHEDULER_EMAIL=${ARGOS_SCHEDULER_EMAIL},ARGOS_OIDC_AUDIENCE=${OIDC_AUDIENCE},ARGOS_PUBLIC_BASE_URL=${PUBLIC_BASE_URL},ARGOS_TRUST_PROXY_HOPS=${TRUST_PROXY_HOPS},ARGOS_SHARE_PETS_CREATE_ENABLED=true,ARGOS_MEDIA_DRIVER=gcs,ARGOS_MEDIA_BUCKET=${ARGOS_MEDIA_BUCKET},ARGOS_MEDIA_SIGNED_URL_TTL_SECONDS=300,ARGOS_MEDIA_MAX_BYTES=10485760,ARGOS_MEDIA_MAX_BYTES_PER_OWNER=1073741824,ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS=4,ARGOS_SCENE_DRIVER=real,ARGOS_SCENE_MODEL=gemini-2.5-flash-image,ARGOS_SCENE_LOCATION=us-central1,ARGOS_SCENE_GEN_TIMEOUT_SECONDS=90,ARGOS_SCENE_QUEUE=argos-scene,ARGOS_SCENE_TASKS_SA_EMAIL=${ARGOS_SCENE_TASKS_SA_EMAIL},ARGOS_SCENE_WORKER_URL=${OIDC_AUDIENCE}/internal/scene-worker,ARGOS_SCENE_PROJECT_ID=${PROJECT_ID},ARGOS_AI_DRIVER=real,ARGOS_AI_PROJECT_ID=${PROJECT_ID},GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID},GOOGLE_OAUTH_REDIRECT_URI=${GOOGLE_OAUTH_REDIRECT_URI}" \
-            --set-secrets "DATABASE_URL=argos-database-url:${DB_VERSION},ARGOS_AUDIT_HMAC_SECRET=argos-audit-hmac-secret:${HMAC_VERSION},ARGOS_SHARE_IP_HMAC_SECRET=argos-share-ip-hmac-secret:${SHARE_HMAC_VERSION},GOOGLE_OAUTH_CLIENT_SECRET=argos-google-oauth-client-secret:${OAUTH_SECRET_VERSION},ARGOS_ADMIN_EMAILS=argos-admin-emails:${ADMIN_EMAILS_VERSION},ARGOS_SCENE_QUOTA_HMAC_SECRET=argos-scene-quota-hmac-secret:${SCENE_QUOTA_HMAC_VERSION},ARGOS_ORIGIN_VERIFY_SECRET=argos-origin-verify-secret:${ORIGIN_VERIFY_VERSION}${GEMINI_SECRET_FLAG}${PHONE_SECRET_FLAG}" \
+            --set-env-vars "COOKIE_SECURE=true,ARGOS_SCHEDULER_EMAIL=${ARGOS_SCHEDULER_EMAIL},ARGOS_OIDC_AUDIENCE=${OIDC_AUDIENCE},ARGOS_PUBLIC_BASE_URL=${PUBLIC_BASE_URL},ARGOS_TRUST_PROXY_HOPS=${TRUST_PROXY_HOPS},ARGOS_SHARE_PETS_CREATE_ENABLED=true,ARGOS_MEDIA_DRIVER=gcs,ARGOS_MEDIA_BUCKET=${ARGOS_MEDIA_BUCKET},ARGOS_MEDIA_SIGNED_URL_TTL_SECONDS=300,ARGOS_MEDIA_MAX_BYTES=10485760,ARGOS_MEDIA_MAX_BYTES_PER_OWNER=1073741824,ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS=4,ARGOS_SCENE_DRIVER=real,ARGOS_SCENE_MODEL=gemini-2.5-flash-image,ARGOS_SCENE_LOCATION=us-central1,ARGOS_SCENE_GEN_TIMEOUT_SECONDS=90,ARGOS_SCENE_QUEUE=argos-scene,ARGOS_SCENE_TASKS_SA_EMAIL=${ARGOS_SCENE_TASKS_SA_EMAIL},ARGOS_SCENE_WORKER_URL=${OIDC_AUDIENCE}/internal/scene-worker,ARGOS_SCENE_PROJECT_ID=${PROJECT_ID},ARGOS_AI_DRIVER=real,ARGOS_AI_PROJECT_ID=${PROJECT_ID},GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID},GOOGLE_OAUTH_REDIRECT_URI=${GOOGLE_OAUTH_REDIRECT_URI}${EMAIL_ENV_FLAG}" \
+            --set-secrets "DATABASE_URL=argos-database-url:${DB_VERSION},ARGOS_AUDIT_HMAC_SECRET=argos-audit-hmac-secret:${HMAC_VERSION},ARGOS_SHARE_IP_HMAC_SECRET=argos-share-ip-hmac-secret:${SHARE_HMAC_VERSION},GOOGLE_OAUTH_CLIENT_SECRET=argos-google-oauth-client-secret:${OAUTH_SECRET_VERSION},ARGOS_ADMIN_EMAILS=argos-admin-emails:${ADMIN_EMAILS_VERSION},ARGOS_SCENE_QUOTA_HMAC_SECRET=argos-scene-quota-hmac-secret:${SCENE_QUOTA_HMAC_VERSION},ARGOS_ORIGIN_VERIFY_SECRET=argos-origin-verify-secret:${ORIGIN_VERIFY_VERSION}${GEMINI_SECRET_FLAG}${PHONE_SECRET_FLAG}${EMAIL_SECRET_FLAG}" \
             --startup-probe "httpGet.path=/healthz,httpGet.port=8080,periodSeconds=2,failureThreshold=10,timeoutSeconds=1" \
             --liveness-probe "httpGet.path=/healthz,httpGet.port=8080,periodSeconds=10,failureThreshold=3,timeoutSeconds=1"
           gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format=json > "${RUNNER_TEMP}/service.json"

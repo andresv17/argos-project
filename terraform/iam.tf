@@ -276,3 +276,35 @@ resource "google_secret_manager_secret_iam_member" "run_origin_verify_secret" {
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.run.email}"
 }
+
+# argos-run: lectura de la clave de Resend (023, T3637), solo a nivel de secreto. Sin roles de proyecto. Ninguna otra cuenta lee el valor.
+resource "google_secret_manager_secret_iam_member" "run_resend_api_key" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.resend_api_key.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.run.email}"
+}
+
+# argos-run: lectura del secreto HMAC de invitaciones por correo (023, T3637), solo a nivel de secreto. Sin roles de proyecto.
+resource "google_secret_manager_secret_iam_member" "run_invite_hmac_secret" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.invite_hmac_secret.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.run.email}"
+}
+
+# argos-deployer: metadatos de versiones de la clave de Resend y del HMAC de invitaciones (resolución de la versión numérica en CI,
+# igual que el resto de secretos opcionales). Sin secretAccessor: el despliegue nunca lee el valor.
+resource "google_secret_manager_secret_iam_member" "deployer_secret_viewer_resend_api_key" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.resend_api_key.secret_id
+  role      = "roles/secretmanager.viewer"
+  member    = "serviceAccount:${google_service_account.deployer.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "deployer_secret_viewer_invite_hmac_secret" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.invite_hmac_secret.secret_id
+  role      = "roles/secretmanager.viewer"
+  member    = "serviceAccount:${google_service_account.deployer.email}"
+}

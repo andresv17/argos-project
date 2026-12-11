@@ -147,6 +147,20 @@ resource "google_logging_project_exclusion" "notifications_id_cursor_requests" {
   depends_on = [google_project_service.apis]
 }
 
+# Enlace de verificación de invitación por correo (023, Bloque F, T3637; INV-023-003, hallazgo M-4 de /rama y T-1 de /trinity).
+# El token viaja en la consulta de /register?invite=<token> en los correos ya enviados; el registro de solicitudes de Cloud Run lo guardaría
+# en claro en _Default. TRANSICIÓN: la plantilla debe pasar a /register#invite=<token> (fragmento, nunca llega al servidor); mientras existan
+# correos antiguos con la consulta, esta exclusión descarta esas solicitudes. Retirarla cuando no queden correos con `?invite=` (plazo de vencimiento).
+# Pendiente de aplicación por Neo (Nivel 2) tras revisar `terraform plan`.
+resource "google_logging_project_exclusion" "register_invite_requests" {
+  project     = var.project_id
+  name        = "${var.project_prefix}-exclude-register-invite-requests"
+  description = "Excluye del sumidero _Default las solicitudes a /register?invite= (el token de invitación no debe quedar en el registro)."
+  filter      = "resource.type=\"cloud_run_revision\" AND httpRequest.requestUrl =~ \"/register[?]([^&]*&)?invite=\""
+
+  depends_on = [google_project_service.apis]
+}
+
 # Retención explícita del sumidero _Default (018, resolución 7, T2516; REQ-IAC18-004). El valor se fija en código para que el plan
 # no dependa de la retención por defecto del proyecto. retentionDays actual: verificar en T2595a (paso 2) antes del apply; no se aplica aquí.
 resource "google_logging_project_bucket_config" "default_bucket_retention" {
