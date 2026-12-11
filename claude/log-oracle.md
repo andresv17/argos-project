@@ -1899,3 +1899,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 2 INFO). Ruta conforme con admin-novedades-notice 0.1.0: SUPER_ONLY sin step-up, 400 confirm, 422 solo cuerpo, 503; M-02 día civil Bogotá y "Tipi" conformes; M-03 aceptado.
 - Desviación conocida DEV-R5-SYNC: ruta síncrona vs preferencia de Neo de segundo plano (contrato fija 200 con conteos).
 - Gates: tsc 0; vitest dirigido 7 archivos verdes; oráculos CUMPLE; trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-R5-ruta-dedupe-ef33198-dab96aa-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3774 infra y Manada->Tipi en terms.ts (4b75b3a, 1c8965a)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Secretos sin versión, accessor solo run, viewer solo deployer, deploy sin latest ni _PREV, HMAC fail-closed con Resend; versión legal 0.2.0 intacta; Asistente sin tocar.
+- INFO-1: PetsPage.tsx:560 «Sin Tipi asignada» a dejar en «asignado» cuando Neo suelte el archivo (no tocado).
+- Gates: tsc 0; vitest dirigido 17 archivos 136/136; oráculos y trazabilidad 023 CUMPLE; terraform fmt OK. Acta: claude/veredicto-oracle-T3774-terms-4b75b3a-1c8965a-2026-12-11.md. Sin [x], sin push.
