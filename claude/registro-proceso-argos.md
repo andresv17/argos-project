@@ -5305,3 +5305,9 @@
 - 2026-12-11 morpheus: rama R2 APROBADO CON CONDICIÓN (0b04cc7); decisiones Tipi/ARGOS y Política §12 a Neo; seraph pendiente.
 - 2026-12-11 seraph: T3742 R1 restablecer clave CUMPLE CON OBSERVACIONES (0 CRIT/ALTA, 2 MEDIA: carrera sin oráculo fuerte y bloqueo por intentos no limpiado; 2 BAJA, 3 INFO); claude/informe-seraph-R1-restablecer-2026-12-11.md; commit local sin push
 - 2026-12-11 keymaker: correcciones auditoria R1/R2 (MEDIA-1/2 trinity, S-R1-01 seraph, C3 rama) aplicadas; S-R1-02 pendiente de Neo; gates verdes; commits locales sin push, sin [x]
+- 2026-12-11 oracle: revalidación R1/R2 PASS (0 CRIT/ALTA/MEDIA código; 1 MEDIA producto, 2 BAJA, 3 INFO); claude/veredicto-oracle-R1-R2-revalidacion-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: oracle R1/R2 PASS (28106e3); decisiones consolidadas a Neo; architect 0.1.1 DRAFT en curso.
+- 2026-12-11 architect: email-transactional 0.1.1 DRAFT (scope ALL|OTHERS en PASSWORD_CHANGED, sin supportHint; BAJA-1); commit local sin push
+- 2026-12-11 morpheus: architect 0.1.1 DRAFT (a0fbf70) listo para firma de Neo; drift de contrato registrado.
+- 2026-12-11 morpheus: directiva 258 de Neo; firmas commiteadas; despachados sati (prototipos Tipi) y keymaker (S-R1-02 + Política).
+- 2026-12-11 sati: prototipos de correo/restablecer de #76 con marca Tipi y tipi.pet; grep limpio; capturas regeneradas

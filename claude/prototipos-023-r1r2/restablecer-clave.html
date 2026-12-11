@@ -10,7 +10,7 @@
 <section class="cl-sec" aria-labelledby="s1"><div><h2 id="s1">1. Solicitar (interactivo)</h2><p>Escribe cualquier correo con forma válida y envía: el resultado es siempre el mismo. Un correo sin «@» muestra el único error posible (forma, 422).</p></div><div id="rq-demo"></div></section>
 <section class="cl-sec" aria-labelledby="s2"><div><h2 id="s2">2. Solicitud enviada (202 neutro)</h2><p>Mismo texto para cuenta local, solo-Google e inexistente. No dice «te enviamos un enlace»: dice «si corresponde a una cuenta». El foco pasa al aviso.</p></div><div id="rq-sent"></div></section>
 <section class="cl-sec" aria-labelledby="s3"><div><h2 id="s3">3. Demasiados intentos (429)</h2><p>Contador por IP y por correo; el mensaje no distingue cuentas.</p></div><div id="rq-429"></div></section>
-<section class="cl-sec" aria-labelledby="s4"><div><h2 id="s4">4. Definir clave nueva (interactivo)</h2><p>Se llega desde el enlace del correo. Política visible: 10 a 128 caracteres, mayúscula, número y símbolo. Prueba «corta», «Mascota2026» y «Argos-2026-Luna».</p></div><div id="df-demo"></div></section>
+<section class="cl-sec" aria-labelledby="s4"><div><h2 id="s4">4. Definir clave nueva (interactivo)</h2><p>Se llega desde el enlace del correo. Política visible: 10 a 128 caracteres, mayúscula, número y símbolo. Prueba «corta», «Mascota2026» y «Tipi-2026-Luna».</p></div><div id="df-demo"></div></section>
 <section class="cl-sec" aria-labelledby="s5"><div><h2 id="s5">5. Clave débil (422)</h2><p>Mensaje en el campo y aviso de formulario con role=alert.</p></div><div id="df-weak"></div></section>
 <section class="cl-sec" aria-labelledby="s6"><div><h2 id="s6">6. Enlace vencido o ya usado (404 uniforme)</h2><p>Un solo mensaje para token inexistente, vencido, usado, reemplazado o de cuenta eliminada. Ofrece pedir un enlace nuevo.</p></div><div id="df-404"></div></section>
 <section class="cl-sec" aria-labelledby="s7"><div><h2 id="s7">7. Clave cambiada</h2><p>Sesiones previas cerradas y aviso enviado al correo principal. La clave no se repite en ningún texto.</p></div><div id="df-ok"></div></section>
@@ -22,7 +22,7 @@ const NAMES=['','Débil','Media','Fuerte'];
 function score(v){return [v.length>=10&&v.length<=128,/[A-ZÁÉÍÓÚÑ]/.test(v),/\d/.test(v),/[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ\s]/.test(v)]}
 function level(v){if(!v)return 0;const r=score(v),n=r.filter(Boolean).length;if(!r[0])return 1;return n===4?3:n>=3?2:1}
 const NEUTRAL='Si el correo corresponde a una cuenta, te enviamos las instrucciones. Revisa tu bandeja de entrada y la carpeta de spam. El enlace dura 30 minutos.';
-const hdr=`<div class="cl-top"><span class="cl-brand">ARGOS</span><a class="cl-link" href="#" data-act="login">Iniciar sesión</a></div>`;
+const hdr=`<div class="cl-top"><span class="cl-brand">Tipi</span><a class="cl-link" href="#" data-act="login">Iniciar sesión</a></div>`;
 function reqList(v){const r=score(v);return REQS.map((t,i)=>`<li class="${r[i]&&v?'ok':''}"><span aria-hidden="true">${r[i]&&v?'✓':'○'}</span><span>${t}${r[i]&&v?' (cumple)':''}</span></li>`).join('')}
 function meter(L){return [1,2,3,4].map(i=>`<span class="cl-seg ${L&&i<=(L===3?4:L)?'on-'+L:''}"></span>`).join('')}
 
@@ -90,5 +90,5 @@ function define(id,o={}){
   define(u,{state:'ok'});document.getElementById(u+'-ok').focus()})}
 }
 request('rq-demo');request('rq-sent',{state:'sent'});request('rq-429',{state:'429',v:'ana@ejemplo.com'});
-define('df-demo');define('df-weak',{state:'weak',nv:'corta1',cf:'corta1'});define('df-404',{state:'404'});define('df-ok',{state:'ok'});define('df-err',{state:'err',nv:'Argos-2026-Luna',cf:'Argos-2026-Luna'});
+define('df-demo');define('df-weak',{state:'weak',nv:'corta1',cf:'corta1'});define('df-404',{state:'404'});define('df-ok',{state:'ok'});define('df-err',{state:'err',nv:'Tipi-2026-Luna',cf:'Tipi-2026-Luna'});
 </script></body></html>

@@ -693,3 +693,7 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 ## 2026-12-11 sati — T3736 (R1) y T3743 (R2) [DESIGN] prototipos de #76 ampliado
 - Creados en claude/prototipos-023-r1r2/: restablecer-clave.html (solicitar 202 neutro, enviada, 429, definir clave con política visible, 404 uniforme vencido/usado, éxito, error), correos-restablecer.html (enlace, solo-Google, aviso de cambio) y correos-cuenta.html (aprobación, rechazo, Google vinculado, cuenta eliminada, resumen a administradores). 9 capturas a 320/1024/1280.
 - axe wcag2a/2aa/21aa + best-practice 0 violaciones, sin desborde horizontal, objetivos >=44 px; mensajes con role=status/alert; foco movido al aviso. Hallazgo propio: `const top` choca con window.top (corregido a hdr). Pendiente aprobación de Neo; sin tocar src/tests/contratos/tasks.md; sin [x] ni firmas.
+
+## 2026-12-11 sati — Marca Tipi en prototipos de #76 (directiva 258, REQ-INV23-004)
+- En correos-cuenta, correos-restablecer y restablecer-clave (claude/prototipos-023-r1r2/): ARGOS -> Tipi, argos.example -> tipi.pet (De, asuntos, marca, enlaces, pies). Ejemplo de clave «Argos-2026-Luna» -> «Tipi-2026-Luna»; «ARGOS_ADMIN_EMAILS» -> «correos configurados» (nombre interno fuera de la maqueta). Estructura y estados intactos.
+- grep -i argos: 0 coincidencias. 9 capturas regeneradas a 320/1024/1280 con Playwright, sin desborde horizontal. Sin [x], sin push.
