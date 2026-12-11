@@ -181,7 +181,7 @@ resource "google_logging_project_exclusion" "email_unsubscribe_query_requests" {
 # Aplicar solo tras revisar `terraform plan` (lo ejecuta Neo).
 resource "google_logging_project_exclusion" "baja_correo_restablecer_clave_requests" {
   project     = var.project_id
-  name        = "${var.project_prefix}-exclude-baja-correo-restablecer-clave-requests"
+  name        = "${var.project_prefix}-exclude-baja-restablecer-clave-requests"
   description = "Excluye del sumidero _Default las solicitudes a /baja-correo y /restablecer-clave (un token de baja o de restablecimiento no debe quedar en el registro)."
   filter      = "resource.type=\"cloud_run_revision\" AND httpRequest.requestUrl =~ \"^https?://[^/]+/(baja-correo|restablecer-clave)([?/]|$)\""
 

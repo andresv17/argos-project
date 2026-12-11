@@ -238,6 +238,37 @@ jobs:
           else
             echo "Secreto argos-resend-api-key sin versión habilitada: EMAIL_DRIVER no se define; el correo queda desconectado (503 en invitaciones)." >&2
           fi
+          # Listas y baja de correo (023, R1..R6, T3774): secreto de firma del webhook de Resend y claves HMAC de baja y de supresión. Nunca latest:
+          # solo la versión numérica más alta. Sin _PREV: ese par se inyecta únicamente al rotar (cambio aparte). El webhook es opcional (sin él responde
+          # 401 uniforme); con el correo de Resend activo las dos claves HMAC son OBLIGATORIAS en producción, así que su falta aborta el despliegue.
+          EMAIL_LISTS_SECRET_FLAG=""
+          add_email_list_secret() {
+            local env_name="$1" secret_name="$2" required="$3" version
+            version="$(optional_latest_version "$secret_name")"
+            if [ -z "$version" ]; then
+              if [ "$required" = "required" ]; then
+                echo "Secreto ${secret_name} sin versión habilitada: ${env_name} es obligatorio con el correo de Resend activo; se aborta el despliegue (cargue la versión antes de desplegar)." >&2
+                exit 1
+              fi
+              echo "Secreto ${secret_name} sin versión habilitada: ${env_name} no se inyecta en esta revisión." >&2
+              return 0
+            fi
+            if ! printf '%s' "$version" | grep -Eq '^[0-9]+$'; then
+              echo "Versión de secreto ${secret_name} no numérica; se aborta el despliegue." >&2
+              exit 1
+            fi
+            echo "::add-mask::${version}"
+            EMAIL_LISTS_SECRET_FLAG="${EMAIL_LISTS_SECRET_FLAG},${env_name}=${secret_name}:${version}"
+          }
+          add_email_list_secret EMAIL_WEBHOOK_SECRET argos-email-webhook-secret optional
+          if [ -n "$RESEND_API_KEY_VERSION" ]; then
+            add_email_list_secret ARGOS_UNSUBSCRIBE_HMAC_SECRET argos-unsubscribe-hmac-secret required
+            add_email_list_secret ARGOS_SUPPRESSION_HMAC_SECRET argos-suppression-hmac-secret required
+          else
+            add_email_list_secret ARGOS_UNSUBSCRIBE_HMAC_SECRET argos-unsubscribe-hmac-secret optional
+            add_email_list_secret ARGOS_SUPPRESSION_HMAC_SECRET argos-suppression-hmac-secret optional
+          fi
+          EMAIL_SECRET_FLAG="${EMAIL_SECRET_FLAG}${EMAIL_LISTS_SECRET_FLAG}"
           echo "::add-mask::${ORIGIN_VERIFY_VERSION}"
           for v in "$DB_VERSION" "$HMAC_VERSION" "$SHARE_HMAC_VERSION" "$OAUTH_SECRET_VERSION" "$ADMIN_EMAILS_VERSION" "$SCENE_QUOTA_HMAC_VERSION"; do
             if ! printf '%s' "$v" | grep -Eq '^[0-9]+$'; then

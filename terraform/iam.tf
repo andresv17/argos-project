@@ -308,3 +308,48 @@ resource "google_secret_manager_secret_iam_member" "deployer_secret_viewer_invit
   role      = "roles/secretmanager.viewer"
   member    = "serviceAccount:${google_service_account.deployer.email}"
 }
+
+# argos-run: lectura del secreto de firma del webhook de Resend y de las claves HMAC de baja y de supresión (023, R1..R6, T3774), solo a nivel
+# de secreto. Sin roles de proyecto. Ninguna otra cuenta lee el valor.
+resource "google_secret_manager_secret_iam_member" "run_email_webhook_secret" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.email_webhook_secret.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.run.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "run_unsubscribe_hmac_secret" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.unsubscribe_hmac_secret.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.run.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "run_suppression_hmac_secret" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.suppression_hmac_secret.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.run.email}"
+}
+
+# argos-deployer: solo metadatos de versiones de esos tres secretos (resolución de la versión numérica en CI). Sin secretAccessor: el despliegue nunca lee el valor.
+resource "google_secret_manager_secret_iam_member" "deployer_secret_viewer_email_webhook_secret" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.email_webhook_secret.secret_id
+  role      = "roles/secretmanager.viewer"
+  member    = "serviceAccount:${google_service_account.deployer.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "deployer_secret_viewer_unsubscribe_hmac_secret" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.unsubscribe_hmac_secret.secret_id
+  role      = "roles/secretmanager.viewer"
+  member    = "serviceAccount:${google_service_account.deployer.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "deployer_secret_viewer_suppression_hmac_secret" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.suppression_hmac_secret.secret_id
+  role      = "roles/secretmanager.viewer"
+  member    = "serviceAccount:${google_service_account.deployer.email}"
+}

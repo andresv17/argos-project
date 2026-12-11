@@ -323,3 +323,71 @@ resource "google_secret_manager_secret" "invite_hmac_secret" {
 
   depends_on = [google_project_service.apis]
 }
+
+# Correo de listas y baja (023, R1..R6, T3774; contratos email-subscriptions y email-provider-webhooks). Solo los contenedores: NO hay
+# google_secret_manager_secret_version, así que ni el secreto de firma del webhook ni las claves HMAC entran al repositorio ni al state.
+# Carga inicial (fuera de Terraform, por Neo; ver claude/informe-link-T3774-2026-12-11.md §3.2):
+#   printf '%s' "$WHSEC" | gcloud secrets versions add argos-email-webhook-secret --data-file=- --project=<project_id>
+#   printf '%s' "$(openssl rand -hex 32)" | gcloud secrets versions add argos-unsubscribe-hmac-secret --data-file=- --project=<project_id>
+#   printf '%s' "$(openssl rand -hex 32)" | gcloud secrets versions add argos-suppression-hmac-secret --data-file=- --project=<project_id>
+# Las claves de baja y de supresión deben ser distintas entre sí y de las demás (invitaciones, auditoría). Rotación (_PREV): fuera de este
+# cambio; los contenedores _PREV se crearán solo cuando se rote. Nunca latest: deploy-argos.yml resuelve la versión numérica más alta.
+resource "google_secret_manager_secret" "email_webhook_secret" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-email-webhook-secret"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_secret_manager_secret" "unsubscribe_hmac_secret" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-unsubscribe-hmac-secret"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_secret_manager_secret" "suppression_hmac_secret" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-suppression-hmac-secret"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}
