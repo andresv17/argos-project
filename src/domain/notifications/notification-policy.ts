@@ -48,6 +48,8 @@ export const NOTIFICATION_TYPE_CATEGORY = {
   DEWORMING_DUE_SOON: 'HEALTH_QR',
   QR_AUTO_DEACTIVATED: 'HEALTH_QR',
   QR_SCANNED: 'HEALTH_QR',
+  // 023 (Bloque G, T3654, REQ-QRC23-002): el lector del QR dejó un contacto; aviso solo in-app a titulares, sin texto del lector (el detalle se abre en la ficha).
+  QR_CONTACT_LEFT: 'HEALTH_QR',
 } as const satisfies Record<string, NotificationCategory>;
 export type NotificationType = keyof typeof NOTIFICATION_TYPE_CATEGORY;
 
@@ -101,6 +103,7 @@ export const NOTIFICATION_PARAMS_BY_TYPE: Readonly<Record<NotificationType, Para
   DEWORMING_DUE_SOON: P_O,
   QR_AUTO_DEACTIVATED: P_O,
   QR_SCANNED: P_O,
+  QR_CONTACT_LEFT: P_O,
 };
 
 const MAX_LENGTH: Readonly<Record<Exclude<NotificationParamKey, 'occurredAt'>, number>> = { petName: 60, actorLabel: 60, routineName: 80 };

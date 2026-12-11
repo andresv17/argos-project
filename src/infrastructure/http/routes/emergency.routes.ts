@@ -25,7 +25,7 @@ import {
   UpdateAccountPhoneUseCase,
   UpdateCriticalAllergiesUseCase,
 } from '../../../application/use-cases/emergency-use-cases.ts';
-import { LeaveFinderContactUseCase, type LeaveFinderContactInput, type LeaveFinderContactResult } from '../../../application/use-cases/finder-contact-use-cases.ts';
+import { LeaveFinderContactUseCase, ListFinderContactsUseCase, type LeaveFinderContactInput, type LeaveFinderContactResult } from '../../../application/use-cases/finder-contact-use-cases.ts';
 import type { ApplicationDeps } from '../../../application/use-cases/use-case-support.ts';
 import { QR_CONTACT_BODY_LIMIT_BYTES } from '../../../domain/emergency/finder-contact.ts';
 import { hashEmergencyToken } from '../../../domain/emergency/token.ts';
@@ -261,10 +261,18 @@ export function registerEmergencyPrivateRoutes(app: FastifyInstance, { useCases 
   const consent = new SetEmergencyPhoneConsentUseCase(deps);
   const allergies = new UpdateCriticalAllergiesUseCase(deps);
   const phone = new UpdateAccountPhoneUseCase(deps);
+  const finderContacts = new ListFinderContactsUseCase(deps);
 
   app.get<PetParams>('/api/pets/:petId/emergency-card', { onRequest }, async (request, reply) => {
     privateHeaders(reply);
     return status.execute(request.userId, request.params.petId);
+  });
+
+  // 023 (T3654): contactos que dejó el lector del QR (45 días); solo titulares; `private, no-store`.
+  app.get<PetParams>('/api/pets/:petId/finder-contacts', { onRequest }, async (request, reply) => {
+    const view = await finderContacts.execute(request.userId, request.params.petId);
+    privateHeaders(reply);
+    return view;
   });
 
   app.post<PetParams>('/api/pets/:petId/emergency-card/activate', { onRequest }, async (request, reply) => {

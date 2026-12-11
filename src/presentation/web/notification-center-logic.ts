@@ -209,6 +209,9 @@ export function notificationText(type: string, params: Readonly<Record<string, s
       return when === '' ? `El QR de ${pet} se desactivó solo.` : `El QR de ${pet} se desactivó solo (${when}).`;
     case 'QR_SCANNED':
       return withWhen(`Escanearon el QR de ${pet}.`);
+    case 'QR_CONTACT_LEFT':
+      // 023 (G, T3654): sin nada del lector en el aviso; el detalle se abre en la ficha.
+      return withWhen(`Alguien dejó un contacto al escanear el QR de ${pet}.`);
     default:
       return FALLBACK_TEXT;
   }

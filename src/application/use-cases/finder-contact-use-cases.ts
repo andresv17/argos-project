@@ -8,6 +8,7 @@
  *
  * @implements REQ-QRC23-001, REQ-QRC23-002, REQ-QRC23-003, REQ-QRC23-004, INV-023-005, EDGE-023-008, EDGE-023-009
  */
+import { DomainError } from '../../generated/v38/index.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { sameHex } from '../../domain/emergency/phone-hmac.ts';
 import {
@@ -18,7 +19,9 @@ import {
 } from '../../domain/emergency/finder-contact.ts';
 import { sanitizePublicPetName } from '../../domain/emergency/text-policy.ts';
 import { emergencyOf, loadCardState, notFound } from './emergency-support.ts';
-import type { ApplicationDeps } from './use-case-support.ts';
+import { titularsOf } from './notification-emitter.ts';
+import { scheduleQrContactLeft } from './qr-notifications.ts';
+import { requireReadablePet, type ApplicationDeps } from './use-case-support.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -71,6 +74,36 @@ export class LeaveFinderContactUseCase {
       });
       return { accepted: true, contactId: id, petId: card.petId, createdAt: now };
     });
+    // 016/023 (T3654): aviso in-app a los titulares, tras confirmar la transacción y la respuesta; nunca altera el 202.
+    if (result.accepted) scheduleQrContactLeft(deps, result.petId, result.contactId, result.createdAt);
     return result;
+  }
+}
+
+/** Vista de un contacto para el titular: solo lo firmado en `emergency-finder-contact` 0.1.1 (sin ids internos, sin clave del limitador, sin IP). */
+export interface FinderContactView {
+  readonly displayName: string;
+  readonly contact: string;
+  readonly note: string | null;
+  readonly createdAt: string;
+}
+
+/**
+ * `GET /pets/{petId}/finder-contacts` (T3654, REQ-QRC23-002, INV-023-005): propietario y co-propietarios ACTIVE ven los contactos vigentes (45 dias), del mas reciente al mas antiguo.
+ * Autorizacion: la mascota no visible para quien llama es 404 uniforme; visible pero sin ser titular (p. ej. miembro de hogar o cuidador), `ERR-ACC-FORBIDDEN` (403) del contrato. Solo lectura: no escribe nada.
+ * @implements REQ-QRC23-002, INV-023-005
+ */
+export class ListFinderContactsUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(actorUserId: string, petId: string): Promise<{ readonly contacts: FinderContactView[] }> {
+    const { deps } = this;
+    const now = deps.clock.nowIsoTimestamp();
+    return deps.uow.runInTransaction(async (repositories) => {
+      await requireReadablePet(repositories, actorUserId, petId);
+      if (!(await titularsOf(repositories, petId)).includes(actorUserId)) throw new DomainError('ERR-ACC-FORBIDDEN', undefined, 'petId');
+      const rows = await repositories.finderContacts.listByPet(petId, now);
+      return { contacts: rows.map((r) => ({ displayName: r.displayName, contact: r.contact, note: r.note, createdAt: r.createdAt })) };
+    });
   }
 }
