@@ -5414,3 +5414,5 @@
 - 2026-12-11 architect: T3784 lista de retiro manual (claude/lista-retiro-declaraciones-manuales-T3784-2026-12-11.md): 11 retirables (tipos), 12 no retirables; H-T3784-A drift FinderContactItem.note; sin cambios de código, sin [x], sin push.
 - 2026-12-11 sati: T3671 prototipo carné digital (claude/prototipos-023-carne/, 3 capturas; axe 0); pendiente aprobación de Neo y cruce con T3670; sin [x], sin push.
 - 2026-12-11 keymaker T3784: retiro de 11 tipos manuales a alias v46 (8 entradas, presentación/aplicación/puertos); N1..N12 intactos; gates etapa 1 OK; commit local; sin push, sin [x].
+- 2026-12-11 morpheus: directiva Neo 1-7; orden note→Bloque H (T3672..T3675).
+- 2026-12-11 /oracle: T3784 retiro 461aa91 PASS CON CONDICIONES (tsc 0, vitest 118 verdes, oraculos/trazabilidad 023 CUMPLE); acta claude/veredicto-oracle-T3784-retiro-461aa91-2026-12-11.md

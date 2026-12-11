@@ -1914,3 +1914,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Solo cambio de token V45->V46 en 23 archivos; problem-details aditivo (V45 conservado); DomainError idéntico; contracts, src/generated y v45 intactos; refs v45 restantes solo las 2 intencionales.
 - Gates: tsc 0; vitest dirigido 15 archivos 87 verdes/1 omitido; oráculos 1233 CUMPLE; trazabilidad 023 CUMPLE. Retiro manual T3784 pendiente (documentado).
 - Acta: claude/veredicto-oracle-T3784-migracion-dab1b7b-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3784 retiro de tipos manuales a alias v46 (461aa91)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Solo RETIRABLES de la lista 4caae5a (8 archivos src); N1..N12 intactos (FinderContactItem/View con H-T3784-A abierto); solo tipos con nombres exportados conservados; contracts, src/generated, PetsPage y archivos de Neo sin tocar.
+- Gates: tsc 0; vitest dirigido 12 archivos 118 verdes; oraculos 1233 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-T3784-retiro-461aa91-2026-12-11.md. Sin [x], sin push.
