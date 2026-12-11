@@ -5367,3 +5367,7 @@
 - 2026-12-11 keymaker: directiva 270 soporte _PREV de baja y supresion (H-R4-A/B) con pruebas; gates verdes; sin push, sin [x]
 - 2026-12-11 · /rama · Revalidación textos Política §9/§12 Novedades (0ffb779): BLOQUEADO. §9 conforme; §12:316 con 3 ALTA (queja suprime la lista; 730 días no purga suscripciones activas; «o antes si eliminas tu cuenta» falso para supresiones). Dictamen: claude/dictamen-rama-R4-textos-revalidacion-2026-12-11.md; commit local sin push, sin [x].
 - 2026-12-11 oracle: revalidación _PREV/Política §9§12/fallos preexistentes PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO); B-R4-ORA-01 cerrado; claude/veredicto-oracle-PREV-politica-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: rama revalidación §12 BLOQUEADO (6d243de); decisiones de redacción/código a Neo por Logos.
+- 2026-12-11 morpheus: oracle _PREV PASS (d19d8d4); H-R4-A/B resueltas en código; pendiente decisiones Neo en Logos.
+- 2026-12-11 morpheus: directiva 270b; T3808/T3624 (f5b0cdf); despachados keymaker textos §12 y keymaker R6.
+- 2026-12-11 keymaker: directiva 270 decisiones 1-3, Politica §12 Novedades H-1..H-4 (solo texto), fixture+sha t3519; gates verdes
