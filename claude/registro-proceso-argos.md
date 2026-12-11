@@ -5371,3 +5371,7 @@
 - 2026-12-11 morpheus: oracle _PREV PASS (d19d8d4); H-R4-A/B resueltas en código; pendiente decisiones Neo en Logos.
 - 2026-12-11 morpheus: directiva 270b; T3808/T3624 (f5b0cdf); despachados keymaker textos §12 y keymaker R6.
 - 2026-12-11 keymaker: directiva 270 decisiones 1-3, Politica §12 Novedades H-1..H-4 (solo texto), fixture+sha t3519; gates verdes
+- 2026-12-11 morpheus: textos §12 H-1..H-3 aplicados (66c1a86); rama revalida en curso; R6 en curso.
+- 2026-12-11 rama: revalidacion 3 textos §12 (66c1a86): APROBADO CON CONDICION (C-1 aviso mascotas en queja, C-2 emisor R5 MARKETING, C-3 bump version). Dictamen claude/dictamen-rama-R4-textos-revalidacion3-2026-12-11.md
+- 2026-12-11 morpheus: rama revalidación 3 §12 APROBADO CON CONDICIÓN (68b2cfe); C-1 pendiente de Neo.
+- 2026-12-11 keymaker: R6 T3772/T3773 (catalogo 52 claves, modo de envio en invitaciones, subbloque Correo de Tipi en /admin, oraculos 44->52, suites t3772); gates verdes; contratos sin recompilar; sin push, sin [x]
