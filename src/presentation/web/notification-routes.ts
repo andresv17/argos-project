@@ -32,6 +32,8 @@ export function resolveNotificationTarget(target: NotificationTarget | null | un
   if (typeof ref !== 'string' || !UUID_V4.test(ref)) return NEUTRAL;
   if (kind === 'PET_ALBUM') return route(`/mascotas/${encodeURIComponent(ref)}/album`);
   if (kind === 'HOUSEHOLD') return route('/households');
+  // 023 (Bloque G, directiva 266): el aviso de contacto del lector abre la pestaña QR de la ficha, donde vive FinderContactsPanel (`?tab=qr`, mapa cerrado de pet-sections).
+  if (kind === 'PET_QR') return route(`/?pet=${encodeURIComponent(ref)}&tab=qr`);
   if (PET_FICHA_KINDS.has(kind)) return route(`/?pet=${encodeURIComponent(ref)}`);
   return NEUTRAL;
 }
