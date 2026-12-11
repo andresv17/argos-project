@@ -76,9 +76,9 @@ export const SCENE_EMPTY_TITLE = 'Tu escena aparecerá aquí';
 export const SCENE_EMPTY_BODY = 'Cuando la generes, verás a tu manada en una sola imagen.';
 export function SceneEmptyState(): JSX.Element {
   return (
-    <div data-testid="scene-empty-state" role="img" aria-label="Ilustración de un tipi con huellas: aún no hay escena" className="flex aspect-square w-full max-w-md flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-forest/35 bg-meadow p-6 text-center">
-      <svg viewBox="0 0 200 160" aria-hidden="true" className="h-auto w-[70%] max-w-[12rem]">
-        <ellipse cx="100" cy="142" rx="78" ry="9" fill="#1F3D36" opacity=".12" />
+    <div data-testid="scene-empty-state" className="flex aspect-square w-full max-w-md flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-forest/35 bg-meadow p-6 text-center">
+      <svg viewBox="0 0 200 160" role="img" aria-label="Ilustración de un tipi con huellas: aún no hay escena" className="h-auto w-[70%] max-w-[12rem]">
+        <ellipse aria-hidden="true" cx="100" cy="142" rx="78" ry="9" fill="#1F3D36" opacity=".12" />
         <path d="M100 22 38 140h124z" fill="#F6F1E4" stroke="#1F3D36" strokeWidth="4" strokeLinejoin="round" />
         <path d="M100 22 82 140h36z" fill="#1F3D36" />
         <path d="M100 22V8m0 14L84 6m16 16 16-16" stroke="#1F3D36" strokeWidth="4" strokeLinecap="round" fill="none" />
