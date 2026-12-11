@@ -15,6 +15,8 @@ import { SceneEmptyState } from '../../../src/presentation/web/components/SceneB
 import { SuggestionsView, type SuggestionsViewProps } from '../../../src/presentation/web/components/SuggestionsScreen.tsx';
 import { HOUSEHOLD_TABS } from '../../../src/presentation/web/pages/HouseholdsPage.tsx';
 import { SolicitudesView } from '../../../src/presentation/web/pages/SolicitudesPage.tsx';
+import { SceneBlockView } from '../../../src/presentation/web/components/SceneBlock.tsx';
+import { sceneView, sceneViewSinImagen } from './escena-fixtures.ts';
 import { invitationView } from './presentation-fixtures.ts';
 import { SECTION_LABEL, visibleSections } from '../../../src/presentation/web/pet-sections.ts';
 import { AI_CHECKBOX_LABEL } from '../../../src/presentation/web/ai-consent-view.ts';
@@ -82,6 +84,42 @@ describe('T3555 estado vacío ilustrativo de Escena [REQ-UXP23-004]', () => {
     expect(html).not.toContain('Aún no hay imagen');
     expect(html).not.toMatch(/>\?</);
     expect(html).toContain('aspect-square');
+  });
+});
+
+describe('Ajuste Bloque E: Escena sin imagen cargable muestra el estado vacío a la izquierda [REQ-UXP23-004]', () => {
+  const base = { idPrefix: 'escena-x', scope: { kind: 'OWNER' }, status: 'READY', error: null, busy: false, onRegenerate: noop } as const;
+  it('src null: estado vacío en la columna izquierda, sin <img> ni «Descargar imagen»', () => {
+    const html = renderToStaticMarkup(h(SceneBlockView, { ...base, view: sceneViewSinImagen() } as never));
+    expect(html).toContain('data-testid="scene-empty-state"');
+    expect(html).toContain('lg:grid-cols-[28rem_minmax(0,1fr)]');
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('Descargar imagen');
+    expect(html.match(/scene-empty-state/g)?.length).toBe(1);
+  });
+  it('con imagen: se pinta <img> con onError y el botón de descarga, sin estado vacío', () => {
+    const html = renderToStaticMarkup(h(SceneBlockView, { ...base, view: sceneView() } as never));
+    expect(html).toContain('<img');
+    expect(html).toContain('Descargar imagen');
+    expect(html).not.toContain('scene-empty-state');
+  });
+  it('onError: marca el fallo, conserva onImageError, oculta imagen y descarga, y se reinicia al cambiar src', () => {
+    const src = read('src/presentation/web/components/SceneBlock.tsx');
+    expect(src).toMatch(/const handleImageError = \(\): void => \{\s*setImgFailed\(true\);\s*onImageError\?\.\(\);/);
+    expect(src).toContain('onError={handleImageError}');
+    expect(src).toMatch(/useEffect\(\(\) => \{\s*setImgFailed\(false\);\s*\}, \[src\]\);/);
+    expect(src).toContain('const showImage = view !== null && src !== null && !imgFailed;');
+    expect(src).toContain('downloadHref === null || !showImage ? null');
+    expect(src).toMatch(/!showImage \? \(\s*<SceneEmptyState \/>/);
+  });
+});
+
+describe('Ajuste Bloque E: PetForm en 2 columnas alineadas [REQ-UXP23-002]', () => {
+  it('Foto de perfil: selector a la izquierda y URL a la derecha; las cuatro secciones con items-start', () => {
+    const src = read('src/presentation/web/components/PetForm.tsx');
+    expect((src.match(/sm:grid-cols-2 sm:items-start/g) ?? []).length).toBe(4);
+    const html = renderToStaticMarkup(h(PetForm, { profile: null, onSubmit: asyncNoop, onCancel: noop }));
+    expect(html.indexOf('photo')).toBeLessThan(html.indexOf('URL del avatar'));
   });
 });
 

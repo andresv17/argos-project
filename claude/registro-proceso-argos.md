@@ -5197,3 +5197,48 @@
 - 2026-12-10 morpheus: T3618 H-2 en curso (base 54b91f1). Orden Neo: pruebas acotadas al bloque; despacho keymaker sobre pasos 4-6 del plan §6.
 - 2026-12-10 morpheus: regla de tope 2 workers y pruebas acotadas documentada en CLAUDE.md §7.1 y claude/entorno-y-lecciones.md (orden Neo).
 - 2026-12-10 keymaker: T3618 H-2 pasos 4-6 cerrados (reinicio win:/sm: + pruebas); tsc 0, unit dirigido y gates OK; commit local, sin push.
+- 2026-12-10 morpheus: commits 7e043a8 (H-2) y bd44fb0 (gobernanza) sin push; suites dirigidas asistente 8/8, reinicio 5/5, sugerencias 21/21.
+- 2026-12-10 morpheus: precios oficiales verificados: el Anexo A da 45 000 / 75 000; los 39 000 / 67 000 de 1.15.2 omitían la entrada máxima. Decisión de costo pendiente de Neo; pasos 3 y 7 despachados.
+- 2026-12-10 keymaker: T3618 pasos 3 y 7 (textos por periodo DAY/WEEK/MONTH + ayudas c1-c6); tsc 0, unit dirigido 271 ok, gates OK; commit local sin push. Detalle en claude/log-keymaker.md
+- 2026-12-10 oracle: T3618 pasos 3 y 7 (7e043a8/bd44fb0/80a788e) FAIL por 1 MEDIA (globalCapReached sin tope mensual global); gates etapa 1 verdes; veredicto en claude/veredicto-oracle-T3618-pasos-3-7-2026-12-10.md
+- 2026-12-10 architect: MEDIA-1 T3618: DRAFT ai-assistant-0.5.3 (globalCapWindow opcional nullable DAY|WEEK|MONTH). 0.5.2 intacta; sin firma/commit; src/ intacto.
+- 2026-12-10 morpheus: Logos encendida por orden de Neo; reporte consolidado con decisiones de costo y 0.5.3 dejado en el canal.
+- 2026-12-10 morpheus: directiva Neo por Logos: costos 45000/75000, defecto 66, D-2 con /rama, 0.5.3 APPROVED. Despacho rama -> keymaker -> oracle.
+- 2026-12-10 rama: D-2 escena 80→66 dictamen APROBADA CON CONDICIÓN (criterio updated_at<=applied_at de 0049/0045; updated_by NULL no discrimina); SQL propuesto en claude/migraciones-propuestas-023-D2/ (0066 SQLite, 0062 PG) sin aplicar; sin commit.
+- 2026-12-10 morpheus: Neo aprueba D-2 (opción A) por Logos; keymaker incluye migraciones 0066/0062 en el commit.
+- 2026-12-10 keymaker: T3618 MEDIA-1/BAJA-1 (globalCapWindow 0.5.3), costos 45000/75000, defecto 66; sin migracion D-2 (pendiente confirmacion directa de Neo); detalle en claude/log-keymaker.md
+- 2026-12-10 architect: admin-parameters 1.15.3 DRAFT (costos 45000/75000, defecto 66) redactado; bloque-d §6 alineado; sin firma.
+- 2026-12-10 oracle: T3618 7629bf4 PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO); MEDIA-1 y BAJA-1 cerradas; gates etapa 1 verdes; veredicto en claude/veredicto-oracle-T3618-7629bf4-2026-12-10.md
+- 2026-12-10 morpheus: Neo movió migraciones D-2 y firmó 1.15.3; keymaker ajusta tests de lista e integración a 66/45000/75000.
+- 2026-12-10 morpheus: Neo ordena compilar contratos firmados (0.5.3, 0.2.4, 1.15.3) tras commit D-2; keymaker notificado.
+- 2026-12-10 keymaker: T3618 D-2 migraciones 0066/0062 + tests de lista e integracion a 66 y 45000/75000; commit local sin push
+- 2026-12-10 keymaker: T3618 contratos 023 compilados en v45 (ai-assistant 0.5.3, error-catalog 0.2.4); commit local sin push
+
+- 2026-12-10 oracle: T3618 20d3454+208e654 PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Migraciones 0066/0062 condicionales e idempotentes, listas coinciden, v45 coherente con 0.5.3/0.2.4, assistant-api.ts limpio. Gates etapa 1 verdes (tsc 0, 23 archivos vitest, oraculos, trazabilidad). Veredicto: claude/veredicto-oracle-T3618-20d3454-208e654-2026-12-10.md
+- 2026-12-10 morpheus: commit df9f4e2 (contratos firmados y docs Bloque D, sin push); Bloque E arranca con T3550 diagnóstico.
+- 2026-12-10 keymaker: T3550 diagnostico UX en research.md (parpadeo = AppShell remontado por ruta con estado suggestionsEnabled local; puntos 3 y 9 ya cerrados por 022); no reproducido en navegador; commit local sin push
+- 2026-12-10 sati: T3551 prototipos Bloque E en claude/prototipos-023-bloque-e/ (4 piezas, 320/1024/1280 sin desborde); pendiente aprobación de Neo; commit local sin push
+- 2026-12-10 morpheus: Neo aprueba prototipos Bloque E; keymaker implementa T3552-T3561; T3554 por referencia.
+- 2026-12-10 keymaker: Bloque E T3552 banner Solicitudes (PortalHero, Bandeja); commit local sin push
+- 2026-12-10 keymaker: Bloque E T3553 PetForm foto primero y tres secciones; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3555 estado vacio ilustrativo de Escena; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3556 Compartir con veterinario; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3557 requisitos de contrasena dinamicos; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3558 sin tarjeta vacia de consentimiento en Sugerencias; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3559 PortalLayout compartido y estado de tres valores de Sugerencias; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3560 verificado sin codigo (ya cumple desde 022); commit local sin push
+- 2026-12-10 keymaker: Bloque E T3561 suites dirigidas del bloque (13 nuevas + 33 specs verdes); commit local sin push
+- 2026-12-10 morpheus: Bloque E implementado en dcc8c2c; sati audita T3562; oracle T3563 después.
+- 2026-12-10 sati: T3562 informe Bloque E (0 CRIT, 0 ALTA, 1 MEDIA, 4 BAJA, 6 INFO); no bloquea a /oracle; claude/informe-sati-T3562-bloque-e-2026-12-10.md
+- 2026-12-10 morpheus: sati T3562 terminado (0 CRIT/ALTA, 1 MEDIA M-1); keymaker corrige M-1; oracle T3563 después.
+- 2026-12-10 keymaker: T3562 M-1 role img movido al svg del estado vacio de Escena; gates OK; commit local sin push
+- 2026-12-10 oracle: T3563 Bloque E FAIL (1 MEDIA: hex sueltos en SceneBlock rompen t2618; resto OK); veredicto en claude/veredicto-oracle-T3563-bloque-e-2026-12-10.md
+- 2026-12-10 morpheus: oracle T3563 FAIL por hex sueltos en svg de Escena; keymaker corrige a tokens; revalidación corta.
+- 2026-12-10 keymaker: T3563 M-1 hex del svg de Escena a tokens (fill-forest, fill-accent-soft, fill-terracota); t2618/t3561/t875 verdes; commit local sin push
+- 2026-12-10 oracle: T3563 revalidación a1c5c55 PASS (M-1 cerrada; tsc, t2618/t3561/t875, oracles, trazabilidad OK); claude/veredicto-oracle-T3563-revalidacion-a1c5c55-2026-12-10.md
+- 2026-12-10 morpheus: Bloque E validado en código (Neo); arranca Bloque F con T3620 diagnóstico.
+- 2026-12-10 keymaker: T3620 diagnóstico invitaciones por correo en research.md (sin puerto de correo, /register sin ?invite=); commit local sin push
+- 2026-12-10 sati: T3621 prototipos Bloque F listos en claude/prototipos-023-bloque-f/ (320/1024/1280 sin desborde); pendientes de aprobación de Neo (ruta /registro vs /register; lista sin correo en claro)
+- 2026-12-10 merovingian: T3623 veredicto proveedor de correo en claude/veredicto-merovingian-T3623-proveedor-correo-2026-12-10.md (recomienda Mailgun región UE; SES UE alternativa; decisiones D23-03 para Neo); commit local de6b760 sin push
+- 2026-12-10 morpheus: directiva Neo en terminal: ajuste Bloque E y decisiones Bloque F aprobadas; Logos OFF.
+- 2026-12-10 keymaker: Ajuste Bloque E (Escena sin imagen -> estado vacio a la izquierda; PetForm 2 columnas alineadas); tsc, 14 specs, oracles y trazabilidad OK; commit local sin push

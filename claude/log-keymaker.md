@@ -5353,3 +5353,25 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - compile-contracts.sh --feature 023: FILES23 usa ai-assistant 0.5.3 (en vez de 0.5.1) y se valida error-catalog 0.2.4 (APPROVED, supersedes 0.2.3, codigos y entradas identicos). v45 ahora declara quota.period, monthlyResetsAt y globalCapWindow.
 - admin-parameters 1.15.2/1.15.3: sin paths ni esquemas de datos (solo cifras y catalogo), no se agregan al compilador. AssistantStatusData reducido al ensanche tolerante (period/monthlyResetsAt opcionales por compatibilidad). t3269 api alineado al estado completo.
 - tsc 0; unit/integracion dirigidos verdes; gates OK. Sin push.
+
+## 2026-12-10 T3550 diagnostico UX (solo lectura, sin cambios en src/ ni tests/)
+- Parpadeo de «Deja tu sugerencia»: NavLink de la barra en AppShell con estado local `suggestionsEnabled=false` hasta que responde `GET /api/suggestions/config`; AppShell se remonta por ruta (App.tsx y AboutRoute.tsx), de ahi el parpadeo. Falla de `config` (no solo 404) tambien lo oculta sin reintento.
+- Puntos 3 y 9: ya cerrados por 022 en estructura (`assistant-chat-card`, commit 64e58d2 de casilla/leyenda). T3560 solo verifica y conserva casilla IA y leyenda en Registro con fecha (Bloque A).
+- No reproducido en navegador; detalle en specs/023-.../research.md seccion «T3550 diagnostico UX». Commit local, sin push, sin marcar [x].
+
+## 2026-12-10 Bloque E (#160) T3552..T3561 (UI pulido, prototipos aprobados)
+- T3552: SolicitudesView usa PortalHero con burbuja «Bandeja» y subtítulo «Lo que espera tu respuesta»; el texto guía por estado pasa a ser la descripción del banner. T3553: PetForm en secciones Foto de perfil (PetPhotoPicker + URL del avatar), Datos básicos, Salud y registro y Hogar (solo alta o con asignaciones).
+- T3554 cerrada por referencia (sin código, decisión de Neo). T3555: SceneEmptyState (tipi con huellas) reemplaza «Aún no hay imagen» en SceneBlock; el «?» no existía en la fuente actual (el cuadro era ese texto punteado).
+- T3556: «Compartir» -> «Compartir con veterinario» en pestaña de ficha y de hogar, y título de ShareLinks (antes «con mi veterinario»); pestañas con max-w-full y px-4 en móvil; unit y e2e actualizados. T3557: PasswordStrengthMeter vacío sin requisitos; al escribir solo «Falta: …». T3558: tarjeta de consentimiento solo si granted=false.
+- T3559: PortalLayout (App.tsx) = una sola instancia de AppShell para /acerca-de y el portal; AppShell con estado unknown/enabled/disabled (solo 404 apaga; otros fallos reintentan al navegar mientras unknown); sin caché (T3730 la hará). T3560: verificado, ya cumple (AI_CHECKBOX_LABEL «Acepto activar…», RequiredLegend en Registro); sin código, guardado por test. T3561: t3561-pulido-bloque-e-023.spec.ts (13) + ajustes.
+- Gates: tsc 0; 33 specs dirigidos verdes; verify-oracles y verify-traceability 023 CUMPLE. Sin push, sin [x], sin contratos ni generated.
+
+## 2026-12-10 — T3620 diagnóstico invitaciones por correo (Bloque F)
+- Solo lectura; sección «T3620 diagnóstico invitaciones por correo» añadida a specs/023-.../research.md; commit local sin push; sin cambios en src/tests/contratos.
+- Hallazgos: correo hoy solo resuelve cuenta verificada (invite-by-email.ts); sin cuenta = fila inerte sin envío; no existe EmailSenderPort ni adaptadores; ruta real es /register (no /registro) y no lee ?invite=.
+- Límites: INVITE 20/15 min (env), CO_OWNER_INVITE 5/día (constante), sin limitador por IP ni parámetros /admin para correo.
+
+## 2026-12-10 Ajuste Bloque E
+- SceneBlock.tsx: imgFailed (onError, reset en src) + SceneEmptyState en columna izquierda; sin descarga si no hay imagen.
+- PetForm.tsx: foto/URL en 2 columnas; sm:items-start en 4 secciones.
+- Pruebas añadidas en t3561. Gates OK.

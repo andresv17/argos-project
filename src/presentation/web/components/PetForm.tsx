@@ -249,12 +249,12 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
       <h2 id={`${prefix}-title`} className="text-lg font-semibold">
         {profile === null ? 'Nueva mascota' : `Editar a ${profile.name}`}
       </h2>
-      <section aria-labelledby={`${prefix}-sec-foto`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
+      <section aria-labelledby={`${prefix}-sec-foto`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 sm:items-start">
         <h3 id={`${prefix}-sec-foto`} className="text-base font-semibold text-midnight sm:col-span-2">
           Foto de perfil
         </h3>
         {profile === null ? (
-          <div className="min-w-0 sm:col-span-2">
+          <div className="min-w-0">
             <PetPhotoPicker idPrefix={`${prefix}-photo`} onPhoto={(blob) => { photo.current = blob; }} />
           </div>
         ) : null}
@@ -267,7 +267,7 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
           <AvatarExternalLink avatarUrl={form.values.avatarUrl} />
         </div>
       </section>
-      <section aria-labelledby={`${prefix}-sec-basicos`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
+      <section aria-labelledby={`${prefix}-sec-basicos`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 sm:items-start">
         <h3 id={`${prefix}-sec-basicos`} className="text-base font-semibold text-midnight sm:col-span-2">
           Datos básicos
         </h3>
@@ -332,7 +332,7 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
         />
         {profile === null ? null : <BiographyField id={`${prefix}-biography`} value={form.values.biography ?? ''} onChange={form.onChange} errors={form.errors} />}
       </section>
-      <section aria-labelledby={`${prefix}-sec-salud`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
+      <section aria-labelledby={`${prefix}-sec-salud`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 sm:items-start">
         <h3 id={`${prefix}-sec-salud`} className="text-base font-semibold text-midnight sm:col-span-2">
           Salud y registro
         </h3>
@@ -372,7 +372,7 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
         <TextField id={`${prefix}-microchipId`} label="Microchip (15 dígitos, opcional)" name="microchipId" value={form.values.microchipId ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-microchip-tip`} label="Microchip">{MICROCHIP_TIP}</InfoTip>} />
       </section>
       {profile === null || canAssign ? (
-        <section aria-labelledby={`${prefix}-sec-hogar`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
+        <section aria-labelledby={`${prefix}-sec-hogar`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 sm:items-start">
           <h3 id={`${prefix}-sec-hogar`} className="text-base font-semibold text-midnight sm:col-span-2">
             Hogar
           </h3>
