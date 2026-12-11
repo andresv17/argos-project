@@ -366,3 +366,8 @@ Auditoria contacto lector QR 6d7611e..a9aaa55: 0 CRIT, 0 ALTA, M-01 sin tope por
 - Auditados 5bb1bb3, ba5ca9d, 4bbf8ca (solo lectura). Semgrep con tests/security/sast-rules/: 0 hallazgos en 14 archivos.
 - Conteo: CRIT 0, ALTA 0, MEDIA 2 (límite IP de baja puede dar 429 a clientes de correo; Novedades sin titularidad del correo, para R5), BAJA 3, INFO 6.
 - Acta: claude/informe-trinity-R4-2026-12-11.md. Sin push, sin [x], sin tocar src/ ni contracts/.
+
+## 2026-12-11 — T3698 auditoría subida por enlace de la foto del cuidador (Bloque I)
+- Alcance d79c4b1, eebfc70, da6d1a6, 2860278, 3881e05; lectura estática + 28 pruebas locales verdes. Sin cambios en src/tests/contracts.
+- Resultado: CRIT 0, ALTA 0, MEDIA 0, BAJA 4 (reversión deja foto; sin tope concurrencia/rechazos por usuario; carrera cuota entre mascotas; pruebas IP/token/CSRF), INFO 8.
+- Acta: claude/informe-trinity-T3698-bloque-i-2026-12-11.md. Sin [x], sin push.
