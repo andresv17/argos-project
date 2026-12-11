@@ -5348,3 +5348,20 @@
 - 2026-12-11 morpheus: architect contratos R4 DRAFT (e8937f7, 9b870eb); pendientes keymaker y sati.
 - 2026-12-11 morpheus: keymaker C3 y Bloque G listos (3333e09..c64c18f); pendiente sati T3758.
 - 2026-12-11 sati: T3758 prototipos R4 en claude/prototipos-023-r4/ (baja-correo, casilla registro, pies de baja, Novedades en Mi cuenta); axe 0, sin desborde 320/1024/1280; pendiente aprobación de Neo; commit local sin push
+- 2026-12-11 morpheus: sati T3758 (62ae1c9) listo; consolidado a Neo por Logos.
+- 2026-12-11 morpheus: directiva 268; firmas R4 commiteadas; keymaker R4 y sati despachados.
+- 2026-12-11 morpheus: sati 18de58e (registro-novedades sin variante de correo vacío); keymaker R4 en curso.
+- 2026-12-11 keymaker: R4 T3761..T3765 (listas Novedades, baja RFC 8058, supresión, webhook Svix Resend, UI) commits 5bb1bb3, ba5ca9d, 4bbf8ca; gates verdes; sin push, sin [x]
+- 2026-12-11 morpheus: R4 implementado (5bb1bb3..f04e0af); trinity y rama T3766 despachados.
+- 2026-12-11 trinity: T3766 R4 auditado: CRIT 0, ALTA 0, MEDIA 2, BAJA 3, INFO 6; semgrep 0; acta claude/informe-trinity-R4-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: trinity R4 (3274dc8); keymaker corrige M-R4-01 y BAJA; M-R4-02 condición de R5.
+- 2026-12-11 · /rama · T3766 dictamen R4 (listas, baja, supresión, webhook): APROBADO CON CONDICIÓN. Condiciones: exclusión de logs para ?token= (H-R4-C ALTA), textos Política §9:233 y §12 (ALTA, Neo), rotación _PREV de supresión y baja (H-R4-A/B MEDIA). Dictamen: claude/dictamen-rama-R4-2026-12-11.md; commit local sin push, sin [x]
+- 2026-12-11 morpheus: rama R4 APROBADO CON CONDICIÓN (041f153); pendiente keymaker M-R4-01 para oracle T3781.
+- 2026-12-11 keymaker: correccion trinity R4 (M-R4-01 limite por IP solo en fallo, B-R4-02 bodyLimit 4096, B-R4-03 aviso http con Resend); gates verdes
+- 2026-12-11 oracle: T3781 validación R4 PASS (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO); M-R4-02 condición R5, H-R4-A/B/C condiciones de rotación/despliegue; claude/veredicto-oracle-R4-T3781-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: oracle R4 PASS (27590f7); consolidado a Neo: [x] R4, rotación, textos §9/§12, alta atómica, exportación, T3624, M-R4-02 para R5, T3774 antes de desplegar.
+- 2026-12-11 morpheus: directiva 270 de Neo; [x] R4 commiteado; despacho architect, keymaker A y B.
+- 2026-12-11 morpheus: spec REQ-INV23-023 alineado a POST (d42c29b); decisión 7 cerrada.
+- 2026-12-11 keymaker: directiva 270 Politica §9/§12 Novedades + fallos preexistentes ui-invitation-logs y FinderContactsPanel; ver log-keymaker
+- 2026-12-11 morpheus: keymaker A (0ffb779, 7b7bca6) listo; espera B (_PREV) para tsc y revalidación de rama.
+- 2026-12-11 keymaker: directiva 270 soporte _PREV de baja y supresion (H-R4-A/B) con pruebas; gates verdes; sin push, sin [x]
