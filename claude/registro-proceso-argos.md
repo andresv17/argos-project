@@ -5430,3 +5430,4 @@
 - 2026-12-11 keymaker T3690: diagnóstico foto del cuidador en research.md (almacén y saneo existen; brechas B-1 recompresión solo cliente, B-4 multipart en espacio público 4 KiB, B-7 cuota sin tabla, B-9 retención de cuenta); 7 decisiones de Sati cruzadas; sin [x], sin push.
 - 2026-12-11 morpheus: directiva Neo iter 286; despacho architect (care-action-photo) y keymaker (3 ajustes UX).
 - 2026-12-11 architect: T3692 care-action-photo 0.1.0 DRAFT ajustado (B1..B4: cliente reduce/servidor sanea, regla de fin cuenta, cuota 10/dia, listado care-photos en lugar de hasPhoto, multipart acotado); README y T3693 alineados; sin firma, sin [x], sin push.
+- 2026-12-11 keymaker: 3 ajustes UX (pestaña Carné ?tab=carne 0b8da9b, intro del carné retirada dd547e4, foto al inicio en edición ccb777b); gates etapa 1 verdes salvo 4 fallos preexistentes ajenos; sin push, sin [x]
