@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildNotificationEmail, NOTIFICATION_TEMPLATE_CATALOG, NotificationTemplateError, petLinkOf, type NotificationTemplateType } from '../../../src/domain/email/notification-templates.ts';
+import { buildNotificationEmail, NOTIFICATION_TEMPLATE_CATALOG, TEMPLATE_OF_NOTIFICATION_TYPE, NotificationTemplateError, petLinkOf, type NotificationTemplateType } from '../../../src/domain/email/notification-templates.ts';
 import { EMAIL_DISPATCH_RETENTION_DAYS, EMAIL_TOPICS, EMAIL_TOPIC_DEFAULTS, EMAIL_TOPIC_TYPES, effectiveEmailTopics, emailTopicOfType } from '../../../src/domain/notifications/email-topics.ts';
 import { NOTIFICATION_TYPE_CATEGORY } from '../../../src/domain/notifications/notification-policy.ts';
 
@@ -42,13 +42,17 @@ describe('T3753 mapa tema -> tipos [REQ-INV23-019]', () => {
     expect(emailTopicOfType('VACCINE_DUE_SOON')).toBe('HEALTH_REMINDERS');
   });
 
-  it('el catalogo de plantillas de R3 solo contiene tipos del mapa (los de R5, T3767, llegan despues)', () => {
-    for (const [type, spec] of Object.entries(NOTIFICATION_TEMPLATE_CATALOG)) expect(emailTopicOfType(type), type).toBe(spec.topic);
+  it('cada plantilla del catalogo (R3 y R5) pertenece al tema del tipo de 016 que la dispara', () => {
+    for (const [type, spec] of Object.entries(NOTIFICATION_TEMPLATE_CATALOG)) {
+      const origins = Object.entries(TEMPLATE_OF_NOTIFICATION_TYPE).filter(([, v]) => v.template === type);
+      expect(origins.length, type).toBeGreaterThan(0);
+      for (const [origin] of origins) expect(emailTopicOfType(origin), origin).toBe(spec.topic);
+    }
   });
 });
 
 const PET = '11111111-1111-4111-8111-111111111111';
-const FIELDS: Record<NotificationTemplateType, Record<string, string>> = {
+const FIELDS: Partial<Record<NotificationTemplateType, Record<string, string>>> = {
   QR_CONTACT_LEFT: { username: 'ana_ruiz', petName: 'Luna', petLink: petLinkOf('https://tipi.pet', PET) },
   QR_SCANNED: { username: 'ana_ruiz', petName: 'Luna', occurredAt: '2026-12-11T15:42:00.000Z' },
   QR_AUTO_DEACTIVATED: { username: 'ana_ruiz', petName: 'Luna' },
@@ -78,7 +82,7 @@ describe('T3753 contenido sin datos sensibles [REQ-INV23-020, INV-023-011]', () 
     }
     expect(() => buildNotificationEmail('QR_CONTACT_LEFT', 'https://tipi.pet', { ...FIELDS.QR_CONTACT_LEFT!, petLink: 'https://malo.example/?pet=x' }, { unsubscribeUrl: null })).toThrow(NotificationTemplateError);
     expect(() => buildNotificationEmail('QR_CONTACT_LEFT', 'https://tipi.pet', { username: 'ana_ruiz', petName: 'Luna' }, { unsubscribeUrl: null })).toThrow(NotificationTemplateError);
-    expect(() => buildNotificationEmail('CARE_ROUTINE_OVERDUE' as NotificationTemplateType, 'https://tipi.pet', {}, { unsubscribeUrl: null })).toThrow(NotificationTemplateError);
+    expect(() => buildNotificationEmail('NO_EXISTE' as NotificationTemplateType, 'https://tipi.pet', {}, { unsubscribeUrl: null })).toThrow(NotificationTemplateError);
   });
 
   it('el nombre de la mascota se escapa y no puede romper el asunto (sin nombre en el asunto)', () => {

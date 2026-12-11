@@ -194,14 +194,13 @@ describe('T3753 deduplicacion, fallo y rollback [REQ-INV23-019, INV-023-013]', (
     expect([sender.sent.length, dispatchRows(a)]).toEqual([0, 0]);
   });
 
-  it('QR_SCANNED sale solo con su tema encendido; un tipo del mapa sin plantilla en R3 (VACCINE_DUE_SOON) y uno solo-in-app (OWNER_REQUEST_PENDING) no envian ni reservan', async () => {
+  it('QR_SCANNED sale solo con su tema encendido; un tipo solo-in-app (OWNER_REQUEST_PENDING) no envia ni reserva', async () => {
     const { a, sender, andres } = await boot();
     await emit(a, 'QR_SCANNED', 's-0');
     await flush();
     expect(sender.sent).toHaveLength(0); // tema QR_SCANNED apagado por defecto
     await a.call('PUT', '/api/notifications/email-preferences', { cookie: andres, body: { topics: { QR_SCANNED: true, HEALTH_REMINDERS: true } }, ...NC });
     await emit(a, 'QR_SCANNED', 's-1');
-    await emit(a, 'VACCINE_DUE_SOON', 'v-1');
     await emit(a, 'OWNER_REQUEST_PENDING', 'o-1');
     await flush();
     expect(sender.sent).toHaveLength(1);
