@@ -17,6 +17,7 @@ import { hashSessionToken, sessionStateAt } from '../../domain/auth/session-poli
 import { DomainError } from '../../generated/index.ts';
 import { DomainError as DomainErrorV35 } from '../../generated/v35/index.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
+import { deliverTransactional, type PendingTransactional } from './transactional-email.ts';
 import { eraseAccountInTransaction, type ErasureBlock } from './account-use-cases.ts';
 import { beginAuthorization, requireGoogle, serverMisconfigured, type GoogleAuthorizationStart } from './google-auth-use-cases.ts';
 import { purgeObjects, reinforcePrefix, reinforceUserPrefix } from './media-use-cases.ts';
@@ -127,8 +128,10 @@ export class DeleteAccountWithGoogleUseCase {
 
     const objectKeys: string[] = [];
     let ownedPetIdsForCleanup: string[] = [];
+    let deletionNotice: PendingTransactional | null = null;
     await this.deps.uow.runInTransaction(async (repositories) => {
       objectKeys.length = 0;
+      deletionNotice = null;
       // B2: la sesión y la cuenta siguen vigentes (petición simultánea).
       const account = await repositories.users.findById(userId);
       const session = await repositories.sessions.findByToken(sessionToken);
@@ -149,11 +152,13 @@ export class DeleteAccountWithGoogleUseCase {
       });
       objectKeys.push(...erased.objectKeys);
       ownedPetIdsForCleanup = erased.ownedPetIds;
+      deletionNotice = erased.notice;
     }).catch(async (error: unknown) => {
       if (!(error instanceof HouseholdsActiveErrorPending)) throw error;
       // La transacción ya se revirtió (incluido el consumo de la prueba): la lista se arma en una lectura aparte, sin escribir.
       throw new HouseholdsActiveError(await this.deps.uow.runInTransaction((repositories) => describeAffectedHouseholds(repositories, userId, error.block)));
     });
+    deliverTransactional(this.deps, deletionNotice); // 023 F R2 (T3746): aviso de baja tras el commit (destinatario ya resuelto antes del borrado)
     // Tras el commit: borrado inmediato de los objetos y refuerzo por `list` (REQ-GCS-004); lo que falle lo reintenta el mantenimiento.
     await purgeObjects(this.deps, objectKeys);
     await reinforcePrefix(this.deps, ownedPetIdsForCleanup);

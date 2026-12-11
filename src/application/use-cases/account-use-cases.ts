@@ -49,6 +49,7 @@ import { anonymizeActorNotices } from './notification-retention.ts';
 import { EmailInUseError, type SelfEmails } from '../../domain/auth/email-in-use.ts';
 import { purgeAfterOf, type DeletionChannel } from '../../domain/account/user-existence-trace.ts';
 import { selfEmailsOf } from './self-emails.ts';
+import { deliverTransactional, pendingForPrimaryEmail, type PendingTransactional } from './transactional-email.ts';
 import { mapEmailViolation } from './email-violation.ts';
 import { assertMatchesAnnotatedSchema, assertMatchesSchema, toSelfProfile, type ApplicationDeps } from './use-case-support.ts';
 
@@ -171,7 +172,9 @@ export class ChangePasswordUseCase {
   async execute(userId: string, sessionToken: string | null, input: unknown): Promise<204> {
     const valid = assertMatchesAnnotatedSchema<ChangePasswordInput>('ChangePasswordInput', validateChangePasswordInput, input);
     const now = this.deps.clock.nowIsoTimestamp();
+    let notice: PendingTransactional | null = null;
     const changed = await this.deps.uow.runInTransaction(async (repositories) => {
+      notice = null;
       const account = await requireAccount(repositories, userId);
       if (!(await verifyCurrentPassword(this.deps, repositories, account, valid.currentPassword, now))) return false;
       const changedAccount: UserAccount = { ...account, passwordHash: await this.deps.hasher.hash(valid.newPassword) };
@@ -179,9 +182,12 @@ export class ChangePasswordUseCase {
       // La vista canónica excluye passwordHash: la fila existe pero ambos hashes coinciden (INV-AUD-001).
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: changedAccount });
       if (sessionToken !== null) await repositories.sessions.revokeOthers(userId, sessionToken, now);
+      // 023 F R2 (T3746, REQ-INV23-017): aviso de cambio de clave al correo PRINCIPAL (solo el instante; nunca la clave ni su pista), enviado despues de la respuesta.
+      notice = await pendingForPrimaryEmail(this.deps, repositories, changedAccount, 'PASSWORD_CHANGED', { changedAt: now });
       return true;
     });
     if (!changed) throw invalidCredentialsError();
+    deliverTransactional(this.deps, notice);
     return 204;
   }
 }
@@ -234,8 +240,10 @@ export class DeleteAccountUseCase {
     // REQ-GCS-004: claves de medios y avatares de todas las mascotas propias; se encolan en la transacción y se borran tras el COMMIT.
     const objectKeys: string[] = [];
     let ownedPetIdsForCleanup: string[] = [];
+    let deletionNotice: PendingTransactional | null = null;
     await runOwnershipTransaction(this.deps, async (repositories) => {
       objectKeys.length = 0;
+      deletionNotice = null;
       // B2: la sesión y la cuenta siguen vigentes (petición simultánea).
       const account = await repositories.users.findById(userId);
       const session = sessionToken === null ? null : await repositories.sessions.findByToken(sessionToken);
@@ -255,7 +263,9 @@ export class DeleteAccountUseCase {
       });
       objectKeys.push(...erased.objectKeys);
       ownedPetIdsForCleanup = erased.ownedPetIds;
+      deletionNotice = erased.notice;
     });
+    deliverTransactional(this.deps, deletionNotice); // 023 F R2 (T3746): aviso de baja tras el commit (destinatario ya resuelto antes del borrado)
     // Tras el commit: borrado inmediato de los objetos y refuerzo por `list` (REQ-GCS-004); lo que falle lo reintenta el mantenimiento.
     await purgeObjects(this.deps, objectKeys);
     await reinforcePrefix(this.deps, ownedPetIdsForCleanup);
@@ -278,6 +288,8 @@ export interface ErasureOutcome {
   /** Claves de medios encoladas en la transacción; se borran tras el COMMIT (REQ-GCS-004). */
   readonly objectKeys: string[];
   readonly ownedPetIds: string[];
+  /** 023 F R2 (T3746): aviso `ACCOUNT_DELETED` resuelto ANTES de borrar el correo (el destinatario solo vive en memoria hasta el envio tras el commit). */
+  readonly notice: PendingTransactional | null;
 }
 
 /**
@@ -405,11 +417,13 @@ export async function eraseAccountInTransaction(
   const suggestionGroupIds = await repositories.suggestions.groupIdsOfUser(userId);
   // 023 (Bloque C, T3573, D23-05 a, REQ-USR23-004, EDGE-023-006): traza minima en la MISMA transaccion y para AMBOS canales (una sola fila por cuenta; `purge_after` = baja + 36 meses). Solo el nombre y las fechas: sin correo, nacimiento, edad ni id.
   await repositories.userExistenceTrace.recordDeletion({ id: deps.ids.nextId(), username: account.username, requestedAt: account.createdAt, acceptedAt: null, deletedAt: now, channel, purgeAfter: purgeAfterOf(now) });
+  // 023 F R2 (T3746, REQ-INV23-017): el destinatario (correo principal) se lee AHORA, antes de que `users.delete` y la cascada borren el correo y las identidades; el aviso no repite datos de la cuenta y sale tras el commit.
+  const notice = await pendingForPrimaryEmail(deps, repositories, account, 'ACCOUNT_DELETED', { deletedAt: now });
   await repositories.users.delete(userId);
   await reconcileSuggestionGroups(repositories, suggestionGroupIds);
   // B10: poscondición: ninguna fila referencia al usuario (la cascada de la clave foránea elimina también `auth_identities` y los estados de flujo).
   if ((await repositories.users.countReferences(userId)) !== 0) {
     throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'La eliminación de la cuenta dejó filas que referencian al usuario; se revierte.');
   }
-  return { objectKeys, ownedPetIds };
+  return { objectKeys, ownedPetIds, notice };
 }

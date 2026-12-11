@@ -11,6 +11,7 @@
  * @implements REQ-APR9-003, REQ-APR9-005, REQ-ADM9-004, EDGE-009-002, EDGE-009-003, EDGE-009-039, EDGE-009-040, NFR-009-004, STATE-ACCT9-001, ERR-ADMIN-REGISTRATION-NOT-FOUND, INV-ARCH-001, INV-ARCH-002
  */
 
+import { deliverTransactional, pendingForPrimaryEmail, type PendingTransactional } from './transactional-email.ts';
 import type { PendingRegistrationPosition, RegistrationMethod } from '../ports/admin.port.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { nextAccountStatus, type AccountStatusEvent } from '../../domain/account/account-status.ts';
@@ -128,7 +129,9 @@ export class DecideRegistrationUseCase {
     if (target !== 'ACTIVE' && target !== 'REJECTED') throw new DomainError('ERR-INTERNAL-UNEXPECTED');
     const now = this.deps.clock.nowIsoTimestamp();
     const createdAfter = windowStart(now);
+    let notice: PendingTransactional | null = null;
     const decided = await this.deps.uow.runInTransaction(async (repositories) => {
+      notice = null;
       // 023 F (T3812, D23-19): con `email.verification_required` activo no se aprueba una cuenta registrada con verificacion pendiente (409 ERR-AUTH23-EMAIL-NOT-VERIFIED); las cuentas previas no se obligan.
       if (target === 'ACTIVE') {
         const account = await repositories.users.findById(input.registrationId);
@@ -145,9 +148,13 @@ export class DecideRegistrationUseCase {
       }
       const action = target === 'ACTIVE' ? ADMIN_AUDIT_ACTIONS.registrationApprove : ADMIN_AUDIT_ACTIONS.registrationReject;
       await repositories.adminAudit.insert({ id: this.deps.ids.nextId(), adminId: input.adminId, action, objectRef: null, occurredAt: now });
+      // 023 F R2 (T3745, REQ-INV23-015): la persona recibe el resultado en su correo principal (texto fijo; el rechazo no revela el motivo ni quien decidio); el envio sale despues de la respuesta.
+      const decidedAccount = await repositories.users.findById(input.registrationId);
+      if (decidedAccount !== null) notice = await pendingForPrimaryEmail(this.deps, repositories, decidedAccount, target === 'ACTIVE' ? 'ACCOUNT_APPROVED' : 'ACCOUNT_REJECTED', target === 'ACTIVE' ? { username: decidedAccount.username } : {});
       return true;
     });
     if (!decided) throw new DomainError('ERR-ADMIN-REGISTRATION-NOT-FOUND');
+    deliverTransactional(this.deps, notice);
     return { registrationId: input.registrationId, accountStatus: target, decidedAt: now };
   }
 }

@@ -10,6 +10,8 @@
  * @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, REQ-VIN8-004, EDGE-008-001, EDGE-008-002, EDGE-008-027, EDGE-008-030, INV-VIN8-001, INV-VIN8-002, INV-VIN8-003, INV-VIN8-005, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005
  */
 
+import { scheduleAdminPendingNotice } from './admin-pending-notice.ts';
+import { deliverTransactional, pendingForPrimaryEmail, type PendingTransactional } from './transactional-email.ts';
 import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
 import {
   constantTimeEqual,
@@ -243,10 +245,15 @@ export class CompleteGoogleLoginUseCase {
     if (typeof identity.sub !== 'string' || identity.sub === '' || typeof identity.email !== 'string' || identity.email.trim() === '') throw googleFailed();
     const email = normalizeEmail(identity.email);
 
-    return this.deps.uow.runInTransaction((repositories) => {
+    // 023 F R2 (T3746, REQ-INV23-017): el aviso de vinculacion se resuelve DENTRO de la transaccion (correo principal) y se envia despues del commit.
+    const sink: { notice: PendingTransactional | null } = { notice: null };
+    const result = await this.deps.uow.runInTransaction((repositories) => {
+      sink.notice = null;
       if (flow.intent === 'DELETE') return this.proveOwnership(repositories, flow, identity.sub, identity.authTime, now);
-      return flow.intent === 'LINK' ? this.link(repositories, flow, identity.sub, email, now) : this.login(google, repositories, identity.sub, email, now, flow.invitationId ?? null);
+      return flow.intent === 'LINK' ? this.link(repositories, flow, identity.sub, email, now, sink) : this.login(google, repositories, identity.sub, email, now, flow.invitationId ?? null);
     });
+    deliverTransactional(this.deps, sink.notice);
+    return result;
   }
 
   /**
@@ -291,7 +298,7 @@ export class CompleteGoogleLoginUseCase {
     return { kind: 'CHOOSE_USERNAME', oauthToken: issued.token };
   }
 
-  private async link(repositories: RepositorySet, flow: OAuthFlowStateRecord, sub: string, email: string, now: string): Promise<GoogleCallbackResult> {
+  private async link(repositories: RepositorySet, flow: OAuthFlowStateRecord, sub: string, email: string, now: string, sink: { notice: PendingTransactional | null }): Promise<GoogleCallbackResult> {
     const userId = flow.userId;
     if (userId === null) throw googleFailed();
     const originHash = flow.originSessionHash;
@@ -315,6 +322,8 @@ export class CompleteGoogleLoginUseCase {
     await repositories.sessions.revokeOthersByTokenHash(userId, originHash, now);
     // La auditoría no lleva correo ni `sub` (la vista canónica de USER excluye el hash y los datos de Google no entran).
     await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: account });
+    // 023 F R2 (T3746): aviso de seguridad al correo PRINCIPAL; lleva solo el instante (no repite el correo ni el nombre de la cuenta de Google).
+    sink.notice = await pendingForPrimaryEmail(this.deps, repositories, account, 'GOOGLE_LINKED', { linkedAt: now });
     return { kind: 'LINKED' };
   }
 }
@@ -341,7 +350,9 @@ export class ChooseGoogleUsernameUseCase {
     const tokenHash = hashOfCookie(oauthToken);
     if (tokenHash === null) throw googleFailed();
     try {
-      return await this.deps.uow.runInTransaction((repositories) => this.createAccount(repositories, tokenHash, valid.username, now, ai.aiConsentAccepted));
+      const created = await this.deps.uow.runInTransaction((repositories) => this.createAccount(repositories, tokenHash, valid.username, now, ai.aiConsentAccepted));
+      scheduleAdminPendingNotice(this.deps); // 023 F R2 (T3745): aviso opcional a administradores por la solicitud nueva (apagado por defecto)
+      return created;
     } catch (error) {
       if (!(error instanceof SubjectAlreadyClaimed)) throw error;
     }

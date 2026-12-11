@@ -259,7 +259,7 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     // 006 (T862..T868): ganchos de privacidad de la escena en la transacción de la causa; sin escena no hay efecto (INV-ESC6-019).
     sceneHooks: new SceneLifecycleHooks(),
     // 022 (T3269): asistente de IA del dueno; `fake` por defecto y apagado (`ai.owner.enabled=false`) hasta que Neo lo encienda; el driver real no arranca sin el acta de T3275.
-    ...(emailConfig === null ? {} : { email: { sender: new ResendEmailSender({ apiKey: emailConfig.apiKey, from: emailConfig.from }), publicBaseUrl: config.publicBaseUrl ?? `http://127.0.0.1:${config.port}` } }),
+    ...(emailConfig === null ? {} : { email: { sender: new ResendEmailSender({ apiKey: emailConfig.apiKey, from: emailConfig.from }), publicBaseUrl: config.publicBaseUrl ?? `http://127.0.0.1:${config.port}`, adminNoticeRecipients: config.adminEmails } }),
     ai: composeAiServices(loadAiConfig(), persistence.parameters, () => Date.parse(clock.nowIsoTimestamp()), localAccessToken),
     ...(mediaStorage === null ? {} : { scene: composeSceneServices(config, { run: runScene, ...(localAccessToken === null ? {} : { getAccessToken: async (): Promise<string> => localAccessToken, localInProcessDispatch: true }), readPromptBlocks: createScenePromptBlocksReader({ repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) }), ...sceneProvider, selectionSource: { repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) } }) }),
     ...(shareSecret === null ? {} : { sharing: { tokens: new CryptoTokenGenerator(), ipHmacSecret: shareSecret, limiter: new SharedAccessLimiter(), petsCreateEnabled: config.sharePetsCreateEnabled } }),

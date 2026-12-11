@@ -17,6 +17,7 @@
  * @implements STATE-ACCT9-001, REQ-APR9-001, REQ-APR9-002, ERR-ACCOUNT-PENDING, ERR-ACCOUNT-REJECTED, EDGE-009-005, REQ-AUTH2-001, REQ-AUTH2-002, REQ-LOG-001, REQ-LOG-002, INV-LOG-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005
  */
 
+import { scheduleAdminPendingNotice } from './admin-pending-notice.ts';
 import { deliverEmailVerification, issueEmailVerification, type PendingVerification } from './email-verification-use-cases.ts';
 import { consumeInvitationAtSignup, requireInvitationFor, splitInviteToken } from './email-invitation-signup.ts';
 import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
@@ -185,6 +186,7 @@ export class RegisterUserUseCase {
       return { accountStatus: INITIAL_ACCOUNT_STATUS };
     });
     deliverEmailVerification(this.deps, verification);
+    scheduleAdminPendingNotice(this.deps); // 023 F R2 (T3745): aviso opcional a administradores (apagado por defecto, con tope de frecuencia)
     return result;
   }
 }

@@ -135,6 +135,8 @@ export interface EmailServices {
   readonly sender: EmailSenderPort;
   /** Origen publico sin barra final para armar enlaces (`ARGOS_PUBLIC_BASE_URL`). */
   readonly publicBaseUrl: string;
+  /** Destinatarios del aviso opcional de solicitudes pendientes (`ARGOS_ADMIN_EMAILS`, 023 R2 T3745). Ausente o vacio: no hay aviso. */
+  readonly adminNoticeRecipients?: readonly string[];
 }
 
 export interface SceneServices {

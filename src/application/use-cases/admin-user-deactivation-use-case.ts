@@ -10,6 +10,7 @@
  */
 import { DEACTIVATION_REASONS } from '../../domain/account/user-existence-trace.ts';
 import { DomainError } from '../../generated/index.ts';
+import { deliverTransactional, type PendingTransactional } from './transactional-email.ts';
 import { eraseAccountInTransaction } from './account-use-cases.ts';
 import { ADMIN_USERS_AUDIT_ACTIONS, assertSuperAdmin, auditUserAction, requireRef, userNotFound, type AdminActor } from './admin-users-use-cases.ts';
 import { runOwnershipTransaction } from './co-ownership-support.ts';
@@ -40,8 +41,10 @@ export class DeactivateUserUseCase {
     const pseudonym = this.deps.auditPseudonym.hmacUserId(ref, this.deps.auditHmacSecret);
     const objectKeys: string[] = [];
     let ownedPetIds: string[] = [];
+    let deletionNotice: PendingTransactional | null = null;
     await runOwnershipTransaction(this.deps, async (repositories) => {
       objectKeys.length = 0;
+      deletionNotice = null;
       const entry = await repositories.userExistenceTrace.findDirectoryEntry(ref);
       const account = entry !== null && entry.status === 'ACTIVE' ? await repositories.users.findByIdForUpdate(ref) : null;
       if (account === null) throw userNotFound(); // ya eliminada (p. ej. baja voluntaria concurrente), inexistente o INACTIVE
@@ -56,8 +59,10 @@ export class DeactivateUserUseCase {
       });
       objectKeys.push(...erased.objectKeys);
       ownedPetIds = erased.ownedPetIds;
+      deletionNotice = erased.notice;
       await auditUserAction(this.deps, repositories, { adminId: actor.adminId, action: ADMIN_USERS_AUDIT_ACTIONS.deactivated, userId: ref, now, metadata: { reason } });
     });
+    deliverTransactional(this.deps, deletionNotice); // 023 F R2 (T3746): la baja administrativa tambien avisa al correo principal (resuelto antes del borrado)
     // Tras el commit: borrado de los objetos y refuerzo por `list` (REQ-GCS-004); lo que falle lo reintenta el mantenimiento.
     await purgeObjects(this.deps, objectKeys);
     await reinforcePrefix(this.deps, ownedPetIds);
