@@ -56,16 +56,17 @@ export function signUnsubscribeToken(key: HmacKey, userId: string, topic: Unsubs
   return `v${key.version}.${b64urlEncode(userId)}.${topic}.${signatureOf(key, userId, topic)}`;
 }
 
-/** `{ userId, topic }` si el token es de la version vigente y su firma coincide; `null` ante CUALQUIER fallo (sin distinguir la causa). */
-export function verifyUnsubscribeToken(key: HmacKey, token: unknown): { readonly userId: string; readonly topic: UnsubscribeTopic } | null {
+/** `{ userId, topic }` si el token es de la version vigente (o de la anterior `previous`, rotacion H-R4-B) y su firma coincide; `null` ante CUALQUIER fallo (sin distinguir la causa). */
+export function verifyUnsubscribeToken(key: HmacKey, token: unknown, previous?: HmacKey | null): { readonly userId: string; readonly topic: UnsubscribeTopic } | null {
   if (typeof token !== 'string' || token.length === 0 || token.length > UNSUBSCRIBE_TOKEN_MAX_LENGTH) return null;
   const parts = token.split('.');
   if (parts.length !== 4) return null;
   const [version, rawUser, topic, signature] = parts as [string, string, string, string];
-  if (version !== `v${key.version}` || !isUnsubscribeTopic(topic) || !/^[0-9a-f]{64}$/.test(signature)) return null;
+  const signer = version === `v${key.version}` ? key : previous !== undefined && previous !== null && version === `v${previous.version}` ? previous : null;
+  if (signer === null || !isUnsubscribeTopic(topic) || !/^[0-9a-f]{64}$/.test(signature)) return null;
   const userId = b64urlDecode(rawUser);
   if (userId === null || userId.length === 0) return null;
-  return constantTimeEqual(signatureOf(key, userId, topic), signature) ? { userId, topic } : null;
+  return constantTimeEqual(signatureOf(signer, userId, topic), signature) ? { userId, topic } : null;
 }
 
 /** Direccion normalizada para el hash de supresion (no valida la forma: una direccion rara tambien se suprime). */

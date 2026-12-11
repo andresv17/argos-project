@@ -14,12 +14,20 @@ export const UNSUBSCRIBE_HMAC_SECRET_ENV = 'ARGOS_UNSUBSCRIBE_HMAC_SECRET';
 export const UNSUBSCRIBE_HMAC_VERSION_ENV = 'ARGOS_UNSUBSCRIBE_HMAC_VERSION';
 export const SUPPRESSION_HMAC_SECRET_ENV = 'ARGOS_SUPPRESSION_HMAC_SECRET';
 export const SUPPRESSION_HMAC_VERSION_ENV = 'ARGOS_SUPPRESSION_HMAC_VERSION';
+/** Version anterior de cada clave (rotacion sin cortar enlaces ni olvidar supresiones; H-R4-A/B). Opcionales, solo por entorno; retirar tras la ventana de rotacion. */
+export const UNSUBSCRIBE_HMAC_SECRET_PREV_ENV = 'ARGOS_UNSUBSCRIBE_HMAC_SECRET_PREV';
+export const UNSUBSCRIBE_HMAC_SECRET_PREV_VERSION_ENV = 'ARGOS_UNSUBSCRIBE_HMAC_SECRET_PREV_VERSION';
+export const SUPPRESSION_HMAC_SECRET_PREV_ENV = 'ARGOS_SUPPRESSION_HMAC_SECRET_PREV';
+export const SUPPRESSION_HMAC_SECRET_PREV_VERSION_ENV = 'ARGOS_SUPPRESSION_HMAC_SECRET_PREV_VERSION';
 export const EMAIL_WEBHOOK_SECRET_ENV = 'EMAIL_WEBHOOK_SECRET';
 export const EMAIL_LIST_HMAC_SECRET_MIN_LENGTH = 32;
 
 export interface EmailListsConfig {
   readonly unsubscribeKey: HmacKey;
   readonly suppressionKey: HmacKey;
+  /** Version anterior de la clave de baja / de supresion (`_PREV`), o `null`. */
+  readonly previousUnsubscribeKey: HmacKey | null;
+  readonly previousSuppressionKey: HmacKey | null;
   /** Secreto `whsec_...` del webhook de Resend, o `null` (el endpoint responde 401). */
   readonly webhookSecret: string | null;
 }
@@ -46,7 +54,21 @@ export function loadEmailListsConfig(options: { readonly emailConnected: boolean
   };
   const unsubscribeKey = read(UNSUBSCRIBE_HMAC_SECRET_ENV, UNSUBSCRIBE_HMAC_VERSION_ENV, DEVELOPMENT_UNSUBSCRIBE_HMAC_SECRET, [options.auditSecret, options.inviteSecret, env[SUPPRESSION_HMAC_SECRET_ENV] ?? '\u0000']);
   const suppressionKey = read(SUPPRESSION_HMAC_SECRET_ENV, SUPPRESSION_HMAC_VERSION_ENV, DEVELOPMENT_SUPPRESSION_HMAC_SECRET, [options.auditSecret, options.inviteSecret, unsubscribeKey.secret]);
+  const readPrevious = (secretEnv: string, versionEnv: string, current: HmacKey, forbidden: readonly string[]): HmacKey | null => {
+    const secret = env[secretEnv];
+    if (secret === undefined || secret === '') return null;
+    const rawVersion = env[versionEnv];
+    if (rawVersion === undefined || rawVersion === '') throw new Error(`${versionEnv} ausente: obligatoria con ${secretEnv}.`);
+    const version = versionOf(versionEnv, rawVersion);
+    if (version === current.version) throw new Error(`${versionEnv} inválida: distinta de la versión vigente.`);
+    if (secret.length < EMAIL_LIST_HMAC_SECRET_MIN_LENGTH || !/^[\x21-\x7e]+$/.test(secret) || secret === current.secret || forbidden.includes(secret)) {
+      throw new Error(`${secretEnv} inválida: mínimo 32 caracteres ASCII visibles, distinta de la vigente y de las demás claves HMAC.`);
+    }
+    return { secret, version };
+  };
+  const previousUnsubscribeKey = readPrevious(UNSUBSCRIBE_HMAC_SECRET_PREV_ENV, UNSUBSCRIBE_HMAC_SECRET_PREV_VERSION_ENV, unsubscribeKey, [options.auditSecret, options.inviteSecret, suppressionKey.secret]);
+  const previousSuppressionKey = readPrevious(SUPPRESSION_HMAC_SECRET_PREV_ENV, SUPPRESSION_HMAC_SECRET_PREV_VERSION_ENV, suppressionKey, [options.auditSecret, options.inviteSecret, unsubscribeKey.secret, previousUnsubscribeKey?.secret ?? '\u0000']);
   const webhook = env[EMAIL_WEBHOOK_SECRET_ENV];
   if (webhook !== undefined && webhook !== '' && (webhook.length > 512 || !/^[\x21-\x7e]+$/.test(webhook))) throw new Error(`${EMAIL_WEBHOOK_SECRET_ENV} inválida.`);
-  return { unsubscribeKey, suppressionKey, webhookSecret: webhook === undefined || webhook === '' ? null : webhook };
+  return { unsubscribeKey, suppressionKey, previousUnsubscribeKey, previousSuppressionKey, webhookSecret: webhook === undefined || webhook === '' ? null : webhook };
 }

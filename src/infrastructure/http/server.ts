@@ -224,7 +224,7 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     auditPseudonym: new HmacAuditPseudonymAdapter(),
     auditHmacSecret,
     inviteHmac,
-    emailLists: { unsubscribeKey: emailLists.unsubscribeKey, suppressionKey: emailLists.suppressionKey, webhook: new ResendWebhookVerifier(emailLists.webhookSecret) },
+    emailLists: { unsubscribeKey: emailLists.unsubscribeKey, suppressionKey: emailLists.suppressionKey, previousUnsubscribeKey: emailLists.previousUnsubscribeKey, previousSuppressionKey: emailLists.previousSuppressionKey, webhook: new ResendWebhookVerifier(emailLists.webhookSecret) },
     // 017 (AD-17-30): clave de la cuota por correo con el secreto DEDICADO (arranque cerrado fuera de test; solo con NODE_ENV=test cae a la clave fija de pruebas).
     sceneQuotaKey: new HmacSceneQuotaKeyAdapter(config.scene.quotaHmacSecret ?? TEST_SCENE_QUOTA_HMAC_SECRET),
     auditIds: ids,
@@ -270,7 +270,7 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     // 006 (T862..T868): ganchos de privacidad de la escena en la transacción de la causa; sin escena no hay efecto (INV-ESC6-019).
     sceneHooks: new SceneLifecycleHooks(),
     // 022 (T3269): asistente de IA del dueno; `fake` por defecto y apagado (`ai.owner.enabled=false`) hasta que Neo lo encienda; el driver real no arranca sin el acta de T3275.
-    ...(emailConfig === null ? {} : { email: { sender: new ResendEmailSender({ apiKey: emailConfig.apiKey, from: emailConfig.from }), publicBaseUrl, adminNoticeRecipients: config.adminEmails, suppression: new RepositoryEmailSuppression(persistence.uow, () => emailLists.suppressionKey), unsubscribe: new HmacUnsubscribeLinks(publicBaseUrl, () => emailLists.unsubscribeKey), requireUnsubscribe: true } }),
+    ...(emailConfig === null ? {} : { email: { sender: new ResendEmailSender({ apiKey: emailConfig.apiKey, from: emailConfig.from }), publicBaseUrl, adminNoticeRecipients: config.adminEmails, suppression: new RepositoryEmailSuppression(persistence.uow, () => emailLists.suppressionKey, () => emailLists.previousSuppressionKey), unsubscribe: new HmacUnsubscribeLinks(publicBaseUrl, () => emailLists.unsubscribeKey), requireUnsubscribe: true } }),
     ai: composeAiServices(loadAiConfig(), persistence.parameters, () => Date.parse(clock.nowIsoTimestamp()), localAccessToken),
     ...(mediaStorage === null ? {} : { scene: composeSceneServices(config, { run: runScene, ...(localAccessToken === null ? {} : { getAccessToken: async (): Promise<string> => localAccessToken, localInProcessDispatch: true }), readPromptBlocks: createScenePromptBlocksReader({ repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) }), ...sceneProvider, selectionSource: { repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) } }) }),
     ...(shareSecret === null ? {} : { sharing: { tokens: new CryptoTokenGenerator(), ipHmacSecret: shareSecret, limiter: new SharedAccessLimiter(), petsCreateEnabled: config.sharePetsCreateEnabled } }),

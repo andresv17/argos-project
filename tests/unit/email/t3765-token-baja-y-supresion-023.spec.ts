@@ -81,6 +81,38 @@ describe('configuracion de claves [INV-ARCH-006]', () => {
   });
 });
 
+describe('configuracion y verificacion de _PREV [H-R4-A, H-R4-B]', () => {
+  const A = 'a'.repeat(40);
+  const B = 'b'.repeat(40);
+  const P = 'p'.repeat(40);
+  const Q = 'q'.repeat(40);
+  const base = { emailConnected: false, auditSecret: 'audit-secret-0123456789abcdef0123456789', inviteSecret: 'invite-secret-0123456789abcdef012345678' };
+  const cur = { ARGOS_UNSUBSCRIBE_HMAC_SECRET: A, ARGOS_UNSUBSCRIBE_HMAC_VERSION: '2', ARGOS_SUPPRESSION_HMAC_SECRET: B, ARGOS_SUPPRESSION_HMAC_VERSION: '2' };
+  it('sin _PREV ambas son null; con _PREV y su version se cargan; version ausente, igual a la vigente o clave repetida fallan sin revelar el valor', () => {
+    expect(loadEmailListsConfig(base, cur)).toMatchObject({ previousUnsubscribeKey: null, previousSuppressionKey: null });
+    const ok = loadEmailListsConfig(base, { ...cur, ARGOS_UNSUBSCRIBE_HMAC_SECRET_PREV: P, ARGOS_UNSUBSCRIBE_HMAC_SECRET_PREV_VERSION: '1', ARGOS_SUPPRESSION_HMAC_SECRET_PREV: Q, ARGOS_SUPPRESSION_HMAC_SECRET_PREV_VERSION: '1' });
+    expect([ok.previousUnsubscribeKey, ok.previousSuppressionKey]).toEqual([{ secret: P, version: 1 }, { secret: Q, version: 1 }]);
+    expect(() => loadEmailListsConfig(base, { ...cur, ARGOS_UNSUBSCRIBE_HMAC_SECRET_PREV: P })).toThrow(/PREV_VERSION/);
+    expect(() => loadEmailListsConfig(base, { ...cur, ARGOS_UNSUBSCRIBE_HMAC_SECRET_PREV: P, ARGOS_UNSUBSCRIBE_HMAC_SECRET_PREV_VERSION: '2' })).toThrow(/vigente/);
+    expect(() => loadEmailListsConfig(base, { ...cur, ARGOS_SUPPRESSION_HMAC_SECRET_PREV: A, ARGOS_SUPPRESSION_HMAC_SECRET_PREV_VERSION: '1' })).toThrow(/inválida/);
+    try {
+      loadEmailListsConfig(base, { ...cur, ARGOS_SUPPRESSION_HMAC_SECRET_PREV: 'corta', ARGOS_SUPPRESSION_HMAC_SECRET_PREV_VERSION: '1' });
+    } catch (error) {
+      expect((error as Error).message).not.toContain('corta');
+    }
+  });
+  it('verifyUnsubscribeToken acepta la vigente y la anterior, y rechaza otra version, otra clave o sin previous', () => {
+    const oldKey = { secret: P, version: 1 };
+    const newKey = { secret: A, version: 2 };
+    const oldToken = signUnsubscribeToken(oldKey, USER, 'NOVEDADES');
+    expect(verifyUnsubscribeToken(newKey, oldToken, oldKey)).toEqual({ userId: USER, topic: 'NOVEDADES' });
+    expect(verifyUnsubscribeToken(newKey, signUnsubscribeToken(newKey, USER, 'NOVEDADES'), oldKey)).toEqual({ userId: USER, topic: 'NOVEDADES' });
+    expect(verifyUnsubscribeToken(newKey, oldToken)).toBeNull();
+    expect(verifyUnsubscribeToken(newKey, oldToken, { secret: Q, version: 1 })).toBeNull();
+    expect(verifyUnsubscribeToken(newKey, oldToken.replace(/^v1/, 'v3'), oldKey)).toBeNull();
+  });
+});
+
 describe('cabeceras RFC 8058 y pie de lista [REQ-INV23-022]', () => {
   it('solo URL https, con List-Unsubscribe-Post de un clic y sin mailto', () => {
     expect(listUnsubscribeHeaders('https://tipi.pet/api/email/unsubscribe?token=abc')).toEqual({ 'List-Unsubscribe': '<https://tipi.pet/api/email/unsubscribe?token=abc>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' });

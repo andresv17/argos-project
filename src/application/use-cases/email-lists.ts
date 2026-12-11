@@ -31,6 +31,9 @@ import type { ApplicationDeps } from './use-case-support.ts';
 export interface EmailListsServices {
   readonly unsubscribeKey: HmacKey;
   readonly suppressionKey: HmacKey;
+  /** Version anterior de las claves (`_PREV`, rotacion H-R4-A/B); ausente = solo la vigente. */
+  readonly previousUnsubscribeKey?: HmacKey | null;
+  readonly previousSuppressionKey?: HmacKey | null;
   readonly webhook?: EmailWebhookVerifierPort;
 }
 
@@ -39,6 +42,8 @@ export const EMAIL_WEBHOOK_IP_PER_HOUR = 1000;
 
 export const unsubscribeKeyOf = (deps: Pick<ApplicationDeps, 'emailLists'>): HmacKey => deps.emailLists?.unsubscribeKey ?? { secret: DEVELOPMENT_UNSUBSCRIBE_HMAC_SECRET, version: 1 };
 export const suppressionKeyOf = (deps: Pick<ApplicationDeps, 'emailLists'>): HmacKey => deps.emailLists?.suppressionKey ?? { secret: DEVELOPMENT_SUPPRESSION_HMAC_SECRET, version: 1 };
+
+export const previousUnsubscribeKeyOf = (deps: Pick<ApplicationDeps, 'emailLists'>): HmacKey | null => deps.emailLists?.previousUnsubscribeKey ?? null;
 
 /** Limitador por clave con ventana de 1 hora (lo implementan `EmailInvitationIpLimiter` y `KeyedHourLimiter`). */
 export interface HourLimiter {
@@ -50,12 +55,17 @@ const schemaError = (field: string): DomainError => new DomainError('ERR-SCHEMA-
 
 /** Adaptador real del puerto de supresion: consulta `email_suppressions` por el HMAC de la direccion (clave y version vigentes). */
 export class RepositoryEmailSuppression implements EmailSuppressionPort {
-  constructor(private readonly uow: UnitOfWorkPort, private readonly key: () => HmacKey) {}
+  constructor(private readonly uow: UnitOfWorkPort, private readonly key: () => HmacKey, private readonly previousKey: () => HmacKey | null = () => null) {}
 
+  /** Consulta la huella con la version vigente y, si existe `_PREV`, tambien con la anterior (H-R4-A): rotar no olvida supresiones. */
   async isSuppressed(address: string, scope: 'MARKETING' | 'ALL' = 'MARKETING'): Promise<boolean> {
     const key = this.key();
-    const hash = hashSuppressedAddress(key, address);
-    const read = (r: RepositorySet) => r.emailSuppressions.isSuppressed(hash, key.version, scope === 'ALL');
+    const previous = this.previousKey();
+    const hardOnly = scope === 'ALL';
+    const read = async (r: RepositorySet): Promise<boolean> => {
+      if (await r.emailSuppressions.isSuppressed(hashSuppressedAddress(key, address), key.version, hardOnly)) return true;
+      return previous !== null && (await r.emailSuppressions.isSuppressed(hashSuppressedAddress(previous, address), previous.version, hardOnly));
+    };
     return this.uow.runReadOnly === undefined ? this.uow.runInTransaction(read) : this.uow.runReadOnly(read);
   }
 }
@@ -86,7 +96,7 @@ export class UnsubscribeUseCase {
 
   /** `token` = el candidato leido (consulta, JSON o form, en ese orden; lo resuelve la ruta). 204 (retorno) o 404 uniforme. */
   async execute(token: unknown, clientIp: string): Promise<void> {
-    const parsed = verifyUnsubscribeToken(unsubscribeKeyOf(this.deps), token);
+    const parsed = verifyUnsubscribeToken(unsubscribeKeyOf(this.deps), token, previousUnsubscribeKeyOf(this.deps));
     if (parsed === null) return this.failed(clientIp);
     const now = this.deps.clock.nowIsoTimestamp();
     let found = true;
@@ -112,7 +122,7 @@ export class ValidateUnsubscribeTokenUseCase {
   /** Devuelve solo el tema; nunca correo, usuario ni estado actual. No baja nada. */
   async execute(input: unknown, clientIp: string): Promise<{ readonly topic: UnsubscribeTopic }> {
     const token = typeof input === 'object' && input !== null && !Array.isArray(input) && Object.keys(input).every((k) => k === 'token') ? (input as Record<string, unknown>)['token'] : undefined;
-    const parsed = verifyUnsubscribeToken(unsubscribeKeyOf(this.deps), token);
+    const parsed = verifyUnsubscribeToken(unsubscribeKeyOf(this.deps), token, previousUnsubscribeKeyOf(this.deps));
     if (parsed === null) return this.failed(clientIp);
     if ((await this.deps.uow.runInTransaction((r) => r.users.findById(parsed.userId))) === null) return this.failed(clientIp);
     return { topic: parsed.topic };

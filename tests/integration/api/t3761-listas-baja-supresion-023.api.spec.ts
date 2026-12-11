@@ -30,18 +30,21 @@ const idOf = (a: Api, username: string): string => a.db.prepare('SELECT id FROM 
 const sub = (a: Api, username = 'ana.ruiz') => a.db.prepare('SELECT subscribed, source, consent_at AS consentAt, updated_at AS updatedAt FROM email_subscriptions WHERE user_id = ?').get(idOf(a, username)) as { subscribed: number; source: string; consentAt: string; updatedAt: string } | undefined;
 const NOW = '2026-12-11T15:00:00.000Z';
 
-async function boot(): Promise<{ a: Api; sender: MemoryEmailSender }> {
+type Rotation = { readonly unsub: typeof UNSUB_KEY; readonly supp: typeof SUPP_KEY; readonly prevUnsub: typeof UNSUB_KEY | null; readonly prevSupp: typeof SUPP_KEY | null };
+async function boot(rotation?: Rotation): Promise<{ a: Api; sender: MemoryEmailSender }> {
+  const unsubKey = rotation?.unsub ?? UNSUB_KEY;
+  const suppKey = rotation?.supp ?? SUPP_KEY;
   const sender = new MemoryEmailSender();
   let a: Api | null = null;
   a = await createApi(undefined, {
     email: {
       sender,
       publicBaseUrl: 'https://tipi.pet',
-      suppression: new RepositoryEmailSuppression({ runInTransaction: (work, options) => a!.deps.uow.runInTransaction(work, options) }, () => SUPP_KEY),
-      unsubscribe: new HmacUnsubscribeLinks('https://tipi.pet', () => UNSUB_KEY),
+      suppression: new RepositoryEmailSuppression({ runInTransaction: (work, options) => a!.deps.uow.runInTransaction(work, options) }, () => suppKey, () => rotation?.prevSupp ?? null),
+      unsubscribe: new HmacUnsubscribeLinks('https://tipi.pet', () => unsubKey),
       requireUnsubscribe: true,
     },
-    emailLists: { unsubscribeKey: UNSUB_KEY, suppressionKey: SUPP_KEY, webhook: new ResendWebhookVerifier(WHSEC) },
+    emailLists: { unsubscribeKey: unsubKey, suppressionKey: suppKey, previousUnsubscribeKey: rotation?.prevUnsub ?? null, previousSuppressionKey: rotation?.prevSupp ?? null, webhook: new ResendWebhookVerifier(WHSEC) },
   });
   api = a;
   a.clock.setClock(NOW.slice(0, 10), NOW);
@@ -369,5 +372,47 @@ describe('T3763 webhook de Resend con firma Svix [REQ-INV23-024, EDGE-023-028]',
     const { a } = await boot();
     const big = JSON.stringify({ type: 'email.delivered', pad: 'x'.repeat(70_000) });
     expect((await hook(a, big, signed('msg_big', big))).status).toBe(413);
+  });
+});
+
+describe('Rotacion _PREV de las claves de baja y supresion [H-R4-A, H-R4-B, INV-023-013]', () => {
+  const NEW_UNSUB = { secret: 'unsubscribe-key-NEW-0123456789abcdef01', version: 2 };
+  const NEW_SUPP = { secret: 'suppression-key-NEW-0123456789abcdef0', version: 2 };
+  const rotated = (withPrev: boolean): Rotation => ({ unsub: NEW_UNSUB, supp: NEW_SUPP, prevUnsub: withPrev ? UNSUB_KEY : null, prevSupp: withPrev ? SUPP_KEY : null });
+
+  it('el token firmado con la clave anterior sigue dando baja (204) con _PREV configurado, el vigente tambien, y es 404 sin _PREV', async () => {
+    const { a } = await boot(rotated(true));
+    await a.call('POST', '/api/auth/register', { body: registration({ username: 'c.c', email: 'c@ejemplo.com', newsletterOptIn: true }), contract: false });
+    const old = signUnsubscribeToken(UNSUB_KEY, idOf(a, 'c.c'), 'NOVEDADES');
+    expect((await post(a, `/api/email/unsubscribe?token=${encodeURIComponent(old)}`)).status).toBe(204);
+    expect(sub(a, 'c.c')?.subscribed).toBe(0);
+    a.db.prepare('UPDATE email_subscriptions SET subscribed = 1').run();
+    const current = signUnsubscribeToken(NEW_UNSUB, idOf(a, 'c.c'), 'NOVEDADES');
+    expect((await post(a, `/api/email/unsubscribe?token=${encodeURIComponent(current)}`)).status).toBe(204);
+    const forged = signUnsubscribeToken({ secret: 'unsubscribe-key-OTHER-0123456789abcdef0', version: 1 }, idOf(a, 'c.c'), 'NOVEDADES');
+    expect((await post(a, `/api/email/unsubscribe?token=${encodeURIComponent(forged)}`)).status).toBe(404);
+  });
+
+  it('sin _PREV el token con la clave anterior es el 404 uniforme y no baja nada', async () => {
+    const { a } = await boot(rotated(false));
+    await a.call('POST', '/api/auth/register', { body: registration({ username: 'c.c', email: 'c@ejemplo.com', newsletterOptIn: true }), contract: false });
+    const old = signUnsubscribeToken(UNSUB_KEY, idOf(a, 'c.c'), 'NOVEDADES');
+    const res = await post(a, `/api/email/unsubscribe?token=${encodeURIComponent(old)}`);
+    expect(res.status).toBe(404);
+    expect(sub(a, 'c.c')?.subscribed).toBe(1);
+  });
+
+  const blocked = async (withPrev: boolean): Promise<number> => {
+    const { a, sender } = await boot(rotated(withPrev));
+    a.db.prepare("INSERT INTO notification_email_preferences (user_id, topic, enabled, updated_at) VALUES (?, 'QR_SCANNED', 1, ?)").run(idOf(a, 'ana.ruiz'), NOW);
+    const { hashSuppressedAddress } = await import('../../../src/domain/email/unsubscribe-token.ts');
+    a.db.prepare('INSERT INTO email_suppressions (provider_event_id, email_hash, hash_version, reason, created_at) VALUES (?, ?, 1, ?, ?)').run('old:0', hashSuppressedAddress(SUPP_KEY, 'ana@ejemplo.com'), 'HARD_BOUNCE', NOW);
+    deliverNotificationEmails(a.deps, [{ userId: idOf(a, 'ana.ruiz'), type: 'QR_SCANNED', dedupeKey: 'k-prev', petId: null, petName: 'Argos', occurredAt: NOW }]);
+    await flush();
+    return sender.sent.length;
+  };
+  it('una supresion registrada con la clave anterior sigue bloqueando con _PREV; sin _PREV se olvida (por eso el runbook exige _PREV)', async () => {
+    expect(await blocked(true)).toBe(0);
+    expect(await blocked(false)).toBe(1);
   });
 });
