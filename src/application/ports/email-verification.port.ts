@@ -8,6 +8,8 @@ export interface EmailVerificationRecord {
   readonly id: string;
   readonly userId: string;
   readonly emailHash: string;
+  /** Version de la clave HMAC que firmo `emailHash` (C-4). */
+  readonly emailHashVersion: number;
   readonly tokenHash: string;
   readonly createdAt: string;
   readonly expiresAt: string;
@@ -19,6 +21,8 @@ export interface EmailVerificationRepositoryPort {
   findByTokenHash(tokenHash: string): Promise<EmailVerificationRecord | null>;
   /** Marca como consumidos los tokens sin consumir de la cuenta (rotacion al reenviar o al cambiar el correo); devuelve cuantos. */
   invalidateForUser(userId: string, now: string): Promise<number>;
+  /** Rotacion de la clave (C-4): consume los tokens sin consumir firmados con otra version; devuelve cuantos. */
+  retireOtherKeyVersions(currentVersion: number, now: string): Promise<number>;
   /** Compare-and-set de un solo uso: sin consumir y vigente -> consumido; `false` si ya no estaba vigente. */
   consume(id: string, now: string): Promise<boolean>;
   /** La cuenta tiene o tuvo algun token emitido (se registro con la verificacion activa). */

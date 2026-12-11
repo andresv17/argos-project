@@ -10,14 +10,15 @@
  */
 import { DomainError } from '../../generated/index.ts';
 import { buildVerificationEmail } from '../../domain/invitations/email-invitation-template.ts';
-import { addDaysIso, hashInviteEmail, hashInviteToken, isInviteTokenShape } from '../../domain/invitations/email-invitation.ts';
+import { addDaysIso, hashInviteToken, isInviteTokenShape } from '../../domain/invitations/email-invitation.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { normalizeLoginIdentifier } from '../../domain/auth/auth-policies.ts';
 import { hasPassword } from '../../domain/auth/password-sentinel.ts';
 import { EmailSendError } from '../ports/email-sender.port.ts';
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
+import { emailHashOf, inviteKeyOf, matchesEmailHash } from './invite-key.ts';
 import { resolveLoginAccount } from './auth-use-cases.ts';
-import type { InvitationIpLimiter } from './email-invitation-use-cases.ts';
+import { readEmailInvitationParameters, type InvitationIpLimiter } from './email-invitation-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
 export const EMAIL_VERIFICATION_TTL_HOURS_DEFAULT = 24;
@@ -57,7 +58,8 @@ export async function issueEmailVerification(deps: ApplicationDeps, r: Repositor
   await r.emailVerifications.insert({
     id: deps.ids.nextId(),
     userId: account.id,
-    emailHash: hashInviteEmail(email, deps.auditHmacSecret),
+    emailHash: emailHashOf(deps, email),
+    emailHashVersion: inviteKeyOf(deps).version,
     tokenHash: hashInviteToken(token),
     createdAt: now,
     expiresAt: addMillis(now, params.ttlHours * 3_600_000),
@@ -72,6 +74,8 @@ export function deliverEmailVerification(deps: ApplicationDeps, pending: Pending
   if (pending === null || email === undefined) return;
   const task = async (): Promise<void> => {
     try {
+      // H-04: `email.sending_paused` cubre tambien los correos de verificacion; se reevalua al enviar (envio diferido).
+      if ((await deps.uow.runInTransaction((r) => readEmailInvitationParameters(r))).sendingPaused) return;
       await email.sender.send({ to: pending.to, ...buildVerificationEmail({ publicBaseUrl: email.publicBaseUrl, token: pending.token, ttlHours: pending.ttlHours }) });
     } catch (error) {
       deps.structuredLog?.warn('email_verification_send_failed', { reason: error instanceof EmailSendError ? error.reason : 'UNKNOWN', providerStatus: error instanceof EmailSendError ? error.providerStatus : null });
@@ -97,7 +101,7 @@ export class VerifyEmailUseCase {
       if (row === null || row.consumedAt !== null || row.expiresAt <= now) return false;
       const account = await r.users.findById(row.userId);
       // Un correo que la cuenta ya cambió: el token ya no sirve (mismo 404).
-      if (account === null || account.email === null || account.email === undefined || hashInviteEmail(account.email.trim().toLowerCase(), this.deps.auditHmacSecret) !== row.emailHash) return false;
+      if (account === null || account.email === null || account.email === undefined || !matchesEmailHash(this.deps, row, account.email.trim().toLowerCase())) return false;
       if (!(await r.emailVerifications.consume(row.id, now))) return false;
       await r.users.markEmailVerified(account.id, now);
       return true;

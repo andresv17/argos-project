@@ -22,9 +22,9 @@ describe('T3625 adaptadores de prueba', () => {
 
 describe('T3625 plantilla [REQ-INV23-004]', () => {
   const content = buildInvitationEmail({ inviterDisplayName: 'Mara <b>', inviterUsername: 'mara.v', publicBaseUrl: 'https://tipi.pet/', token: 'tok_en-1', ttlDays: 7 });
-  it('dice quien invita, lleva /register?invite= y no menciona mascotas ni datos clinicos', () => {
+  it('dice quien invita, lleva /register#invite= y no menciona mascotas ni datos clinicos', () => {
     expect(content.subject).toBe('Mara <b> te invita a unirte a Tipi');
-    expect(content.text).toContain('https://tipi.pet/register?invite=tok_en-1');
+    expect(content.text).toContain('https://tipi.pet/register#invite=tok_en-1');
     expect(content.text).toContain('(@mara.v)');
     expect(content.html).not.toContain('<b>');
     expect(content.html).toContain('Mara &lt;b&gt;');
@@ -34,7 +34,7 @@ describe('T3625 plantilla [REQ-INV23-004]', () => {
     const injected = buildInvitationEmail({ inviterDisplayName: 'A\r\nBcc: x@y.z', inviterUsername: 'u', publicBaseUrl: 'https://tipi.pet', token: 't', ttlDays: 7 });
     expect(injected.subject).not.toMatch(/[\r\n]/);
   });
-  it('invitationLink no duplica la barra final', () => expect(invitationLink('https://tipi.pet///', 'abc')).toBe('https://tipi.pet/register?invite=abc'));
+  it('invitationLink no duplica la barra final', () => expect(invitationLink('https://tipi.pet///', 'abc')).toBe('https://tipi.pet/register#invite=abc'));
 });
 
 describe('T3625 adaptador HTTP de Resend con fetch simulado [NFR-023-003]', () => {

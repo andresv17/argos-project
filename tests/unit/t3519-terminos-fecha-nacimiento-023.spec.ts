@@ -62,6 +62,6 @@ describe('T3519 version y re-aceptacion [D23-06 A, REQ-REG21-003]', () => {
 
 describe('T3518 la Politica de Datos alineada con birth_date y correo obligatorio [H-A1]', () => {
   it('la huella del contenido de la Politica es la nueva (cualquier edicion del texto rompe esta prueba)', () => {
-    expect(sha256(PRIVACY_CONTENT)).toBe('526788c96bb7958b42b085636b6c0cd3639812b3bdaa723ede54cf10ca097644');
+    expect(sha256(PRIVACY_CONTENT)).toBe('871d6c2124db20bd85ebb7139a8bcc7f248f91d88e7e329612a6a3a25ebc73fc'); // 023 F (C-6): +correo (Resend), retencion y supresion en el bloque 12; version 0.2.0 sin cambio
   });
 });

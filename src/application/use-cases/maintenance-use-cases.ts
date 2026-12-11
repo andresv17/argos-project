@@ -6,6 +6,7 @@
  * @implements REQ-AUD-001, INV-AUD-001, INV-ARCH-001
  */
 
+import { inviteKeyOf } from './invite-key.ts';
 import { readEmailInvitationParameters } from './email-invitation-use-cases.ts';
 import { RECONCILED_PREFIXES, isMediaObjectKey, reconciliationAgeMinutes } from '../../domain/media/index.ts';
 import { adminAvatarObjectKey } from '../../domain/media/media-keys.ts';
@@ -475,11 +476,17 @@ const EMAIL_VERIFICATION_RETENTION_DAYS = 30;
  * `lock_timeout` corto por lote, presupuesto de tiempo entre lotes, idempotente y reanudable; solo conteos, sin identificadores, correos ni hashes en logs. Nunca lanza.
  * @implements REQ-INV23-010, INV-023-003
  */
-export async function purgeEmailInvitationRows(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<EmailInvitationRowsMaintenanceResult> {
+export async function purgeEmailInvitationRows(deps: Pick<ApplicationDeps, 'uow' | 'clock'> & Partial<Pick<ApplicationDeps, 'inviteHmac' | 'auditHmacSecret'>>): Promise<EmailInvitationRowsMaintenanceResult> {
   const startedAt = deps.clock.nowIsoTimestamp();
   let rowsPurged = 0;
   let verificationTokensPurged = 0;
   try {
+    // C-4: tras rotar la clave (otra version) las PENDING y los tokens firmados con la anterior no pueden coincidir nunca: se retiran.
+    const version = inviteKeyOf(deps).version;
+    await deps.uow.runInTransaction(async (r) => {
+      await r.emailInvitations.retireOtherKeyVersions(version);
+      await r.emailVerifications.retireOtherKeyVersions(version, startedAt);
+    });
     const ttlDays = (await deps.uow.runInTransaction((r) => readEmailInvitationParameters(r))).ttlDays;
     const invitationCutoff = shiftIsoTimestamp(startedAt, -ttlDays * DAY_MS);
     const tokenCutoff = shiftIsoTimestamp(startedAt, -EMAIL_VERIFICATION_RETENTION_DAYS * DAY_MS);

@@ -17,7 +17,6 @@ import {
   EMAIL_INVITATION_TTL_DAYS_DEFAULT,
   addDaysIso,
   effectiveInvitationStatus,
-  hashInviteEmail,
   hashInviteToken,
   invitationCode,
   isInviteTokenShape,
@@ -25,9 +24,22 @@ import {
   type EmailInvitationContextKind,
 } from '../../domain/invitations/email-invitation.ts';
 import type { EmailInvitationRecord } from '../ports/email-invitation.port.ts';
+import { emailHashOf, inviteKeyOf, matchesEmailHash } from './invite-key.ts';
 import { EmailSendError } from '../ports/email-sender.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
+
+/** T-2 (orden de Neo): enfriamiento entre reenvios de la MISMA invitacion (60 s) y tope de reenvios por invitacion (5). */
+export const RESEND_COOLDOWN_SECONDS = 60;
+export const RESEND_MAX_PER_INVITATION = 5;
+
+/** 429 `ERR-RATE-LIMITED` del enfriamiento de reenvio; `retryAfterSeconds` viaja en `Retry-After`. */
+export class ResendCooldownError extends DomainError {
+  constructor(readonly retryAfterSeconds: number) {
+    super('ERR-RATE-LIMITED');
+    this.name = 'ResendCooldownError';
+  }
+}
 
 /** Cuerpo del 202 neutro. */
 export interface InvitationAccepted {
@@ -85,7 +97,7 @@ export class EmailInvitationService {
   constructor(private readonly deps: ApplicationDeps) {}
 
   emailHash(email: string): string {
-    return hashInviteEmail(email, this.deps.auditHmacSecret);
+    return emailHashOf(this.deps, email);
   }
 
   /** Inserta la fila `PENDING` con un token nuevo. Devuelve lo necesario para entregar, o `null` si el correo ya tiene cuenta (la fila igual se escribió: neutralidad). */
@@ -97,6 +109,7 @@ export class EmailInvitationService {
       id: this.deps.ids.nextId(),
       inviterUserId: input.inviterUserId,
       emailHash: this.emailHash(input.email),
+      emailHashVersion: inviteKeyOf(this.deps).version,
       tokenHash: hashInviteToken(token),
       expiresAt: addDaysIso(input.now, input.params.ttlDays),
       status: 'PENDING',
@@ -226,7 +239,11 @@ export class ResendEmailInvitationUseCase {
       this.ipLimiter.consume(clientIp, params.ipPerHour);
       const row = await r.emailInvitations.findById(id);
       // Ajena, inexistente, ya no pendiente, VENCIDA (H-01: reenviar no resucita una invitacion vencida) o con otro correo: el mismo 404 (no revela cuál).
-      if (row === null || row.inviterUserId !== userId || row.status !== 'PENDING' || row.expiresAt <= now || row.emailHash !== this.service.emailHash(email)) throw notFound();
+      if (row === null || row.inviterUserId !== userId || row.status !== 'PENDING' || row.expiresAt <= now || !matchesEmailHash(this.deps, row, email)) throw notFound();
+      // T-2: tope de reenvios por invitacion y enfriamiento de 60 s (frontera: a los 60 s exactos ya se puede; con 5 reenvios hechos, no).
+      if (row.resendCount >= RESEND_MAX_PER_INVITATION) throw new DomainErrorV45('ERR-INV23-LIMIT-REACHED');
+      const waitMs = Date.parse(row.lastSentAt) + RESEND_COOLDOWN_SECONDS * 1000 - Date.parse(now);
+      if (waitMs > 0) throw new ResendCooldownError(Math.ceil(waitMs / 1000));
       // H-01: el tope de activas rige tambien al reenviar. La fila reenviada ya cuenta como activa; si las DEMAS ya llenan el tope (p. ej. /admin lo bajo), no se reenvia.
       if ((await r.emailInvitations.countActiveByInviter(userId, now)) - 1 >= params.maxActive) throw new DomainErrorV45('ERR-INV23-LIMIT-REACHED');
       const token = this.deps.tokens.nextConfirmationToken();

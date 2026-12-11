@@ -16,6 +16,7 @@ import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { nextAccountStatus, type AccountStatusEvent } from '../../domain/account/account-status.ts';
 import { DomainError } from '../../generated/v35/index.ts';
 import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { linkApprovedAccountContext } from './email-invitation-signup.ts';
 import { approvalBlockedByVerification } from './email-verification-use-cases.ts';
 import { ADMIN_AUDIT_ACTIONS } from './admin-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
@@ -139,6 +140,7 @@ export class DecideRegistrationUseCase {
       // 023 (Bloque C, T3573, D23-05 a): al ACEPTAR se abre la traza minima de la cuenta (nombre y fechas; sin correo ni nacimiento) en la misma transaccion. El RECHAZO no entra a la traza (decision de Neo 2026-12-10).
       if (target === 'ACTIVE') {
         const account = await repositories.users.findById(input.registrationId);
+        if (account !== null) await linkApprovedAccountContext(this.deps, repositories, account, now); // 023 F (H-05): el contexto de la invitacion nace al aprobar
         if (account !== null) await repositories.userExistenceTrace.recordAcceptance({ id: this.deps.ids.nextId(), username: account.username, requestedAt: account.createdAt, acceptedAt: now });
       }
       const action = target === 'ACTIVE' ? ADMIN_AUDIT_ACTIONS.registrationApprove : ADMIN_AUDIT_ACTIONS.registrationReject;

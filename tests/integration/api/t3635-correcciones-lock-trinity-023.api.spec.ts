@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { buildInvitationEmail } from '../../../src/domain/invitations/email-invitation-template.ts';
 import { MemoryEmailSender } from '../../../src/infrastructure/adapters/memory-email-sender.adapter.ts';
 import { ADMIN_EMAIL, ADMIN_EMAIL_2, adminKit, adminLogin } from '../../fixtures/admin-fixtures.ts';
-import { ANA, USERNAMES } from '../../fixtures/identity-fixtures.ts';
+import { ANA, REFERENCE_NOW, REFERENCE_TODAY, USERNAMES } from '../../fixtures/identity-fixtures.ts';
 import { createApi, createIdentityApi, problemOf, type Api } from './api-harness.ts';
 
 /** Correcciones de /lock y /trinity tras T3634/T3635 (023, Bloque F): H-01, H-02, H-07, H-10 y T-3. REQ-INV23-005, REQ-INV23-009, REQ-AUT23-010, REQ-INV23-004. */
@@ -12,6 +12,7 @@ afterEach(async () => {
   api = null;
 });
 
+const later = (a: Api, seconds: number): void => a.clock.setClock(REFERENCE_TODAY, new Date(Date.parse(REFERENCE_NOW) + seconds * 1000).toISOString());
 const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 const setParam = (a: Api, key: string, value: string): void => {
   a.db.prepare("INSERT INTO platform_parameters (key, value, description, updated_at) VALUES (?, ?, 'prueba', '2026-11-20T00:00:00.000Z') ON CONFLICT (key) DO UPDATE SET value = excluded.value").run(key, value);
@@ -43,6 +44,7 @@ describe('H-01 reenviar no resucita vencidas y respeta el tope [REQ-INV23-005, R
     const { a, cookie } = await setup();
     for (let n = 0; n < activeRows; n += 1) expect((await send(a, cookie, `persona${n}@ejemplo.com`)).status).toBe(202);
     setParam(a, 'invitations.email.max_active_per_user', '2');
+    later(a, 61);
     const response = await resend(a, cookie, idsOf(a)[0]!, 'persona0@ejemplo.com');
     expect(response.status).toBe(expected);
     if (expected === 429) expect(problemOf(response)).toEqual({ status: 429, code: 'ERR-INV23-LIMIT-REACHED' });
@@ -123,5 +125,36 @@ describe('T-3 nombre del invitador sin bidireccionales ni ancho cero [REQ-INV23-
     const content = buildInvitationEmail({ inviterDisplayName: 'Ma‮re​nu⁦x﻿y', inviterUsername: 'u‏s', publicBaseUrl: 'https://tipi.pet', token: 't', ttlDays: 7 });
     expect(`${content.subject}${content.text}${content.html}`).not.toMatch(/[​-‏‪-‮⁠-⁤⁦-⁩﻿]/);
     expect(content.subject).toBe('Ma re nu x y te invita a unirte a Tipi');
+  });
+});
+
+describe('T-2 enfriamiento y tope de reenvios por invitacion [REQ-INV23-009]', () => {
+  it('frontera del enfriamiento: a 59 s 429 ERR-RATE-LIMITED con Retry-After, a 60 s exactos 202', async () => {
+    const { a, cookie } = await setup();
+    await send(a, cookie, 'lucia@ejemplo.com');
+    const id = idsOf(a)[0]!;
+    later(a, 59);
+    const early = await resend(a, cookie, id, 'lucia@ejemplo.com');
+    expect(problemOf(early)).toEqual({ status: 429, code: 'ERR-RATE-LIMITED' });
+    expect(Number(early.headers['retry-after'])).toBe(1);
+    later(a, 60);
+    expect((await resend(a, cookie, id, 'lucia@ejemplo.com')).status).toBe(202);
+    // el enfriamiento corre desde el ultimo envio: justo despues vuelve a bloquear
+    expect(problemOf(await resend(a, cookie, id, 'lucia@ejemplo.com'))).toEqual({ status: 429, code: 'ERR-RATE-LIMITED' });
+  });
+
+  it('tope de 5 reenvios por invitacion: el 5.o pasa y el 6.o responde 429 ERR-INV23-LIMIT-REACHED', async () => {
+    const { a, cookie } = await setup();
+    await send(a, cookie, 'lucia@ejemplo.com');
+    const id = idsOf(a)[0]!;
+    let elapsed = 0;
+    const statuses: number[] = [];
+    for (let n = 0; n < 6; n += 1) {
+      elapsed += 61;
+      later(a, elapsed);
+      statuses.push((await resend(a, cookie, id, 'lucia@ejemplo.com')).status);
+    }
+    expect(statuses).toEqual([202, 202, 202, 202, 202, 429]);
+    expect(a.db.prepare('SELECT resend_count FROM email_invitations').pluck().get()).toBe(5);
   });
 });

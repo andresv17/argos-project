@@ -288,7 +288,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
       ],
     },
     {
-      heading: '12. Inteligencia artificial: tratamiento y conservación de datos',
+      heading: '12. Inteligencia artificial y correo electrónico: tratamiento y conservación de datos',
       blocks: [
         {
           kind: 'list',
@@ -303,6 +303,9 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
             [{ strong: 'Copias y registros de Tipi' }, '. Si borras tus preguntas o eliminas tu cuenta, el dato puede seguir en las copias de seguridad de la base de datos durante hasta 14 días después de ese borrado. El proveedor de la base de datos conserva además un historial de cambios de hasta 6 horas para poder recuperar la base ante un fallo. Transcurridos esos plazos, el dato ya no se conserva en Tipi ni en sus copias. Tipi conserva registros técnicos de funcionamiento durante 30 días, sin el texto de tus preguntas ni de tus sugerencias.'],
             [{ strong: 'Eliminar tu cuenta' }, ' borra tus preguntas y respuestas del asistente, tus sugerencias, tu consentimiento y tus contadores de uso en Tipi (la copia técnica del proveedor sigue el plazo del punto 5).'],
             [{ strong: 'Descarga de tus datos' }, '. La exportación que descargas desde tu cuenta incluye tus mascotas y sus registros; no incluye tu historial del asistente, tus sugerencias, tu consentimiento ni tus contadores de uso.'],
+            [{ strong: 'Correo electrónico (invitaciones y verificación)' }, '. Cuando alguien te invita a Tipi o cuando confirmas tu correo, el mensaje se envía con el proveedor de correo Resend, que recibe tu dirección, el nombre y el usuario de quien te invita y el enlace; el correo no lleva datos de mascotas. Según el proveedor, sus datos se almacenan en Estados Unidos y las transferencias desde la Unión Europea y el Reino Unido se amparan en su acuerdo de tratamiento de datos y cláusulas contractuales tipo; el proveedor puede conservar registros de entrega según su propia política, que Tipi no controla.'],
+            [{ strong: 'Qué guarda Tipi del correo' }, '. De una invitación Tipi no guarda la dirección del invitado: solo una huella irreversible (HMAC con clave propia) para comprobar que coincide y el resumen del enlace, que vale una sola vez. Quien invita ve la invitación con un código, no con el correo. Las invitaciones se borran 7 días después de vencer (plazo ajustable por el equipo de Tipi) y, mientras la solicitud de la persona invitada esté en revisión, se conserva solo el vínculo «Invitado por». Los enlaces de verificación se borran a los 30 días.'],
+            [{ strong: 'Supresión' }, '. Si eliminas tu cuenta, las invitaciones que enviaste quedan revocadas, dejan de apuntar a ti y su huella del correo se anula, y se borran tus enlaces de verificación. Si te invitaron, el vínculo con quien te invitó deja de apuntar a tu cuenta.'],
           ],
         },
       ],

@@ -25,6 +25,23 @@ export function memoryEmailInvitationRepository(state: EmailInvitationMemoryStat
     async findByTokenHash(tokenHash) {
       return rows().find((r) => r.tokenHash === tokenHash) ?? null;
     },
+    async findByConsumer(consumedByUserId) {
+      return rows().filter((r) => r.status === 'CONSUMED' && r.consumedByUserId === consumedByUserId).sort((a, b) => ((a.consumedAt ?? '') < (b.consumedAt ?? '') ? 1 : -1))[0] ?? null;
+    },
+    async anonymizeForUser(userId, pseudonym) {
+      let touched = 0;
+      state.emailInvitations = rows().map((r) => {
+        if (r.inviterUserId !== userId && r.consumedByUserId !== userId) return r;
+        touched += 1;
+        return { ...r, status: r.status === 'PENDING' && r.inviterUserId === userId ? ('REVOKED' as const) : r.status, inviterUserId: r.inviterUserId === userId ? pseudonym : r.inviterUserId, consumedByUserId: r.consumedByUserId === userId ? null : r.consumedByUserId, emailHash: '0'.repeat(64) };
+      });
+      return touched;
+    },
+    async retireOtherKeyVersions(currentVersion) {
+      const hit = rows().filter((r) => r.status === 'PENDING' && r.emailHashVersion !== currentVersion).map((r) => r.id);
+      state.emailInvitations = rows().map((r) => (hit.includes(r.id) ? { ...r, status: 'REVOKED' as const } : r));
+      return hit.length;
+    },
     async listPendingByInviter(inviterUserId) {
       return rows()
         .filter((r) => r.inviterUserId === inviterUserId && r.status === 'PENDING')
@@ -65,9 +82,10 @@ export function memoryEmailInvitationRepository(state: EmailInvitationMemoryStat
         .map((r) => ({ consumedByUserId: r.consumedByUserId!, inviterUserId: r.inviterUserId }));
     },
     async purgeBefore(cutoff, limit) {
+      // La memoria no ve las cuentas: no puede conservar la invitacion consumida por una cuenta PENDING (SQLite y PostgreSQL si; H-03).
       const doomed = rows()
-        .filter((r) => r.createdAt <= cutoff && (r.status !== 'PENDING' || r.expiresAt <= cutoff))
-        .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))
+        .filter((r) => r.expiresAt <= cutoff)
+        .sort((a, b) => (a.expiresAt < b.expiresAt ? -1 : 1))
         .slice(0, limit)
         .map((r) => r.id);
       state.emailInvitations = rows().filter((r) => !doomed.includes(r.id));

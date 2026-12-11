@@ -19,26 +19,30 @@ function seedInvitation(a: Api, n: number, status: string, createdDaysAgo: numbe
 }
 
 describe('retencion de invitaciones por correo [REQ-INV23-010]', () => {
-  it('borra terminales y vencidas mas viejas que ttl_days (7) y conserva la PENDING vigente y las recientes', async () => {
+  it('H-03: el plazo corre desde expires_at (no created_at): borra lo vencido hace mas de ttl_days (7) y conserva la vigente, la reciente y el vinculo de una cuenta PENDING', async () => {
     api = await createApi();
     api.clock.setClock(NOW.slice(0, 10), NOW);
-    seedInvitation(api, 1, 'CONSUMED', 10, -3); // terminal vieja: se borra
-    seedInvitation(api, 2, 'REVOKED', 10, -3); // terminal vieja: se borra
-    seedInvitation(api, 3, 'PENDING', 20, -8); // vencida hace mas de ttl_days: se borra
-    seedInvitation(api, 4, 'PENDING', 10, 5); // reenviada: sigue vigente aunque creada hace 10 dias: se conserva
-    seedInvitation(api, 5, 'CONSUMED', 2, -1); // terminal reciente: se conserva
+    const [pendingUser] = api.db.prepare('SELECT id FROM users LIMIT 1').pluck().all() as string[];
+    api.db.prepare("UPDATE users SET account_status = 'PENDING' WHERE id = ?").run(pendingUser);
+    seedInvitation(api, 1, 'CONSUMED', 20, -10); // vencida hace 10 d: se borra
+    seedInvitation(api, 2, 'REVOKED', 20, -10); // se borra
+    seedInvitation(api, 3, 'PENDING', 20, -8); // PENDING vencida hace 8 d: se borra
+    seedInvitation(api, 4, 'PENDING', 30, 5); // reenviada, vigente aunque creada hace 30 d: se conserva
+    seedInvitation(api, 5, 'CONSUMED', 9, -2); // vencida hace 2 d: se conserva
+    seedInvitation(api, 6, 'CONSUMED', 40, -20); // consumida por una cuenta PENDING: se conserva «Invitado por X»
+    api.db.prepare("UPDATE email_invitations SET consumed_by_user_id = ? WHERE id = 'inv-6'").run(pendingUser);
     const result = await purgeEmailInvitationRows(api.deps);
     expect(result).toEqual({ rowsPurged: 3, verificationTokensPurged: 0 });
-    expect(api.db.prepare('SELECT id FROM email_invitations ORDER BY id').pluck().all()).toEqual(['inv-4', 'inv-5']);
+    expect(api.db.prepare('SELECT id FROM email_invitations ORDER BY id').pluck().all()).toEqual(['inv-4', 'inv-5', 'inv-6']);
     expect(await purgeEmailInvitationRows(api.deps)).toEqual({ rowsPurged: 0, verificationTokensPurged: 0 });
   });
 
-  it('el plazo sale de la clave del catalogo: con ttl_days = 30 no se borra lo de 10 dias', async () => {
+  it('el plazo sale de la clave del catalogo: con ttl_days = 30 no se borra lo vencido hace 10 dias, si lo de hace 40', async () => {
     api = await createApi();
     api.clock.setClock(NOW.slice(0, 10), NOW);
     api.db.prepare("INSERT INTO platform_parameters (key, value, description, updated_at) VALUES ('invitations.email.ttl_days', '30', 'prueba', '2026-11-20T00:00:00.000Z')").run();
-    seedInvitation(api, 1, 'CONSUMED', 10, -3);
-    seedInvitation(api, 2, 'REVOKED', 40, -3);
+    seedInvitation(api, 1, 'CONSUMED', 20, -10);
+    seedInvitation(api, 2, 'REVOKED', 60, -40);
     expect((await purgeEmailInvitationRows(api.deps)).rowsPurged).toBe(1);
     expect(api.db.prepare('SELECT id FROM email_invitations').pluck().all()).toEqual(['inv-1']);
   });

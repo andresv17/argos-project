@@ -33,8 +33,8 @@ export function normalizeInviteEmail(raw: unknown): string | null {
 export const hashInviteToken = (token: string): string => sha256Hex(token);
 
 /** HMAC del correo normalizado con clave derivada (`HMAC(secreto, 'email-invitation-v1')`): sirve para deduplicar y validar la coincidencia sin guardar el correo. */
-export function hashInviteEmail(email: string, secret: string): string {
-  const key = hmacSha256Hex(secret, 'email-invitation-v1');
+export function hashInviteEmail(email: string, secret: string, version = 1): string {
+  const key = hmacSha256Hex(secret, `email-invitation-v${version}`);
   return hmacSha256Hex(key, email);
 }
 

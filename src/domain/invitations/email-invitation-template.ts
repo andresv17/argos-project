@@ -1,5 +1,5 @@
 /**
- * Plantilla del correo de invitación (feature 023, Bloque F, T3625; REQ-INV23-004). PURA: dice quién invita y lleva el enlace `/register?invite=<token>`; NO incluye mascotas, hogares ni datos clínicos,
+ * Plantilla del correo de invitación (feature 023, Bloque F, T3625; REQ-INV23-004). PURA: dice quién invita y lleva el enlace `/register#invite=<token>` (fragmento); NO incluye mascotas, hogares ni datos clínicos,
  * ni el motivo de la invitación. Los textos del invitador se escapan para HTML y se limpian de saltos de línea para el asunto (sin inyección de cabeceras).
  *
  * @implements REQ-INV23-004, REQ-INV23-010
@@ -24,8 +24,8 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200b-\u200f\u202a-\u20
 const clean = (value: string, max: number): string => value.replace(CONTROL, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const escapeHtml = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-/** Enlace de registro con la invitación (el token es base64url: no necesita codificación adicional). */
-export const invitationLink = (publicBaseUrl: string, token: string): string => `${publicBaseUrl.replace(/\/+$/, '')}/register?invite=${encodeURIComponent(token)}`;
+/** Enlace de registro con la invitación: el token va en el FRAGMENTO (`/register#invite=`), que el navegador no envía al servidor ni a `Referer` (T-1/C-3, orden de Neo). */
+export const invitationLink = (publicBaseUrl: string, token: string): string => `${publicBaseUrl.replace(/\/+$/, '')}/register#invite=${encodeURIComponent(token)}`;
 
 export function buildInvitationEmail(input: InvitationEmailInput): InvitationEmailContent {
   const name = clean(input.inviterDisplayName, 60) || 'Alguien';

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryEmailSender } from '../../../src/infrastructure/adapters/memory-email-sender.adapter.ts';
-import { ANA, BRUNO, USERNAMES } from '../../fixtures/identity-fixtures.ts';
+import { ANA, BRUNO, REFERENCE_NOW, REFERENCE_TODAY, USERNAMES } from '../../fixtures/identity-fixtures.ts';
 import { createIdentityApi, problemOf, type Api } from './api-harness.ts';
 
 /**
@@ -13,8 +13,10 @@ afterEach(async () => {
   api = null;
 });
 
+/** T-2: el enfriamiento de reenvio es de 60 s; las pruebas que reenvian avanzan el reloj fijo. */
+const later = (a: Api, seconds: number): void => a.clock.setClock(REFERENCE_TODAY, new Date(Date.parse(REFERENCE_NOW) + seconds * 1000).toISOString());
 const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
-const tokenOf = (text: string): string => /register\?invite=([A-Za-z0-9_-]+)/.exec(text)![1]!;
+const tokenOf = (text: string): string => /register#invite=([A-Za-z0-9_-]+)/.exec(text)![1]!;
 
 async function setup(): Promise<{ api: Api; sender: MemoryEmailSender; cookie: string }> {
   const sender = new MemoryEmailSender();
@@ -35,7 +37,7 @@ describe('T3627 enviar con 202 neutro [REQ-INV23-002, INV-023-004, EDGE-023-001]
     expect(fresh.json).toEqual({ received: true });
     expect(sender.sent.map((m) => m.to)).toEqual(['lucia@ejemplo.com']);
     expect(sender.sent[0]!.subject).toContain('te invita a unirte a Tipi');
-    expect(sender.sent[0]!.text).toContain('https://tipi.pet/register?invite=');
+    expect(sender.sent[0]!.text).toContain('https://tipi.pet/register#invite=');
   });
 
   it('la base no guarda el correo ni el token en claro y la lista muestra un codigo, no el correo', async () => {
@@ -96,6 +98,7 @@ describe('T3627 reenviar rota el token y revocar [REQ-INV23-003, REQ-INV23-005, 
     const first = tokenOf(sender.sent[0]!.text);
     const id = ((await a.call('GET', '/api/invitations/email', { cookie, contract: false })).json as { items: { id: string }[] }).items[0]!.id;
     expect(problemOf(await a.call('POST', `/api/invitations/email/${id}/resend`, { cookie, body: { email: 'otra@ejemplo.com' }, contract: false }))).toEqual({ status: 404, code: 'ERR-INV23-NOT-FOUND' });
+    later(a, 61);
     expect((await a.call('POST', `/api/invitations/email/${id}/resend`, { cookie, body: { email: 'lucia@ejemplo.com' }, contract: false })).status).toBe(202);
     await flush();
     const second = tokenOf(sender.sent[1]!.text);

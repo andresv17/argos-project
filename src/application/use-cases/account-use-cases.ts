@@ -356,7 +356,7 @@ export async function eraseAccountInTransaction(
     await repositories.pets.delete(pet.id);
   }
   // 023 F (T3632, REQ-INV23-005, EDGE-023-007): las invitaciones por correo PENDIENTES del invitador quedan REVOKED (el enlace deja de servir); la fila solo guarda hashes y no referencia a la cuenta borrada por clave foranea.
-  await repositories.emailInvitations.revokePendingByInviter(userId);
+  await repositories.emailInvitations.anonymizeForUser(userId, pseudonym); // C-5: las PENDING quedan REVOKED y la fila deja de enlazar a la persona y a su correo (inviter -> seudonimo, consumed_by -> NULL, email_hash -> ceros)
   await repositories.invitations.deleteForUser(userId);
   for (const householdId of plan.cascadeHouseholdIds) {
     await repositories.invitations.deleteForHousehold(householdId);

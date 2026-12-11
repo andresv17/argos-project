@@ -12,7 +12,7 @@ const EMAIL = 'lucia@ejemplo.com';
 const SECRET = 'a'.repeat(64);
 
 const record = (over: Partial<EmailInvitationRecord> = {}): EmailInvitationRecord => ({
-  id: 'inv-1', inviterUserId: 'user-1', emailHash: hashInviteEmail(EMAIL, SECRET), tokenHash: hashInviteToken(TOKEN), expiresAt: addDaysIso(NOW, 7), status: 'PENDING',
+  id: 'inv-1', inviterUserId: 'user-1', emailHash: hashInviteEmail(EMAIL, SECRET), emailHashVersion: 1, tokenHash: hashInviteToken(TOKEN), expiresAt: addDaysIso(NOW, 7), status: 'PENDING',
   contextKind: null, contextRef: null, contextRole: null, createdAt: NOW, lastSentAt: NOW, resendCount: 0, consumedAt: null, consumedByUserId: null, ...over,
 });
 
@@ -78,11 +78,11 @@ describe.each(engines)('T3626 repositorio %s', (_name, make) => {
     expect((await repo.findById('inv-3'))?.status).toBe('PENDING');
     expect((await repo.listPendingByInviter('user-1')).length).toBe(0);
   });
-  it('purgeBefore borra terminales y vencidas antiguas, no las vigentes', async () => {
+  it('purgeBefore (por expires_at) borra lo vencido y no lo vigente', async () => {
     const repo = make();
     await repo.insert(record());
-    await repo.insert(record({ id: 'inv-2', tokenHash: hashInviteToken('b'), status: 'REVOKED' }));
-    expect(await repo.purgeBefore(addDaysIso(NOW, 1), 10)).toBe(1);
+    await repo.insert(record({ id: 'inv-2', tokenHash: hashInviteToken('b'), status: 'REVOKED', expiresAt: NOW }));
+    expect(await repo.purgeBefore(addDaysIso(NOW, 1), 10)).toBe(1); // H-03: el plazo corre desde expires_at, no desde created_at
     expect((await repo.findById('inv-1'))?.id).toBe('inv-1');
   });
 });

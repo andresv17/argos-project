@@ -10,6 +10,8 @@ export interface EmailInvitationRecord {
   readonly id: string;
   readonly inviterUserId: string;
   readonly emailHash: string;
+  /** Version de la clave HMAC (`ARGOS_INVITE_HMAC_VERSION`) que firmo `emailHash`; otra version no coincide nunca (C-4). */
+  readonly emailHashVersion: number;
   readonly tokenHash: string;
   readonly expiresAt: string;
   readonly status: EmailInvitationStatus;
@@ -45,6 +47,15 @@ export interface EmailInvitationRepositoryPort {
   revokePendingByInviter(inviterUserId: string): Promise<number>;
   /** «Invitado por X» (REQ-INV23-008): para cada cuenta de `userIds` que consumio una invitacion, el invitador (solo ids; sin correo). */
   listInvitersOfConsumers(userIds: readonly string[]): Promise<ReadonlyArray<{ readonly consumedByUserId: string; readonly inviterUserId: string }>>;
-  /** Retención: borra las terminales (`CONSUMED`, `REVOKED`) y las `PENDING` vencidas con `createdAt <= cutoff`, como mucho `limit`; devuelve cuántas. */
+  /** Cuenta que consumio una invitacion (H-05): la fila CONSUMED mas reciente de ese invitado, o null. */
+  findByConsumer(consumedByUserId: string): Promise<EmailInvitationRecord | null>;
+  /**
+   * Supresion de cuenta (C-5): las PENDING del usuario como invitador pasan a REVOKED; `inviter_user_id` de sus filas pasa al seudonimo, `consumed_by_user_id` de las que consumio pasa a NULL y `email_hash` de todas
+   * ellas se pone a ceros (64): la fila ya no enlaza a la persona ni a su correo. Devuelve cuantas filas toco.
+   */
+  anonymizeForUser(userId: string, pseudonym: string): Promise<number>;
+  /** Rotacion de la clave (C-4): las PENDING firmadas con otra version pasan a REVOKED (no se pueden recalcular: el correo no se guarda). Devuelve cuantas. */
+  retireOtherKeyVersions(currentVersion: number): Promise<number>;
+  /** Retención (H-03): borra, como mucho `limit`, las filas con `expiresAt <= cutoff` (terminales o vencidas; el plazo corre desde el vencimiento, no desde la creación) salvo la invitación consumida por una cuenta aún PENDING (se conserva «Invitado por X» hasta decidir la solicitud); devuelve cuántas. */
   purgeBefore(cutoff: string, limit: number): Promise<number>;
 }

@@ -282,6 +282,8 @@ export interface ApplicationDeps {
   readonly scene?: SceneServices;
   /** Asistente de IA del dueno (022, T3269). Ausente: sin rutas (404 uniforme). */
   readonly ai?: AiServices;
+  /** Clave HMAC dedicada del correo de invitaciones y verificacion (023, Bloque F, C-4). Ausente (pruebas): cae a `auditHmacSecret`, version 1. */
+  readonly inviteHmac?: { readonly secret: string; readonly version: number };
   /** Correo transaccional (023, Bloque F). Ausente: el envio de invitaciones por correo responde 503. */
   readonly email?: EmailServices;
   /** Acceso con Google (feature 008, T1121). Ausente: las operaciones de Google fallan cerrado. */

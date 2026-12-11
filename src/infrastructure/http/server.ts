@@ -50,6 +50,7 @@ import { registerMaintenanceRoute } from './routes/maintenance-routes.ts';
 import { registerSceneWorkerRoute } from './routes/scene-worker.routes.ts';
 import { loadAiConfig, loadLocalAiAccessToken } from '../config/ai-config.ts';
 import { loadEmailConfig } from '../config/email-config.ts';
+import { loadInviteHmacConfig } from '../config/invite-hmac-config.ts';
 import { ResendEmailSender } from '../adapters/resend-email-sender.adapter.ts';
 import { composeAiServices } from './ai-composition.ts';
 
@@ -197,6 +198,9 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   // 023 (Bloque F, T3625): correo real por Resend (fetch directo). Sin `EMAIL_DRIVER` el correo queda DESCONECTADO y se avisa aqui, en voz alta (no hay adaptador nulo en runtime); `resend` sin clave o remitente no arranca.
   const emailConfig = loadEmailConfig();
   if (emailConfig === null) console.warn('[email] EMAIL_DRIVER no definido: el correo esta DESCONECTADO; las invitaciones por correo responden 503 hasta configurar EMAIL_DRIVER=resend, RESEND_API_KEY y EMAIL_FROM.');
+  const auditHmacSecret = config.auditHmacSecret ?? DEVELOPMENT_AUDIT_HMAC_SECRET;
+  // 023 F (C-4): clave dedicada del correo de invitaciones; obligatoria con Resend, distinta de la de auditoria.
+  const inviteHmac = loadInviteHmacConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret });
   const deps: ApplicationDeps = {
     uow: persistence.uow,
     clock,
@@ -208,7 +212,8 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     backupTokens: new Sha256BackupTokenAdapter(tokens),
     auditLog: new RepositoryAuditLogAdapter(),
     auditPseudonym: new HmacAuditPseudonymAdapter(),
-    auditHmacSecret: config.auditHmacSecret ?? DEVELOPMENT_AUDIT_HMAC_SECRET,
+    auditHmacSecret,
+    inviteHmac,
     // 017 (AD-17-30): clave de la cuota por correo con el secreto DEDICADO (arranque cerrado fuera de test; solo con NODE_ENV=test cae a la clave fija de pruebas).
     sceneQuotaKey: new HmacSceneQuotaKeyAdapter(config.scene.quotaHmacSecret ?? TEST_SCENE_QUOTA_HMAC_SECRET),
     auditIds: ids,

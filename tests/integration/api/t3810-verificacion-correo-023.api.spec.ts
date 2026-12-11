@@ -48,6 +48,14 @@ describe('T3810 verificacion por enlace [REQ-AUT23-010, SC-023-012]', () => {
     expect((await a.call('POST', '/api/auth/email/verify', { body: {}, contract: false })).status).toBe(422);
   });
 
+  it('H-04: email.sending_paused cubre tambien el correo de verificacion (el registro sigue y no sale correo)', async () => {
+    const { a, sender } = await boot();
+    setParam(a, 'email.sending_paused', 'true');
+    expect((await a.call('POST', '/api/auth/register', { body: registration(), contract: false })).status).toBe(201);
+    await flush();
+    expect(sender.sent).toHaveLength(0);
+  });
+
   it('apagado (defecto) el registro funciona como antes: sin correo ni filas', async () => {
     const { a, sender } = await boot({ required: false });
     expect((await a.call('POST', '/api/auth/register', { body: registration(), contract: false })).status).toBe(201);

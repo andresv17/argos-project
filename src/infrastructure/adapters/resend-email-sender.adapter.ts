@@ -10,7 +10,7 @@ export const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 
 export interface ResendEmailSenderOptions {
   readonly apiKey: string;
-  /** Remitente verificado en Resend (placeholder: `Nombre <remitente@dominio-verificado>`; el valor real viene solo de `EMAIL_FROM`). */
+  /** Remitente verificado en Resend (ejemplo: `Tipi <no-reply@tipi.pet>`; el valor real viene solo de `EMAIL_FROM`). */
   readonly from: string;
   readonly timeoutMs?: number;
   /** Inyectable en pruebas (sin llamadas reales). */

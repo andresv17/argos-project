@@ -6,11 +6,12 @@
 import type { EmailVerificationRecord, EmailVerificationRepositoryPort } from '../../../application/ports/email-verification.port.ts';
 import type { PoolClientLike } from './postgres-database.ts';
 
-const COLUMNS = 'id, user_id, email_hash, token_hash, created_at, expires_at, consumed_at';
+const COLUMNS = 'id, user_id, email_hash, email_hash_version, token_hash, created_at, expires_at, consumed_at';
 const fromRow = (r: Record<string, unknown>): EmailVerificationRecord => ({
   id: String(r['id']),
   userId: String(r['user_id']),
   emailHash: String(r['email_hash']),
+  emailHashVersion: Number(r['email_hash_version']),
   tokenHash: String(r['token_hash']),
   createdAt: String(r['created_at']),
   expiresAt: String(r['expires_at']),
@@ -20,7 +21,7 @@ const fromRow = (r: Record<string, unknown>): EmailVerificationRecord => ({
 export function postgresEmailVerificationRepository(client: PoolClientLike): EmailVerificationRepositoryPort {
   return {
     async insert(r) {
-      await client.query(`INSERT INTO email_verification_tokens (${COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7)`, [r.id, r.userId, r.emailHash, r.tokenHash, r.createdAt, r.expiresAt, r.consumedAt]);
+      await client.query(`INSERT INTO email_verification_tokens (${COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, [r.id, r.userId, r.emailHash, r.emailHashVersion, r.tokenHash, r.createdAt, r.expiresAt, r.consumedAt]);
     },
     async findByTokenHash(tokenHash) {
       const { rows } = await client.query(`SELECT ${COLUMNS} FROM email_verification_tokens WHERE token_hash = $1`, [tokenHash]);
@@ -33,6 +34,10 @@ export function postgresEmailVerificationRepository(client: PoolClientLike): Ema
     async consume(id, now) {
       const result = await client.query('UPDATE email_verification_tokens SET consumed_at = $1 WHERE id = $2 AND consumed_at IS NULL AND expires_at > $1', [now, id]);
       return (result.rowCount ?? 0) === 1;
+    },
+    async retireOtherKeyVersions(currentVersion, now) {
+      const result = await client.query('UPDATE email_verification_tokens SET consumed_at = $1 WHERE consumed_at IS NULL AND email_hash_version <> $2', [now, currentVersion]);
+      return result.rowCount ?? 0;
     },
     async hasAny(userId) {
       const { rows } = await client.query('SELECT COUNT(*) AS n FROM email_verification_tokens WHERE user_id = $1', [userId]);

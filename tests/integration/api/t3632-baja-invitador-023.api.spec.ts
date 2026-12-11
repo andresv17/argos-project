@@ -27,6 +27,11 @@ describe('T3632 baja del invitador [REQ-INV23-005, EDGE-023-007]', () => {
     expect(deleted.status).toBe(204);
     const statuses = api.db.prepare('SELECT status FROM email_invitations ORDER BY created_at, id').pluck().all();
     expect(statuses.sort()).toEqual(['PENDING', 'REVOKED']);
+    // C-5: la fila del usuario eliminado ya no enlaza a la persona ni a su correo.
+    const revoked = api.db.prepare("SELECT inviter_user_id AS i, email_hash AS h FROM email_invitations WHERE status = 'REVOKED'").get() as { i: string; h: string };
+    expect(revoked.i).not.toBe(ELENA);
+    expect(revoked.h).toBe('0'.repeat(64));
+    expect(api.db.prepare("SELECT email_hash FROM email_invitations WHERE status = 'PENDING'").pluck().get()).not.toBe('0'.repeat(64));
     expect(problemOf(await api.call('POST', '/api/invitations/email/validate', { body: { token }, contract: false }))).toEqual({ status: 404, code: 'ERR-INV23-NOT-FOUND' });
     const registered = await api.call('POST', '/api/auth/register', { body: { username: 'lucia.nueva', displayName: 'Lucia', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', email: 'lucia@ejemplo.com', adultDeclaration: true, termsAccepted: true, inviteToken: token }, contract: false });
     expect(problemOf(registered)).toEqual({ status: 404, code: 'ERR-INV23-NOT-FOUND' });
