@@ -24,22 +24,22 @@ const many = (n: number, window: string, model: string | null, location: string 
 const asAttempts = (rows: ReturnType<typeof attempt>[]) => rows;
 
 describe('T1307 sceneImagesFit (funcion pura)', () => {
-  it('sin gasto: 128 con el de 39_000 y 74 con el de 67_000, en el orden de la tabla', () => {
+  it('sin gasto: 111 con el de 45_000 y 66 con el de 75_000, en el orden de la tabla', () => {
     expect(sceneImagesFit(SCENE_COST_TABLE_MICRO_USD, [])).toEqual([
-      { model: FLASH, location: LOC, imagesFit: 128 },
-      { model: FLASH31, location: LOC31, imagesFit: 74 },
+      { model: FLASH, location: LOC, imagesFit: 111 },
+      { model: FLASH31, location: LOC31, imagesFit: 66 },
     ]);
   });
 
-  it('descuenta el gasto por intento: 20 con el de 39_000 (780_000) deja 108 y 62; intentos sin par cuestan el maximo; sin llamada no cuentan', () => {
+  it('descuenta el gasto por intento: 20 con el de 45_000 (900_000) deja 91 y 54; intentos sin par cuestan el maximo; sin llamada no cuentan', () => {
     const fit = sceneImagesFit(SCENE_COST_TABLE_MICRO_USD, asAttempts([...many(20, '2026-11', FLASH, LOC), attempt('2026-11', FLASH, LOC, null)]));
-    expect(fit.map((f) => f.imagesFit)).toEqual([Math.floor(4_220_000 / 39_000), Math.floor(4_220_000 / 67_000)]);
+    expect(fit.map((f) => f.imagesFit)).toEqual([Math.floor(4_100_000 / 45_000), Math.floor(4_100_000 / 75_000)]);
     const unknown = sceneImagesFit(SCENE_COST_TABLE_MICRO_USD, asAttempts(many(10, '2026-11', null, null)));
-    expect(unknown.map((f) => f.imagesFit)).toEqual([Math.floor(4_330_000 / 39_000), Math.floor(4_330_000 / 67_000)]);
+    expect(unknown.map((f) => f.imagesFit)).toEqual([Math.floor(4_250_000 / 45_000), Math.floor(4_250_000 / 75_000)]);
   });
 
   it('gasto igual o mayor que el tope: 0 imagenes (no es par no seleccionable); tabla vacia: lista vacia (falla cerrado)', () => {
-    expect(sceneImagesFit(SCENE_COST_TABLE_MICRO_USD, asAttempts(many(75, '2026-11', FLASH31, LOC31))).map((f) => f.imagesFit)).toEqual([0, 0]);
+    expect(sceneImagesFit(SCENE_COST_TABLE_MICRO_USD, asAttempts(many(70, '2026-11', FLASH31, LOC31))).map((f) => f.imagesFit)).toEqual([0, 0]);
     expect(sceneImagesFit({}, [])).toEqual([]);
   });
 
@@ -61,16 +61,16 @@ describe('T1307 GET /api/admin/parameters: el caso de uso devuelve sceneImagesFi
     const out = await build([], new Date('2026-11-23T12:00:00.000Z')).execute();
     expect(out.items).toHaveLength(38); // 023 (T3618, admin 1.15.1): +7 claves (3 scene.*, 2 suggestions.*, ai.global_monthly_quota_max, ai.owner.period_quota_max); 023 (T3615/T3616): +ai.global_quota_period y +ai.vet.link_total_cap; // 022 (T3271, T3312, Bloque G): +9 claves ai.*, +4 suggestions.* y +2 ai.vet.*
     expect(out.sceneImagesFit).toEqual([
-      { model: FLASH, location: LOC, imagesFit: 128 },
-      { model: FLASH31, location: LOC31, imagesFit: 74 },
+      { model: FLASH, location: LOC, imagesFit: 111 },
+      { model: FLASH31, location: LOC31, imagesFit: 66 },
     ]);
   });
 
   it('usa la ventana de Bogota: el 30-nov 22:00 (1-dic 03:00 UTC) cuenta noviembre; el 1-dic 00:00 Bogota cuenta diciembre', async () => {
-    const rows = [...many(10, '2026-11', FLASH31, LOC31), ...many(60, '2026-12', FLASH31, LOC31)]; // nov 670_000; dic 4_020_000
+    const rows = [...many(10, '2026-11', FLASH31, LOC31), ...many(60, '2026-12', FLASH31, LOC31)]; // nov 750_000; dic 4_500_000
     const nov = await build(rows, new Date('2026-12-01T03:00:00.000Z')).execute();
-    expect(nov.sceneImagesFit.map((f) => f.imagesFit)).toEqual([Math.floor(4_330_000 / 39_000), Math.floor(4_330_000 / 67_000)]);
+    expect(nov.sceneImagesFit.map((f) => f.imagesFit)).toEqual([Math.floor(4_250_000 / 45_000), Math.floor(4_250_000 / 75_000)]);
     const dec = await build(rows, new Date('2026-12-01T05:00:00.000Z')).execute();
-    expect(dec.sceneImagesFit.map((f) => f.imagesFit)).toEqual([Math.floor(980_000 / 39_000), Math.floor(980_000 / 67_000)]);
+    expect(dec.sceneImagesFit.map((f) => f.imagesFit)).toEqual([Math.floor(500_000 / 45_000), Math.floor(500_000 / 75_000)]);
   });
 });

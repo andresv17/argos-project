@@ -48,14 +48,14 @@ describe('T3618 Escena en 14 claves (INV-BUG17-006 enmendada) y costos de imagen
   });
 
   it('[1.15.1 (g)] defecto de los costos: 0,039 y 0,067 USD; el resto de defectos no cambia', () => {
-    expect(SCENE_LIMITS_SEED['scene.cost_micro_usd.gemini-2.5-flash-image']).toBe(39_000);
-    expect(SCENE_LIMITS_SEED['scene.cost_micro_usd.gemini-3.1-flash-image']).toBe(67_000);
-    expect(SCENE_LIMITS_SEED).toMatchObject({ 'scene.monthly_cap_micro_usd': 5_000_000, 'scene.global_quota_max': 74, 'scene.user_quota.max': 5, 'scene.user_quota.period': 'MONTH', 'scene.limit.cooldown_seconds': 60, 'scene.limit.max_pets': 8 });
+    expect(SCENE_LIMITS_SEED['scene.cost_micro_usd.gemini-2.5-flash-image']).toBe(45_000);
+    expect(SCENE_LIMITS_SEED['scene.cost_micro_usd.gemini-3.1-flash-image']).toBe(75_000);
+    expect(SCENE_LIMITS_SEED).toMatchObject({ 'scene.monthly_cap_micro_usd': 5_000_000, 'scene.global_quota_max': 66, 'scene.user_quota.max': 5, 'scene.user_quota.period': 'MONTH', 'scene.limit.cooldown_seconds': 60, 'scene.limit.max_pets': 8 });
   });
 
-  it('el gasto de intentos viejos sin costo guardado sigue valorandose con la referencia del Anexo A (39 000 / 67 000, una sola cifra por modelo desde 1.15.2)', () => {
+  it('el gasto de intentos viejos sin costo guardado sigue valorandose con la referencia del Anexo A (45 000 / 75 000, Anexo A verificado)', () => {
     const attempt = (providerModel: string) => ({ providerModel, providerCallStartedAt: '2026-11-10T12:00:00.000Z', providerCostMicroUsd: null });
-    expect(sceneMonthSpend([attempt('gemini-2.5-flash-image'), attempt('gemini-3.1-flash-image')])).toBe(106_000);
+    expect(sceneMonthSpend([attempt('gemini-2.5-flash-image'), attempt('gemini-3.1-flash-image')])).toBe(120_000);
   });
 });
 

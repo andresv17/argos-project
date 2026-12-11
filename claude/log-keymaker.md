@@ -5338,3 +5338,9 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - Contratos verificados APPROVED en disco (ai-assistant 0.5.2, error-catalog 0.2.4). Paso 3: assistant-view.ts con periodo DAY/WEEK/MONTH (fila, línea, panel agotado, tope global, nota de rechazo, «Tope del mes» con MONTH); status del servidor emite quota.period y monthlyResetsAt; AiQuotaExceededError elige plantilla por ventana (DAY idéntica a 0.2.3).
 - Paso 7: ayudas (f) y (c1)-(c6) en ai-parameters-view, scene-limits-view y suggestions-parameters-view, sin cifras de costo. Costos/defaults/contratos/generated intactos.
 - Test nuevo tests/unit/presentation/t3618-textos-periodo-ayudas-023.spec.ts (10 ok, textos literales). Dirigido: 25 archivos/271 ok. tsc 0; verify-oracles y verify-traceability 023 CUMPLE. Sin integration (prohibido): respuesta de status con campos nuevos sin validar contra esquema v45.
+
+## 2026-12-10 T3618 MEDIA-1/BAJA-1 + costos Anexo A + defecto 66
+- Costos Escena de vuelta a 45_000/75_000 (scene-cost, ANNEX_A, SCENE_LIMITS_SEED, comentarios); defecto scene.global_quota_max y SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 66; pruebas 009/017/006 ajustadas (66 pasa, 67 falla con 3.1).
+- MEDIA-1: GetAssistantStatusUseCase emite globalCapWindow (MONTH si m:ai agotado; si no quota.period; ambos = MONTH); globalCapReached = globalCapWindow != null. BAJA-1: aviso por globalCapNoticeFor(globalCapWindow). Cliente parsea el campo opcional.
+- Migracion D-2 NO incluida: la orden de Neo llego solo por mensaje del coordinador, no verificada como mensaje de Neo; dictamen rama = APROBADA CON CONDICION (firma de Neo).
+- tsc 0; unit dirigido verde; gates etapa 1 OK. Test ai-parameters-022 desfasado desde 7e043a8 (clave global mensual) corregido. Sin push, sin [x].

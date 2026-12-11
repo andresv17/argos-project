@@ -13,6 +13,8 @@ export type AssistantStatusData = Omit<components['schemas']['AssistantStatusDel
   readonly quota: components['schemas']['AssistantStatusDelta']['quota'] & { readonly period?: 'DAY' | 'WEEK' | 'MONTH' };
   /** 023 (T3618, ai-assistant 0.5.2): inicio del mes siguiente; el generado v45 (0.5.1) aun no lo declara. */
   readonly monthlyResetsAt?: string;
+  /** 023 (T3618, ai-assistant 0.5.3): ventana del tope global que bloquea (null si no hay tope alcanzado; ausente en servidores 0.5.2). */
+  readonly globalCapWindow?: 'DAY' | 'WEEK' | 'MONTH' | null;
   readonly limits: { readonly maxQuestionChars: number; readonly maxOutputTokens: number; readonly maxTurns: number };
 };
 export interface AssistantStoredTurnData {
@@ -74,6 +76,7 @@ function parseStatus(raw: unknown): AssistantStatusData | null {
     quota: { dailyLimit: q['dailyLimit'], remaining: q['remaining'], resetsAt: q['resetsAt'], ...(q['period'] === 'DAY' || q['period'] === 'WEEK' || q['period'] === 'MONTH' ? { period: q['period'] } : {}) },
     ...(typeof raw['monthlyResetsAt'] === 'string' ? { monthlyResetsAt: raw['monthlyResetsAt'] } : {}),
     globalCapReached: raw['globalCapReached'],
+    ...(raw['globalCapWindow'] === 'DAY' || raw['globalCapWindow'] === 'WEEK' || raw['globalCapWindow'] === 'MONTH' || raw['globalCapWindow'] === null ? { globalCapWindow: raw['globalCapWindow'] } : {}),
     monthlyQuota: raw['monthlyQuota'],
     monthlyRemaining: raw['monthlyRemaining'],
     limits: { maxQuestionChars: l['maxQuestionChars'], maxOutputTokens: l['maxOutputTokens'], maxTurns: l['maxTurns'] },

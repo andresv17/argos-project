@@ -136,13 +136,17 @@ export class GetAssistantStatusUseCase {
       const consent = enabled && (await hasUnifiedAiConsent(r, userId)) ? true : null;
       const used = await r.aiUsage.used(ownerWindowKey(userId, params, today));
       const globalUsed = await r.aiUsage.used(globalWindowKey(params, today));
+      const globalMonthUsed = await r.aiUsage.used(globalMonthlyKey(today));
+      // ai-assistant 0.5.3 (i): ventana del tope global que bloquea; el mensual (ai.global_monthly_quota_max) gana si ambos estan agotados (reabre despues).
+      const globalCapWindow = globalMonthUsed >= params.globalMonthlyQuotaMax ? 'MONTH' : globalUsed >= params.globalQuotaMax ? params.globalQuotaPeriod : null;
       const monthUsed = await r.aiUsage.usedInMonth(userId, monthOf(today));
       return {
         enabled,
         consentRequired: enabled && consent === null,
         noticeVersion,
         quota: { dailyLimit: params.ownerPeriodQuota, remaining: Math.max(params.ownerPeriodQuota - used, 0), resetsAt: ownerResetsAtOf(params, today), period: params.globalQuotaPeriod },
-        globalCapReached: globalUsed >= params.globalQuotaMax,
+        globalCapReached: globalCapWindow !== null,
+        globalCapWindow,
         monthlyQuota: params.monthlyQuota,
         monthlyRemaining: Math.max(params.monthlyQuota - monthUsed, 0),
         monthlyResetsAt: globalMonthlyResetsAtOf(today),

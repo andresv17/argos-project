@@ -80,6 +80,11 @@ export function periodResetLabel(period: QuotaPeriod, resetsAt?: string): string
 export const GLOBAL_CAP_NOTICE = 'El asistente llegó hoy a su límite de consultas para todos. Vuelve mañana a las 00:00.';
 /** Aviso de tope global por periodo (ai-assistant 0.5.2 (f)); DAY es identico a `GLOBAL_CAP_NOTICE`. */
 export const globalCapNotice = (period: QuotaPeriod, resetsLabel: string): string => `El asistente llegó ${periodWord(period)} a su límite de consultas para todos. Vuelve ${resetsLabel} a las 00:00.`;
+/** Aviso de tope global segun la ventana que bloquea (ai-assistant 0.5.3 (i)): W y R salen de `globalCapWindow`; MONTH usa la fecha del mes (`monthResetsLabel`), DAY|WEEK la del periodo. Sin ventana (servidor 0.5.2) cae al periodo de la cuota. */
+export function globalCapNoticeFor(window: QuotaPeriod | null | undefined, quota: Pick<QuotaView, 'period' | 'monthResetsLabel' | 'periodResetsLabel'>): string {
+  const w: QuotaPeriod = window ?? quota.period ?? 'DAY';
+  return globalCapNotice(w, w === 'MONTH' ? quota.monthResetsLabel : (quota.periodResetsLabel ?? periodResetLabel(w)));
+}
 export interface QuotaView {
   /** Limite por PERIODO (nombre heredado de 0.1.0: con WEEK o MONTH no es diario). */
   readonly dailyLimit: number;

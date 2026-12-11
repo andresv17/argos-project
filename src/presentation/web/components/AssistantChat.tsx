@@ -28,8 +28,9 @@ import {
   TYPING_TEXT,
   YOU_LABEL,
   AVAILABILITY_TITLE,
-  globalCapNotice,
+  globalCapNoticeFor,
   periodResetLabel,
+  type QuotaPeriod,
   availabilityRows,
   disabledTexts,
   panelHeading,
@@ -72,6 +73,8 @@ export interface AssistantChatViewProps {
   readonly quota: QuotaView;
   /** Estado D: el tope diario de la plataforma ya se alcanzo (`status.globalCapReached`). */
   readonly globalCapReached?: boolean;
+  /** Ventana del tope global que bloquea (`status.globalCapWindow`, ai-assistant 0.5.3); ausente = periodo de la cuota. */
+  readonly globalCapWindow?: QuotaPeriod | null;
   readonly turns: readonly Turn[];
   readonly draft: string;
   readonly pending: boolean;
@@ -351,7 +354,7 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
                   <span className="font-semibold text-slate-800">{row.label}</span> {row.text}
                 </p>
               ))}
-              {props.globalCapReached === true ? <p>{globalCapNotice(quota.period ?? 'DAY', quota.periodResetsLabel ?? periodResetLabel(quota.period ?? 'DAY'))}</p> : null}
+              {props.globalCapReached === true ? <p>{globalCapNoticeFor(props.globalCapWindow, quota)}</p> : null}
             </div>
           )}
         </form>
@@ -540,6 +543,7 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
       noticeOutdated={noticeOutdated}
       quota={quota}
       globalCapReached={status?.globalCapReached === true}
+      globalCapWindow={status?.globalCapWindow ?? null}
       turns={mine.turns}
       draft={mine.draft}
       pending={pending}

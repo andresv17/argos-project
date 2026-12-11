@@ -62,7 +62,7 @@ describe('configuración (src/infrastructure/config/app-config.ts)', () => {
           workerUrl: null,
           projectId: null,
           location: null, // T948: respaldo de platform_parameters (Fase 14)
-          globalQuotaMax: 74, // T948/017 AD-17-29: cuota global mensual de respaldo; defecto de codigo 74 (023, 1.15.2)
+          globalQuotaMax: 66, // T948/017 AD-17-29: cuota global mensual de respaldo; defecto de codigo 66
           geminiModel: null, // T891: la clave (geminiApiKey) no es enumerable y no figura aquí
         },
       },

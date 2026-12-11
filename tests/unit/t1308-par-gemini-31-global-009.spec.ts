@@ -12,9 +12,9 @@ import { SELECTABLE_MODELS } from '../../src/presentation/admin/parameters-view.
 import { canonicalState, createHarness } from '../fixtures/application-harness.ts';
 
 /**
- * T1308 (009, Fase 5c, [GH:#20]; D9-27; SC-009-052, SC-009-053): el par `gemini-3.1-flash-image` + `global` (67_000 µUSD desde 023) junto a `gemini-2.5-flash-image` + `us-central1`
- * (39_000 µUSD desde 023); el par 3.1 + `us-central1` y el nombre retirado `-preview` son inválidos en /admin, al leer BD y en el adaptador (INV-CFG9-001); endpoint literal de `global` (anti-SSRF, SC-009-022);
- * regla de gasto acumulado con 67_000 µUSD y tope de 5 USD/mes (EDGE-009-036). El texto del aviso con variante global lo firma Neo (D9-27 (5)).
+ * T1308 (009, Fase 5c, [GH:#20]; D9-27; SC-009-052, SC-009-053): el par `gemini-3.1-flash-image` + `global` (75_000 µUSD) junto a `gemini-2.5-flash-image` + `us-central1`
+ * (45_000 µUSD); el par 3.1 + `us-central1` y el nombre retirado `-preview` son inválidos en /admin, al leer BD y en el adaptador (INV-CFG9-001); endpoint literal de `global` (anti-SSRF, SC-009-022);
+ * regla de gasto acumulado con 75_000 µUSD y tope de 5 USD/mes (EDGE-009-036). El texto del aviso con variante global lo firma Neo (D9-27 (5)).
  * @implements REQ-CFG9-004, EDGE-009-036, EDGE-009-046, INV-CFG9-001
  */
 const PREVIEW = 'gemini-3.1-flash-image';
@@ -26,12 +26,12 @@ const WRITTEN = '2026-11-01T00:00:00.000Z';
 const PROJECT = 'argos-prueba';
 
 describe('T1308 [SC-009-052] tabla de pares válidos y región global', () => {
-  it('la tabla tiene exactamente los dos modelos (39_000 us-central1 y 67_000 global) con su celda gemini-api; el par 3.1 + us-central1 y el nombre retirado -preview son inválidos', () => {
+  it('la tabla tiene exactamente los dos modelos (45_000 us-central1 y 75_000 global) con su celda gemini-api; el par 3.1 + us-central1 y el nombre retirado -preview son inválidos', () => {
     expect(SCENE_COST_TABLE_MICRO_USD).toEqual({
-      [FLASH]: { 'us-central1': 39_000, 'gemini-api': 39_000 },
-      [PREVIEW]: { global: 67_000, 'gemini-api': 67_000 },
+      [FLASH]: { 'us-central1': 45_000, 'gemini-api': 45_000 },
+      [PREVIEW]: { global: 75_000, 'gemini-api': 75_000 },
     });
-    expect(sceneUnitCost(SCENE_COST_TABLE_MICRO_USD, PREVIEW, 'global')).toBe(67_000);
+    expect(sceneUnitCost(SCENE_COST_TABLE_MICRO_USD, PREVIEW, 'global')).toBe(75_000);
     expect(isSelectableScenePair(FLASH, 'us-central1')).toBe(true);
     expect(isSelectableScenePair(PREVIEW, 'global')).toBe(true);
     for (const [m, l] of [[PREVIEW, 'us-central1'], [FLASH, 'global'], [RETIRED, 'us-central1'], [RETIRED, 'global']] as const) expect(isSelectableScenePair(m, l), `${m} ${l}`).toBe(false);
@@ -119,11 +119,11 @@ describe('T1308 [SC-009-052][SC-009-022] adaptador: endpoint literal de global y
   });
 });
 
-describe('T1308 [SC-009-053][EDGE-009-036] regla de gasto con 67_000 µUSD', () => {
-  it('con global: gasto 4_958_000 cabe; un guardado que supere 5 USD/mes se rechaza (74 de 67_000 caben, 75 no)', () => {
+describe('T1308 [SC-009-053][EDGE-009-036] regla de gasto con 75_000 µUSD', () => {
+  it('con global: gasto 4_950_000 cabe; un guardado que supere 5 USD/mes se rechaza (66 de 75_000 caben, 67 no)', () => {
     const base = { table: SCENE_COST_TABLE_MICRO_USD, attempts: [], used: 0, model: PREVIEW, location: 'global' };
-    expect(evaluateSceneSpendRule({ ...base, max: 74 }).ok).toBe(true);
-    expect(evaluateSceneSpendRule({ ...base, max: 75 })).toMatchObject({ ok: false, reason: 'SPEND_EXCEEDED' });
+    expect(evaluateSceneSpendRule({ ...base, max: 66 }).ok).toBe(true);
+    expect(evaluateSceneSpendRule({ ...base, max: 67 })).toMatchObject({ ok: false, reason: 'SPEND_EXCEEDED' });
     expect(evaluateSceneSpendRule({ ...base, model: PREVIEW, location: 'us-central1', max: 1 })).toEqual({ ok: false, reason: 'PAIR_NOT_SELECTABLE' });
   });
 });
@@ -179,7 +179,7 @@ describe('T1308 [SC-009-052] guardado en /admin: selector único (D9-29), sin pa
 
   it('con global y 4_500_000 gastados, un tope que supere 5 USD/mes se rechaza (EDGE-009-036)', async () => {
     const t = setup({ 'scene.provider_model': PREVIEW, 'scene.global_quota_used.2026-11': '0' });
-    expect((await t.put('scene.global_quota_max', '74')).value).toBe('74'); // 74 x 67 000 = 4 958 000 (costo 0,067 USD desde 023)
-    expect(await codeOf(t.put('scene.global_quota_max', '75'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
+    expect((await t.put('scene.global_quota_max', '66')).value).toBe('66'); // 66 x 75 000 = 4 950 000 (Anexo A)
+    expect(await codeOf(t.put('scene.global_quota_max', '67'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
   });
 });

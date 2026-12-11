@@ -29,12 +29,12 @@ export interface SceneLimitCatalogEntry {
 const COST_MODEL_25 = 'gemini-2.5-flash-image';
 const COST_MODEL_31 = 'gemini-3.1-flash-image';
 
-/** Semilla unica (Q17-A2-01, AD-17-20): cupo 80, techo 5 USD; costos de imagen fijados por Neo en 023 (admin-parameters 1.15.1 (g)): 0,039 y 0,067 USD. */
+/** Semilla unica (Q17-A2-01, AD-17-20): cupo 66 (floor(5 000 000 / 75 000)), techo 5 USD; costos de imagen del Anexo A verificado (decision de Neo, 023): 0,045 y 0,075 USD. */
 export const SCENE_LIMITS_SEED: Readonly<Record<string, number | string>> = Object.freeze({
   'scene.monthly_cap_micro_usd': 5_000_000,
-  'scene.cost_micro_usd.gemini-2.5-flash-image': 39_000,
-  'scene.cost_micro_usd.gemini-3.1-flash-image': 67_000,
-  'scene.global_quota_max': 74,
+  'scene.cost_micro_usd.gemini-2.5-flash-image': 45_000,
+  'scene.cost_micro_usd.gemini-3.1-flash-image': 75_000,
+  'scene.global_quota_max': 66,
   'scene.user_quota.max': 5,
   'scene.user_quota.period': 'MONTH',
   'scene.limit.failed_per_user_scene_day': 10,
@@ -187,10 +187,10 @@ export interface SceneSpendAttemptCost {
   readonly providerCostMicroUsd: number | null;
 }
 
-/** Referencia del Anexo A por modelo (39 000 y 67 000 micro-USD, FIJOS: ya no siguen a la semilla desde 023); solo para intentos previos a la migracion sin costo guardado. */
+/** Referencia del Anexo A por modelo (45 000 y 75 000 micro-USD, FIJOS: ya no siguen a la semilla desde 023); solo para intentos previos a la migracion sin costo guardado. */
 const ANNEX_A_REFERENCE_MICRO_USD: Readonly<Record<string, number>> = {
-  [COST_MODEL_25]: 39_000,
-  [COST_MODEL_31]: 67_000,
+  [COST_MODEL_25]: 45_000,
+  [COST_MODEL_31]: 75_000,
 };
 const ANNEX_A_MAX_MICRO_USD = Math.max(...Object.values(ANNEX_A_REFERENCE_MICRO_USD));
 

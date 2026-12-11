@@ -33,7 +33,7 @@ const setup = (rows: Record<string, string> = {}) => {
   const state: MemoryState = canonicalState();
   state.platformParameters = {
     'scene.provider_model': { value: MODEL_25, description: 'fixture', updatedAt: WRITTEN },
-    // 023: el defecto de codigo de los costos pasa a 39 000 y 67 000; estas pruebas razonan con 45 000, asi que lo fijan por fila (como lo haria /admin).
+    // Estas pruebas fijan el costo 45 000 (Anexo A) por fila, como lo haria /admin.
     [COST_KEY]: { value: '45000', description: 'fixture', updatedAt: WRITTEN },
     ...Object.fromEntries(Object.entries(rows).map(([k, value]) => [k, { value, description: 'fixture', updatedAt: WRITTEN }])),
   };

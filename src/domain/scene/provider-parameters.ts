@@ -17,8 +17,8 @@ export const SCENE_GLOBAL_QUOTA_USED_PREFIX = 'scene.global_quota_used.';
 /** Prefijo de la fila contador global por ventana de periodo (023, T3618, 1.15.2 (c1)): `scene.global_period_used.<ventana>` (DAY YYYY-MM-DD, WEEK YYYY-Www, MONTH YYYY-MM; entero en texto). */
 export const SCENE_GLOBAL_PERIOD_USED_PREFIX = 'scene.global_period_used.';
 
-/** Defecto de codigo del cupo global mensual (017, AD-17-29, decision de Neo T2414 (e)): 74 imagenes (admin-parameters 1.15.2: 74 x 67 000 = 4,958 USD <= techo de 5 USD), igual que la semilla de `/admin` (`SCENE_LIMITS_SEED`). La fila ya sembrada con 80 por la migracion 0049/0045 se lleva a 74 con la migracion de datos D-2. */
-export const SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 74;
+/** Defecto de codigo del cupo global mensual (017, AD-17-29; 023 decision de Neo): 66 imagenes = floor(5 000 000 / 75 000), lo que cabe en el techo de 5 USD con el modelo de 75 000 µUSD (Anexo A), igual que la semilla de `/admin` (`SCENE_LIMITS_SEED`). La fila ya sembrada con 80 se lleva a 66 con la migracion de datos D-2. */
+export const SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 66;
 export const SCENE_DEFAULT_MODEL = 'gemini-2.5-flash-image';
 export const SCENE_DEFAULT_LOCATION = 'us-central1';
 /**
