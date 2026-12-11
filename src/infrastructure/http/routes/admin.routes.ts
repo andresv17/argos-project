@@ -231,6 +231,15 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
   app.post<{ Body: unknown }>('/api/admin/ai/quota/reset', resetAdministrators('adminResetAssistantQuota'));
   app.post<{ Body: unknown }>('/api/admin/suggestions/quota/reset', resetAdministrators('adminResetSuggestionsQuota'));
 
+  // Aviso de Novedades por correo (023, R5, T3768; admin-novedades-notice 0.1.0 APPROVED): solo SUPER_ADMIN, SIN step-up, cuerpo `{ version, headline, confirm }`. Respuesta sincrona 200 `{ sent, cap, capReached, failed }` (el contrato la fija
+  // asi; el tope por invocacion acota la duracion). Orden: X-Argos-Request (403, hook global) -> sesion (404) -> origen ajeno (403) -> rol (403) -> cuerpo (422) -> confirm (400) -> pausa (503) -> envio.
+  app.post<{ Body: unknown }>('/api/admin/email/novedades-notice', async (request, reply) => {
+    const session = await requireAdminSession(request, reply, true);
+    if (session === null) return reply;
+    if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+    return noStore(reply).status(200).send(await useCases.adminSendNovedadesNotice.execute({ adminId: session.adminId, role: session.role }, jsonBody(request.body)));
+  });
+
   // Rol efectivo del administrador (011, DERIVADA (f)): solo para que la interfaz oculte lo no autorizado; no es un control (el servidor autoriza con el registro central). Lectura: no renueva ni audita.
   app.get('/api/admin/me', async (request, reply) => {
     const session = adminSessionOfRequest(request);
