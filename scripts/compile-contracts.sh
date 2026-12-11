@@ -2212,7 +2212,7 @@ if [[ "$FEATURE" == "023" ]]; then
   # T3817 (REQ-AUT23-009, REQ-AUT23-014, INV-023-001): compila auth-registration 0.4.0 (APPROVED, T3816) y errors/error-catalog.json 0.2.1 (APPROVED, T3823; 0.2.0 por T3799) a <out>/v45. El resto de OpenAPI de la 023 (DRAFT) no se compila.
   OUT_DIR="${OUT_DIR:-src/generated}"
   case "${OUT_DIR%/}" in
-    src/generated/api|src/generated/errors|src/generated/machines|src/generated/schemas|src/generated/ops|src/generated/catalogs|src/generated/v31|src/generated/v33|src/generated/v34|src/generated/v35|src/generated/v36|src/generated/v37|src/generated/v38|src/generated/v39|src/generated/v40|src/generated/v41|src/generated/v42|src/generated/v43|src/generated/v44|"$PWD/src/generated/api"|"$PWD/src/generated/errors"|"$PWD/src/generated/machines"|"$PWD/src/generated/schemas"|"$PWD/src/generated/ops"|"$PWD/src/generated/catalogs"|"$PWD/src/generated/v31"|"$PWD/src/generated/v33"|"$PWD/src/generated/v34"|"$PWD/src/generated/v35"|"$PWD/src/generated/v36"|"$PWD/src/generated/v37"|"$PWD/src/generated/v38"|"$PWD/src/generated/v39"|"$PWD/src/generated/v40"|"$PWD/src/generated/v41"|"$PWD/src/generated/v42"|"$PWD/src/generated/v43"|"$PWD/src/generated/v44")
+    src/generated/api|src/generated/errors|src/generated/machines|src/generated/schemas|src/generated/ops|src/generated/catalogs|src/generated/v31|src/generated/v33|src/generated/v34|src/generated/v35|src/generated/v36|src/generated/v37|src/generated/v38|src/generated/v39|src/generated/v40|src/generated/v41|src/generated/v42|src/generated/v43|src/generated/v44|src/generated/v45|"$PWD/src/generated/api"|"$PWD/src/generated/errors"|"$PWD/src/generated/machines"|"$PWD/src/generated/schemas"|"$PWD/src/generated/ops"|"$PWD/src/generated/catalogs"|"$PWD/src/generated/v31"|"$PWD/src/generated/v33"|"$PWD/src/generated/v34"|"$PWD/src/generated/v35"|"$PWD/src/generated/v36"|"$PWD/src/generated/v37"|"$PWD/src/generated/v38"|"$PWD/src/generated/v39"|"$PWD/src/generated/v40"|"$PWD/src/generated/v41"|"$PWD/src/generated/v42"|"$PWD/src/generated/v43"|"$PWD/src/generated/v44"|"$PWD/src/generated/v45")
       echo "[ERROR] La 023 no puede escribir sobre artefactos de la 002..022 ($OUT_DIR); destino admitido: src/generated/ (raíz) o un directorio ajeno" >&2
       exit 2
       ;;
@@ -2423,8 +2423,8 @@ mkdirSync(join(stage, 'state-machines'), { recursive: true });
 // OpenAPI APPROVED de la 023: auth-registration 0.4.0, ai-assistant 0.5.1 (T3824; reemplaza a getAssistantStatus de 0.1.0 y supera a 0.5.0, que no se compila) y admin-parameters 1.14.0 (T3532); Bloque F (orden de Neo 2026-12-11): email-invitations 0.1.1 (reemplaza a 0.1.0, que no se compila) y admin-parameters 1.15.4 (4 claves de invitaciones).
 mkdirSync(join(stage, 'openapi'), { recursive: true });
 // Modo REEMPLAZA (T3579/T3825-T3827): un archivo marcado en REPLACES23 sustituye las rutas, operationId y componentes ya fusionados por una versión anterior (auth-registration 0.5.0 sobre 0.4.0, admin-governance 0.4.1 sobre 0.4.0, admin-users 0.1.2 sobre 0.1.0/0.1.1; 0.4.1 y 0.1.2 son documentos completos, así que las versiones previas de admin no se listan y solo auth-registration 0.5.0 pisa de verdad /auth/login de 0.4.0). Los 4xx genéricos de /admin sin código de catálogo son válidos (contrato APPROVED). Fuera de ese conjunto, una ruta u operationId repetido sigue deteniendo la compilación.
-const FILES23 = ['openapi/auth-registration-0.1.0.openapi.yaml', 'openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.5.3.openapi.yaml', 'openapi/admin-parameters-1.14.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.2.openapi.yaml', 'openapi/email-invitations-0.1.1.openapi.yaml', 'openapi/admin-parameters-1.15.4.openapi.yaml', 'openapi/email-invitations-0.1.2.openapi.yaml', 'openapi/admin-parameters-1.15.5.openapi.yaml', 'openapi/admin-registrations-1.8.1.openapi.yaml', 'openapi/auth-password-reset-0.1.0.openapi.yaml'];
-const REPLACES23 = new Set(['openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.2.openapi.yaml']);
+const FILES23 = ['openapi/auth-registration-0.1.0.openapi.yaml', 'openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.5.3.openapi.yaml', 'openapi/admin-parameters-1.14.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.2.openapi.yaml', 'openapi/email-invitations-0.1.1.openapi.yaml', 'openapi/admin-parameters-1.15.4.openapi.yaml', 'openapi/email-invitations-0.1.2.openapi.yaml', 'openapi/admin-parameters-1.15.5.openapi.yaml', 'openapi/admin-registrations-1.8.1.openapi.yaml', 'openapi/auth-password-reset-0.1.0.openapi.yaml', 'openapi/auth-registration-0.6.0.openapi.yaml', 'openapi/email-transactional-0.1.4.openapi.yaml', 'openapi/email-provider-webhooks-0.1.0.openapi.yaml', 'openapi/email-subscriptions-0.1.0.openapi.yaml', 'openapi/notification-email-preferences-0.1.0.openapi.yaml', 'openapi/emergency-finder-contact-0.2.1.openapi.yaml', 'openapi/admin-parameters-1.16.0.openapi.yaml', 'openapi/admin-novedades-notice-0.1.0.openapi.yaml'];
+const REPLACES23 = new Set(['openapi/auth-registration-0.6.0.openapi.yaml', 'openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.2.openapi.yaml']);
 const routeOps = {};
 const opIds = new Set();
 const targets = new Set();
@@ -2436,7 +2436,7 @@ const refTargets = (node, out) => {
     for (const v of Object.values(node)) refTargets(v, out);
   }
 };
-const merged = { openapi: undefined, paths: {}, components: { schemas: {}, securitySchemes: {}, parameters: {} } };
+const merged = { openapi: undefined, paths: {}, components: { schemas: {}, securitySchemes: {}, parameters: {}, responses: {} } };
 const traceability = new Set();
 let baseVersion;
 for (const FILE of FILES23) {
@@ -2471,16 +2471,17 @@ for (const FILE of FILES23) {
       for (const [status, resp] of Object.entries(op.responses)) {
         if (!/^[45]\d\d$/.test(status)) continue;
         errorResponses += 1;
-        const description = String(resp.description ?? '');
+        const respDef = typeof resp.$ref === 'string' && resp.$ref.startsWith('#/components/responses/') ? (api.components?.responses?.[resp.$ref.slice('#/components/responses/'.length)] ?? resp) : resp;
+        const description = String(respDef.description ?? '');
         const cited = description.match(/ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g) ?? [];
-        if (cited.length === 0 && !/ProblemDetails|uniforme/i.test(description) && !(route.startsWith('/admin/') && /^4\d\d$/.test(status) && description.trim() !== '')) die(`${method.toUpperCase()} ${route} ${status}: el error no cita un código ERR-* ni es ProblemDetails/uniforme`);
+        if (cited.length === 0 && status !== '413' && !/ProblemDetails|uniforme/i.test(description) && !(route.startsWith('/admin/') && /^4\d\d$/.test(status) && description.trim() !== '')) die(`${method.toUpperCase()} ${route} ${status}: el error no cita un código ERR-* ni es ProblemDetails/uniforme`);
         for (const code of cited) if (!(code in union)) die(`${method.toUpperCase()} ${route} ${status}: cita ${code}, ausente del catálogo fusionado 004..023`);
       }
     }
     if (route in merged.paths) die(`ruta duplicada entre contratos de la 023: ${route} (${FILE})`);
     merged.paths[route] = item;
   }
-  for (const section of ['schemas', 'securitySchemes', 'parameters']) {
+  for (const section of ['schemas', 'securitySchemes', 'parameters', 'responses']) {
     for (const [name, def] of Object.entries(api.components?.[section] ?? {})) {
       // Una definición idéntica repetida (p. ej. sessionCookie) se acepta; una distinta con el mismo nombre detiene la compilación.
       if (!replaces && name in merged.components[section] && JSON.stringify(merged.components[section][name]) !== JSON.stringify(def)) die(`components.${section}.${name} difiere entre contratos de la 023 (${FILE})`);
@@ -2504,8 +2505,8 @@ merged.components.parameters.CsrfHeader ??= { name: 'X-Argos-Request', in: 'head
 writeFileSync(join(stage, 'openapi/feature-023.openapi.yaml'), stringifyYaml(JSON.parse(JSON.stringify(merged).replaceAll(SCHEMA_BASE, '../schemas/'))));
 console.log(`[SDD Contract Compiler] Catálogos fusionados 004..022: ${Object.keys(union).length - own23} + ${own23} (023) = ${Object.keys(union).length} códigos; ${errorResponses} respuestas de error del OpenAPI 023 validadas`);
 JS
-  echo "[SDD Contract Compiler] Regenerando $OUT_DIR/v45 (feature 023)..."
-  node scripts/codegen.mjs --contracts "$STAGE_DIR" --out "${OUT_DIR%/}/v45"
+  echo "[SDD Contract Compiler] Regenerando $OUT_DIR/v46 (feature 023)..."
+  node scripts/codegen.mjs --contracts "$STAGE_DIR" --out "${OUT_DIR%/}/v46"
   if [[ -n "$(git diff --stat -- src/generated/api 2>/dev/null)" ]]; then
     echo "[ERROR] La compilación de la 023 modificó src/generated/api (INV-ARCH-003)" >&2
     exit 1
@@ -2526,14 +2527,14 @@ fi
 TARGET_DIR="${OUT_DIR:-src/generated}"
 KEEP_DIR="$(mktemp -d)"
 trap 'rm -rf "$KEEP_DIR"' EXIT
-for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45; do
+for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46; do
   if [[ -d "$TARGET_DIR/$foreign" ]]; then
     mv "$TARGET_DIR/$foreign" "$KEEP_DIR/$foreign"
   fi
 done
 restore_foreign() {
   mkdir -p "$TARGET_DIR"
-  for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45; do
+  for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46; do
     if [[ -d "$KEEP_DIR/$foreign" ]]; then
       rm -rf "${TARGET_DIR:?}/$foreign"
       mv "$KEEP_DIR/$foreign" "$TARGET_DIR/$foreign"

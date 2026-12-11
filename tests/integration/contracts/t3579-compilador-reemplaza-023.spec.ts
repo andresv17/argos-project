@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // T3579 [ARCH]: la rama --feature 023 admite el modo REEMPLAZA: auth-registration 0.5.0 sustituye /auth/login de 0.4.0 y se compilan admin-governance 0.4.1 y admin-users 0.1.2.
 const ROOT = resolve(import.meta.dirname, '../../..');
 
-describe('T3579: compilador 023 en modo REEMPLAZA (v45)', () => {
+describe('T3579: compilador 023 en modo REEMPLAZA (v46)', () => {
   let out = '';
   let status: number | null = -1;
   let stderr = '';
@@ -18,7 +18,7 @@ describe('T3579: compilador 023 en modo REEMPLAZA (v45)', () => {
     const r = spawnSync('bash', ['scripts/compile-contracts.sh', '--feature', '023', '--out', out], { cwd: ROOT, encoding: 'utf8' });
     status = r.status;
     stderr = r.stderr;
-    if (status === 0) types = readFileSync(join(out, 'v45/api/openapi-types.ts'), 'utf8');
+    if (status === 0) types = readFileSync(join(out, 'v46/api/openapi-types.ts'), 'utf8');
   }, 240_000);
 
   afterAll(() => {

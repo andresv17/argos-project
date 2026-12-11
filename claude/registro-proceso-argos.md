@@ -5399,3 +5399,8 @@
 - 2026-12-11 link: T3774 informe de secretos (webhook, baja, supresión y _PREV) y exclusiones de logs en terraform/logging.tf (escrito, sin apply); claude/informe-link-T3774-2026-12-11.md; sin [x], sin push.
 - 2026-12-11 keymaker: ruta POST /api/admin/email/novedades-notice (ef33198, sincrona segun contrato: desviacion), M-02 dia civil y Tipi (dab96aa); gates verdes; sin push, sin [x]
 - 2026-12-11 oracle: R5 ruta Novedades + dedupe M-02/Tipi (ef33198, dab96aa) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 INFO; desviacion sincrona conocida); claude/veredicto-oracle-R5-ruta-dedupe-ef33198-dab96aa-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: directiva Neo 1-4 recibida (sync aceptada, Tipi en terms.ts, Resend, infra T3774 autorizada); despacho keymaker.
+- 2026-12-11 keymaker: Manada->Tipi en terms.ts (1c8965a) y T3774 secretos webhook/baja/supresion en terraform y deploy (4b75b3a); gates verdes; sin push, sin [x]
+- 2026-12-11 oracle: T3774 infra + Manada->Tipi (4b75b3a, 1c8965a) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 INFO; PetsPage 'asignada' pendiente de Neo); claude/veredicto-oracle-T3774-terms-4b75b3a-1c8965a-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: oracle 4b75b3a/1c8965a PASS CON CONDICIONES (a4de5c6); despacho keymaker T3784.
+- 2026-12-11 keymaker T3784: compile-contracts --feature 023 -> src/generated/v46 (APPROVED completos, rc 0); gates 4/4 OK; imports v45 intactos; sin push/[x].
