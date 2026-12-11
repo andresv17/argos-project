@@ -11,8 +11,8 @@ import { createFinderContactsApi, FinderContactsApiError, type FinderContactItem
 import { FINDER_OWNER_TEXTS as T } from '../finder-contact-texts.ts';
 
 const RETENTION_MS = 45 * 86_400_000;
-const dateTime = (iso: string): string => new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
-const dateOnly = (ms: number): string => new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(ms));
+const dateTime = (iso: string): string => new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(Date.parse(iso));
+const dateOnly = (ms: number): string => new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
 
 type Load = { readonly kind: 'LOADING' } | { readonly kind: 'READY'; readonly items: readonly FinderContactItem[] } | { readonly kind: 'FORBIDDEN' } | { readonly kind: 'ERROR' };
 
