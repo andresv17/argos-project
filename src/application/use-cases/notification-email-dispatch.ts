@@ -1,0 +1,105 @@
+/**
+ * Despachador del canal de correo de notificaciones (feature 023, Bloque F, R3, T3753; contratos `notification-email-preferences` 0.1.0 y `email-transactional` 0.1.1; D23-26, REQ-INV23-019, REQ-INV23-020, INV-023-011, INV-023-013, EDGE-023-026).
+ * - SE SUSCRIBE al emisor de 016 sin cambiar su firma: `emitNotifications` anota un candidato por destinatario cuyo tipo tiene tema de correo (`collectEmailCandidate`, sin E/S) y `withNotificationEmail` (decorador de la
+ *   unidad de trabajo) lo entrega DESPUES del commit, fuera de la ruta critica (`emitAfterResponse`, sin cola ni reintento). Si la UoW revierte, no sale nada.
+ * - Por candidato, en este orden: tema encendido (defecto del dominio si no hay fila, recargado al entregar), cuenta ACTIVE, correo principal VERIFICADO, modo `ALL` (en `CRITICAL_ONLY` y `PAUSED` no sale una `NOTIFICATION`),
+ *   direccion no suprimida (puerto; la tabla real llega en T3761), plantilla del catalogo cerrado, reserva `INSERT ... ON CONFLICT DO NOTHING` en `notification_email_dispatch` y SOLO si reservo, envio unico. Un fallo del envio
+ *   se registra (tipo y motivo, sin correo) y se descarta: la notificacion in-app es el respaldo.
+ * - Los tipos del mapa sin plantilla todavia (R5, T3767) no se envian ni reservan.
+ *
+ * @implements REQ-INV23-019, REQ-INV23-020, INV-023-011, INV-023-013, EDGE-023-026
+ */
+import { buildNotificationEmail, isNotificationTemplateType, petLinkOf, type NotificationFields } from '../../domain/email/notification-templates.ts';
+import { effectiveEmailTopics, emailTopicOfType } from '../../domain/notifications/email-topics.ts';
+import { EmailSendError } from '../ports/email-sender.port.ts';
+import type { RepositorySet } from '../ports/repositories.port.ts';
+import type { UnitOfWorkPort } from '../ports/unit-of-work.port.ts';
+import { primaryEmailTarget } from './notification-email-preferences.ts';
+import { readEmailSendingMode } from './transactional-email.ts';
+import type { ApplicationDeps } from './use-case-support.ts';
+
+/** Candidato a correo: solo lo que la plantilla necesita; nunca el correo (se resuelve al entregar) ni datos del lector. */
+export interface EmailCandidate {
+  readonly userId: string;
+  readonly type: string;
+  readonly dedupeKey: string;
+  readonly petId: string | null;
+  readonly petName: string | null;
+  readonly occurredAt: string | null;
+}
+
+const pending = new WeakMap<RepositorySet, EmailCandidate[]>();
+
+/** Anota un candidato en la UoW en curso (sin E/S). Lo llama `emitNotifications`; sin el decorador de la UoW no se entrega nada. */
+export function collectEmailCandidate(repositories: RepositorySet, candidate: EmailCandidate): void {
+  if (emailTopicOfType(candidate.type) === null) return;
+  const list = pending.get(repositories);
+  if (list === undefined) pending.set(repositories, [candidate]);
+  else list.push(candidate);
+}
+
+async function deliverOne(deps: ApplicationDeps, candidate: EmailCandidate): Promise<void> {
+  const email = deps.email;
+  const topic = emailTopicOfType(candidate.type);
+  if (email === undefined || topic === null || !isNotificationTemplateType(candidate.type)) return;
+  const type = candidate.type;
+  const plan = await deps.uow.runInTransaction(async (r) => {
+    if (!effectiveEmailTopics(await r.notificationEmail.listStored(candidate.userId))[topic]) return null; // tema apagado (recargado al entregar, EDGE-023-026)
+    const account = await r.users.findById(candidate.userId);
+    if (account === null || (account.accountStatus ?? 'ACTIVE') !== 'ACTIVE') return null;
+    const target = primaryEmailTarget(account, await r.authIdentities.listByUser(candidate.userId));
+    if (target.address === null || target.status !== 'VERIFIED') return null; // solo correo verificado o de Google (H-R3-02)
+    if ((await readEmailSendingMode(r)) !== 'ALL') return null; // CRITICAL_ONLY y PAUSED no dejan salir una NOTIFICATION
+    return { to: target.address, username: account.username };
+  });
+  if (plan === null) return;
+  if (email.suppression !== undefined && (await email.suppression.isSuppressed(plan.to))) return;
+  const fields: Record<string, string> = { username: plan.username };
+  if (candidate.petName !== null) fields['petName'] = candidate.petName;
+  if (type === 'QR_CONTACT_LEFT' && candidate.petId !== null) fields['petLink'] = petLinkOf(email.publicBaseUrl, candidate.petId);
+  if (type === 'QR_SCANNED' && candidate.occurredAt !== null) fields['occurredAt'] = candidate.occurredAt;
+  const content = buildNotificationEmail(type, email.publicBaseUrl, fields as NotificationFields, { unsubscribeUrl: email.unsubscribe?.linkFor(candidate.userId, topic) ?? null }); // falla cerrado antes de reservar
+  const now = deps.clock.nowIsoTimestamp();
+  if (!(await deps.uow.runInTransaction((r) => r.notificationEmail.reserveDispatch(candidate.userId, candidate.dedupeKey, now)))) return; // ya se envio (o se intento) una vez
+  await email.sender.send({ to: plan.to, ...content });
+}
+
+/** Entrega posterior a la respuesta, cada candidato por separado (el fallo de uno no frena a los demas); nunca lanza. */
+export function deliverNotificationEmails(deps: ApplicationDeps, candidates: readonly EmailCandidate[]): void {
+  if (deps.email === undefined || candidates.length === 0) return;
+  const task = async (): Promise<void> => {
+    for (const candidate of candidates) {
+      try {
+        await deliverOne(deps, candidate);
+      } catch (error) {
+        deps.structuredLog?.warn('notification_email_failed', { type: candidate.type, reason: error instanceof EmailSendError ? error.reason : 'UNKNOWN' });
+      }
+    }
+  };
+  if (deps.emitAfterResponse !== undefined) deps.emitAfterResponse(task);
+  else void Promise.resolve().then(task);
+}
+
+/**
+ * Decorador de la unidad de trabajo: tras un `runInTransaction` CONFIRMADO entrega los candidatos anotados en ese conjunto de repositorios. Una transaccion que lanza (o revierte) no entrega nada.
+ * `getDeps` es perezoso: la composicion lo conecta al objeto de dependencias final.
+ */
+export function withNotificationEmail(inner: UnitOfWorkPort, getDeps: () => ApplicationDeps): UnitOfWorkPort {
+  return {
+    async runInTransaction(work, options) {
+      let used: RepositorySet | undefined;
+      const result = await inner.runInTransaction((r) => {
+        pending.delete(r); // un reintento de la UoW parte sin candidatos del intento fallido
+        used = r;
+        return work(r);
+      }, options);
+      const candidates = used === undefined ? undefined : pending.get(used);
+      if (used !== undefined) pending.delete(used);
+      if (candidates !== undefined && candidates.length > 0) deliverNotificationEmails(getDeps(), candidates);
+      return result;
+    },
+    ...(inner.runReadOnly === undefined ? {} : { runReadOnly: inner.runReadOnly.bind(inner) }),
+    ...(inner.checkpointAfterCommit === undefined ? {} : { checkpointAfterCommit: inner.checkpointAfterCommit.bind(inner) }),
+    ...(inner.purgeExpired === undefined ? {} : { purgeExpired: inner.purgeExpired.bind(inner) }),
+  };
+}

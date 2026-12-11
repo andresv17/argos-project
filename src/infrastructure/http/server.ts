@@ -6,6 +6,7 @@
  * @implements INV-ARCH-004, INV-ARCH-006, INV-AUTH-003, INV-AUTH-006
  */
 
+import { withNotificationEmail } from '../../application/use-cases/notification-email-dispatch.ts';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -202,7 +203,8 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   // 023 F (C-4): clave dedicada del correo de invitaciones; obligatoria con Resend, distinta de la de auditoria.
   const inviteHmac = loadInviteHmacConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret });
   const deps: ApplicationDeps = {
-    uow: persistence.uow,
+    // 023 F R3 (T3753): el despachador del correo de notificaciones se suscribe a la UoW (entrega tras el commit, fuera de la ruta crítica); sin `deps.email` no entrega nada.
+    uow: withNotificationEmail(persistence.uow, () => deps),
     clock,
     ids,
     tokens,

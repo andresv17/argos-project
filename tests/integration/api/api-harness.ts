@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyServerOptions, LightMyRequestResponse } from 'fastify';
+import { withNotificationEmail } from '../../../src/application/use-cases/notification-email-dispatch.ts';
 import { expect } from 'vitest';
 import type { PlatformParameterPort } from '../../../src/application/ports/platform-parameter.port.ts';
 import type { UnitOfWorkPort } from '../../../src/application/ports/unit-of-work.port.ts';
@@ -68,7 +69,9 @@ export async function createApi(
   db.exec("DELETE FROM audit_log WHERE mutation_type = 'MIGRATION'");
   const clock = new FixedClockAdapter();
   const hasher = new SpyPasswordHasher();
-  const base = createDeps(options.wrapUow === undefined ? uow : options.wrapUow(uow), clock, hasher, options.rateLimits ?? TEST_RATE_LIMITS);
+  const plainUow = options.wrapUow === undefined ? uow : options.wrapUow(uow);
+  // 023 F R3 (T3753): con correo conectado el despachador de notificaciones se suscribe a la UoW, como en la composición real.
+  const base = createDeps(options.email === undefined ? plainUow : withNotificationEmail(plainUow, () => deps), clock, hasher, options.rateLimits ?? TEST_RATE_LIMITS);
   const deps: ApplicationDeps = {
     ...base,
     ...(options.media === undefined ? {} : { media: options.media }),

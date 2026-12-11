@@ -10,6 +10,7 @@
 
 import type { AiAssistantPort } from '../ports/ai-assistant.port.ts';
 import type { EmailSenderPort } from '../ports/email-sender.port.ts';
+import type { EmailSuppressionPort, NotificationUnsubscribePort } from '../ports/notification-email.port.ts';
 import type { EmbeddingPort } from '../ports/embedding.port.ts';
 import type { AvatarFocus } from '../../domain/media/avatar-focus.ts';
 import type { PromptBlocks } from '../../domain/scene/prompt-blocks.ts';
@@ -137,6 +138,10 @@ export interface EmailServices {
   readonly publicBaseUrl: string;
   /** Destinatarios del aviso opcional de solicitudes pendientes (`ARGOS_ADMIN_EMAILS`, 023 R2 T3745). Ausente o vacio: no hay aviso. */
   readonly adminNoticeRecipients?: readonly string[];
+  /** Direcciones suprimidas (rebote o queja); la tabla real llega en R4 (T3761). Ausente: ninguna suprimida (023 R3, T3753). */
+  readonly suppression?: EmailSuppressionPort;
+  /** Enlace de baja en un clic de los correos de notificacion (R4, T3761/T3774). Ausente: el pie remite a Mi cuenta (023 R3, T3753). */
+  readonly unsubscribe?: NotificationUnsubscribePort;
 }
 
 export interface SceneServices {
