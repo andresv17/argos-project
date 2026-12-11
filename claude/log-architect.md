@@ -1996,3 +1996,8 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 - Creado `contracts/openapi/admin-novedades-notice-0.1.0.openapi.yaml` (DRAFT, `approval: null`): `POST /admin/email/novedades-notice`, solo SUPER_ADMIN; cuerpo {version, headline<=120, confirm}; 200 {sent, cap, capReached, failed}; 400 CONFIRM-REQUIRED (el catalogo lo fija en 400, no 422: se separa de 422 de cuerpo invalido para calzar con el codigo); 401/403/422/503 SENDING-PAUSED; auditoria ADMIN_NEWS_NOTICE_SENT sin PII. Sin step-up (decision para Neo).
 - Creado `email-transactional-0.1.4.openapi.yaml` (DRAFT, PATCH sobre 0.1.3 APPROVED sin editar): (k)(4) corregido y (l) nuevo: NEWS_PUBLISHED usa `notification_email_dispatch`, clave `NEWS_PUBLISHED:<version>`, reserva antes de enviar, at-most-once, para reanudar sin duplicar. Alternativa descartada: tabla propia (migracion PG+SQLite extra para lo mismo que ya resuelve la tabla con purga de 45 dias).
 - README actualizado (2 filas DRAFT). YAML validado con ruby. Sin src/tests/tasks.md/logos, sin firma ni [x].
+
+## 2026-12-11 · T3784 lista de retiro de declaraciones manuales (v46)
+- Creado `claude/lista-retiro-declaraciones-manuales-T3784-2026-12-11.md`: 11 candidatos retirables (solo tipos de `components['schemas']`, alias que conservan el nombre) y 12 no retirables con motivo.
+- Hecho clave: v46 solo difiere de v45 en `api/openapi-types.ts`; no hay validadores ni tipos nuevos que dupliquen. Hallazgo H-T3784-A: `FinderContactItem.note` (contrato 0.2.1: string opcional) vs servidor `note: null` (drift contrato-código) -> N1/N2 no retirables.
+- Sin cambios en src/tests/contratos/generated/tasks.md; los 5 archivos de Neo intactos; sin [x], sin firma, sin push.
