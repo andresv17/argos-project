@@ -1,0 +1,111 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (preferencias del canal de correo de notificaciones; #76 R3, D23-26)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Canal de correo de las notificaciones, independiente del canal in-app de 016 (que no se enmienda). Cinco temas con mapa propio tema->tipos de 016;
+    defecto true SOLO para QR_CONTACT_LEFT (tambien cuentas existentes, sin escritura masiva) y false para el resto. El tema ACTIVITY no tiene tipos con correo en 023 y no aparece. El estado lo fija solo Neo.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-11). +GET y +PUT /notifications/email-preferences. No modifica notifications.openapi.yaml de 016. Firma de Neo: T3751."
+    traceability: [REQ-INV23-018, REQ-INV23-019, REQ-INV23-020, INV-023-011, INV-023-013, EDGE-023-026, SC-023-014]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+paths:
+  /notifications/email-preferences:
+    get:
+      operationId: getNotificationEmailPreferences
+      x-sdd-change: NEW
+      summary: Preferencias de correo del usuario autenticado (con defectos aplicados)
+      description: "Devuelve los cinco temas con su valor efectivo (fila guardada o defecto). Solo el titular de la sesion; Cache-Control no-store. La respuesta nunca incluye correos."
+      responses:
+        '200':
+          description: Preferencias efectivas
+          headers: { Cache-Control: { schema: { type: string, enum: [no-store] } } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationEmailPreferences' }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+    put:
+      operationId: updateNotificationEmailPreferences
+      x-sdd-change: NEW
+      summary: Activa o apaga temas del canal de correo
+      description: >
+        Reemplazo parcial: solo se escriben los temas enviados. Idempotente. Un tema no listado en el enum o con un valor no booleano = 422. No afecta las preferencias in-app de 016 ni las notificaciones ya emitidas.
+        CSRF por X-Argos-Request.
+      parameters:
+        - { name: X-Argos-Request, in: header, required: true, schema: { type: string, const: "1" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationEmailPreferencesUpdate' }
+      responses:
+        '200':
+          description: Preferencias efectivas tras guardar
+          headers: { Cache-Control: { schema: { type: string, enum: [no-store] } } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationEmailPreferences' }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED }
+        '429': { description: ERR-RATE-LIMITED }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+  schemas:
+    EmailNotificationTopic:
+      type: string
+      enum: [QR_CONTACT_LEFT, QR_SCANNED, ACTION_REQUIRED, HEALTH_REMINDERS, CAREGIVER]
+      x-sdd-catalog:
+        - { topic: QR_CONTACT_LEFT, default: true, types016: [QR_CONTACT_LEFT], inAppCategory: HEALTH_QR }
+        - { topic: QR_SCANNED, default: false, types016: [QR_SCANNED, QR_AUTO_DEACTIVATED], inAppCategory: HEALTH_QR }
+        - { topic: ACTION_REQUIRED, default: false, types016: [CO_OWNER_INVITE_RECEIVED, HOUSEHOLD_INVITE_RECEIVED, CHIP_CLAIM_RECEIVED, DISPUTE_OPENED, DISPUTE_RESOLVED], inAppCategory: ACTION_REQUIRED }
+        - { topic: HEALTH_REMINDERS, default: false, types016: [VACCINE_DUE_SOON, DEWORMING_DUE_SOON], inAppCategory: HEALTH_QR }
+        - { topic: CAREGIVER, default: false, types016: [CARE_ROUTINE_OVERDUE, CARE_LINK_EXPIRING], inAppCategory: CAREGIVER }
+    NotificationEmailPreferences:
+      type: object
+      additionalProperties: false
+      required: [topics]
+      properties:
+        topics:
+          type: object
+          additionalProperties: false
+          required: [QR_CONTACT_LEFT, QR_SCANNED, ACTION_REQUIRED, HEALTH_REMINDERS, CAREGIVER]
+          properties:
+            QR_CONTACT_LEFT: { type: boolean }
+            QR_SCANNED: { type: boolean }
+            ACTION_REQUIRED: { type: boolean }
+            HEALTH_REMINDERS: { type: boolean }
+            CAREGIVER: { type: boolean }
+    NotificationEmailPreferencesUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      required: [topics]
+      properties:
+        topics:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            QR_CONTACT_LEFT: { type: boolean }
+            QR_SCANNED: { type: boolean }
+            ACTION_REQUIRED: { type: boolean }
+            HEALTH_REMINDERS: { type: boolean }
+            CAREGIVER: { type: boolean }
+x-sdd-derived:
+  - "(a) Mapa propio (decision 3 de Neo, D23-26). El canal de correo usa su propio mapa tema->tipos de 016 (x-sdd-catalog); las categorias in-app de 016 (ACTION_REQUIRED, CAREGIVER, ACTIVITY, HEALTH_QR) y sus preferencias NO cambian. ACTION_REQUIRED no es silenciable in-app (INV-NOT16-005) pero SI lo es por correo."
+  - "(b) Defectos. Rigen donde NO exista fila en notification_email_preferences: QR_CONTACT_LEFT = true (incluye cuentas existentes: es un valor por defecto de lectura, sin escritura masiva ni migracion de datos; cambio de comportamiento aprobado por Neo) y el resto false. Guardar un tema escribe su fila; volver al defecto tambien (no se borra la fila)."
+  - "(c) ACTIVITY. Sin tipos con correo en 023 (backlog-futuro.md BF-023-02): no es parte del enum ni de la UI (Cero Dead UI)."
+  - "(d) Contenido. El despachador de R3 entrega por EmailSenderPort solo plantillas NOTIFICATION de email-transactional 0.1.0, sin datos clinicos, microchip, contraparte ni datos del lector (INV-023-011); el correo de QR_CONTACT_LEFT es minimo y con enlace a la ficha (REQ-INV23-020)."
+  - "(e) Sin envio si: tema apagado, sin correo principal o sin correo verificado, direccion suprimida, modo PAUSED o CRITICAL_ONLY, o cuenta en baja (EDGE-023-026). La notificacion in-app no se afecta."
+  - "(f) La baja en un clic (email-subscriptions 0.1.0) apaga el tema aqui: una sola fuente de verdad en BD."

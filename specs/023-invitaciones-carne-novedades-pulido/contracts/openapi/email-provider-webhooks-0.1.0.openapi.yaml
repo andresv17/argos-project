@@ -1,0 +1,63 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (webhook de rebotes y quejas del proveedor de correo; #76 R4, D23-26)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Endpoint publico que recibe eventos del proveedor de correo (rebote duro, queja de spam) y suspende el envio a esa direccion. Firma verificada
+    obligatoria, idempotente por id de evento, respuesta uniforme. Depende de la eleccion del proveedor (T3624, veredicto de /merovingian T3623): hasta entonces solo existe el adaptador memoria y este contrato
+    describe la forma generica; los nombres de cabecera de firma del proveedor real se fijan en T3757. El estado lo fija solo Neo.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-11). +POST /email/webhooks/{provider}. Firma de Neo: T3759; implementacion bloqueada por T3624."
+    traceability: [REQ-INV23-024, INV-023-013, EDGE-023-028]
+servers:
+  - url: /api
+security: []
+paths:
+  /email/webhooks/{provider}:
+    post:
+      operationId: receiveEmailProviderEvent
+      x-sdd-change: NEW
+      summary: Recibe un evento de rebote o queja del proveedor de correo
+      description: >
+        Publico, sin sesion ni CSRF (autentica la firma, no la cookie). {provider} es un valor del enum configurado en el servidor; uno desconocido responde el mismo 401 uniforme. El servidor valida la firma
+        del cuerpo CRUDO con el secreto del proveedor (Secret Manager, T3774) y una marca de tiempo dentro de la tolerancia (5 min) ANTES de interpretar el JSON. Firma ausente, invalida, marca antigua o proveedor
+        desconocido = 401 uniforme (ERR-AUTH-UNAUTHENTICATED) sin efecto y sin distinguir la causa. Con firma valida: evento de rebote duro (HARD_BOUNCE) o queja (COMPLAINT) = se guarda el HMAC de la direccion en
+        email_suppressions (idempotente por provider_event_id); eventos de otro tipo = 202 sin efecto. Nunca crea cuentas ni datos de usuario; la direccion se guarda solo como HMAC. Sin PII en logs. Responde siempre 202 rapido.
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9-]{1,32}$' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProviderEvent' }
+      responses:
+        '202': { description: Evento aceptado (con o sin efecto); cuerpo vacio }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED uniforme (firma invalida, ausente, vencida o proveedor desconocido) }
+        '413': { description: Cuerpo mayor que el limite del endpoint (64 KB) }
+        '429': { description: ERR-RATE-LIMITED (limite por IP del proveedor) }
+components:
+  schemas:
+    ProviderEvent:
+      type: object
+      description: "Forma generica ya normalizada por el adaptador del proveedor; el adaptador real mapea el JSON nativo a estos campos tras verificar la firma. additionalProperties permite los campos nativos que se ignoran."
+      additionalProperties: true
+      required: [id, type, email]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 128, description: "Id unico del evento del proveedor (idempotencia)" }
+        type: { type: string, enum: [HARD_BOUNCE, SOFT_BOUNCE, COMPLAINT, DELIVERED, OTHER], description: "Solo HARD_BOUNCE y COMPLAINT suprimen" }
+        email: { type: string, maxLength: 254, description: "Direccion afectada; se normaliza y se guarda solo como HMAC; nunca se registra en logs" }
+        occurredAt: { type: string, format: date-time }
+x-sdd-derived:
+  - "(a) Supresion. email_suppressions(email_hash HMAC con clave propia, reason, provider_event_id UNIQUE, created_at). Se consulta antes de todo envio NOTIFICATION y LIST y antes de los TRANSACTIONAL tras un HARD_BOUNCE; una queja suprime listas y notificaciones pero no bloquea reset ni verificacion."
+  - "(b) Idempotencia: un provider_event_id repetido no duplica ni falla (202)."
+  - "(c) Uniformidad: todos los fallos de autenticacion son el mismo 401; sin distinguir proveedor desconocido de firma mala (EDGE-023-028)."
+  - "(d) Dependencia de plataforma: secreto de firma en Secret Manager y exclusion de logs del cuerpo del webhook (T3774). Sin proveedor real decidido (T3624) el endpoint solo se prueba con el adaptador memoria y una firma de prueba."
+  - "(e) Limites: cuerpo <= 64 KB, 202 rapido; el procesamiento pesado (si lo hubiera) es asincrono. Sin cron nuevo."
+  - "(f) Retencion: a revisar por /rama en T3766 (propuesta: mientras la direccion pueda reutilizarse, con purga a los 24 meses sin nuevos eventos)."

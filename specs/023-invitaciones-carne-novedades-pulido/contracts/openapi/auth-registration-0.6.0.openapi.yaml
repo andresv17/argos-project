@@ -1,0 +1,52 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (checkbox de Novedades en el registro; #76 R4, D23-26)"
+  version: 0.6.0
+  description: >
+    Enmienda DRAFT (Architect 2026-12-11, orden de Neo D23-26). MINOR aditiva sobre auth-registration 0.5.0 (APPROVED, NO se edita; el archivo auth-registration-0.1.0.openapi.yaml conserva su nombre). Agrega al registro
+    local el campo opcional newsletterOptIn (checkbox NO premarcado de Novedades, defecto false). Sin cambios en el resto del registro, el login ni la clave temporal. El estado lo fija solo Neo.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.6.0
+    status: DRAFT
+    approval: null
+    amends: "auth-registration 0.5.0 (specs/023-invitaciones-carne-novedades-pulido/contracts/openapi/auth-registration-0.5.0.openapi.yaml, APPROVED T3825; la cadena 0.1.0..0.4.0 es el archivo auth-registration-0.1.0.openapi.yaml)"
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.6.0 DRAFT (Architect 2026-12-11, D23-26). +newsletterOptIn?: boolean (defecto false) en registerUser; si es true y el correo queda registrado, se crea la suscripcion NOVEDADES (email-subscriptions 0.1.0). Sin otros cambios. Firma de Neo: T3760."
+    traceability: [REQ-INV23-021, INV-023-013, SC-023-014]
+servers:
+  - url: /api
+security: []
+paths:
+  /auth/register:
+    post:
+      operationId: registerUser
+      x-sdd-change: MODIFIED
+      summary: "Alta local (0.6.0: acepta newsletterOptIn opcional, NO premarcado)"
+      description: >
+        Igual que 0.5.0 y las versiones previas de la cadena. AÑADE la propiedad opcional newsletterOptIn al cuerpo. El resto de propiedades (username, password, displayName, email, adultDeclaration, termsAccepted,
+        aiConsentAccepted, aiNoticeVersion, inviteToken de email-invitations) no cambian y el objeto sigue con additionalProperties false. Ausente o false = sin suscripcion; true = se registra la suscripcion a NOVEDADES
+        con source REGISTRATION y consent_at al crearse la cuenta. El checkbox del formulario NUNCA viene premarcado y NO condiciona el registro. Un true no revela nada nuevo en las respuestas y no cambia los errores.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterUserRequestPatch060' }
+      responses:
+        '201': { description: "Cuenta creada en estado PENDING (igual que 0.5.0); la suscripcion a Novedades queda registrada solo si newsletterOptIn = true" }
+        '409': { description: "ERR-AUTH23-EMAIL-IN-USE (sin cambios)" }
+        '422': { description: "ERR-SCHEMA-VALIDATION-FAILED (sin cambios; newsletterOptIn no booleano tambien)" }
+components:
+  schemas:
+    RegisterUserRequestPatch060:
+      type: object
+      description: "Se SUMA como propiedad opcional a RegisterUserRequestDelta de la cadena 0.1.0..0.5.0; no sustituye a las demas propiedades."
+      additionalProperties: false
+      properties:
+        newsletterOptIn: { type: boolean, default: false, description: "Checkbox «Quiero recibir las novedades de Tipi»; NO premarcado; opcional" }
+x-sdd-derived:
+  - "(a) Consentimiento: la suscripcion a Novedades solo existe por accion expresa del titular (checkbox no premarcado o Mi cuenta); queda con consent_at y source REGISTRATION (data-model.md E4)."
+  - "(b) Independiente del correo transaccional: el correo de verificacion y el de aprobacion se envian igual con o sin newsletterOptIn."
+  - "(c) Sin dato nuevo en la respuesta ni en logs/auditoria: la bandera no se registra en auditoria (INV-023-013)."

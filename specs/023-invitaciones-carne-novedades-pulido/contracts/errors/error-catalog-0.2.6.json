@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental023",
+  "x-sdd-metadata": {
+    "version": "0.2.6",
+    "status": "DRAFT",
+    "approval": null,
+    "previous_approval": "0.2.4 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, D-4 de T3618",
+    "supersedes": null,
+    "amends": "errors/error-catalog-0.2.4.json 0.2.4 (APPROVED; no se edita). La versión 0.2.5 NO se emite: el tope diario de 10 contactos del lector QR reutiliza ERR-RATE-LIMITED (decisión 6 de Neo, D23-26).",
+    "change_type": "PATCH",
+    "extends": "catalogos de 001..022 (sin editar)",
+    "change_note": "0.2.6 DRAFT (Architect 2026-12-11, D23-26). Dos códigos nuevos: ERR-AUTH23-RESET-TOKEN-INVALID (404 uniforme del restablecimiento de contraseña, R1) y ERR-EML23-UNSUBSCRIBE-INVALID (404 uniforme de la baja en un clic, R4). Todo lo demás (errors y textOverrides) es idéntico a 0.2.4. El estado lo fija solo Neo (T3737).",
+    "traceability": ["REQ-ADM23-012", "REQ-ADM23-009", "REQ-CUP23-001", "REQ-ADM23-001", "REQ-USR23-009", "REQ-INV23-009", "REQ-FOT23-002", "REQ-AUT23-009", "REQ-AUT23-010", "REQ-INV23-013", "REQ-INV23-023", "INV-023-012"]
+  },
+  "errors": [
+    { "code": "ERR-VET-LINK-CAP-REACHED", "http_status": 429, "title": "Enlace del veterinario agotado", "detailTemplate": "Este enlace ya llegó a su límite de consultas.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-ADM23-012"] },
+    { "code": "ERR-AI-MONTHLY-QUOTA-EXCEEDED", "http_status": 429, "title": "Cupo mensual del Asistente IA agotado", "detailTemplate": "Alcanzaste tu cupo mensual del Asistente IA.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-CUP23-001"] },
+    { "code": "ERR-ADM23-CONFIRM-REQUIRED", "http_status": 400, "title": "Falta confirmacion", "detailTemplate": "Confirma la accion para continuar.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-ADM23-001"] },
+    { "code": "ERR-USR23-NOT-FOUND", "http_status": 404, "title": "Usuario no encontrado", "detailTemplate": "No se encontro el usuario.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-USR23-002"] },
+    { "code": "ERR-USR23-GOOGLE-ONLY", "http_status": 409, "title": "Cuenta solo con Google", "detailTemplate": "Esta cuenta no tiene contrasena local.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-USR23-009"] },
+    { "code": "ERR-INV23-LIMIT-REACHED", "http_status": 429, "title": "Limite de invitaciones", "detailTemplate": "Alcanzaste el limite de invitaciones activas.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-INV23-009"] },
+    { "code": "ERR-INV23-SENDING-PAUSED", "http_status": 503, "title": "Envio de correos en pausa", "detailTemplate": "El envio de invitaciones esta en pausa por ahora.", "surface": "HTTP", "retryable": true, "traceability": ["REQ-INV23-009"] },
+    { "code": "ERR-INV23-NOT-FOUND", "http_status": 404, "title": "Invitacion no encontrada", "detailTemplate": "No se encontro la invitacion.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-INV23-005"] },
+    { "code": "ERR-FOT23-ALREADY-ATTACHED", "http_status": 409, "title": "La accion ya tiene foto", "detailTemplate": "Esta accion ya tiene una foto adjunta.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-FOT23-003"] },
+    { "code": "ERR-FOT23-TOO-LARGE", "http_status": 413, "title": "Foto demasiado grande", "detailTemplate": "La foto supera el peso permitido.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-FOT23-002"] },
+    { "code": "ERR-FOT23-UNSUPPORTED-TYPE", "http_status": 415, "title": "Formato no admitido", "detailTemplate": "El formato de la foto no es admitido.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-FOT23-002"] },
+    { "code": "ERR-FOT23-DAILY-LIMIT", "http_status": 429, "title": "Limite diario de fotos", "detailTemplate": "Alcanzaste el limite diario de fotos.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-FOT23-005"] }
+    ,
+    { "code": "ERR-AUTH23-EMAIL-IN-USE", "http_status": 409, "title": "Correo ya en uso", "detailTemplate": "El correo seleccionado ya está en uso.", "surface": "HTTP", "retryable": false, "traceability": ["INV-023-010"] },
+    { "code": "ERR-AUTH23-EMAIL-NOT-VERIFIED", "http_status": 409, "title": "Correo sin verificar", "detailTemplate": "El correo de la cuenta aun no esta verificado.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-AUT23-010"] }
+    ,
+    { "code": "ERR-AUTH23-RESET-TOKEN-INVALID", "http_status": 404, "title": "Enlace de restablecimiento no válido", "detailTemplate": "El enlace para restablecer la contraseña no es válido o ya venció. Solicita uno nuevo.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-INV23-013", "INV-023-012"] },
+    { "code": "ERR-EML23-UNSUBSCRIBE-INVALID", "http_status": 404, "title": "Enlace de baja no válido", "detailTemplate": "El enlace para darte de baja no es válido.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-INV23-023", "INV-023-012"] }
+  ],
+  "textOverrides": [
+    { "code": "ERR-AI-QUOTA-EXCEEDED", "origin": "022 ai-assistant.openapi.yaml (APPROVED) l.64; 0.2.3 textOverrides", "field": "detailTemplate", "selector": "window = ai.global_quota_period (periodo de la ventana personal)", "detailTemplate": "Por hoy ya usaste todas tus consultas con el asistente. Vuelve a preguntar mañana a partir de las {resetsAtLocal} (hora local); la manada te espera.", "detailTemplateByWindow": { "DAY": "Por hoy ya usaste todas tus consultas con el asistente. Vuelve a preguntar mañana a partir de las {resetsAtLocal} (hora local); la manada te espera.", "WEEK": "Esta semana ya usaste todas tus consultas con el asistente. Vuelve a preguntar el lunes a partir de las {resetsAtLocal} (hora local); la manada te espera.", "MONTH": "Este mes ya usaste todas tus consultas con el asistente. Vuelve a preguntar el día 1 del mes siguiente a partir de las {resetsAtLocal} (hora local); la manada te espera." }, "generated": "src/generated/v45/errors/error-codes.ts:363 (solo emite detailTemplate = DAY; el selector por ventana lo aplica el use case, no el compilador)" },
+    { "code": "ERR-AI-QUOTA-EXCEEDED", "origin": "022 ai-assistant.openapi.yaml (APPROVED) l.65; 0.2.3 textOverrides", "field": "globalDetailTemplate", "selector": "window = la ventana global que bloqueó (la que fijó resetsAt): periodo de ai.global_quota_period, o MONTH si bloqueó ai.global_monthly_quota_max", "globalDetailTemplate": "El asistente ya atendió todas las consultas de hoy. Vuelve a intentarlo mañana a partir de las {resetsAtLocal} (hora local).", "globalDetailTemplateByWindow": { "DAY": "El asistente ya atendió todas las consultas de hoy. Vuelve a intentarlo mañana a partir de las {resetsAtLocal} (hora local).", "WEEK": "El asistente ya atendió todas las consultas de esta semana. Vuelve a intentarlo el lunes a partir de las {resetsAtLocal} (hora local).", "MONTH": "El asistente ya atendió todas las consultas de este mes. Vuelve a intentarlo el día 1 del mes siguiente a partir de las {resetsAtLocal} (hora local)." }, "generated": "no emitido en v45 (solo detailTemplate); aplicar si el compilador lo emite" },
+    { "code": "ERR-SUG-DAILY-LIMIT", "origin": "022 suggestions-0.1.0.openapi.yaml (APPROVED) l.81", "field": "detailTemplate", "from": "(hora de Bogotá)", "to": "(hora local)", "detailTemplate": "Por hoy ya enviaste tus sugerencias. Vuelve mañana a partir de las {resetsAtLocal} (hora local); tu opinión nos importa.", "generated": "src/generated/v45/errors/error-codes.ts:1293" },
+    { "code": "ERR-VET-QUOTA-EXCEEDED", "origin": "022 ai-assistant-0.3.0.openapi.yaml (APPROVED) l.58", "field": "detailTemplate", "from": "(hora de Bogota)", "to": "(hora local)", "detailTemplate": "Este enlace o esta conexion ya usaron todas las consultas de hoy con el asistente. Vuelve a intentarlo manana a partir de las {resetsAtLocal} (hora local).", "generated": "src/generated/v45/errors/error-codes.ts:1341" }
+  ]
+}

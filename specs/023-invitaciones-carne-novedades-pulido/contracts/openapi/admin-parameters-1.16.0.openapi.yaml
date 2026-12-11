@@ -1,0 +1,50 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (Parametros: modo de envio y limites del correo de Tipi; #76 R6, D23-26)"
+  version: 1.16.0
+  description: >
+    DRAFT 1.16.0 (Architect 2026-12-11, orden de Neo D23-26). Enmienda MINOR aditiva sobre 1.15.5 (APPROVED, no se edita). Agrega al catalogo de /admin/parameters 8 claves: modo de envio ALL|CRITICAL_ONLY|PAUSED,
+    vigencia y limites del restablecimiento de contrasena, limite de la baja en un clic, aviso a administradores y tope de destinatarios del aviso de Novedades. No cambia paths ni operaciones. El catalogo pasa de
+    44 a 52 claves. El estado lo fija solo Neo.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 1.16.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    amends: "admin-parameters 1.15.5 (APPROVED; sin cambios de paths)"
+    change_type: MINOR
+    change_note: "1.16.0 DRAFT (Architect 2026-12-11). 8 claves nuevas: email.sending_mode (ALL), auth.password_reset.ttl_minutes (30), auth.password_reset.ip_limit_per_hour (10), auth.password_reset.email_limit_per_hour (3), email.unsubscribe.ip_limit_per_hour (60), email.admin_notice.enabled (false), email.admin_notice.min_interval_minutes (60), email.novedades.max_recipients_per_send (500). Catalogo 44 -> 52. email.sending_paused (1.15.4) se conserva y equivale a PAUSED. Firma de Neo: T3771."
+    traceability: [REQ-INV23-029, REQ-INV23-016, REQ-INV23-012, REQ-INV23-013, REQ-INV23-023, REQ-INV23-028, REQ-ADM23-009, EDGE-023-030]
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas:
+    AdminParameterKeyDelta1160:
+      type: string
+      enum:
+        - email.sending_mode
+        - auth.password_reset.ttl_minutes
+        - auth.password_reset.ip_limit_per_hour
+        - auth.password_reset.email_limit_per_hour
+        - email.unsubscribe.ip_limit_per_hour
+        - email.admin_notice.enabled
+        - email.admin_notice.min_interval_minutes
+        - email.novedades.max_recipients_per_send
+      x-sdd-catalog:
+        - { key: email.sending_mode, type: ENUM, range: "ALL|CRITICAL_ONLY|PAUSED", default: ALL, unit: modo, audience: ADMIN/SUPER_ADMIN, help: "ALL envia todo; CRITICAL_ONLY envia solo restablecimiento de contrasena, verificacion de correo y avisos de seguridad; PAUSED no envia nada. email.sending_paused = true equivale a PAUSED." }
+        - { key: auth.password_reset.ttl_minutes, type: INTEGER, range: "10..60", default: 30, unit: minutos de vigencia del enlace, audience: ADMIN/SUPER_ADMIN, help: "Minutos que vale el enlace de restablecimiento de contrasena; al vencer hay que solicitar otro." }
+        - { key: auth.password_reset.ip_limit_per_hour, type: INTEGER, range: "1..1000", default: 10, unit: solicitudes por IP y por hora, audience: ADMIN/SUPER_ADMIN, help: "Maximo de solicitudes de restablecimiento desde una misma IP en una hora. Al llegar al tope responde 429 ERR-RATE-LIMITED." }
+        - { key: auth.password_reset.email_limit_per_hour, type: INTEGER, range: "1..100", default: 3, unit: solicitudes por correo y por hora, audience: ADMIN/SUPER_ADMIN, help: "Maximo de solicitudes de restablecimiento para un mismo correo en una hora (cuenta igual exista o no)." }
+        - { key: email.unsubscribe.ip_limit_per_hour, type: INTEGER, range: "1..10000", default: 60, unit: bajas por IP y por hora, audience: ADMIN/SUPER_ADMIN, help: "Maximo de bajas en un clic desde una misma IP en una hora." }
+        - { key: email.admin_notice.enabled, type: BOOLEAN, range: "true|false", default: "false", unit: interruptor, audience: ADMIN/SUPER_ADMIN, help: "Si esta en true, se avisa por correo a los administradores (ARGOS_ADMIN_EMAILS) cuando hay solicitudes pendientes. Nace apagado." }
+        - { key: email.admin_notice.min_interval_minutes, type: INTEGER, range: "5..1440", default: 60, unit: minutos entre avisos, audience: ADMIN/SUPER_ADMIN, help: "Tiempo minimo entre dos avisos de solicitudes pendientes a los administradores." }
+        - { key: email.novedades.max_recipients_per_send, type: INTEGER, range: "1..5000", default: 500, unit: destinatarios por envio, audience: ADMIN/SUPER_ADMIN, help: "Maximo de destinatarios de un envio manual del aviso de Novedades; el resto queda sin enviar." }
+x-sdd-derived:
+  - "(a) Regla de guardado. Cada clave entera exige un entero canonico (sin ceros a la izquierda ni signo) dentro de su rango; email.sending_mode solo acepta uno de los tres valores; email.admin_notice.enabled solo true o false. Fuera de rango o no canonico = 422 ERR-SCHEMA-VALIDATION-FAILED y no se guarda. Una fila invalida existente no rompe el arranque: se lee el defecto. Control dual y auditoria sin cambios respecto de 1.14.0; los valores de correo nunca entran en la auditoria."
+  - "(b) Defectos. Rigen donde la fila platform_parameters NO exista: ALL, 30, 10, 3, 60, false, 60 y 500. Sin migracion de datos."
+  - "(c) Modo de envio efectivo: PAUSED si email.sending_paused = true (clave de 1.15.4, que se conserva sin renombrar), si no el valor de email.sending_mode. Efecto en caliente (sin reiniciar). En PAUSED el reset sigue respondiendo el 202 neutro (INV-023-012) y la invitacion sigue dando 503 ERR-INV23-SENDING-PAUSED al invitador como hoy."
+  - "(d) Conteo y versiones. El catalogo de /admin/parameters pasa de 44 a 52 claves (las 8 van al final del orden, tras las 2 de 1.15.5). Las notas de 1.15.4 (38 -> 42) y 1.15.5 (42 -> 44) no cambian. Los oraculos de conteo de src y src/generated (t1258, t1269, t1307 y los de 023) se ajustan solo tras la firma (T3772)."
+  - "(e) Trazabilidad con el contrato: la vigencia del enlace de reset de auth-password-reset 0.1.0 y los limites de email-subscriptions 0.1.0 leen estas claves; el aviso a administradores y el aviso de Novedades de R2 y R5 tambien."

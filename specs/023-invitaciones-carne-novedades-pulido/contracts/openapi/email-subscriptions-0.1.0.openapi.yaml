@@ -1,0 +1,160 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (listas de suscripcion y baja en un clic RFC 8058; #76 R4, D23-26)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Lista opt-in de Novedades (nace en false), gestion en «Mi cuenta» y baja publica en un clic (RFC 8058) por token HMAC con clave propia, idempotente,
+    valida tambien para los temas del canal de correo de notificaciones. El resumen periodico de salud y vacunas queda fuera (backlog-futuro.md). El estado lo fija solo Neo.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-11). +GET y +PUT /account/email-subscriptions, +POST /email/unsubscribe (publico), +GET /email/unsubscribe/validate (publico). Requiere error-catalog 0.2.6 (ERR-EML23-UNSUBSCRIBE-INVALID). Firma de Neo: T3759."
+    traceability: [REQ-INV23-021, REQ-INV23-022, REQ-INV23-023, INV-023-012, INV-023-013, EDGE-023-027, SC-023-014]
+servers:
+  - url: /api
+paths:
+  /account/email-subscriptions:
+    get:
+      operationId: getEmailSubscriptions
+      x-sdd-change: NEW
+      summary: Listas de correo del usuario autenticado
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Estado de cada lista (NOVEDADES nace en false)
+          headers: { Cache-Control: { schema: { type: string, enum: [no-store] } } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailSubscriptions' }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+    put:
+      operationId: updateEmailSubscriptions
+      x-sdd-change: NEW
+      summary: Alta o baja de listas desde «Mi cuenta»
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: X-Argos-Request, in: header, required: true, schema: { type: string, const: "1" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailSubscriptionsUpdate' }
+      responses:
+        '200':
+          description: Estado efectivo tras guardar (idempotente)
+          headers: { Cache-Control: { schema: { type: string, enum: [no-store] } } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailSubscriptions' }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED }
+        '429': { description: ERR-RATE-LIMITED }
+  /email/unsubscribe:
+    post:
+      operationId: unsubscribeEmail
+      x-sdd-change: NEW
+      summary: Baja en un clic (RFC 8058) de una lista o tema de notificaciones
+      description: >
+        Publico y sin sesion. Es el destino de List-Unsubscribe-Post: List-Unsubscribe=One-Click y del boton de /baja-correo. El token (HMAC-SHA-256 con clave PROPIA, no compartida con otros HMAC, sobre userId, tema y version)
+        viaja en el cuerpo JSON o en el cuerpo form-urlencoded que envian los clientes de correo (campo token), nunca en consulta ni en logs. Idempotente: un token valido responde 204 aunque la baja ya estuviera
+        hecha. Escribe en la fuente de verdad de Tipi (email_subscriptions para NOVEDADES; notification_email_preferences para los temas) y no revela la cuenta. Token malformado, con firma invalida o de un tema inexistente
+        = 404 ERR-EML23-UNSUBSCRIBE-INVALID uniforme (nadie puede fabricar un token valido, por eso no es un oraculo de existencia). Sin CSRF por cookie: no usa sesion; limitador por IP. Cache-Control no-store.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UnsubscribeRequest' }
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: { type: string, minLength: 1, maxLength: 512 }
+                List-Unsubscribe: { type: string, enum: [One-Click], description: "Campo que envian los clientes de correo segun RFC 8058; se acepta e ignora" }
+      responses:
+        '204':
+          description: Baja aplicada (o ya aplicada)
+          headers: { Cache-Control: { schema: { type: string, enum: [no-store] } } }
+        '404': { description: ERR-EML23-UNSUBSCRIBE-INVALID uniforme }
+        '429': { description: ERR-RATE-LIMITED (email.unsubscribe.ip_limit_per_hour) }
+  /email/unsubscribe/validate:
+    post:
+      operationId: validateUnsubscribeToken
+      x-sdd-change: NEW
+      summary: Valida el token de /baja-correo y devuelve solo el nombre del tema
+      description: >
+        Publico. Permite que la pagina /baja-correo muestre «Dejar de recibir: <tema>» antes de confirmar. Es POST (no GET) para que el token no viaje en la URL. Devuelve unicamente el tema y su etiqueta; nunca correo,
+        usuario ni estado actual de la suscripcion. Invalido = el mismo 404 ERR-EML23-UNSUBSCRIBE-INVALID. Cache-Control no-store.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UnsubscribeRequest' }
+      responses:
+        '200':
+          description: Token valido
+          headers: { Cache-Control: { schema: { type: string, enum: [no-store] } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [topic]
+                properties:
+                  topic: { $ref: '#/components/schemas/UnsubscribeTopic' }
+        '404': { description: ERR-EML23-UNSUBSCRIBE-INVALID uniforme }
+        '429': { description: ERR-RATE-LIMITED }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+  schemas:
+    UnsubscribeTopic:
+      type: string
+      description: "Lista (NOVEDADES) o tema del canal de correo de notificaciones (notification-email-preferences 0.1.0)."
+      enum: [NOVEDADES, QR_CONTACT_LEFT, QR_SCANNED, ACTION_REQUIRED, HEALTH_REMINDERS, CAREGIVER]
+    UnsubscribeRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: { type: string, minLength: 1, maxLength: 512 }
+    EmailSubscriptions:
+      type: object
+      additionalProperties: false
+      required: [lists]
+      properties:
+        lists:
+          type: object
+          additionalProperties: false
+          required: [NOVEDADES]
+          properties:
+            NOVEDADES: { type: boolean, description: "Defecto false; nunca premarcado" }
+    EmailSubscriptionsUpdate:
+      type: object
+      additionalProperties: false
+      required: [lists]
+      properties:
+        lists:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            NOVEDADES: { type: boolean }
+x-sdd-derived:
+  - "(a) Transaccional vs lista. Los correos TRANSACTIONAL (reset, verificacion, avisos de seguridad, invitaciones, aprobacion) no se pueden dar de baja con esta via; las familias NOTIFICATION y LIST (email-transactional 0.1.0) si, y llevan List-Unsubscribe, List-Unsubscribe-Post: List-Unsubscribe=One-Click y pie visible hacia /baja-correo#token=<token> (REQ-INV23-022)."
+  - "(b) Fuente de verdad: BD de Tipi. email_subscriptions(user_id, list, subscribed, source, consent_at) para NOVEDADES; la baja de un tema de notificaciones escribe en notification_email_preferences. Nada vive solo en el proveedor."
+  - "(c) Token. HMAC-SHA-256 sobre (userId, topic, version) con clave propia en Secret Manager (T3774); sin tabla; sin vencimiento corto (un correo antiguo debe seguir dando de baja); rotar la clave invalida los enlaces viejos y se avisa en runbook."
+  - "(d) Alta. NOVEDADES nace en false. El unico camino de alta es el checkbox NO premarcado del registro (auth-registration 0.6.0, newsletterOptIn) o la pantalla «Mi cuenta → Preferencias de correo»; nunca una pagina publica."
+  - "(e) Neutralidad. 204 identico para baja nueva y repetida; 404 uniforme para todo token no valido; limites por IP. Ninguna respuesta incluye correo, usuario ni estado."
+  - "(f) Ruta de la SPA: /baja-correo#token=<token> (ruta NUEVA; equivalencia con el Issue #76 en spec.md D23-26 b), excluida de logs de acceso."
+  - "(g) Alcance. Resumen periodico de salud y vacunas FUERA de 023 (backlog-futuro.md BF-023-01); cuando exista se anade como tema nuevo del enum en una version posterior."
