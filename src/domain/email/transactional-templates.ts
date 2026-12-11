@@ -21,7 +21,7 @@ export type TransactionalSendMode = 'CRITICAL' | 'ALL';
 export const TRANSACTIONAL_TEMPLATE_CATALOG = {
   PASSWORD_RESET_LINK: { mode: 'CRITICAL', fields: ['token', 'expiresInMinutes'] },
   PASSWORD_RESET_GOOGLE_ONLY: { mode: 'CRITICAL', fields: [] },
-  PASSWORD_CHANGED: { mode: 'CRITICAL', fields: ['changedAt'] },
+  PASSWORD_CHANGED: { mode: 'CRITICAL', fields: ['changedAt', 'scope'] },
   GOOGLE_LINKED: { mode: 'CRITICAL', fields: ['linkedAt'] },
   ACCOUNT_DELETED: { mode: 'CRITICAL', fields: ['deletedAt'] },
   ACCOUNT_APPROVED: { mode: 'ALL', fields: ['username'] },
@@ -148,7 +148,7 @@ export function buildTransactionalEmail(type: TransactionalTemplateType, publicB
       return render({
         subject: `Tu clave de ${BRAND} cambió`,
         heading: 'Tu clave cambió',
-        intro: [`La clave de tu cuenta de ${BRAND} se cambió el ${bold(formatColombiaInstant(str(fields, 'changedAt')))}. Por seguridad cerramos tus sesiones abiertas.`, `Si no fuiste tú, restablece tu clave de inmediato y escríbenos desde la sección de ayuda de ${BRAND}.`],
+        intro: [`La clave de tu cuenta de ${BRAND} se cambió el ${bold(formatColombiaInstant(str(fields, 'changedAt')))}. ${str(fields, 'scope') === 'ALL' ? 'Por seguridad cerramos todas tus sesiones abiertas.' : 'Por seguridad cerramos tus otras sesiones abiertas; la que estás usando sigue abierta.'}`, `Si no fuiste tú, restablece tu clave de inmediato y escríbenos desde la sección de ayuda de ${BRAND}.`],
         button: { label: 'Restablecer mi clave', url: `${origin}/restablecer-clave` },
         outro: [],
         footer: AUTOMATIC,

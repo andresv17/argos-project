@@ -15,7 +15,7 @@ const BASE = 'https://tipi.pet/';
 const FIELDS: Record<TransactionalTemplateType, Record<string, string | number>> = {
   PASSWORD_RESET_LINK: { token: 'tok_abcdefghijklmnopqrstuvwxyz0123456789', expiresInMinutes: 30 },
   PASSWORD_RESET_GOOGLE_ONLY: {},
-  PASSWORD_CHANGED: { changedAt: '2026-12-11T15:42:00.000Z' },
+  PASSWORD_CHANGED: { changedAt: '2026-12-11T15:42:00.000Z', scope: 'ALL' },
   GOOGLE_LINKED: { linkedAt: '2026-12-11T15:42:00.000Z' },
   ACCOUNT_DELETED: { deletedAt: '2026-12-11T15:42:00.000Z' },
   ACCOUNT_APPROVED: { username: 'ana.ruiz' },
@@ -35,7 +35,7 @@ describe('T3747 catalogo cerrado', () => {
     expect(() => buildTransactionalEmail('ACCOUNT_REJECTED', BASE, { username: 'x' })).toThrow(TransactionalTemplateError);
     expect(() => buildTransactionalEmail('ACCOUNT_APPROVED', BASE, {})).toThrow(TransactionalTemplateError);
     expect(() => buildTransactionalEmail('ADMIN_PENDING_REQUESTS', BASE, { pendingCount: -1 })).toThrow(TransactionalTemplateError);
-    expect(() => buildTransactionalEmail('PASSWORD_CHANGED', BASE, { changedAt: 5 })).toThrow(TransactionalTemplateError);
+    expect(() => buildTransactionalEmail('PASSWORD_CHANGED', BASE, { changedAt: 5, scope: 'ALL' })).toThrow(TransactionalTemplateError);
   });
 
   it('ninguna plantilla lleva datos clinicos, microchip, mascota ni datos del lector del QR', () => {
@@ -47,6 +47,14 @@ describe('T3747 catalogo cerrado', () => {
 });
 
 describe('T3747 contenido', () => {
+  it('C3 /rama: el aviso de cambio de clave dice la verdad sobre las sesiones segun el origen', () => {
+    const all = buildTransactionalEmail('PASSWORD_CHANGED', BASE, { changedAt: '2026-12-11T15:42:00.000Z', scope: 'ALL' }).text;
+    const others = buildTransactionalEmail('PASSWORD_CHANGED', BASE, { changedAt: '2026-12-11T15:42:00.000Z', scope: 'OTHERS' }).text;
+    expect(all).toContain('cerramos todas tus sesiones');
+    expect(others).toContain('cerramos tus otras sesiones');
+    expect(others).not.toContain('cerramos todas');
+  });
+
   it('el enlace de restablecimiento lleva el token SOLO en el fragmento y la vigencia en minutos', () => {
     const mail = buildTransactionalEmail('PASSWORD_RESET_LINK', BASE, FIELDS.PASSWORD_RESET_LINK);
     expect(passwordResetLink(BASE, 'abc')).toBe('https://tipi.pet/restablecer-clave#token=abc');
