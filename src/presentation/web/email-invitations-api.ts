@@ -95,6 +95,9 @@ export interface EmailInvitationsApi {
   verifyEmail(token: string): Promise<void>;
   /** Reenvio del enlace de verificacion con las credenciales como el login; el 202 es neutro. */
   resendVerification(identifier: string, password: string): Promise<void>;
+  /** Restablecimiento de contrasena (R1, T3740): publica; el correo y el token viajan solo en el cuerpo. La solicitud es neutra (202) y la confirmacion da 204 o 404 uniforme. */
+  requestPasswordReset(email: string): Promise<void>;
+  confirmPasswordReset(token: string, newPassword: string): Promise<void>;
 }
 
 export function createEmailInvitationsApi(fetchImpl: typeof fetch = (...args) => fetch(...args)): EmailInvitationsApi {
@@ -116,6 +119,12 @@ export function createEmailInvitationsApi(fetchImpl: typeof fetch = (...args) =>
     },
     resendVerification: async (identifier, password) => {
       await sendJson<void>(fetchImpl, 'POST', '/api/auth/email/verification/resend', { body: { identifier, password }, session: false });
+    },
+    requestPasswordReset: async (email) => {
+      await sendJson<void>(fetchImpl, 'POST', '/api/auth/password-reset/request', { body: { email }, session: false });
+    },
+    confirmPasswordReset: async (token, newPassword) => {
+      await sendJson<void>(fetchImpl, 'POST', '/api/auth/password-reset/confirm', { body: { token, newPassword }, session: false });
     },
     startGoogleInvite: async (token) => (await sendJson<StartGoogleInviteView>(fetchImpl, 'POST', '/api/auth/google/start-invite', { body: { inviteToken: token }, session: false })).authorizationUrl,
   };

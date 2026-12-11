@@ -32,6 +32,7 @@ import type { CareLogRepositoryPort, CareRoutineRepositoryPort, CaregiverAccessR
 import type { PromoVisitRepositoryPort } from './promo-visit.port.ts';
 import type { EmailInvitationRepositoryPort } from './email-invitation.port.ts';
 import type { EmailVerificationRepositoryPort } from './email-verification.port.ts';
+import type { PasswordResetRepositoryPort } from './password-reset.port.ts';
 import type { NotificationRepositoryPort } from './notification.port.ts';
 import type { CareLinkAuditRepositoryPort, CareLinkRepositoryPort, CareLinkRoutineOptInRepositoryPort } from './care-link.port.ts';
 import type { EmergencyCardRepositoryPort, EmergencyConsentRepositoryPort } from './emergency.port.ts';
@@ -574,4 +575,6 @@ export interface RepositorySet {
   readonly emailInvitations: EmailInvitationRepositoryPort;
   /** Verificacion de correo por enlace (023, Bloque F, T3810): `email_verification_tokens`, solo hashes. */
   readonly emailVerifications: EmailVerificationRepositoryPort;
+  /** Restablecimiento de contrasena por correo (023, Bloque F, R1, T3738): `password_reset_tokens`, solo el hash del token. */
+  readonly passwordResets: PasswordResetRepositoryPort;
 }

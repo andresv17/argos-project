@@ -39,6 +39,7 @@ import { registerOwnershipRoutes } from './routes/ownership.routes.ts';
 import { registerCoOwnershipRoutes } from './routes/co-ownership.routes.ts';
 import { registerEmailInvitationRoutes } from './routes/email-invitations.routes.ts';
 import { registerEmailVerificationRoutes } from './routes/email-verification.routes.ts';
+import { registerPasswordResetRoutes } from './routes/password-reset.routes.ts';
 import { registerEmailInvitationPublicRoutes } from './routes/email-invitations-public.routes.ts';
 import { registerInvitationsSentRoutes } from './routes/invitations-sent.routes.ts';
 import { emergencyFrameworkErrors, registerEmergencyRoutes } from './routes/emergency.routes.ts';
@@ -216,6 +217,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   registerEmailInvitationRoutes(app, context);
   registerEmailInvitationPublicRoutes(app, context);
   registerEmailVerificationRoutes(app, context);
+  registerPasswordResetRoutes(app, context);
   // Centro de Notificaciones Tipi (016, Bloque B, T2224): bandeja del destinatario; limitador por usuario en memoria, por instancia (NFR-016-005).
   registerNotificationRoutes(app, context, new NotificationRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
   // Ficha QR de emergencia (feature 012, Bloque D, T1675): solo con `deps.emergency`; `/api/emergency/*` y `/e/*` van antes de los estáticos y comparten un 404 uniforme.

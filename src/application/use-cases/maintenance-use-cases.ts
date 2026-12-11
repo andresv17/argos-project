@@ -507,6 +507,30 @@ export async function purgeEmailInvitationRows(deps: Pick<ApplicationDeps, 'uow'
   return { rowsPurged, verificationTokensPurged };
 }
 
+/** Retención de `password_reset_tokens` (023, R1): consumidos o vencidos con más de 7 días (contrato `auth-password-reset` 0.1.0, derivado a). */
+const PASSWORD_RESET_RETENTION_DAYS = 7;
+
+/**
+ * Retención de los tokens de restablecimiento de contraseña (023, Bloque F, R1, T3738; REQ-INV23-013, INV-023-013): borra, por lotes, los consumidos o vencidos con `created_at <= ahora − 7 días`; un token vigente no
+ * se toca. Mismo patrón que `purgeEmailInvitationRows` (UoW con `lock_timeout` corto por lote, presupuesto de tiempo, idempotente, solo un conteo, nunca lanza).
+ * @implements REQ-INV23-013, INV-023-013
+ */
+export async function purgePasswordResetTokens(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<number> {
+  const startedAt = deps.clock.nowIsoTimestamp();
+  let purged = 0;
+  try {
+    const cutoff = shiftIsoTimestamp(startedAt, -PASSWORD_RESET_RETENTION_DAYS * DAY_MS);
+    for (;;) {
+      const batch = await deps.uow.runInTransaction((r) => r.passwordResets.purgeBefore(cutoff, EMAIL_ROWS_PURGE_BATCH), { lockTimeoutMs: EMAIL_ROWS_PURGE_LOCK_TIMEOUT_MS });
+      purged += batch;
+      if (batch < EMAIL_ROWS_PURGE_BATCH || Date.parse(deps.clock.nowIsoTimestamp()) - Date.parse(startedAt) >= EMAIL_ROWS_PURGE_STEP_BUDGET_MS) break;
+    }
+  } catch (error) {
+    reportMaintenanceFailure('purgePasswordResetTokens', error); // sin identificadores; la siguiente pasada reanuda
+  }
+  return purged;
+}
+
 /** Conteos de la retención de los contactos del lector del QR: solo números. */
 export interface FinderContactMaintenanceResult {
   readonly contactsPurged: number;
@@ -725,6 +749,7 @@ export async function runMaintenance(
   await purgeEmailInvitations(deps); // 021 (D-A): caducidad de 30 días de las invitaciones de hogar por correo; solo conteo
   await purgeFinderContacts(deps); // 023 G (T3655, REQ-QRC23-004): contactos del lector del QR vencidos (45 días) y claves del limitador de más de 2 h; solo conteos
   await purgeEmailInvitationRows(deps); // 023 F: retención de email_invitations (plazo = invitations.email.ttl_days) y de email_verification_tokens; solo conteos
+  await purgePasswordResetTokens(deps); // 023 F R1: retención de password_reset_tokens (7 días); solo un conteo
   await purgeCareData(deps);
   await purgeCareLinkData(deps);
   await purgePromoVisits(deps);

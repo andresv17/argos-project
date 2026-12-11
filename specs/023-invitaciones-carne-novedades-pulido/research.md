@@ -294,3 +294,32 @@ Alcance: lectura de código y contrato; sin cambios en `src/`, `tests/` ni contr
 4. Logs: `redactSecrets` y Terraform ya cubren el token en `/api/emergency/…`; faltan `contact`, `displayName` y `note` en `SENSITIVE_FIELDS`.
 5. El QR es por mascota (sin interruptor global); el POST debe resolver el token en el servidor y devolver el 404 uniforme; admitir el verbo POST y el tercer segmento en el plugin público sin romper la uniformidad.
 6. Hace falta migración `0067` (tabla de contactos, y `CHECK` de `ip_rate_events.scope` si se elige la opción (a)) y compilación del contrato 0.1.0 tras la firma de Neo (T3652).
+
+## T3735 diagnóstico del restablecimiento de contraseña y correos de cuenta (Bloque F, R1/R2, [GH:#76]; REQ-INV23-012..017, INV-023-012, INV-023-013, EDGE-023-023..025; solo lectura previa a T3738, 2026-12-11)
+
+### 1. Hash y política de contraseñas
+- **Hash:** scrypt con sal aleatoria de 16 bytes y clave de 64 bytes (`infrastructure/adapters/scrypt-password-hasher.adapter.ts`; formato `scrypt$N$r$p$sal$clave`); verificación en tiempo constante. El valor centinela `!no-password!` (`domain/auth/password-sentinel.ts`) marca a las cuentas nacidas con Google: ningún verificador lo acepta y `hasPassword(hash)` las distingue (hoy `startGoogleLink` ya las trata aparte).
+- **Política (INV-AUTH2-001):** 10 a 128 caracteres Unicode, una mayúscula `Lu`, un dígito ASCII y un símbolo ASCII, más lista local de bases comunes (`domain/auth/password-policy.ts`); error único `ERR-AUTH-WEAK-PASSWORD`. Los casos de uso la aplican con el esquema anotado `ChangePasswordInput` (`assertMatchesAnnotatedSchema`); `ChangeTemporaryPasswordUseCase` ya reutiliza ese esquema con un `currentPassword` de relleno nunca leído. **El reset hace lo mismo** (una sola política, sin duplicar reglas).
+
+### 2. Limitadores existentes
+- **Login y cambio de clave:** contador de intentos fallidos persistido (`login_attempts`, INV-AUTH-005); no sirve para el reset (no hay credencial que fallar).
+- **Invitaciones y verificación de correo:** `EmailInvitationIpLimiter` (ventana deslizante de 1 h, en memoria de la instancia, tope por hora entregado en cada consumo, clave = `ipLimitKey`). Se reutiliza para la IP del reset. **No sirve para el correo:** `ipLimitKey` manda toda cadena que no es IP al cubo `invalid`, así que el contador por correo exige un limitador por clave opaca (`KeyedHourLimiter`, clave = HMAC del correo normalizado, nunca el correo en claro). Ambos son por instancia (regla S-3: con `max_instance_count = 2` el tope efectivo es ×2).
+
+### 3. Sesiones y revocación
+- `SessionRepositoryPort`: `revokeOthers(userId, tokenEnClaro)`, `revokeOthersByTokenHash(userId, hash)` y `deleteByUser`. Pasar una cadena vacía como hash conservado revoca TODAS las sesiones (precedente: el rechazo de una solicitud en `admin-registration-use-cases.ts`). El reset usa esa forma y NO abre sesión nueva.
+- **D23-10 (clave temporal):** `users.must_change_password` y `temporary_password_issued_at` los cambia solo `setTemporaryPasswordState(userId, null)`; `update` nunca los toca. El reset reemplaza el hash (la temporal deja de servir) y limpia ambos (EDGE-023-025).
+
+### 4. Cuentas solo-Google y rutas
+- Hoy una cuenta solo-Google que escribe su correo en el login recibe el 401 genérico; no hay flujo de recuperación. `resolveLoginAccount(r, correo)` ya resuelve por correo local o de Google y devuelve una sola cuenta o `null`; el reset lo reutiliza. Cuenta solo-Google = `202` idéntico y correo distinto («ingresa con Google», sin enlace); solo las cuentas `ACTIVE` reciben algo (PENDING/REJECTED no entran).
+- Rutas públicas existentes con token en fragmento: `/verificar-correo#token=` (patrón de T3811). `/restablecer-clave` es ruta nueva de la SPA y `POST /api/auth/password-reset/{request,confirm}` son rutas nuevas (público, `X-Argos-Request` por el guarda global).
+
+### 5. Dónde enchufa el envío y los avisos (R1/R2)
+- **Envío:** `EmailSenderPort` (Resend en runtime; memoria solo en vitest) tras la respuesta (`emitAfterResponse`), modo reevaluado al enviar. La pausa existente es `email.sending_paused`; `email.sending_mode` (ALL, CRITICAL_ONLY, PAUSED) y `auth.password_reset.*`/`email.admin_notice.*` son claves de `admin-parameters` 1.16.0, que sigue `DRAFT` hasta T3771: mientras tanto el código lee sus filas con los defectos del contrato (30 min, 10 por IP/h, 3 por correo/h, modo ALL, aviso a administradores apagado) y la UI de `/admin` para editarlas llega con T3772.
+- **Destinatario:** correo PRINCIPAL de la cuenta (D23-20) con `primary_email_source`; sin correo, no hay envío.
+- **Cambio de clave desde «Mi cuenta»:** `ChangePasswordUseCase`. **Vinculación de Google:** `google-auth-use-cases.ts` (inserción de la identidad al completar el callback de vinculación). **Eliminación:** `eraseAccountInTransaction` (vías por contraseña y por Google; también la baja administrativa), donde el correo se lee ANTES de la cascada. **Aprobación y rechazo:** `DecideRegistrationUseCase`. **Aviso a administradores:** tras un alta nueva `PENDING` (`RegisterUserUseCase`), con `ARGOS_ADMIN_EMAILS` de la configuración.
+
+### Conclusiones
+1. Una sola política de contraseñas y un solo mecanismo de revocación: ninguna regla nueva fuera del contrato.
+2. Hace falta tabla nueva `password_reset_tokens` (PG `0069` / SQLite `0073`) y un limitador por clave opaca para el correo.
+3. Lo que depende de claves de `admin-parameters` 1.16.0 (sin firmar) rige por defecto del contrato hasta T3771/T3772; no se tocan contratos ni el catálogo de `/admin`.
+4. El error `ERR-AUTH23-RESET-TOKEN-INVALID` exige compilar `error-catalog` 0.2.6 y `auth-password-reset` 0.1.0 (ambos `APPROVED`) a `src/generated/v45` con `compile-contracts.sh --feature 023` (el script gana esas dos entradas).

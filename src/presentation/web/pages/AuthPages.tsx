@@ -222,6 +222,11 @@ export function LoginPage(): JSX.Element {
           </span>
         </button>
         <p className="text-center text-xs leading-relaxed text-midnight/60">Si no puedes entrar con tu correo, usa tu usuario.</p>
+        <p className="text-center text-sm">
+          <Link to="/restablecer-clave" className="inline-flex min-h-12 items-center font-semibold text-primary underline">
+            Recuperar acceso
+          </Link>
+        </p>
       </form>
       <p className="mt-6 text-center text-sm text-slate-800">
         ¿No tienes cuenta?{' '}
@@ -329,13 +334,17 @@ export function AiConsentField({ id, checked, onChange }: { readonly id: string;
   );
 }
 
-/** 023 (T3803, REQ-AUT23-009): con «El correo seleccionado ya está en uso» se ofrece iniciar sesión (sin enlace de recuperar acceso hasta que exista ese flujo). */
+/** 023 (T3803, REQ-AUT23-009; R1 T3740): con «El correo seleccionado ya está en uso» se ofrece iniciar sesión y «Recuperar acceso» (el flujo de restablecimiento ya existe). */
 export function EmailInUseLink({ message }: { readonly message: string | null | undefined }): JSX.Element | null {
   if (message !== EMAIL_IN_USE_MESSAGE) return null;
   return (
     <p className="text-sm text-slate-800">
       <Link to="/login" className="inline-flex min-h-12 items-center font-semibold text-primary underline">
         Iniciar sesión
+      </Link>
+      {' · '}
+      <Link to="/restablecer-clave" className="inline-flex min-h-12 items-center font-semibold text-primary underline">
+        Recuperar acceso
       </Link>
     </p>
   );
