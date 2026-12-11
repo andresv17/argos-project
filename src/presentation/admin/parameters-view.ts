@@ -60,6 +60,15 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'email.sending_paused': 'Envío de invitaciones por correo en pausa',
   'email.verification_required': 'Exigir verificar el correo de los registros nuevos',
   'email.verification.ttl_hours': 'Horas de vigencia del enlace de verificación',
+  // 023 (T3772, admin 1.16.0): la tarjeta «Correo de Tipi» tiene sus propios rótulos; aquí solo para el tipo exhaustivo.
+  'email.sending_mode': 'Modo de envío de correos',
+  'auth.password_reset.ttl_minutes': 'Vigencia del enlace de restablecimiento',
+  'auth.password_reset.ip_limit_per_hour': 'Restablecimientos por IP',
+  'auth.password_reset.email_limit_per_hour': 'Restablecimientos por correo',
+  'email.unsubscribe.ip_limit_per_hour': 'Bajas en un clic por IP',
+  'email.admin_notice.enabled': 'Aviso a administradores de solicitudes pendientes',
+  'email.admin_notice.min_interval_minutes': 'Tiempo mínimo entre avisos a administradores',
+  'email.novedades.max_recipients_per_send': 'Destinatarios por envío de Novedades',
 };
 
 export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';

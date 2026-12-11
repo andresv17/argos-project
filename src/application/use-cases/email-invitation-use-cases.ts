@@ -26,6 +26,7 @@ import {
 import type { EmailInvitationRecord } from '../ports/email-invitation.port.ts';
 import { emailHashOf, inviteKeyOf, matchesEmailHash } from './invite-key.ts';
 import { EmailSendError } from '../ports/email-sender.port.ts';
+import { readEmailSendingMode } from './transactional-email.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
@@ -56,7 +57,10 @@ export interface EmailInvitationParameters {
   readonly ttlDays: number;
   readonly maxActive: number;
   readonly ipPerHour: number;
+  /** Modo efectivo PAUSED (`email.sending_paused = true` o `email.sending_mode = PAUSED`): no sale nada. */
   readonly sendingPaused: boolean;
+  /** Las invitaciones solo salen en `ALL`: `CRITICAL_ONLY` y `PAUSED` las bloquean (T3772, REQ-INV23-029). */
+  readonly invitationsBlocked: boolean;
 }
 
 const canonicalInt = (raw: string | undefined, fallback: number, min: number, max: number): number => (raw !== undefined && /^[1-9][0-9]{0,6}$/.test(raw) && Number(raw) >= min && Number(raw) <= max ? Number(raw) : fallback);
@@ -64,11 +68,13 @@ const canonicalInt = (raw: string | undefined, fallback: number, min: number, ma
 /** Parámetros vigentes de las filas EN CADA petición; fila ausente o ilegible = defecto del código (INV-CFG9-003). */
 export async function readEmailInvitationParameters(r: RepositorySet): Promise<EmailInvitationParameters> {
   const raw = async (key: string): Promise<string | undefined> => (await r.adminParameters.find(key))?.value;
+  const mode = await readEmailSendingMode(r);
   return {
     ttlDays: canonicalInt(await raw('invitations.email.ttl_days'), EMAIL_INVITATION_TTL_DAYS_DEFAULT, 1, 30),
     maxActive: canonicalInt(await raw('invitations.email.max_active_per_user'), EMAIL_INVITATION_MAX_ACTIVE_DEFAULT, 1, 100),
     ipPerHour: canonicalInt(await raw('invitations.email.ip_limit_per_hour'), EMAIL_INVITATION_IP_PER_HOUR_DEFAULT, 1, 1000),
-    sendingPaused: (await raw('email.sending_paused')) === 'true',
+    sendingPaused: mode === 'PAUSED',
+    invitationsBlocked: mode !== 'ALL',
   };
 }
 
@@ -132,7 +138,7 @@ export class EmailInvitationService {
     const task = async (): Promise<void> => {
       try {
         // H-07 (/lock): la pausa se reevalua al ENVIAR (el envio es diferido): si /admin la activo despues de aceptar la peticion, el correo no sale.
-        if ((await this.deps.uow.runInTransaction((r) => readEmailInvitationParameters(r))).sendingPaused) return;
+        if ((await this.deps.uow.runInTransaction((r) => readEmailInvitationParameters(r))).invitationsBlocked) return;
         if (email.suppression !== undefined && (await email.suppression.isSuppressed(delivery.to, 'ALL'))) return; // rebote duro: no se escribe a esa direccion (H-R4-02)
         const content = buildInvitationEmail({ inviterDisplayName: delivery.inviterDisplayName, inviterUsername: delivery.inviterUsername, publicBaseUrl: email.publicBaseUrl, token: delivery.token, ttlDays: delivery.ttlDays });
         await email.sender.send({ to: delivery.to, ...content });
@@ -154,7 +160,7 @@ export async function issueForIntegration(deps: ApplicationDeps, r: RepositorySe
   const service = new EmailInvitationService(deps);
   const active = await r.emailInvitations.countActiveByInviter(input.inviterUserId, input.now);
   const duplicate = await r.emailInvitations.findActiveByInviterAndEmail(input.inviterUserId, service.emailHash(input.email), input.now);
-  if (deps.email === undefined || params.sendingPaused || active >= params.maxActive || duplicate !== null) return null;
+  if (deps.email === undefined || params.invitationsBlocked || active >= params.maxActive || duplicate !== null) return null;
   return service.issue(r, { ...input, params });
 }
 
@@ -163,7 +169,7 @@ export const deliverIntegrationInvitation = (deps: ApplicationDeps, delivery: Pe
 
 /** Fuerza el 503 cuando el correo no está conectado o el interruptor `email.sending_paused` está activo (solo lo ve el invitador). */
 function assertSendingAllowed(deps: ApplicationDeps, params: EmailInvitationParameters): void {
-  if (deps.email === undefined || params.sendingPaused) throw sendingPaused();
+  if (deps.email === undefined || params.invitationsBlocked) throw sendingPaused();
 }
 
 /** Esquema cerrado del cuerpo de envío: `email` obligatorio (≤ 254); `contextKind`/`contextRef` se validan y se ignoran. */

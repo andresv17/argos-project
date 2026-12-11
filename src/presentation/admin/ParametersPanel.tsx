@@ -19,6 +19,8 @@ import { SuggestionsParametersCard } from './SuggestionsParametersPanel.tsx';
 import { isSuggestionsKey } from './suggestions-parameters-view.ts';
 import { isVetKey } from './vet-parameters-view.ts';
 import { isPromptKey } from './prompt-parameters-view.ts';
+import { isEmailOpsKey } from './email-parameters-view.ts';
+import { EmailParametersCard } from './EmailParametersPanel.tsx';
 import { VetParametersCard } from './VetParametersPanel.tsx';
 import { SceneLimitRow, useSceneLimits } from './SceneLimitsPanel.tsx';
 import { LIM_LOADING, LIM_LOAD_ERROR, type LimitKey } from './scene-limits-view.ts';
@@ -172,7 +174,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
   // T1305: las claves de 5b con writable=true tienen su editor; si el servidor las marca de solo lectura se listan en «Parámetros generales» sin campos.
   const editable = (key: ParameterKey): ParameterView | undefined => params.find((p) => p.key === key && p.writable);
   // 023 (T3618, decisión 5 de admin 1.15.1): las claves `scene.*` viven solo en la tarjeta «Escena» (límites por su API) y las claves sin fila en el prototipo (p. ej. `suggestions.pending_cap`, `ai.owner.daily_quota`) no se muestran en ninguna parte; siguen en el catálogo.
-  const others = params.filter((p) => !p.key.startsWith('scene.') && p.key !== ALBUM && p.key !== ENABLED && !(p.key === ABSENCE && p.writable) && !(EDITORS_5B.includes(p.key) && p.writable) && !(PROMO_EDITORS.includes(p.key) && p.writable) && !isAiKey(p.key) && !isSuggestionsKey(p.key) && !isVetKey(p.key) && !isPromptKey(p.key));
+  const others = params.filter((p) => !p.key.startsWith('scene.') && p.key !== ALBUM && p.key !== ENABLED && !(p.key === ABSENCE && p.writable) && !(EDITORS_5B.includes(p.key) && p.writable) && !(PROMO_EDITORS.includes(p.key) && p.writable) && !isAiKey(p.key) && !isSuggestionsKey(p.key) && !isVetKey(p.key) && !isPromptKey(p.key) && !isEmailOpsKey(p.key));
   const absence = editable(ABSENCE);
   const threshold = editable('public.stats_threshold');
   const sources = editable('public.promo_sources');
@@ -350,6 +352,8 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
                   inputRef={albumInputRef}
                 />
               ) : null}
+              {/* 023 (T3772, admin 1.16.0): subbloque «Correo de Tipi» dentro de la tarjeta (el prototipo aprobado tiene seis tarjetas). */}
+              {params.some((p) => isEmailOpsKey(p.key)) ? <EmailParametersCard params={params} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} /> : null}
               {others.map((param) => (
                 <div key={param.key} data-testid={`param-${param.key}`} className={ROW}>
                   <h5 className={ROW_TITLE}>{KEY_LABEL[param.key]}</h5>

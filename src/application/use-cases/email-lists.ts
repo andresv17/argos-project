@@ -85,9 +85,16 @@ export class HmacUnsubscribeLinks implements NotificationUnsubscribePort {
   }
 }
 
+export const NOVEDADES_MAX_RECIPIENTS_DEFAULT = 500;
+/** Tope de destinatarios de un envio del aviso de Novedades (`email.novedades.max_recipients_per_send`, 1..5000); fila ausente o ilegible = 500. Lo consume T3768. */
+export async function readNovedadesMaxRecipients(r: RepositorySet): Promise<number> {
+  const raw = (await r.adminParameters.find('email.novedades.max_recipients_per_send'))?.value;
+  return raw !== undefined && /^[1-9][0-9]{0,3}$/.test(raw) && Number(raw) <= 5000 ? Number(raw) : NOVEDADES_MAX_RECIPIENTS_DEFAULT;
+}
+
 async function readIpLimit(deps: ApplicationDeps): Promise<number> {
   const raw = await deps.uow.runInTransaction(async (r) => (await r.adminParameters.find('email.unsubscribe.ip_limit_per_hour'))?.value);
-  return raw !== undefined && /^[1-9][0-9]{0,3}$/.test(raw) && Number(raw) <= 1000 ? Number(raw) : UNSUBSCRIBE_IP_PER_HOUR_DEFAULT;
+  return raw !== undefined && /^[1-9][0-9]{0,4}$/.test(raw) && Number(raw) <= 10000 ? Number(raw) : UNSUBSCRIBE_IP_PER_HOUR_DEFAULT;
 }
 
 /** @implements REQ-INV23-023, INV-023-012, EDGE-023-027 */

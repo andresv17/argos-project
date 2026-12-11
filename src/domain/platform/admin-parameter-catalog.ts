@@ -70,6 +70,22 @@ export const EMAIL_INVITATION_ADMIN_KEYS = ['invitations.email.ttl_days', 'invit
 export const EMAIL_VERIFICATION_ADMIN_KEYS = ['email.verification_required', 'email.verification.ttl_hours'] as const;
 
 /**
+ * Claves de 1.16.0 (023, Bloque F, R6, T3772; admin-parameters 1.16.0 APPROVED por Neo, T3771): modo de envio, vigencia y limites del restablecimiento, limite de la baja en un clic, aviso a administradores y tope
+ * de destinatarios del aviso de Novedades. El catalogo pasa de 44 a 52 claves. Fila ausente o ilegible = defecto (INV-CFG9-003). TODO(compile 1.16.0): el tipo viene de esta lista local hasta compilar el contrato.
+ */
+export const EMAIL_OPERATION_ADMIN_KEYS = [
+  'email.sending_mode',
+  'auth.password_reset.ttl_minutes',
+  'auth.password_reset.ip_limit_per_hour',
+  'auth.password_reset.email_limit_per_hour',
+  'email.unsubscribe.ip_limit_per_hour',
+  'email.admin_notice.enabled',
+  'email.admin_notice.min_interval_minutes',
+  'email.novedades.max_recipients_per_send',
+] as const;
+export const EMAIL_SENDING_MODES = ['ALL', 'CRITICAL_ONLY', 'PAUSED'] as const;
+
+/**
  * Claves nuevas de 023 (T3618; admin-parameters 1.15.1 APPROVED por Neo, 2026-12-10), las que muestra el prototipo aprobado y no existian. Las tres `scene.*` tambien viven en el catalogo cerrado de
  * `scene-limits` (14 claves, INV-BUG17-006 enmendada); `ai.owner.period_quota_max` reemplaza a `ai.owner.daily_quota` (DEPRECATED, sigue legible y escribible hasta su retiro).
  */
@@ -116,6 +132,8 @@ export const ADMIN_PARAMETER_KEYS = [
   ...EMAIL_INVITATION_ADMIN_KEYS,
   // Feature 023 (T3810): verificacion de correo por enlace (interruptor y vigencia).
   ...EMAIL_VERIFICATION_ADMIN_KEYS,
+  // Feature 023 (T3772, enmienda admin 1.16.0 APPROVED): modo de envio y limites del correo de Tipi (8 claves; el catalogo llega a 52).
+  ...EMAIL_OPERATION_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -274,6 +292,23 @@ const EMAIL_VERIFICATION_SPECS: Readonly<Record<(typeof EMAIL_VERIFICATION_ADMIN
   })(),
 };
 
+const isSendingMode = (raw: string): boolean => (EMAIL_SENDING_MODES as readonly string[]).includes(raw);
+function operationInteger(key: (typeof EMAIL_OPERATION_ADMIN_KEYS)[number], defaultValue: number, min: number, max: number, description: string): AdminParameterSpec {
+  const ok = canonicalInRange(min, max);
+  return { key, valueType: 'INTEGER', defaultValue: String(defaultValue), constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
+}
+/** Claves de 1.16.0 (T3772): `email.sending_mode` viaja como STRING con lista cerrada (el valueType del cable no tiene ENUM); enteros canonicos en rango; el aviso a administradores nace APAGADO. */
+const EMAIL_OPERATION_SPECS: Readonly<Record<(typeof EMAIL_OPERATION_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'email.sending_mode': { key: 'email.sending_mode', valueType: 'STRING', defaultValue: 'ALL', constraints: { allowed: [...EMAIL_SENDING_MODES] }, writable: true, description: 'Modo de envio de correos de Tipi (ALL, CRITICAL_ONLY o PAUSED)', isCanonical: isSendingMode, isEffective: isSendingMode },
+  'auth.password_reset.ttl_minutes': operationInteger('auth.password_reset.ttl_minutes', 30, 10, 60, 'Minutos de vigencia del enlace de restablecimiento de contrasena'),
+  'auth.password_reset.ip_limit_per_hour': operationInteger('auth.password_reset.ip_limit_per_hour', 10, 1, 1000, 'Solicitudes de restablecimiento por IP y por hora'),
+  'auth.password_reset.email_limit_per_hour': operationInteger('auth.password_reset.email_limit_per_hour', 3, 1, 100, 'Solicitudes de restablecimiento por correo y por hora'),
+  'email.unsubscribe.ip_limit_per_hour': operationInteger('email.unsubscribe.ip_limit_per_hour', 60, 1, 10000, 'Bajas en un clic por IP y por hora'),
+  'email.admin_notice.enabled': { key: 'email.admin_notice.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Aviso por correo a los administradores cuando hay solicitudes pendientes', isCanonical: isBooleanText, isEffective: isBooleanText },
+  'email.admin_notice.min_interval_minutes': operationInteger('email.admin_notice.min_interval_minutes', 60, 5, 1440, 'Minutos minimos entre dos avisos a los administradores'),
+  'email.novedades.max_recipients_per_send': operationInteger('email.novedades.max_recipients_per_send', 500, 1, 5000, 'Destinatarios maximos de un envio del aviso de Novedades'),
+};
+
 /** Claves de 1.15.1: enteros canonicos en rango; fila ausente o ilegible = defecto (INV-CFG9-003). */
 const DELTA_1151_SPECS: Readonly<Record<(typeof DELTA_1151_ADMIN_KEYS)[number], AdminParameterSpec>> = {
   'scene.global_period_quota_max': sceneDelta('scene.global_period_quota_max', 'Cupo global de imágenes de escena por período'),
@@ -391,6 +426,7 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
   ...DELTA_1151_SPECS,
   ...EMAIL_INVITATION_SPECS,
   ...EMAIL_VERIFICATION_SPECS,
+  ...EMAIL_OPERATION_SPECS,
 };
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 
