@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T3651 · Formulario del lector en /e/:token</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<a href="#main" class="sr-only skip">Saltar al contenido</a>
+<header class="bar"><p class="tag">Prototipo T3651 [DESIGN] · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1>Página pública del QR: dejar un contacto al dueño</h1>
+<p class="lead">REQ-QRC23-001 y REQ-QRC23-005. Textos y nombres ilustrativos. La página sigue sin mostrar datos de cuenta del dueño (INV-023-005).</p>
+<nav class="nav" aria-label="Prototipos"><a href="index.html">Índice</a><a href="lector.html" aria-current="page">Formulario del lector</a><a href="dueno.html">Vista del dueño</a></nav></header>
+<main id="main" class="proto">
+
+<section class="pieza" aria-labelledby="p1"><header><h2 id="p1">1. Formulario en la ficha pública (interactivo)</h2><p>Va debajo de la ficha que ya existe. El aviso de uso de datos es texto de finalidad siempre visible; no hay casilla legal. Escribe en la nota para ver el contador.</p><p class="req">Contrato: displayName 1-60, contact 3-80, note hasta 300.</p></header>
+<div class="pagina"><div class="pagina-head"><span>Ficha de emergencia</span></div><div class="pagina-body">
+<article class="card ficha plain"><h3>Luna</h3><dl><div><dt>Alergias críticas</dt><dd>Penicilina</dd></div><div><dt>Teléfonos de contacto</dt><dd>Los que el dueño autorizó mostrar</dd></div></dl></article>
+<section class="card" aria-labelledby="f1"><h3 id="f1">¿Encontraste a Luna?</h3><p class="sub">Deja cómo contactarte y avisamos a su familia. No necesitas cuenta.</p>
+<form novalidate onsubmit="return false" aria-describedby="av1">
+<p class="ayuda"><span style="color:var(--danger)" aria-hidden="true">*</span> Campo obligatorio</p>
+<div class="campo"><label for="n1">Tu nombre o apodo <span style="color:var(--danger)" aria-hidden="true">*</span></label><input id="n1" type="text" maxlength="60" autocomplete="name" required placeholder="Ej. Camila"></div>
+<div class="campo"><label for="c1">Tu teléfono o correo <span style="color:var(--danger)" aria-hidden="true">*</span></label><p id="c1-h" class="ayuda">Uno solo, el que prefieras que usen para responderte.</p><input id="c1" type="text" maxlength="80" autocomplete="tel" required aria-describedby="c1-h" placeholder="Ej. 300 000 0000 o nombre@ejemplo.com"></div>
+<div class="campo"><label for="t1">Nota <span class="opc">(opcional)</span></label><p id="t1-h" class="ayuda">Dónde está o cómo la encontraste. Solo texto, sin enlaces.</p><textarea id="t1" maxlength="300" aria-describedby="t1-h t1-c" oninput="document.getElementById('t1-c').textContent=this.value.length+' de 300'"></textarea><p id="t1-c" class="cuenta" aria-live="off">0 de 300</p></div>
+<aside id="av1" class="aviso" aria-labelledby="av1t"><h4 id="av1t">Cómo usamos lo que escribes</h4>
+<dl><dt>Qué se guarda</dt><dd>Tu nombre o apodo, tu teléfono o correo y la nota.</dd>
+<dt>Para qué</dt><dd>Solo para que el dueño de Luna pueda contactarte. No se usa para publicidad ni se comparte con terceros.</dd>
+<dt>Cuánto tiempo</dt><dd>45 días. Después se borra automáticamente.</dd>
+<dt>Quién lo ve</dt><dd>El dueño de Luna y las personas con quienes comparte su propiedad. Nadie más.</dd>
+<dt>Límite</dt><dd>Hasta 3 envíos por hora desde esta ficha.</dd></dl></aside>
+<button type="button" class="btn">Enviar mis datos al dueño</button></form></section>
+</div></div></section>
+
+<section class="pieza" aria-labelledby="p2"><header><h2 id="p2">2. Errores de los campos (422)</h2><p>Mensaje junto al campo, con ícono y texto, role=alert y aria-invalid. Nunca repite lo que escribió el lector.</p></header>
+<div class="pagina"><div class="pagina-body"><section class="card" aria-labelledby="f2"><h3 id="f2">¿Encontraste a Luna?</h3>
+<form novalidate onsubmit="return false">
+<div class="campo"><label for="n2">Tu nombre o apodo <span style="color:var(--danger)" aria-hidden="true">*</span></label><input id="n2" type="text" required aria-invalid="true" aria-describedby="n2-e"><p id="n2-e" class="err" role="alert"><span aria-hidden="true">⚠</span>Escribe tu nombre o un apodo (hasta 60 letras).</p></div>
+<div class="campo"><label for="c2">Tu teléfono o correo <span style="color:var(--danger)" aria-hidden="true">*</span></label><input id="c2" type="text" aria-invalid="true" aria-describedby="c2-e"><p id="c2-e" class="err" role="alert"><span aria-hidden="true">⚠</span>Escribe un teléfono o un correo para que puedan responderte.</p></div>
+<div class="campo"><label for="t2">Nota <span class="opc">(opcional)</span></label><textarea id="t2" aria-invalid="true" aria-describedby="t2-e"></textarea><p id="t2-e" class="err" role="alert"><span aria-hidden="true">⚠</span>La nota admite hasta 300 caracteres y no puede llevar enlaces.</p></div>
+<button type="button" class="btn">Enviar mis datos al dueño</button></form></section></div></div></section>
+
+<section class="pieza" aria-labelledby="p3"><header><h2 id="p3">3. Éxito (202)</h2><p>Reemplaza el formulario. Cuerpo fijo: no dice a quién se avisó ni muestra nada del dueño. Foco en el título.</p></header>
+<div class="pagina"><div class="pagina-body"><section class="card" aria-labelledby="f3"><div class="estado ok" role="status"><div class="fila"><span class="icono" aria-hidden="true">✓</span><h3 id="f3" tabindex="-1">Recibimos tus datos</h3></div><p>Avisamos a la familia de Luna. Si te necesitan, usarán el contacto que dejaste.</p><p>Gracias por ayudar. Puedes cerrar esta página.</p></div></section></div></div></section>
+
+<section class="pieza" aria-labelledby="p4"><header><h2 id="p4">4. Errores del envío</h2><p>Dos casos que mantienen el formulario y lo escrito: límite de envíos (429) y fallo de red o servidor.</p></header>
+<div class="pieza-grid dos"><div class="pagina"><div class="pagina-body"><section class="card"><h3>¿Encontraste a Luna?</h3>
+<div class="estado mal" role="alert" style="margin-top:1rem"><div class="fila"><span aria-hidden="true">⚠</span><div><h4>Ya enviaste varios mensajes</h4><p>Por seguridad hay un máximo de 3 por hora desde esta ficha. Vuelve a intentarlo más tarde.</p></div></div></div>
+<form novalidate onsubmit="return false"><div class="campo"><label for="n4">Tu nombre o apodo</label><input id="n4" type="text" value="Camila"></div><button type="button" class="btn" aria-disabled="true" style="opacity:.6">Enviar mis datos al dueño</button></form></section></div></div>
+<div class="pagina"><div class="pagina-body"><section class="card"><h3>¿Encontraste a Luna?</h3>
+<div class="estado mal" role="alert" style="margin-top:1rem"><div class="fila"><span aria-hidden="true">⚠</span><div><h4>No pudimos enviar tus datos</h4><p>Revisa tu conexión e inténtalo de nuevo. Lo que escribiste sigue aquí.</p></div></div></div>
+<form novalidate onsubmit="return false"><div class="campo"><label for="n5">Tu nombre o apodo</label><input id="n5" type="text" value="Camila"></div><button type="button" class="btn">Intentar de nuevo</button></form></section></div></div></div></section>
+
+<section class="pieza" aria-labelledby="p5"><header><h2 id="p5">5. QR apagado, vencido o enlace inválido (404 uniforme)</h2><p>Misma pantalla que ya ve hoy el lector con un enlace sin ficha: sin nombre de mascota, sin formulario y sin pistas del motivo. Si el QR se apaga mientras el lector escribe, al enviar aparece esta pantalla y lo escrito se descarta sin guardarse.</p></header>
+<div class="pagina"><div class="pagina-body"><section class="card" aria-labelledby="f5"><div class="estado neutro"><h3 id="f5" tabindex="-1">Ficha no disponible</h3><p>No pudimos mostrar esta ficha. Si encontraste una mascota, busca otro medio de contacto en su collar o plaqueta.</p></div></section></div></div></section>
+</main></body></html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T3651 · Vista del dueño: contactos del lector</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<a href="#main" class="sr-only skip">Saltar al contenido</a>
+<header class="bar"><p class="tag">Prototipo T3651 [DESIGN] · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1>Dueño: contactos que dejaron en la ficha de la mascota</h1>
+<p class="lead">REQ-QRC23-002, 003 y 005. Datos ilustrativos. Lo ven el propietario y los co-propietarios. El contacto y la nota se muestran como texto plano, sin enlaces activos (contrato 0.1.0, x-sdd-derived b).</p>
+<nav class="nav" aria-label="Prototipos"><a href="index.html">Índice</a><a href="lector.html">Formulario del lector</a><a href="dueno.html" aria-current="page">Vista del dueño</a></nav></header>
+<main id="main" class="proto">
+
+<section class="pieza" aria-labelledby="p1"><header><h2 id="p1">1. Aviso en la campana de notificaciones</h2><p>Tipo nuevo de la 016, categoría Salud y QR. El título no lleva ningún texto del lector; el detalle se abre en la ficha. Cada contacto genera su propio aviso (no se agrupan por hora).</p></header>
+<div class="pagina"><div class="app-head"><strong>Notificaciones</strong><span class="campana"><span aria-hidden="true">🔔</span>Sin leer <span class="n" aria-label="2 sin leer">2</span></span></div><div class="pagina-body">
+<article class="notif"><p class="cat">Salud y QR · hace 12 min</p><p class="t">Alguien dejó un contacto en la ficha de Luna</p><p class="d">Ábrelo para ver el nombre, el contacto y la nota.</p><div class="acciones"><a class="btn peq" href="#lista">Ver contactos</a></div></article>
+<article class="notif"><p class="cat">Salud y QR · ayer</p><p class="t">Alguien dejó un contacto en la ficha de Luna</p><p class="d">Ábrelo para ver el nombre, el contacto y la nota.</p><div class="acciones"><a class="btn peq sec" href="#lista">Ver contactos</a></div></article>
+</div></div></section>
+
+<section class="pieza" aria-labelledby="p2"><header><h2 id="p2">2. Listado en la ficha de la mascota (interactivo)</h2><p>Pestaña nueva «Contactos del QR» en la ficha. Marca como leído y borra: prueba los botones. Los más recientes arriba. Respuesta del servidor con no-store.</p></header>
+<div class="pagina ancha"><div class="app-head"><strong>Luna</strong><nav class="tabs" aria-label="Secciones de la ficha"><a class="tab" href="#">Resumen</a><a class="tab" href="#">Salud</a><a class="tab" href="#" aria-current="page">Contactos del QR</a></nav></div>
+<div class="pagina-body" id="lista">
+<div class="banner" role="status"><h3>2 contactos nuevos</h3><p>Personas que escanearon el QR de Luna y dejaron cómo contactarlas. Cada contacto se borra solo a los 45 días.</p></div>
+<ul class="lista" id="ul">
+<li class="contacto nuevo" id="c-a"><header><h4>Camila</h4><span><span class="chip nuevo" data-estado>Nuevo</span> <time datetime="2026-12-11T10:20">11 dic 2026, 10:20</time></span></header>
+<dl><div><dt>Contacto</dt><dd>300 000 0000</dd></div><div><dt>Nota</dt><dd>La vi cerca del parque, está tranquila y con agua.</dd></div></dl>
+<p class="pie">Se borra automáticamente el 25 ene 2027.</p>
+<div class="acciones"><button type="button" class="btn sec peq" data-leer>Marcar como leído</button><button type="button" class="btn peligro peq" data-borrar>Borrar</button></div></li>
+<li class="contacto nuevo" id="c-b"><header><h4>Un vecino</h4><span><span class="chip nuevo" data-estado>Nuevo</span> <time datetime="2026-12-10T18:05">10 dic 2026, 18:05</time></span></header>
+<dl><div><dt>Contacto</dt><dd>nombre@ejemplo.com</dd></div><div><dt>Nota</dt><dd>Sin nota.</dd></div></dl>
+<p class="pie">Se borra automáticamente el 24 ene 2027.</p>
+<div class="acciones"><button type="button" class="btn sec peq" data-leer>Marcar como leído</button><button type="button" class="btn peligro peq" data-borrar>Borrar</button></div></li>
+<li class="contacto leido" id="c-c"><header><h4>Mateo</h4><span><span class="chip" data-estado>Leído</span> <time datetime="2026-12-02T09:40">2 dic 2026, 09:40</time></span></header>
+<dl><div><dt>Contacto</dt><dd>310 000 0000</dd></div><div><dt>Nota</dt><dd>Estaba en la entrada del edificio.</dd></div></dl>
+<p class="pie">Se borra automáticamente el 16 ene 2027.</p>
+<div class="acciones"><button type="button" class="btn peligro peq" data-borrar>Borrar</button></div></li>
+</ul>
+<p class="pie" id="vacio" hidden>Aún nadie dejó un contacto. Cuando alguien escanee el QR y lo haga, aparecerá aquí y te avisaremos.</p>
+</div></div></section>
+
+<section class="pieza" aria-labelledby="p3"><header><h2 id="p3">3. Confirmar el borrado</h2><p>El borrado es definitivo y no se puede deshacer, por eso pide confirmación en la misma tarjeta. Foco en «Cancelar» al abrir; Escape cancela.</p></header>
+<div class="pagina"><div class="pagina-body"><div class="contacto"><header><h4>Camila</h4><time>11 dic 2026, 10:20</time></header>
+<div class="confirma" role="alertdialog" aria-labelledby="cf-t" aria-describedby="cf-d"><h4 id="cf-t">¿Borrar este contacto?</h4><p id="cf-d">Se elimina para ti y para los co-propietarios. No se puede deshacer.</p><div class="acciones"><button type="button" class="btn sec peq">Cancelar</button><button type="button" class="btn peligro solido peq">Sí, borrar</button></div></div></div></div></div></section>
+
+<section class="pieza" aria-labelledby="p4"><header><h2 id="p4">4. Sin contactos y sin acceso</h2><p>Vacío con instrucción clara; y para quien no es titular, la ficha ni muestra la pestaña (el servidor responde 403).</p></header>
+<div class="pieza-grid dos"><div class="pagina"><div class="pagina-body"><div class="estado neutro"><h3>Sin contactos todavía</h3><p>Cuando alguien escanee el QR de Luna y deje sus datos, aparecerá aquí y recibirás un aviso.</p></div></div></div>
+<div class="pagina"><div class="pagina-body"><div class="estado neutro"><h3>No tienes acceso a esta sección</h3><p>Solo el propietario y los co-propietarios pueden ver los contactos del QR.</p></div></div></div></div></section>
+
+<section class="pieza" aria-labelledby="p5"><header><h2 id="p5">Decisiones que dejo a Neo</h2></header>
+<div class="ind"><div class="card"><h3>Marcar y borrar</h3><p>El contrato 0.1.0 solo tiene el listado (GET). «Marcar como leído» y «Borrar» piden endpoints nuevos (0.2.0) o decidir que el leído sea el de la notificación.</p></div><div class="card"><h3>Estado «leído»</h3><p>¿Es compartido entre propietario y co-propietarios o personal de cada uno?</p></div><div class="card"><h3>Quién puede borrar</h3><p>¿Cualquier titular o solo quien lo marcó? El prototipo asume cualquier titular.</p></div></div></section>
+</main>
+<script>
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var li=b.closest('.contacto');if(!li||!li.parentElement||li.parentElement.id!=='ul')return;
+if(b.hasAttribute('data-leer')){li.classList.remove('nuevo');li.classList.add('leido');var c=li.querySelector('[data-estado]');c.textContent='Leído';c.classList.remove('nuevo');b.remove();}
+if(b.hasAttribute('data-borrar')){if(li.querySelector('.confirma'))return;var d=document.createElement('div');d.className='confirma';d.setAttribute('role','alertdialog');d.innerHTML='<h4>¿Borrar este contacto?</h4><p>Se elimina para ti y para los co-propietarios. No se puede deshacer.</p><div class="acciones"><button type="button" class="btn sec peq" data-no>Cancelar</button><button type="button" class="btn peligro solido peq" data-si>Sí, borrar</button></div>';li.appendChild(d);d.querySelector('[data-no]').focus();}
+if(b.hasAttribute('data-no'))li.querySelector('.confirma').remove();
+if(b.hasAttribute('data-si')){li.remove();if(!document.querySelector('#ul .contacto'))document.getElementById('vacio').hidden=false;}});
+</script></body></html>
