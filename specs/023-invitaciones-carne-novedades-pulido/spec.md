@@ -220,7 +220,7 @@ Sub-bloques de ejecución: **R1** restablecimiento (REQ-INV23-012..014), **R2** 
 ### Bloque I — Foto del cuidador [GH:#112]
 - **REQ-FOT23-001**: foto opcional al completar una acción de cuidado (cuidador con cuenta o con enlace temporal).
 - **REQ-FOT23-002**: reutiliza el almacén de medios con URL firmada, sin EXIF/GPS, con tope de peso y resolución.
-- **REQ-FOT23-003**: la foto se conserva hasta que termine o se revoque el enlace de cuidador, o 90 días, lo que ocurra primero, y se purga (fila y objeto) (D23-12). Tope 2 MB, 1 foto por acción.
+- **REQ-FOT23-003**: la foto se conserva hasta que termine o se revoque el enlace o el acceso de cuidador, o 90 días, lo que ocurra primero, y se purga (fila y objeto) (D23-12); «acceso de cuidador» es el acceso efectivo que autorizó la subida (rol CAREGIVER activo en un hogar con la mascota asignada y nivel que permita registrar, BASIC_LOG o superior, sin `care_until` vencido) y termina en el primer instante en que deja de cumplirse cualquiera de esas condiciones, incluida la baja de la cuenta autora o de su enlace (`ACCOUNT_DELETED`, al vencimiento de la revocación). Tope 2 MiB, 1 foto por acción.
 - **REQ-FOT23-004**: la ruta pública del enlace temporal no amplía superficie (sin cookie ni CSRF según 015; token en el cuerpo, no en la ruta).
 - **REQ-FOT23-005**: cuota diaria por enlace/cuenta y sin foto el flujo existente no cambia.
 
