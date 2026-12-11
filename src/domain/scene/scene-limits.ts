@@ -1,6 +1,6 @@
 /**
  * Limites de escenas administrables (feature 017, Bloque A2, T2410; ADR-017-14, AD-17-13, AD-17-17, AD-17-18, AD-17-24). PURO: sin E/S, sin reloj, sin entorno; enteros en micro-USD.
- * Catalogo cerrado de 11 claves (AD-17-27, AD-17-40: se retira el techo absoluto, opcion U) (T_GEN y T_LEASE se quedan en codigo, AD-17-19), semilla unica, regla de guardado `cupo x costo del modelo activo <= techo`, ventanas de la cuota propia,
+ * Catalogo cerrado de 14 claves (AD-17-27, AD-17-40: se retira el techo absoluto, opcion U; 023 T3618: +3 claves por admin-parameters 1.15.1, INV-BUG17-006 enmendada) (T_GEN y T_LEASE se quedan en codigo, AD-17-19), semilla unica, regla de guardado `cupo x costo del modelo activo <= techo`, ventanas de la cuota propia,
  * orden de bloqueo por causa y gasto reconstruible solo de costos por intento.
  *
  * @implements REQ-BUG17-004, REQ-BUG17-005, REQ-BUG17-006, REQ-BUG17-007, REQ-BUG17-008, REQ-BUG17-009, REQ-BUG17-010, INV-BUG17-004, INV-BUG17-006, EDGE-017-008, EDGE-017-010, EDGE-017-011, EDGE-017-013
@@ -13,8 +13,8 @@ import { epochMillis } from './utc-instant.ts';
 /** Cota TECNICA del techo mensual (AD-17-39): el entero seguro. No es un tope de politica; 5 000 000 µUSD es solo la semilla. */
 const SCENE_MONTHLY_CAP_TECHNICAL_MAX = Number.MAX_SAFE_INTEGER;
 
-export type SceneLimitScope = 'PLATFORM_MONTH' | 'PER_USER_PERIOD' | 'PER_USER_SCENE_DAY' | 'PER_USER_DAY' | 'PER_USER_SCENE' | 'PLATFORM_INSTANT';
-export type SceneLimitUnit = 'MICRO_USD' | 'IMAGES' | 'GENERATIONS' | 'ATTEMPTS' | 'SECONDS' | 'PETS' | 'PERIOD';
+export type SceneLimitScope = 'PLATFORM_MONTH' | 'PLATFORM_PERIOD' | 'PER_USER_MONTH' | 'PER_USER_PERIOD' | 'PER_USER_SCENE_DAY' | 'PER_USER_DAY' | 'PER_USER_SCENE' | 'PLATFORM_INSTANT';
+export type SceneLimitUnit = 'MICRO_USD' | 'IMAGES' | 'GENERATIONS' | 'ATTEMPTS' | 'SECONDS' | 'PETS' | 'PERIOD' | 'PERCENT';
 export type SceneUserQuotaPeriod = 'DAY' | 'WEEK' | 'MONTH';
 
 export interface SceneLimitCatalogEntry {
@@ -29,11 +29,11 @@ export interface SceneLimitCatalogEntry {
 const COST_MODEL_25 = 'gemini-2.5-flash-image';
 const COST_MODEL_31 = 'gemini-3.1-flash-image';
 
-/** Semilla unica (Q17-A2-01, AD-17-20): cupo 80, techo 5 USD, costos del Anexo A. */
+/** Semilla unica (Q17-A2-01, AD-17-20): cupo 80, techo 5 USD; costos de imagen fijados por Neo en 023 (admin-parameters 1.15.1 (g)): 0,039 y 0,067 USD. */
 export const SCENE_LIMITS_SEED: Readonly<Record<string, number | string>> = Object.freeze({
   'scene.monthly_cap_micro_usd': 5_000_000,
-  'scene.cost_micro_usd.gemini-2.5-flash-image': 45_000,
-  'scene.cost_micro_usd.gemini-3.1-flash-image': 75_000,
+  'scene.cost_micro_usd.gemini-2.5-flash-image': 39_000,
+  'scene.cost_micro_usd.gemini-3.1-flash-image': 67_000,
   'scene.global_quota_max': 80,
   'scene.user_quota.max': 5,
   'scene.user_quota.period': 'MONTH',
@@ -42,12 +42,16 @@ export const SCENE_LIMITS_SEED: Readonly<Record<string, number | string>> = Obje
   'scene.limit.attempts_per_user_day': 15,
   'scene.limit.cooldown_seconds': 60,
   'scene.limit.max_pets': 8,
+  // 023 (T3618, admin-parameters 1.15.1): cupo global por periodo, cupo personal al mes y umbral de alerta de gasto (% del techo mensual).
+  'scene.global_period_quota_max': 80,
+  'scene.user_monthly_quota_max': 5,
+  'scene.usd_alert_threshold': 80,
 });
 
 const entry = (key: string, unit: SceneLimitUnit, scope: SceneLimitScope, min: number | null, max: number | null): SceneLimitCatalogEntry =>
   Object.freeze({ key, unit, scope, defaultValue: SCENE_LIMITS_SEED[key] as number | string, min, max });
 
-/** Catalogo cerrado (INV-BUG17-006): 11 claves, sin crear mas desde la interfaz. */
+/** Catalogo cerrado (INV-BUG17-006 enmendada por admin-parameters 1.15.1): 14 claves, sin crear mas desde la interfaz. */
 export const SCENE_LIMIT_CATALOG: readonly SceneLimitCatalogEntry[] = Object.freeze([
   entry('scene.monthly_cap_micro_usd', 'MICRO_USD', 'PLATFORM_MONTH', 1, SCENE_MONTHLY_CAP_TECHNICAL_MAX),
   entry(`scene.cost_micro_usd.${COST_MODEL_25}`, 'MICRO_USD', 'PLATFORM_MONTH', 1, 1_000_000),
@@ -60,6 +64,9 @@ export const SCENE_LIMIT_CATALOG: readonly SceneLimitCatalogEntry[] = Object.fre
   entry('scene.limit.attempts_per_user_day', 'ATTEMPTS', 'PER_USER_DAY', 1, 1000),
   entry('scene.limit.cooldown_seconds', 'SECONDS', 'PER_USER_SCENE', 0, 3600),
   entry('scene.limit.max_pets', 'PETS', 'PLATFORM_INSTANT', 1, 8),
+  entry('scene.global_period_quota_max', 'IMAGES', 'PLATFORM_PERIOD', 1, 5_000_000),
+  entry('scene.user_monthly_quota_max', 'GENERATIONS', 'PER_USER_MONTH', 1, 50),
+  entry('scene.usd_alert_threshold', 'PERCENT', 'PLATFORM_MONTH', 1, 100),
 ]);
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -171,10 +178,10 @@ export interface SceneSpendAttemptCost {
   readonly providerCostMicroUsd: number | null;
 }
 
-/** Referencia del Anexo A por modelo (valores semilla); solo para intentos previos a la migracion sin costo guardado. */
+/** Referencia del Anexo A por modelo (45 000 y 75 000 micro-USD, FIJOS: ya no siguen a la semilla desde 023); solo para intentos previos a la migracion sin costo guardado. */
 const ANNEX_A_REFERENCE_MICRO_USD: Readonly<Record<string, number>> = {
-  [COST_MODEL_25]: SCENE_LIMITS_SEED[`scene.cost_micro_usd.${COST_MODEL_25}`] as number,
-  [COST_MODEL_31]: SCENE_LIMITS_SEED[`scene.cost_micro_usd.${COST_MODEL_31}`] as number,
+  [COST_MODEL_25]: 45_000,
+  [COST_MODEL_31]: 75_000,
 };
 const ANNEX_A_MAX_MICRO_USD = Math.max(...Object.values(ANNEX_A_REFERENCE_MICRO_USD));
 

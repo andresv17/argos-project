@@ -9,6 +9,12 @@ export const AI_QUESTION_MAX_CHARS = 500;
 export const AI_ANSWER_MAX_OUTPUT_TOKENS = 512;
 export const AI_CONVERSATION_MAX_TURNS = 6;
 export const AI_OWNER_DAILY_QUOTA_DEFAULT = 20;
+/** Consultas personales por PERIODO (023, T3618, admin 1.15.1 APPROVED, decision 3 B): reemplaza a `ai.owner.daily_quota` (DEPRECATED). Rango 1..150, defecto 20; el periodo es `ai.global_quota_period`. */
+export const AI_OWNER_PERIOD_QUOTA_DEFAULT = 20;
+export const AI_OWNER_PERIOD_QUOTA_RANGE = { min: 1, max: 150 } as const;
+/** Tope global de consultas del asistente por MES (023, T3618, admin 1.15.1): defecto 3000, rango 1..1 000 000. */
+export const AI_GLOBAL_MONTHLY_QUOTA_DEFAULT = 3000;
+export const AI_GLOBAL_MONTHLY_QUOTA_RANGE = { min: 1, max: 1_000_000 } as const;
 /** Tope global de consultas por periodo (023, T3615, D23-25 b; reemplaza el tope diario `ai.global_daily_cap`): defecto 150 y periodo DAY (hereda el valor migrado). */
 export const AI_GLOBAL_QUOTA_MAX_DEFAULT = 150;
 export const AI_GLOBAL_QUOTA_PERIOD_DEFAULT = 'DAY' as const;

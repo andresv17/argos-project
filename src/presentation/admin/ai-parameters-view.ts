@@ -22,6 +22,8 @@ export const AI_KEYS = [
   'ai.owner.history_max_turns',
   'ai.owner.history_retention_days',
   'ai.owner.monthly_quota',
+  'ai.global_monthly_quota_max',
+  'ai.owner.period_quota_max',
 ] as const satisfies readonly ParameterKey[];
 export type AiKey = (typeof AI_KEYS)[number];
 export const isAiKey = (key: string): key is AiKey => (AI_KEYS as readonly string[]).includes(key);
@@ -44,7 +46,12 @@ interface FieldText {
 }
 
 export const AI_FIELD: Readonly<Record<Exclude<AiKey, 'ai.owner.enabled'>, FieldText>> = {
-  'ai.owner.daily_quota': { heading: 'Consultas personales por período', label: 'Consultas personales por período', help: 'Rango de 1 a 1000. Defecto 20. Se renueva todos los días a las 00:00 (hora local).', kind: 'integer' },
+  // DEPRECATED desde admin 1.15.1: ya no se muestra en la pantalla (la reemplaza `ai.owner.period_quota_max`); la clave sigue legible y escribible por la API hasta su retiro.
+  'ai.owner.daily_quota': { heading: 'Preguntas por persona al día (en retiro)', label: 'Preguntas por persona al día (en retiro)', help: 'Clave en retiro: la reemplaza «Consultas personales por período».', kind: 'integer' },
+  // 023 (T3618, admin 1.15.1 APPROVED, decisión 3 B): consultas personales por período del asistente (DAY, WEEK o MONTH según el período de la cuota).
+  'ai.owner.period_quota_max': { heading: 'Consultas personales por período', label: 'Consultas personales por período', help: 'Rango de 1 a 150. Defecto 20. Rige por el período de la cuota (Día, Semana o Mes).', kind: 'integer' },
+  // 023 (T3618, admin 1.15.1 APPROVED): tope global mensual del asistente.
+  'ai.global_monthly_quota_max': { heading: 'Consultas globales al mes', label: 'Consultas globales al mes', help: 'Rango de 1 a 1 000 000. Defecto 3 000. Al agotarse, nadie pregunta hasta el mes siguiente.', kind: 'integer' },
   // 023 (T3536, REQ-CUP23-001/002; admin 1.14.0 APPROVED): cupo mensual por persona, defecto 200, de 0 a 100000.
   'ai.owner.monthly_quota': { heading: 'Consultas personales al mes', label: 'Consultas personales al mes', help: 'Rango de 0 a 100 000. Defecto 200. Se renueva el día 1 de cada mes a las 00:00 (hora local).', kind: 'integer' },
   // 023 (T3615, admin 1.15.0 APPROVED, D23-25 b): el tope global es POR PERIODO y reemplaza al tope por día (`ai.global_daily_cap`, retirado).
@@ -68,6 +75,8 @@ export const isAiCostKey = (key: string): boolean => AI_COST_KEYS.includes(key);
 export const AI_UNIT: Readonly<Partial<Record<Exclude<AiKey, 'ai.owner.enabled'>, string>>> = {
   'ai.global_quota_max': 'consultas por período',
   'ai.owner.monthly_quota': 'consultas al mes',
+  'ai.global_monthly_quota_max': 'consultas al mes',
+  'ai.owner.period_quota_max': 'consultas por período',
   'ai.owner.daily_quota': 'consultas al día',
   'ai.monthly_usd_cap': 'USD al mes',
   'ai.usd_alert_threshold': '% del techo',
@@ -82,7 +91,7 @@ export const aiFormValue = (key: string, value: string): string => (isAiCostKey(
 export const aiShownValue = (key: string, value: string): string => (value === '' ? AI_UNSET : key === 'ai.global_quota_period' ? (AI_PERIOD_LABEL[value] ?? value) : aiFormValue(key, value));
 
 /** Orden de las filas de la tarjeta «Asistente IA usuario» (prototipo T3614); el texto base y el reinicio los coloca la tarjeta. */
-export const AI_ROWS_BEFORE_PROMPT: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>> = ['ai.global_quota_max', 'ai.owner.monthly_quota', 'ai.owner.daily_quota', 'ai.global_quota_period', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold'];
+export const AI_ROWS_BEFORE_PROMPT: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>> = ['ai.global_monthly_quota_max', 'ai.global_quota_max', 'ai.owner.monthly_quota', 'ai.owner.period_quota_max', 'ai.global_quota_period', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold'];
 export const AI_ROWS_AFTER_PROMPT: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>> = ['ai.model', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days'];
 
 export const AI_FIELD_KEYS = Object.keys(AI_FIELD) as ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>>;
@@ -90,6 +99,8 @@ export const AI_FIELD_KEYS = Object.keys(AI_FIELD) as ReadonlyArray<Exclude<AiKe
 export const AI_KEY_LABEL: Readonly<Record<AiKey, string>> = {
   'ai.owner.enabled': 'Asistente de IA',
   'ai.owner.daily_quota': AI_FIELD['ai.owner.daily_quota'].heading,
+  'ai.owner.period_quota_max': AI_FIELD['ai.owner.period_quota_max'].heading,
+  'ai.global_monthly_quota_max': AI_FIELD['ai.global_monthly_quota_max'].heading,
   'ai.global_quota_max': AI_FIELD['ai.global_quota_max'].heading,
   'ai.global_quota_period': AI_FIELD['ai.global_quota_period'].heading,
   'ai.owner.monthly_quota': AI_FIELD['ai.owner.monthly_quota'].heading,

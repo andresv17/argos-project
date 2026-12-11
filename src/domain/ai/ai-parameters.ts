@@ -5,7 +5,7 @@
  *
  * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, INV-CFG9-003
  */
-import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_GLOBAL_QUOTA_MAX_DEFAULT, AI_GLOBAL_QUOTA_PERIOD_DEFAULT, AI_GLOBAL_QUOTA_PERIODS, AI_VET_LINK_TOTAL_CAP_DEFAULT, type AiGlobalQuotaPeriod, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_RANGE } from './ai-limits.ts';
+import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_GLOBAL_QUOTA_MAX_DEFAULT, AI_GLOBAL_QUOTA_PERIOD_DEFAULT, AI_GLOBAL_QUOTA_PERIODS, AI_VET_LINK_TOTAL_CAP_DEFAULT, type AiGlobalQuotaPeriod, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_MONTHLY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_RANGE, AI_OWNER_PERIOD_QUOTA_DEFAULT, AI_OWNER_PERIOD_QUOTA_RANGE } from './ai-limits.ts';
 import { OWNER_SYSTEM_PROMPT_DEFAULT, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from './ai-prompt.ts';
 import { isSafeAiModel } from './ai-provider.ts';
 
@@ -29,11 +29,13 @@ export const AI_PARAMETER_KEYS = [
   'ai.owner.history_max_turns',
   'ai.owner.history_retention_days',
   'ai.owner.monthly_quota',
+  'ai.owner.period_quota_max',
 ] as const;
 export type AiParameterKey = (typeof AI_PARAMETER_KEYS)[number];
 
 export interface AiParameters {
   readonly enabled: boolean;
+  /** Consultas personales por ventana de conteo. 023 (T3618, admin 1.15.1): sale de `ai.owner.period_quota_max`; mientras esa clave no tenga valor legible guardado rige `ai.owner.daily_quota` (DEPRECATED) y, sin ninguna, el defecto 20. */
   readonly dailyQuota: number;
   /** Cupo mensual por persona (023, T3533, REQ-CUP23-001); ilegible = defecto 200. */
   readonly monthlyQuota: number;
@@ -98,7 +100,7 @@ export function interpretAiParameters(read: (key: AiParameterKey) => string | nu
     vetEnabled: read('ai.vet.enabled') === 'true',
     vetDailyQuota: int(read('ai.vet.daily_quota'), AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max) ?? AI_VET_DAILY_QUOTA_DEFAULT,
     monthlyQuota: int(read('ai.owner.monthly_quota'), AI_OWNER_MONTHLY_QUOTA_RANGE.min, AI_OWNER_MONTHLY_QUOTA_RANGE.max) ?? AI_OWNER_MONTHLY_QUOTA_DEFAULT,
-    dailyQuota: int(read('ai.owner.daily_quota'), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max) ?? AI_OWNER_DAILY_QUOTA_DEFAULT,
+    dailyQuota: int(read('ai.owner.period_quota_max'), AI_OWNER_PERIOD_QUOTA_RANGE.min, AI_OWNER_PERIOD_QUOTA_RANGE.max) ?? int(read('ai.owner.daily_quota'), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max) ?? AI_OWNER_PERIOD_QUOTA_DEFAULT,
     globalQuotaMax: int(read('ai.global_quota_max'), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max) ?? AI_GLOBAL_QUOTA_MAX_DEFAULT,
     globalQuotaPeriod: ((raw) => ((AI_GLOBAL_QUOTA_PERIODS as readonly string[]).includes(raw ?? '') ? (raw as AiGlobalQuotaPeriod) : AI_GLOBAL_QUOTA_PERIOD_DEFAULT))(read('ai.global_quota_period')),
     vetLinkTotalCap: int(read('ai.vet.link_total_cap'), AI_VET_LINK_TOTAL_CAP_RANGE.min, AI_VET_LINK_TOTAL_CAP_RANGE.max) ?? AI_VET_LINK_TOTAL_CAP_DEFAULT,

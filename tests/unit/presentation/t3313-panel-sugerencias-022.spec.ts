@@ -151,7 +151,7 @@ describe('T3312 tarjeta «Sugerencias» de Parametros', () => {
     expect(html).toContain('>sugerencias al día<');
   });
   it('validadores espejo del servidor: enteros dentro del rango canonico y cabecera <= 600 sin control', () => {
-    expect(SUGGESTIONS_KEYS).toHaveLength(4);
+    expect(SUGGESTIONS_KEYS).toHaveLength(6); // 023 (T3618, admin 1.15.1): +global mensual y +personal por mes
     expect(isSuggestionsKey('suggestions.header_text')).toBe(true);
     expect(isSuggestionsKey('ai.model')).toBe(false);
     const c = { min: 1, max: 20 };

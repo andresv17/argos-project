@@ -179,7 +179,7 @@ describe('T1308 [SC-009-052] guardado en /admin: selector único (D9-29), sin pa
 
   it('con global y 4_500_000 gastados, un tope que supere 5 USD/mes se rechaza (EDGE-009-036)', async () => {
     const t = setup({ 'scene.provider_model': PREVIEW, 'scene.global_quota_used.2026-11': '0' });
-    expect((await t.put('scene.global_quota_max', '66')).value).toBe('66');
-    expect(await codeOf(t.put('scene.global_quota_max', '67'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
+    expect((await t.put('scene.global_quota_max', '74')).value).toBe('74'); // 74 x 67 000 = 4 958 000 (costo 0,067 USD desde 023)
+    expect(await codeOf(t.put('scene.global_quota_max', '75'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
   });
 });

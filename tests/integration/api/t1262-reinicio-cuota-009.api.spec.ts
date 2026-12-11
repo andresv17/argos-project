@@ -333,7 +333,7 @@ describe('T1262 [REQ-ADM9-004] sesion, CSRF, cuerpo y auditoria', () => {
     const list = await b.a.call('GET', '/api/admin/parameters', { cookie: b.cookie, contract: false });
     expect(list.status).toBe(200);
     const keys = (list.json as { items: Array<{ key: string }> }).items.map((i) => i.key);
-    expect(keys.some((k) => k.includes('quota') && k !== 'scene.global_quota_max' && !k.startsWith('ai.'))).toBe(false);
+    expect(keys.some((k) => k.includes('quota') && k !== 'scene.global_quota_max' && !k.startsWith('ai.') && !k.startsWith('suggestions.') && !['scene.global_period_quota_max', 'scene.user_monthly_quota_max'].includes(k) /* 023 (T3618): claves de admin 1.15.1, no son la operacion de reinicio */)).toBe(false);
     const asKey = await b.a.call('PUT', '/api/admin/parameters/scene-quota', { cookie: b.cookie, body: { value: '1' }, headers: { 'if-match': '"abcdefgh"' }, contract: false });
     expect(asKey.status).toBe(422);
   });

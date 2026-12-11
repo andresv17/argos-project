@@ -397,10 +397,10 @@ describe('Sentinel VIII - desbordamiento de carga y topes', () => {
     expect(snapshot(b.a)).toBe(before);
   });
 
-  it('[VIII-3] tope global 112 y 1000 rechazados (422); 0, -1, 1e2, 0x70, 12.0, dígitos árabes y espacios rechazados', async () => {
+  it('[VIII-3] tope global 129 (cupo x costo 39 000 > techo; 023) y 1000 rechazados (422); 0, -1, 1e2, 0x70, 12.0, dígitos árabes y espacios rechazados', async () => {
     const b = await boot();
     const before = snapshot(b.a);
-    for (const v of ['112', '1000', '0', '-1', '1e2', '0x70', '12.0', ' 12', '٣', '0112']) {
+    for (const v of ['129', '1000', '0', '-1', '1e2', '0x70', '12.0', ' 12', '٣', '0112']) {
       expect((await putFresh(b, QUOTA, v)).status, `valor ${v}`).toBe(422);
     }
     expect(snapshot(b.a)).toBe(before);

@@ -5314,3 +5314,10 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - Pendientes de clave (no inventadas): Escena: «Escenas globales por periodo», «Escenas personales al mes», «Alerta de gasto»; Asistente IA usuario: «Consultas globales al mes»; Sugerencias: «Sugerencias globales al mes», «Sugerencias personales por mes».
 - Cambios de apoyo: prop opcional `preload` en ParametersPanel y useSceneLimits (solo pruebas). t3313 ajustado.
 - Gates: tsc 0; vitest tests/unit/presentation 277 archivos / 3071 pass; verify-oracles CUMPLE (0 debiles); verify-traceability --feature 023 CUMPLE.
+
+## 2026-12-10 keymaker — T3618 cableado de admin-parameters 1.15.1 (commit 1)
+- Catalogo admin +7 claves (DELTA_1151_ADMIN_KEYS, al final del orden): scene.global_period_quota_max 80 (1..5000000), scene.user_monthly_quota_max 5 (1..50), scene.usd_alert_threshold 80 (1..100), ai.global_monthly_quota_max 3000 (1..1e6), suggestions.global_monthly_quota_max 500 (1..1e6), suggestions.user_monthly_limit 5 (1..100), ai.owner.period_quota_max 20 (1..150). Escena pasa a 14 claves (unidad PERCENT, alcances PLATFORM_PERIOD/PER_USER_MONTH); costos de imagen 39000/67000 micro-USD; referencia Anexo A para intentos viejos fija en 45000/75000.
+- Runtime: AiParameters.dailyQuota lee ai.owner.period_quota_max con respaldo a ai.owner.daily_quota (DEPRECATED, no borrada). Ventana del contador personal sigue siendo diaria (no se implemento ventana por periodo ni contadores nuevos).
+- UI: 6 filas pendientes pintadas con rotulos del prototipo; daily_quota, pending_cap y scene.* ajenas se ocultan (no se borran). Cliente: items<=14, PARAMETER_KEYS +7.
+- Tests ajustados solo a cifras nuevas (11->14, 31->38, costos 45000->39000 donde rige el defecto de codigo; fixtures 017 conservan 45000/75000). Test t3618 sin PENDIENTES; test nuevo t3618-claves-admin-parameters-1151-023.
+- Gates etapa 1: tsc 0; vitest tests/unit 584 archivos/7873 pass; integration y security tocados verdes; verify-oracles CUMPLE; verify-traceability --feature 023 CUMPLE.

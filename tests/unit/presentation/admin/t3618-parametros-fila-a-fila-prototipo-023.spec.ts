@@ -1,8 +1,7 @@
 /**
  * T3618 (reabierta, 023): `/admin → Parámetros` sigue el prototipo aprobado `claude/prototipos-023-parametros/parametros.html` FILA A FILA. El test extrae del HTML del prototipo la lista ordenada de rótulos de cada
  * tarjeta (título de tarjeta, `h5` de cada fila y subbloques colapsables) y la compara con el DOM que renderiza `ParametersPanel` con un catálogo completo. Falla si cambia un rótulo, el orden, o si aparece una fila
- * que el prototipo no tiene. Las filas del prototipo SIN clave en el contrato quedan declaradas en `PENDIENTES` (no se inventan en el cliente; las cubrirá la enmienda admin-parameters 1.15.1 de /architect): el test
- * exige que cada una siga ausente del DOM y que no haya otras ausentes sin declarar.
+ * que el prototipo no tiene. Con admin-parameters 1.15.1 (APPROVED) ya no hay filas pendientes: `PENDIENTES` queda vacío y el DOM debe coincidir con el prototipo fila a fila.
  *
  * @implements REQ-ADM23-009
  */
@@ -16,12 +15,8 @@ import { LIMIT_KEYS } from '../../../../src/presentation/admin/scene-limits-view
 
 const PROTO = readFileSync('claude/prototipos-023-parametros/parametros.html', 'utf8');
 
-/** Filas del prototipo sin clave en el contrato vigente (admin-parameters 1.15.0). No se mapean a otra clave ni se inventan. */
-const PENDIENTES: Readonly<Record<string, readonly string[]>> = {
-  'Escena': ['Escenas globales por período', 'Escenas personales al mes', 'Alerta de gasto'],
-  'Asistente IA usuario': ['Consultas globales al mes'],
-  'Sugerencias': ['Sugerencias globales al mes', 'Sugerencias personales por mes'],
-};
+/** Sin filas pendientes: admin-parameters 1.15.1 (APPROVED) aportó las 7 claves que faltaban; cada fila del prototipo tiene ya su clave y debe pintarse. */
+const PENDIENTES: Readonly<Record<string, readonly string[]>> = {};
 
 const plain = (fragment: string): string =>
   fragment
@@ -85,7 +80,7 @@ describe('T3618 Parámetros fila a fila según el prototipo aprobado', () => {
   });
 
   for (const card of ['Escena', 'Asistente IA usuario', 'Sugerencias', 'Asistente IA veterinario', 'Cuentas estadísticas y visitas', 'Parámetros generales']) {
-    it(`«${card}»: filas y rótulos literales, en el orden del prototipo (menos las pendientes de clave)`, () => {
+    it(`«${card}»: filas y rótulos literales, en el orden del prototipo (todas pintadas, sin pendientes)`, () => {
       const pend = PENDIENTES[card] ?? [];
       const expected = (proto.get(card) ?? []).filter((l) => !pend.includes(l));
       expect(dom.get(card)).toEqual(expected);

@@ -34,7 +34,7 @@ describe('T2442 (1) acordeon de cuatro bloques con resumen (REQ-ADM17-001, -002,
     expect(blocks[1]?.keys).toEqual(['scene.user_quota.max', 'scene.user_quota.period']);
     expect(blocks[0]?.keys).toEqual(['scene.monthly_cap_micro_usd', 'scene.global_quota_max']);
     expect(blocks[2]?.keys).toEqual(['scene.cost_micro_usd.gemini-2.5-flash-image', 'scene.cost_micro_usd.gemini-3.1-flash-image']);
-    expect(blocks.flatMap((b) => [...b.keys]).sort()).toEqual([...LIMIT_KEYS].sort());
+    expect(blocks.flatMap((b) => [...b.keys]).sort()).toEqual([...LIMIT_KEYS.slice(0, 11)].sort()); // 023: las 3 claves de 1.15.1 no pertenecen a los bloques antiguos
     expect(blocks[0]?.description).toBe('Aplica a todas las personas juntas: cuánto se puede gastar al mes en crear imágenes y cuántas imágenes se permiten en total.');
   });
 

@@ -9,6 +9,11 @@ import { AI_NOTICE_VERSION } from '../ai/ai-notice.ts';
 export const SUGGESTION_TEXT_MAX_CHARS = 1000;
 export const SUGGESTION_DAILY_LIMIT_DEFAULT = 2;
 export const SUGGESTION_PENDING_CAP_DEFAULT = 5;
+/** Claves de 023 (T3618, admin 1.15.1 APPROVED): tope global de sugerencias por mes (defecto 500, 1..1 000 000) y limite personal por mes (defecto 5, 1..100). */
+export const SUGGESTION_GLOBAL_MONTHLY_DEFAULT = 500;
+export const SUGGESTION_GLOBAL_MONTHLY_RANGE = { min: 1, max: 1_000_000 } as const;
+export const SUGGESTION_USER_MONTHLY_DEFAULT = 5;
+export const SUGGESTION_USER_MONTHLY_RANGE = { min: 1, max: 100 } as const;
 /** Version vigente del aviso: desde E1 (D22-19) es la del aviso UNIFICADO `ai-1` (los endpoints por pantalla son alias del consentimiento unico). */
 export const SUGGESTIONS_NOTICE_VERSION = AI_NOTICE_VERSION;
 /** Cabecera por defecto cuando `suggestions.header_text` esta vacio o ilegible (texto de presentacion, sin dato personal). */

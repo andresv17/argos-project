@@ -23,7 +23,7 @@ import { LIMIT_KEYS as FIXTURE_KEYS, LIMIT_SCOPE, SEED_VALUES } from '../../fixt
 const mod = view as unknown as Record<string, unknown>;
 const ABS = 'scene.monthly_cap_absolute_micro_usd';
 const CAP = 'scene.monthly_cap_micro_usd';
-const KEYS11 = FIXTURE_KEYS.filter((k) => (k as string) !== ABS);
+const KEYS11 = FIXTURE_KEYS.slice(0, 11).filter((k) => (k as string) !== ABS); // 023: las 3 claves de admin 1.15.1 no tienen tarjeta en este panel
 const call = <R>(name: string, ...args: unknown[]): R => {
   const f = mod[name];
   if (typeof f !== 'function') throw new Error(`falta la funcion ${name} en scene-limits-view.ts`);
@@ -41,11 +41,11 @@ const cardOf = (html: string, key: string): string => new RegExp(`<li data-limit
 
 describe('T2445 (2) catalogo de 11 claves en la interfaz (REQ-ADM17-005)', () => {
   it('[REQ-ADM17-005] [2] LIMIT_KEYS, LIMIT_NAME, LIMIT_UNIT y LIMIT_DESCRIPTION tienen 11 claves y ninguna es el absoluto', () => {
-    expect(mod['LIMIT_KEYS'] as readonly string[]).toHaveLength(11);
+    expect(mod['LIMIT_KEYS'] as readonly string[]).toHaveLength(14); // 023: 11 + 3 de admin 1.15.1
     for (const name of ['LIMIT_KEYS', 'LIMIT_NAME', 'LIMIT_UNIT', 'LIMIT_DESCRIPTION']) {
       const v = mod[name] as readonly string[] | Record<string, string>;
       const keys = Array.isArray(v) ? v : Object.keys(v);
-      expect(keys, name).toHaveLength(11);
+      expect(keys, name).toHaveLength(14);
       expect(keys, name).not.toContain(ABS);
     }
   });

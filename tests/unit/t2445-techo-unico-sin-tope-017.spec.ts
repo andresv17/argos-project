@@ -33,6 +33,8 @@ const setup = (rows: Record<string, string> = {}) => {
   const state: MemoryState = canonicalState();
   state.platformParameters = {
     'scene.provider_model': { value: MODEL_25, description: 'fixture', updatedAt: WRITTEN },
+    // 023: el defecto de codigo de los costos pasa a 39 000 y 67 000; estas pruebas razonan con 45 000, asi que lo fijan por fila (como lo haria /admin).
+    [COST_KEY]: { value: '45000', description: 'fixture', updatedAt: WRITTEN },
     ...Object.fromEntries(Object.entries(rows).map(([k, value]) => [k, { value, description: 'fixture', updatedAt: WRITTEN }])),
   };
   const h = createHarness(state);
@@ -94,15 +96,15 @@ describe('T2445 (1) techo de 100 USD sin cambios de codigo (REQ-ADM17-004, EDGE-
   });
 });
 
-describe('T2445 (2) catalogo de 11 claves sin el techo absoluto (REQ-ADM17-005, AD-17-40)', () => {
-  it('[2] SCENE_LIMIT_CATALOG tiene 11 claves y ninguna es scene.monthly_cap_absolute_micro_usd', () => {
-    expect(SCENE_LIMIT_CATALOG).toHaveLength(11);
+describe('T2445 (2) catalogo de 14 claves (11 + 3 de admin 1.15.1) sin el techo absoluto (REQ-ADM17-005, AD-17-40)', () => {
+  it('[2] SCENE_LIMIT_CATALOG tiene 14 claves y ninguna es scene.monthly_cap_absolute_micro_usd', () => {
+    expect(SCENE_LIMIT_CATALOG).toHaveLength(14);
     expect(SCENE_LIMIT_CATALOG.map((e) => e.key)).not.toContain(ABS_KEY);
     expect(SCENE_LIMIT_CATALOG.some((e) => e.scope === 'PLATFORM_INSTANT' && e.unit === 'MICRO_USD')).toBe(false);
   });
 
-  it('[2] la semilla tiene 11 claves, sin el absoluto, y el techo sembrado sigue en 5 000 000 (semilla, no maximo)', () => {
-    expect(Object.keys(SCENE_LIMITS_SEED)).toHaveLength(11);
+  it('[2] la semilla tiene 14 claves, sin el absoluto, y el techo sembrado sigue en 5 000 000 (semilla, no maximo)', () => {
+    expect(Object.keys(SCENE_LIMITS_SEED)).toHaveLength(14);
     expect(SCENE_LIMITS_SEED).not.toHaveProperty(ABS_KEY);
     expect(SCENE_LIMITS_SEED[CAP_KEY]).toBe(5_000_000);
   });
@@ -112,10 +114,10 @@ describe('T2445 (2) catalogo de 11 claves sin el techo absoluto (REQ-ADM17-005, 
     expect(dmod['effectiveMonthlyCap']).toBeUndefined();
   });
 
-  it('[2] ListSceneLimits devuelve 11 items, sin la clave absoluta', async () => {
+  it('[2] ListSceneLimits devuelve 14 items, sin la clave absoluta', async () => {
     const t = setup();
     const keys = (await t.list()).items.map((i) => i.key);
-    expect(keys).toHaveLength(11);
+    expect(keys).toHaveLength(14);
     expect(keys).not.toContain(ABS_KEY);
   });
 
@@ -127,9 +129,9 @@ describe('T2445 (2) catalogo de 11 claves sin el techo absoluto (REQ-ADM17-005, 
   });
 });
 
-describe('T2445 (2b) las capas que listan claves enteras tambien quedan en 10 enteras + 1 periodo', () => {
-  it('[2] SCENE_LIMIT_INTEGER_KEYS (platform-parameters, getInt) = 10 claves enteras y sin el absoluto', () => {
-    expect(SCENE_LIMIT_INTEGER_KEYS).toHaveLength(10);
+describe('T2445 (2b) las capas que listan claves enteras tambien quedan en 13 enteras + 1 periodo', () => {
+  it('[2] SCENE_LIMIT_INTEGER_KEYS (platform-parameters, getInt) = 13 claves enteras y sin el absoluto', () => {
+    expect(SCENE_LIMIT_INTEGER_KEYS).toHaveLength(13);
     expect(SCENE_LIMIT_INTEGER_KEYS as readonly string[]).not.toContain(ABS_KEY);
     expect(SCENE_LIMIT_INTEGER_KEYS as readonly string[]).toContain(CAP_KEY);
   });
@@ -164,7 +166,7 @@ describe('T2445 (5) cota tecnica de entero seguro, sin tope de politica (REQ-ADM
   it('[5] el catalogo fija max del techo = Number.MAX_SAFE_INTEGER y min = 1; ninguna entrada MICRO_USD de techo usa 5 000 000 como max', () => {
     const cap = SCENE_LIMIT_CATALOG.find((e) => e.key === CAP_KEY);
     expect(cap).toMatchObject({ min: 1, max: Number.MAX_SAFE_INTEGER, unit: 'MICRO_USD', scope: 'PLATFORM_MONTH' });
-    expect(SCENE_LIMIT_CATALOG.filter((e) => e.max === 5_000_000).map((e) => e.key)).toEqual([QUOTA_KEY]); // el cupo global conserva su rango 1..5 000 000 (AD-17-26)
+    expect(SCENE_LIMIT_CATALOG.filter((e) => e.max === 5_000_000).map((e) => e.key)).toEqual([QUOTA_KEY, 'scene.global_period_quota_max']); // los cupos globales (mensual y por periodo, 023) conservan el rango 1..5 000 000 (AD-17-26)
   });
 
   it('[5] el servidor rechaza 0, negativo, decimal, texto y mas alla del entero seguro con 422; acepta exactamente MAX_SAFE_INTEGER solo si la regla lo permite', async () => {

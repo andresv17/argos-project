@@ -53,7 +53,7 @@ describe('T2415 borradores y rechazo de la regla de guardado (REQ-BUG17-007, SC-
 
 describe('T2415 cliente: validacion de forma', () => {
   it('[REQ-BUG17-009] una lista con una clave fuera del catalogo o un tipo incorrecto se descarta (falla cerrado)', () => {
-    expect(parseLimitsList(list)?.items).toHaveLength(11);
+    expect(parseLimitsList(list)?.items).toHaveLength(14); // 023: 11 + 3 de admin 1.15.1
     expect(parseLimitsList({ ...list, items: [{ ...item('scene.global_quota_max'), key: 'scene.t_gen' }] })).toBeNull();
     expect(parseLimitsList({ ...list, monthSpendMicroUsd: 'x' })).toBeNull();
     expect(parseLimitPreview({ accepted: true, fits: 1, globalQuotaMax: 1, capacityMicroUsd: 1, monthlyCapMicroUsd: 1 })).toEqual({ accepted: true, fits: 1, globalQuotaMax: 1, capacityMicroUsd: 1, monthlyCapMicroUsd: 1 });

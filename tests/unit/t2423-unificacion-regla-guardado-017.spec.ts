@@ -21,7 +21,12 @@ const QUOTA_KEY = 'scene.global_quota_max';
 
 const setup = () => {
   const state: MemoryState = canonicalState();
-  state.platformParameters = { 'scene.provider_model': { value: MODEL_25, description: 'fixture', updatedAt: WRITTEN } };
+  // 023: el defecto de codigo de los costos pasa a 39 000 y 67 000; estas pruebas razonan con 45 000 y 75 000, asi que los fijan por fila (como lo haria /admin).
+  state.platformParameters = {
+    'scene.provider_model': { value: MODEL_25, description: 'fixture', updatedAt: WRITTEN },
+    'scene.cost_micro_usd.gemini-2.5-flash-image': { value: '45000', description: 'fixture', updatedAt: WRITTEN },
+    'scene.cost_micro_usd.gemini-3.1-flash-image': { value: '75000', description: 'fixture', updatedAt: WRITTEN },
+  };
   const h = createHarness(state);
   const deps: ApplicationDeps = h.deps;
   const rowOf = async (key: string) => h.uow.runInTransaction((r) => r.adminParameters.find(key));

@@ -30,17 +30,24 @@ const list = async (h: Gov): Promise<{ status: number; items: Item[]; etag: stri
 };
 const put = (h: Gov, key: string, value: unknown, etag: string | undefined) => h.call(h.root, 'PUT', ONE(key), { value }, { headers: etag === undefined ? {} : { 'if-match': etag } });
 const auditCount = (h: Gov): number => (h.api.db.prepare('SELECT COUNT(*) AS n FROM admin_audit_entries').get() as { n: number }).n;
+/** 023: la semilla de codigo de los costos pasa a 39 000 y 67 000; las pruebas de la regla razonan con 45 000 y 75 000 y los fijan por fila, como lo haria /admin. */
+const CODE_SEED = { ...SEED_VALUES, 'scene.cost_micro_usd.gemini-2.5-flash-image': 39_000, 'scene.cost_micro_usd.gemini-3.1-flash-image': 67_000 } as const;
+const pinOldCosts = (h: Gov): void => {
+  const at = h.api.clock.nowIsoTimestamp();
+  h.api.db.prepare("INSERT OR REPLACE INTO platform_parameters (key, value, description, updated_at) VALUES ('scene.cost_micro_usd.gemini-2.5-flash-image', '45000', 'prueba T2405', ?)").run(at);
+  h.api.db.prepare("INSERT OR REPLACE INTO platform_parameters (key, value, description, updated_at) VALUES ('scene.cost_micro_usd.gemini-3.1-flash-image', '75000', 'prueba T2405', ?)").run(at);
+};
 const stored = (h: Gov, key: string): string | null => (h.api.db.prepare('SELECT value FROM platform_parameters WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? null;
 
 describe('T2405 listSceneLimits (REQ-BUG17-009, SC-017-012)', () => {
-  it('[SC-017-012] lista las 11 claves con valor vigente (semilla), defecto, alcance, descripcion y editor null (valor sembrado); T_GEN/T_LEASE ausentes', async () => {
+  it('[SC-017-012] lista las 14 claves con valor vigente (semilla), defecto, alcance, descripcion y editor null (valor sembrado); T_GEN/T_LEASE ausentes', async () => {
     g = await bootGov();
     const result = await list(g);
     expect(result.status).toBe(200);
     expect(result.items.map((i) => i.key).sort()).toEqual([...LIMIT_KEYS].sort());
     for (const item of result.items) {
-      expect(item.value, item.key).toEqual(SEED_VALUES[item.key as keyof typeof SEED_VALUES]);
-      expect(item.defaultValue, item.key).toEqual(SEED_VALUES[item.key as keyof typeof SEED_VALUES]);
+      expect(item.value, item.key).toEqual(CODE_SEED[item.key as keyof typeof CODE_SEED]);
+      expect(item.defaultValue, item.key).toEqual(CODE_SEED[item.key as keyof typeof CODE_SEED]);
       expect(item.scope, item.key).toBe(LIMIT_SCOPE[item.key as keyof typeof LIMIT_SCOPE]);
       expect(item.description.length, item.key).toBeGreaterThan(0);
       expect([item.lastEditedBy, item.lastEditedAt, item.writable], item.key).toEqual([null, null, true]);
@@ -89,6 +96,7 @@ describe('T2405 updateSceneLimit (REQ-BUG17-007, REQ-BUG17-012, EDGE-017-009, SC
 
   it('[SC-017-015][REQ-BUG17-007] la regla de guardado rechaza el cupo 250 (250 x 45 000 > 5 000 000) con 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED, sin escribir ni auditar y diciendo cuantas imagenes caben (111)', async () => {
     g = await bootGov();
+    pinOldCosts(g);
     const { etag } = await list(g);
     const audits = auditCount(g);
     const r = await put(g, 'scene.global_quota_max', 250, etag);
@@ -101,6 +109,7 @@ describe('T2405 updateSceneLimit (REQ-BUG17-007, REQ-BUG17-012, EDGE-017-009, SC
 
   it('[SC-017-015] bajar el techo a 3 599 999 (< 80 x 45 000) o subir el costo del modelo activo a 62 501 se rechaza; 3 600 000 y 62 500 se aceptan (frontera exacta)', async () => {
     g = await bootGov();
+    pinOldCosts(g);
     let { etag } = await list(g);
     expect((await put(g, 'scene.monthly_cap_micro_usd', 3_599_999, etag)).status).toBe(422);
     expect((await put(g, 'scene.cost_micro_usd.gemini-2.5-flash-image', 62_501, etag)).status).toBe(422);
@@ -122,6 +131,7 @@ describe('T2405 updateSceneLimit (REQ-BUG17-007, REQ-BUG17-012, EDGE-017-009, SC
 
   it('[EDGE-017-010] con gasto acumulado de 4 000 000 bajar el techo a 3 600 000 (< gasto, pero 80 x 45 000 <= techo) se ACEPTA con 200 y la lista muestra gasto y techo nuevos; el techo menor al cupo x costo sigue siendo 422', async () => {
     g = await bootGov();
+    pinOldCosts(g);
     const scene = 'c2000000-0000-4000-8000-0000000000c3';
     const now = g.api.clock.nowIsoTimestamp();
     g.api.db.prepare('INSERT INTO home_scenes (id, household_id, owner_user_id, consumed_generations, quota_window, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(scene, null, ANDRES, 1, '2026-11', now, now);
@@ -165,6 +175,7 @@ describe('T2405 updateSceneLimit (REQ-BUG17-007, REQ-BUG17-012, EDGE-017-009, SC
 describe('T2405 previewSceneLimit solo lectura (REQ-BUG17-007)', () => {
   it('[REQ-BUG17-007] la vista previa responde accepted/fits/capacidad sin escribir ni auditar: cupo 250 => accepted=false, fits=111, capacidad 11 250 000', async () => {
     g = await bootGov();
+    pinOldCosts(g);
     const audits = auditCount(g);
     const r = await g.call(g.root, 'POST', PREVIEW, { key: 'scene.global_quota_max', value: 250 });
     expect(r.status).toBe(200);

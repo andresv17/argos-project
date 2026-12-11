@@ -62,16 +62,16 @@ describe('T1296 (i) catalogo: las claves de 5b son escribibles (D9-29: sin scene
 });
 
 describe('T1296 (i) [EDGE-009-036] el guardado rechaza combinaciones que superan 5_000_000 micro-USD, sin escribir', () => {
-  it('global_quota_max: 66 con el par de 75_000 cabe (4_950_000); 67 supera el tope: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED sin escribir ni auditar', async () => {
+  it('global_quota_max: 74 con el par de 67_000 cabe (4_958_000); 75 supera el tope: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED sin escribir ni auditar', async () => {
     const t = setup({ rows: { 'scene.provider_model': FLASH31, 'scene.provider_location': LOC31 } });
-    expect((await t.put('scene.global_quota_max', '66')).value).toBe('66');
+    expect((await t.put('scene.global_quota_max', '74')).value).toBe('74');
     const before = await t.rowOf('scene.global_quota_max');
-    expect(await codeOf(t.put('scene.global_quota_max', '67'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
+    expect(await codeOf(t.put('scene.global_quota_max', '75'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
     expect(await t.rowOf('scene.global_quota_max')).toEqual(before);
     expect(t.audits().filter((a) => a.action === 'ADMIN_PARAMETER_UPDATE')).toHaveLength(1);
   });
 
-  it('cambio de modelo con gasto previo: 20 imagenes con el de 45_000 + 80 restantes con el de 75_000 supera el tope; con max 20 cabe', async () => {
+  it('cambio de modelo con gasto previo: 20 imagenes con el de 39_000 + 80 restantes con el de 67_000 supera el tope; con max 20 cabe', async () => {
     const rows = { 'scene.provider_model': FLASH, 'scene.global_quota_max': '100', 'scene.global_quota_used.2026-11': '20' };
     const t = setup({ rows, attempts: many(20, '2026-11', FLASH, LOC) });
     expect(await codeOf(t.put('scene.provider_model', FLASH31))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
@@ -95,9 +95,9 @@ describe('T1296 (i) [EDGE-009-036] el guardado rechaza combinaciones que superan
     expect((await ok.put('scene.provider_model', FLASH31)).value).toBe(FLASH31); // + 6 x 75_000 = 4_950_000
   });
 
-  it('el reinicio de cuota no reduce el gasto: usadas = 0 con 66 intentos de 75_000 y max 67 supera el tope', async () => {
-    const t = setup({ rows: { 'scene.provider_model': FLASH31, 'scene.provider_location': LOC31 }, attempts: many(66, '2026-11', FLASH31, LOC31) });
-    expect(await codeOf(t.put('scene.global_quota_max', '67'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
+  it('el reinicio de cuota no reduce el gasto: usadas = 0 con 74 intentos de 67_000 y max 75 supera el tope', async () => {
+    const t = setup({ rows: { 'scene.provider_model': FLASH31, 'scene.provider_location': LOC31 }, attempts: many(74, '2026-11', FLASH31, LOC31) });
+    expect(await codeOf(t.put('scene.global_quota_max', '75'))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
   });
 });
 
@@ -122,7 +122,7 @@ describe('T1296 (i) pares no verificados y regiones fuera de lista: 422 ERR-SCHE
     expect(await t.rowOf('scene.global_quota_max')).toBeNull();
   });
 
-  it.each(['112', '1000', '5000000'])('global_quota_max = %s cabe en el rango pero la regla de guardado (cupo x costo 45 000 <= 5 000 000) lo rechaza: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED, evaluada despues del rango (T2422)', async (value) => {
+  it.each(['129', '1000', '5000000'])('global_quota_max = %s cabe en el rango pero la regla de guardado (cupo x costo 39 000 <= 5 000 000) lo rechaza: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED, evaluada despues del rango (T2422)', async (value) => {
     const t = setup();
     expect(await codeOf(t.put('scene.global_quota_max', value))).toBe('ERR-ADMIN-SCENE-COST-CAP-EXCEEDED');
     expect(await t.rowOf('scene.global_quota_max')).toBeNull();

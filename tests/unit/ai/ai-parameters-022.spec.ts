@@ -14,7 +14,7 @@ describe('T3267 parametros ai.* [REQ-IAD22-004, REQ-IAD22-005]', () => {
   it('claves del catalogo (AD-22-10): exactamente las del data-model mas la tarifa estimada', () => {
     expect([...AI_PARAMETER_KEYS]).toEqual([
       'ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_quota_max', 'ai.global_quota_period', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.model', 'ai.embedding_model', 'ai.max_output_tokens',
-      'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.vet.link_total_cap', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days', 'ai.owner.monthly_quota',
+      'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.vet.link_total_cap', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days', 'ai.owner.monthly_quota', 'ai.owner.period_quota_max',
     ]);
   });
   it('sin filas: defectos de D22-09 (20/dia, 150 global, 512 tokens), apagado, con los defectos de Neo (modelo, embeddings, tope 5 USD, tarifas)', () => {

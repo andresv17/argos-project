@@ -114,7 +114,7 @@ describe('T2406 (4) seccion de escenas de /admin (REQ-BUG17-009, SC-017-012)', (
   it('[SC-017-012] el panel muestra los 11 limites editables con valor, defecto, alcance, descripcion y autor; sin T_GEN ni T_LEASE; con el aviso «Puede tardar hasta 1 minuto en aplicarse»', async () => {
     const mod = await loadModule<{ SceneLimitsPanel?: unknown }>('../../src/presentation/admin/SceneLimitsPanel.tsx');
     const html = renderToStaticMarkup(h(mod.SceneLimitsPanel as never, { list } as never));
-    for (const key of LIMIT_KEYS) expect(html, key).toContain(key);
+    for (const key of LIMIT_KEYS.slice(0, 11)) expect(html, key).toContain(key); // 023: las 3 claves de admin 1.15.1 son filas de Parametros, no tarjetas de este panel
     expect((html.match(/<input|<select/g) ?? []).length).toBeGreaterThanOrEqual(11);
     expect(html).not.toMatch(/T_GEN|T_LEASE/);
     expect(html).toContain('Puede tardar hasta 1 minuto en aplicarse');

@@ -45,6 +45,14 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'suggestions.daily_limit': 'Sugerencias por persona y día',
   'suggestions.pending_cap': 'Sugerencias pendientes por persona',
   'suggestions.header_text': 'Texto de la cabecera de sugerencias',
+  // 023 (T3618, admin 1.15.1): claves nuevas del prototipo aprobado; los rótulos de pantalla son los del prototipo.
+  'scene.global_period_quota_max': 'Escenas globales por período',
+  'scene.user_monthly_quota_max': 'Escenas personales al mes',
+  'scene.usd_alert_threshold': 'Alerta de gasto',
+  'ai.global_monthly_quota_max': 'Consultas globales al mes',
+  'suggestions.global_monthly_quota_max': 'Sugerencias globales al mes',
+  'suggestions.user_monthly_limit': 'Sugerencias personales por mes',
+  'ai.owner.period_quota_max': 'Consultas personales por período',
 };
 
 export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';

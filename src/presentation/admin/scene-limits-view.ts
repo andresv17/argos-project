@@ -4,7 +4,7 @@
  *
  * @implements EDGE-017-022, EDGE-017-024, REQ-ADM17-001, REQ-ADM17-002, REQ-ADM17-003, REQ-ADM17-006, SC-017-023, SC-017-024, SC-017-025, REQ-BUG17-007, REQ-BUG17-009, SC-017-012, SC-017-015
  */
-export type LimitUnit = 'MICRO_USD' | 'IMAGES' | 'GENERATIONS' | 'ATTEMPTS' | 'SECONDS' | 'PETS' | 'PERIOD';
+export type LimitUnit = 'MICRO_USD' | 'IMAGES' | 'GENERATIONS' | 'ATTEMPTS' | 'SECONDS' | 'PETS' | 'PERIOD' | 'PERCENT';
 
 export const LIM_HEADING = 'Límites de escenas';
 export const LIM_GROUP_SUMMARY = 'Resumen del mes';
@@ -42,6 +42,10 @@ export const LIMIT_KEYS = [
   'scene.limit.attempts_per_user_day',
   'scene.limit.cooldown_seconds',
   'scene.limit.max_pets',
+  // 023 (T3618, admin-parameters 1.15.1): INV-BUG17-006 enmendada a 14 claves.
+  'scene.global_period_quota_max',
+  'scene.user_monthly_quota_max',
+  'scene.usd_alert_threshold',
 ] as const;
 export type LimitKey = (typeof LIMIT_KEYS)[number];
 
@@ -57,6 +61,9 @@ export const LIMIT_NAME: Readonly<Record<LimitKey, string>> = {
   'scene.limit.attempts_per_user_day': 'Intentos iniciados por usuario',
   'scene.limit.cooldown_seconds': 'Espera entre intentos',
   'scene.limit.max_pets': 'Mascotas por escena',
+  'scene.global_period_quota_max': 'Imágenes por período en toda la plataforma',
+  'scene.user_monthly_quota_max': 'Generaciones por persona al mes',
+  'scene.usd_alert_threshold': 'Alerta de gasto de escenas',
 };
 
 export const LIMIT_UNIT: Readonly<Record<LimitKey, LimitUnit>> = {
@@ -71,6 +78,9 @@ export const LIMIT_UNIT: Readonly<Record<LimitKey, LimitUnit>> = {
   'scene.limit.attempts_per_user_day': 'ATTEMPTS',
   'scene.limit.cooldown_seconds': 'SECONDS',
   'scene.limit.max_pets': 'PETS',
+  'scene.global_period_quota_max': 'IMAGES',
+  'scene.user_monthly_quota_max': 'GENERATIONS',
+  'scene.usd_alert_threshold': 'PERCENT',
 };
 
 /** Las 4 claves de la regla de guardado `cupo x costo <= techo` (AD-17-14): admiten vista previa. */
@@ -113,6 +123,9 @@ export const LIMIT_DESCRIPTION: Readonly<Record<LimitKey, string>> = {
   'scene.limit.attempts_per_user_day': 'Cuántos intentos puede iniciar una persona en 24 horas, sumando todas las escenas.',
   'scene.limit.cooldown_seconds': 'Segundos que una persona debe esperar entre un intento y el siguiente en la misma escena. 0 quita la espera.',
   'scene.limit.max_pets': 'Cuántas mascotas pueden aparecer juntas en una misma escena.',
+  'scene.global_period_quota_max': 'Cuántas imágenes se pueden crear por período entre todos los usuarios. El período es el de la cuota por persona.',
+  'scene.user_monthly_quota_max': 'Cuántas generaciones puede crear cada persona por mes calendario.',
+  'scene.usd_alert_threshold': 'Porcentaje del techo mensual de gasto en el que se avisa a los administradores.',
 };
 
 /** Título y unidad de cada límite en las filas planas del prototipo T3614 (rótulos literales; las claves del catálogo no cambian). */
@@ -128,6 +141,9 @@ export const LIMIT_ROW_TITLE: Readonly<Record<LimitKey, string>> = {
   'scene.limit.attempts_per_user_day': 'Intentos iniciados por usuario',
   'scene.limit.cooldown_seconds': 'Espera entre intento',
   'scene.limit.max_pets': 'Mascotas por escena',
+  'scene.global_period_quota_max': 'Escenas globales por período',
+  'scene.user_monthly_quota_max': 'Escenas personales al mes',
+  'scene.usd_alert_threshold': 'Alerta de gasto',
 };
 export const LIMIT_ROW_UNIT: Readonly<Partial<Record<LimitKey, string>>> = {
   'scene.monthly_cap_micro_usd': 'USD al mes',
@@ -140,6 +156,9 @@ export const LIMIT_ROW_UNIT: Readonly<Partial<Record<LimitKey, string>>> = {
   'scene.limit.attempts_per_user_day': 'intentos',
   'scene.limit.cooldown_seconds': 'segundos',
   'scene.limit.max_pets': 'mascotas',
+  'scene.global_period_quota_max': 'escenas por período',
+  'scene.user_monthly_quota_max': 'escenas al mes',
+  'scene.usd_alert_threshold': '% del techo',
 };
 /** Valor sin unidad para los mosaicos «Valor vigente / Por defecto» (la unidad va junto al campo; USD con coma, nunca micro-USD). */
 export function limitPlainValue(key: LimitKey, value: number | string): string {
@@ -174,6 +193,7 @@ export function formatLimitValue(key: LimitKey, value: number | string): string 
     case 'GENERATIONS': return plural(n, 'generación', 'generaciones');
     case 'ATTEMPTS': return plural(n, 'intento', 'intentos');
     case 'SECONDS': return plural(n, 'segundo', 'segundos');
+    case 'PERCENT': return `${n} % del techo`;
     default: return plural(n, 'mascota', 'mascotas');
   }
 }
@@ -188,6 +208,8 @@ export const SCOPE_ALL_USERS = 'Todos los usuarios';
 export function scopeText(scope: string, period: string | null): string {
   switch (scope) {
     case 'PLATFORM_MONTH': return 'Toda la plataforma, por mes';
+    case 'PLATFORM_PERIOD': return `Toda la plataforma, ${periodPhrase(period ?? 'MONTH')}`;
+    case 'PER_USER_MONTH': return 'Cada usuario, por mes';
     case 'PER_USER_PERIOD': return `Cada usuario, ${periodPhrase(period ?? 'MONTH')}`;
     case 'PER_USER_SCENE_DAY': return 'Cada usuario y escena, ventana de 24 horas';
     case 'PER_USER_DAY': return 'Cada usuario, ventana de 24 horas';

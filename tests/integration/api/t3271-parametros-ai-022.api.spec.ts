@@ -41,7 +41,7 @@ describe('T3271 /api/admin/parameters: claves ai.*', () => {
   it('[REQ-CFG9-001] el listado incluye las 9 claves ai.* (mas el cupo mensual de 023) con defectos del codigo: interruptor apagado, modelo, tope y tarifas con el defecto de Neo', async () => {
     const b = await boot(false);
     const list = await items(b);
-    const ai = list.filter((i) => i.key.startsWith('ai.') && !i.key.startsWith('ai.vet.') && !i.key.endsWith('.system_prompt') && !i.key.startsWith('ai.owner.history_') && i.key !== 'ai.owner.monthly_quota');
+    const ai = list.filter((i) => i.key.startsWith('ai.') && !i.key.startsWith('ai.vet.') && !i.key.endsWith('.system_prompt') && !i.key.startsWith('ai.owner.history_') && i.key !== 'ai.owner.monthly_quota' && i.key !== 'ai.global_monthly_quota_max' && i.key !== 'ai.owner.period_quota_max');
     expect(ai).toHaveLength(10); // 023 (T3615): +ai.global_quota_period; ai.global_daily_cap se retira
     const by = (k: string) => ai.find((i) => i.key === k)!;
     expect(by('ai.owner.enabled')).toMatchObject({ value: 'false', default: 'false', source: 'DEFAULT', writable: true });

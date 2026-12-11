@@ -171,7 +171,8 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
   const enabled = scene?.value === 'true';
   // T1305: las claves de 5b con writable=true tienen su editor; si el servidor las marca de solo lectura se listan en «Parámetros generales» sin campos.
   const editable = (key: ParameterKey): ParameterView | undefined => params.find((p) => p.key === key && p.writable);
-  const others = params.filter((p) => p.key !== ALBUM && p.key !== ENABLED && !(p.key === ABSENCE && p.writable) && !(EDITORS_5B.includes(p.key) && p.writable) && !(PROMO_EDITORS.includes(p.key) && p.writable) && !isAiKey(p.key) && !isSuggestionsKey(p.key) && !isVetKey(p.key) && !isPromptKey(p.key));
+  // 023 (T3618, decisión 5 de admin 1.15.1): las claves `scene.*` viven solo en la tarjeta «Escena» (límites por su API) y las claves sin fila en el prototipo (p. ej. `suggestions.pending_cap`, `ai.owner.daily_quota`) no se muestran en ninguna parte; siguen en el catálogo.
+  const others = params.filter((p) => !p.key.startsWith('scene.') && p.key !== ALBUM && p.key !== ENABLED && !(p.key === ABSENCE && p.writable) && !(EDITORS_5B.includes(p.key) && p.writable) && !(PROMO_EDITORS.includes(p.key) && p.writable) && !isAiKey(p.key) && !isSuggestionsKey(p.key) && !isVetKey(p.key) && !isPromptKey(p.key));
   const absence = editable(ABSENCE);
   const threshold = editable('public.stats_threshold');
   const sources = editable('public.promo_sources');
@@ -275,9 +276,12 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
               {limits.state === 'loading' ? <p aria-busy="true" className="py-5 text-sm text-text-muted">{LIM_LOADING}</p> : null}
               {limits.state === 'error' ? <StatusBubble variant="error">{LIM_LOAD_ERROR}</StatusBubble> : null}
               {limitRow('scene.global_quota_max')}
+              {limitRow('scene.global_period_quota_max')}
+              {limitRow('scene.user_monthly_quota_max')}
               {limitRow('scene.user_quota.max')}
               {limitRow('scene.user_quota.period')}
               {limitRow('scene.monthly_cap_micro_usd')}
+              {limitRow('scene.usd_alert_threshold')}
               {blocks === undefined ? null : (
                 <Disclosure idBase="scene-blocks" title="Texto base de la escena" testId="blocks-card">
                   <div data-testid="blocks-personal-data-warning">

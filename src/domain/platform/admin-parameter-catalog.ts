@@ -20,8 +20,9 @@ import {
   parseSceneGlobalQuotaMax,
 } from '../scene/provider-parameters.ts';
 import { AI_COST_INPUT_DEFAULT, AI_COST_OUTPUT_DEFAULT, AI_EMBEDDING_MODEL_DEFAULT_VALUE, AI_MODEL_DEFAULT_VALUE, AI_MONTHLY_USD_CAP_DEFAULT, AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT, AI_VET_DAILY_QUOTA_DEFAULT, AI_VET_QUOTA_RANGE, AI_VET_LINK_TOTAL_CAP_RANGE } from '../ai/ai-parameters.ts';
-import { AI_GLOBAL_QUOTA_MAX_DEFAULT, AI_GLOBAL_QUOTA_PERIOD_DEFAULT, AI_GLOBAL_QUOTA_PERIODS, AI_VET_LINK_TOTAL_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_RANGE } from '../ai/ai-limits.ts';
-import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_PENDING_CAP_DEFAULT } from '../suggestions/suggestion-limits.ts';
+import { AI_GLOBAL_QUOTA_MAX_DEFAULT, AI_GLOBAL_QUOTA_PERIOD_DEFAULT, AI_GLOBAL_QUOTA_PERIODS, AI_VET_LINK_TOTAL_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_RANGE, AI_GLOBAL_MONTHLY_QUOTA_DEFAULT, AI_GLOBAL_MONTHLY_QUOTA_RANGE, AI_OWNER_PERIOD_QUOTA_DEFAULT, AI_OWNER_PERIOD_QUOTA_RANGE } from '../ai/ai-limits.ts';
+import { SCENE_LIMIT_CATALOG, SCENE_LIMITS_SEED } from '../scene/scene-limits.ts';
+import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_GLOBAL_MONTHLY_DEFAULT, SUGGESTION_GLOBAL_MONTHLY_RANGE, SUGGESTION_PENDING_CAP_DEFAULT, SUGGESTION_USER_MONTHLY_DEFAULT, SUGGESTION_USER_MONTHLY_RANGE } from '../suggestions/suggestion-limits.ts';
 import { isSafeAiModel } from '../ai/ai-provider.ts';
 import { OWNER_SYSTEM_PROMPT_DEFAULT, SYSTEM_PROMPT_MAX_CHARS, SYSTEM_PROMPT_MIN_CHARS, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from '../ai/ai-prompt.ts';
 import { PROMO_SOURCES_DEFAULT, PUBLIC_STATS_THRESHOLD_DEFAULT, PUBLIC_STATS_THRESHOLD_MAX, PUBLIC_STATS_THRESHOLD_MIN } from './feature-015-limits.ts';
@@ -58,6 +59,20 @@ export const AI_HISTORY_ADMIN_KEYS = ['ai.owner.history_max_turns', 'ai.owner.hi
 /** Cupo mensual del asistente (023, T3533; admin 1.14.0 APPROVED, D23-09 A): entero 0..100000, defecto 200. */
 export const AI_MONTHLY_ADMIN_KEYS = ['ai.owner.monthly_quota'] as const;
 
+/**
+ * Claves nuevas de 023 (T3618; admin-parameters 1.15.1 APPROVED por Neo, 2026-12-10), las que muestra el prototipo aprobado y no existian. Las tres `scene.*` tambien viven en el catalogo cerrado de
+ * `scene-limits` (14 claves, INV-BUG17-006 enmendada); `ai.owner.period_quota_max` reemplaza a `ai.owner.daily_quota` (DEPRECATED, sigue legible y escribible hasta su retiro).
+ */
+export const DELTA_1151_ADMIN_KEYS = [
+  'scene.global_period_quota_max',
+  'scene.user_monthly_quota_max',
+  'scene.usd_alert_threshold',
+  'ai.global_monthly_quota_max',
+  'suggestions.global_monthly_quota_max',
+  'suggestions.user_monthly_limit',
+  'ai.owner.period_quota_max',
+] as const;
+
 /** Claves `suggestions.*` de la seccion de sugerencias (022, T3312), en el orden de la enmienda admin 1.10.0 (APPROVED por Neo, 2026-12-08). */
 export const SUGGESTIONS_ADMIN_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'] as const;
 export const SUGGESTION_HEADER_TEXT_MAX_CHARS = 600;
@@ -85,6 +100,8 @@ export const ADMIN_PARAMETER_KEYS = [
   ...AI_HISTORY_ADMIN_KEYS,
   // Feature 023 (T3533, enmienda admin 1.14.0 APPROVED): cupo mensual del asistente por persona.
   ...AI_MONTHLY_ADMIN_KEYS,
+  // Feature 023 (T3618, enmienda admin 1.15.1 APPROVED): 7 claves del prototipo aprobado (3 de Escena, 1 global y 1 personal de Sugerencias, 1 global mensual y 1 personal por periodo del Asistente).
+  ...DELTA_1151_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -211,6 +228,27 @@ const SUGGESTIONS_SPECS: Readonly<Record<(typeof SUGGESTIONS_ADMIN_KEYS)[number]
   'suggestions.header_text': { key: 'suggestions.header_text', valueType: 'STRING', defaultValue: '', constraints: {}, writable: true, description: 'Texto de la cabecera de sugerencias', isCanonical: isHeaderText, isEffective: isHeaderText },
 };
 
+function deltaInteger(key: (typeof DELTA_1151_ADMIN_KEYS)[number], defaultValue: number, min: number, max: number, description: string): AdminParameterSpec {
+  const ok = canonicalInRange(min, max);
+  return { key, valueType: 'INTEGER', defaultValue: String(defaultValue), constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
+}
+/** Rango y defecto de una clave `scene.*` desde el catalogo cerrado de `scene-limits` (fuente unica). */
+const sceneDelta = (key: Extract<(typeof DELTA_1151_ADMIN_KEYS)[number], `scene.${string}`>, description: string): AdminParameterSpec => {
+  const entry = SCENE_LIMIT_CATALOG.find((e) => e.key === key);
+  return deltaInteger(key, SCENE_LIMITS_SEED[key] as number, entry?.min ?? 1, entry?.max ?? 1, description);
+};
+
+/** Claves de 1.15.1: enteros canonicos en rango; fila ausente o ilegible = defecto (INV-CFG9-003). */
+const DELTA_1151_SPECS: Readonly<Record<(typeof DELTA_1151_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'scene.global_period_quota_max': sceneDelta('scene.global_period_quota_max', 'Cupo global de imágenes de escena por período'),
+  'scene.user_monthly_quota_max': sceneDelta('scene.user_monthly_quota_max', 'Generaciones de escena por usuario y mes'),
+  'scene.usd_alert_threshold': sceneDelta('scene.usd_alert_threshold', 'Porcentaje del techo mensual de escena que dispara la alerta de gasto'),
+  'ai.global_monthly_quota_max': deltaInteger('ai.global_monthly_quota_max', AI_GLOBAL_MONTHLY_QUOTA_DEFAULT, AI_GLOBAL_MONTHLY_QUOTA_RANGE.min, AI_GLOBAL_MONTHLY_QUOTA_RANGE.max, 'Consultas globales al asistente por mes'),
+  'suggestions.global_monthly_quota_max': deltaInteger('suggestions.global_monthly_quota_max', SUGGESTION_GLOBAL_MONTHLY_DEFAULT, SUGGESTION_GLOBAL_MONTHLY_RANGE.min, SUGGESTION_GLOBAL_MONTHLY_RANGE.max, 'Sugerencias globales por mes'),
+  'suggestions.user_monthly_limit': deltaInteger('suggestions.user_monthly_limit', SUGGESTION_USER_MONTHLY_DEFAULT, SUGGESTION_USER_MONTHLY_RANGE.min, SUGGESTION_USER_MONTHLY_RANGE.max, 'Sugerencias por usuario y mes'),
+  'ai.owner.period_quota_max': deltaInteger('ai.owner.period_quota_max', AI_OWNER_PERIOD_QUOTA_DEFAULT, AI_OWNER_PERIOD_QUOTA_RANGE.min, AI_OWNER_PERIOD_QUOTA_RANGE.max, 'Consultas personales al asistente por período (DAY, WEEK o MONTH)'),
+};
+
 export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminParameterSpec>> = {
   [ALBUM_MAX_PHOTOS_PER_PET_KEY]: {
     key: ALBUM_MAX_PHOTOS_PER_PET_KEY,
@@ -314,6 +352,7 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
   ...AI_PROMPT_SPECS,
   ...AI_HISTORY_SPECS,
   ...AI_MONTHLY_SPECS,
+  ...DELTA_1151_SPECS,
 };
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 

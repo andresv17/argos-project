@@ -5184,3 +5184,5 @@
 - 2026-12-10 oracle: T3618 5d5b4be CUMPLE CON HALLAZGO (0 CRIT/ALTA/MEDIA, 1 BAJA, 2 INFO); gates etapa 1 verdes.
 - 2026-12-10 morpheus: decisiones Neo 1-6 registradas; architect cierra 1.15.1; keymaker cablea.
 - 2026-12-10 architect: admin-parameters 1.15.1 APPROVED (firma Neo); +ai.owner.period_quota_max, daily_quota DEPRECATED, INV-BUG17-006 a 14 claves; trazabilidad 023 CUMPLE; commit local de contratos+bitacora.
+- 2026-12-10 morpheus: architect 4a0460b admin-parameters 1.15.1 APPROVED por orden de Neo; keymaker cablea 7 claves, costos 0,039/0,067, migracion daily con respaldo, ocultar sin fila, borrar codigo muerto en commit aparte.
+- 2026-12-10 keymaker: T3618 commit 1 cableado admin-parameters 1.15.1 (7 claves, Escena 14, costos 0,039/0,067, ai.owner.period_quota_max con respaldo, 6 filas del prototipo); gates etapa 1 OK. Detalle en claude/log-keymaker.md

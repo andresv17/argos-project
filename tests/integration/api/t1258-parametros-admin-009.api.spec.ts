@@ -20,7 +20,7 @@ afterEach(async () => {
 
 const NOW = '2026-11-23T12:00:00.000Z';
 const KEY = 'album.max_photos_per_pet';
-const ORDER = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', 'ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_quota_max', 'ai.global_quota_period', 'ai.model', 'ai.embedding_model', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text', 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.vet.link_total_cap', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days', 'ai.owner.monthly_quota']; // 023 (T3533): entra ai.owner.monthly_quota; 022 (T3312): entran las 4 suggestions.*; 022 (T3271): entran las 9 claves ai.*; D9-29: scene.provider_location sale del catalogo; T1314: entra scene.provider_driver; 015 (T2074): entra care.absence_min_inactive_days
+const ORDER = ['album.max_photos_per_pet', 'scene.enabled', 'scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', 'ai.owner.enabled', 'ai.owner.daily_quota', 'ai.global_quota_max', 'ai.global_quota_period', 'ai.model', 'ai.embedding_model', 'ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok', 'suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text', 'ai.vet.enabled', 'ai.vet.daily_quota', 'ai.vet.link_total_cap', 'ai.owner.system_prompt', 'ai.vet.system_prompt', 'ai.owner.history_max_turns', 'ai.owner.history_retention_days', 'ai.owner.monthly_quota', 'scene.global_period_quota_max', 'scene.user_monthly_quota_max', 'scene.usd_alert_threshold', 'ai.global_monthly_quota_max', 'suggestions.global_monthly_quota_max', 'suggestions.user_monthly_limit', 'ai.owner.period_quota_max']; // 023 (T3533): entra ai.owner.monthly_quota; 022 (T3312): entran las 4 suggestions.*; 022 (T3271): entran las 9 claves ai.*; D9-29: scene.provider_location sale del catalogo; T1314: entra scene.provider_driver; 015 (T2074): entra care.absence_min_inactive_days
 const WRITABLE_5B = ['scene.global_quota_max', 'scene.provider_model', 'scene.provider_driver', 'scene.prompt.blocks'];
 const ETAG = /^"[A-Za-z0-9_-]{8,64}"$/;
 
@@ -250,20 +250,20 @@ describe('T1258 [REQ-CFG9-001] [P5-06 = B] sin claves nuevas y claves de 5b con 
     expect(((await list(b)).json as { items: View[] }).items.map((i) => i.key)).not.toContain('scene.provider_location');
   });
 
-  it('[REQ-CFG9-004][EDGE-009-036] la combinacion que supera 5_000_000 micro-USD: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED sin escribir ni auditar (66 cabe con el de 75_000, 67 no)', async () => {
+  it('[REQ-CFG9-004][EDGE-009-036] la combinacion que supera 5_000_000 micro-USD: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED sin escribir ni auditar (74 cabe con el de 67_000, 75 no; costo 0,067 USD desde 023)', async () => {
     const b = await boot();
     setRow(b.a, 'scene.provider_model', 'gemini-3.1-flash-image');
-    expect((await putFresh(b, 'scene.global_quota_max', '66')).status).toBe(200);
+    expect((await putFresh(b, 'scene.global_quota_max', '74')).status).toBe(200);
     const before = row(b.a, 'scene.global_quota_max');
     const auditBefore = auditRows(b.a);
-    const r = await putFresh(b, 'scene.global_quota_max', '67');
+    const r = await putFresh(b, 'scene.global_quota_max', '75');
     expect([r.status, codeOf(r)]).toEqual([422, 'ERR-ADMIN-SCENE-COST-CAP-EXCEEDED']);
     expect(row(b.a, 'scene.global_quota_max')).toEqual(before);
     expect(auditRows(b.a)).toEqual(auditBefore);
     expect(r.text).not.toMatch(/\d{5,}/); // sin cifras de coste ni gasto
   });
 
-  it.each(['112', '1000', '5000000'])('[T2422][AD-17-29] scene.global_quota_max = %s cabe en el rango 1..5 000 000 pero la regla de guardado (cupo x costo <= techo, costo 45 000) lo rechaza: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED sin escribir ni auditar', async (value) => {
+  it.each(['129', '1000', '5000000'])('[T2422][AD-17-29] scene.global_quota_max = %s cabe en el rango 1..5 000 000 pero la regla de guardado (cupo x costo <= techo, costo 39 000) lo rechaza: 422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED sin escribir ni auditar', async (value) => {
     const b = await boot();
     const before = row(b.a, 'scene.global_quota_max');
     const r = await put(b, 'scene.global_quota_max', value, (await viewOf(b, 'scene.global_quota_max')).etag);

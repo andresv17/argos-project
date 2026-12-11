@@ -6,7 +6,7 @@
  */
 import type { ParameterConstraints, ParameterKey } from './parameters-api.ts';
 
-export const SUGGESTIONS_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'] as const satisfies readonly ParameterKey[];
+export const SUGGESTIONS_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text', 'suggestions.global_monthly_quota_max', 'suggestions.user_monthly_limit'] as const satisfies readonly ParameterKey[];
 export type SuggestionsKey = (typeof SUGGESTIONS_KEYS)[number];
 export const isSuggestionsKey = (key: string): key is SuggestionsKey => (SUGGESTIONS_KEYS as readonly string[]).includes(key);
 
@@ -20,17 +20,20 @@ export const SUGGESTIONS_SAVED_SUFFIX = 'guardado.';
 export const SUGGESTIONS_HEADER_EMPTY = 'Texto por defecto';
 
 export const SUGGESTIONS_FIELD = {
+  // 023 (T3618, admin 1.15.1 APPROVED): topes mensuales del prototipo aprobado, en su orden (global al mes, personal por mes, personal al día).
+  'suggestions.global_monthly_quota_max': { heading: 'Sugerencias globales al mes', label: 'Sugerencias globales al mes', help: 'Entre todas las personas se aceptan hasta este número de sugerencias por mes.', kind: 'integer' },
+  'suggestions.user_monthly_limit': { heading: 'Sugerencias personales por mes', label: 'Sugerencias personales por mes', help: 'Cada persona puede enviar hasta este número de sugerencias por mes.', kind: 'integer' },
   'suggestions.daily_limit': { heading: 'Sugerencias personales al día', label: 'Sugerencias personales al día', help: 'Cada persona puede enviar hasta este número de sugerencias por día (día civil, hora local).', kind: 'integer' },
   'suggestions.pending_cap': { heading: 'Sugerencias pendientes por persona', label: 'Sugerencias pendientes por persona', help: 'Mientras la persona tenga este número de sugerencias esperando revisión no puede enviar otra; el cupo se libera cuando el equipo avanza con alguna.', kind: 'integer' },
   'suggestions.header_text': { heading: 'Texto de la cabecera', label: 'Texto de la cabecera (hasta 600 caracteres)', help: 'Se muestra dentro de la tarjeta de la pantalla de sugerencias. Solo texto: no escribas datos de personas. Vacío usa el texto por defecto.', kind: 'text' },
 } as const satisfies Readonly<Record<Exclude<SuggestionsKey, 'suggestions.enabled'>, { readonly heading: string; readonly label: string; readonly help: string; readonly kind: 'integer' | 'text' }>>;
 /** El texto de cabecera ya no se edita en Parámetros: vive en la sección «Sugerencias» junto a la foto y los operadores (orden de Neo, #34). La clave sigue en el catálogo de la API. */
 /** Unidad junto al campo (prototipo T3614). */
-export const SUGGESTIONS_UNIT: Readonly<Record<string, string>> = { 'suggestions.daily_limit': 'sugerencias al día', 'suggestions.pending_cap': 'sugerencias' };
+export const SUGGESTIONS_UNIT: Readonly<Record<string, string>> = { 'suggestions.daily_limit': 'sugerencias al día', 'suggestions.pending_cap': 'sugerencias', 'suggestions.global_monthly_quota_max': 'sugerencias al mes', 'suggestions.user_monthly_limit': 'sugerencias por mes' };
 /** Filas de la tarjeta, según el prototipo aprobado (T3618 reabierta): `suggestions.pending_cap` NO tiene fila en el prototipo y no se pinta (la clave sigue en el catálogo de la API); el texto de cabecera vive en «Cabecera y operadores». */
 export const SUGGESTIONS_FIELD_KEYS = (Object.keys(SUGGESTIONS_FIELD) as ReadonlyArray<keyof typeof SUGGESTIONS_FIELD>).filter((k) => k !== 'suggestions.header_text' && k !== 'suggestions.pending_cap');
 
-const INTEGER = /^[1-9][0-9]{0,3}$/;
+const INTEGER = /^[1-9][0-9]{0,6}$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
 export const HEADER_MAX = 600;

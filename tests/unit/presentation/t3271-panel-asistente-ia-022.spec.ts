@@ -30,6 +30,8 @@ const PARAMS: readonly ParameterView[] = [
   base('ai.owner.history_max_turns', 'INTEGER', '10', '10', { min: 1, max: 50 }), // admin 1.13.0 (E1)
   base('ai.owner.history_retention_days', 'INTEGER', '30', '30', { min: 1, max: 365 }),
   base('ai.owner.monthly_quota', 'INTEGER', '200', '200', { min: 0, max: 100000 }), // admin 1.14.0 (023, T3536)
+  base('ai.global_monthly_quota_max', 'INTEGER', '3000', '3000', { min: 1, max: 1000000 }), // admin 1.15.1 (023, T3618)
+  base('ai.owner.period_quota_max', 'INTEGER', '20', '20', { min: 1, max: 150 }), // admin 1.15.1 (023, T3618)
 ];
 const render = (params: readonly ParameterView[] = PARAMS): string => renderToStaticMarkup(h(AiParametersCard, { params, viewerId: null, onSaved: noop, onPrecondition: noop, onSessionLost: noop }));
 
@@ -51,15 +53,15 @@ describe('T3271 tarjeta «Asistente IA»', () => {
 
   it('[REQ-IAD22-004][REQ-IAD22-008] 8 campos etiquetados (cupos, tope global, modelo, embeddings, tope USD, umbral, 2 tarifas) con data-testid por clave', () => {
     const html = render();
-    for (const key of AI_KEYS.filter((k) => k !== 'ai.owner.enabled' && k !== 'ai.embedding_model')) expect(html, key).toContain(`data-testid="param-${key}"`);
-    expect((html.match(/<input[^>]*type="text"/g) ?? []).length + (html.match(/<select /g) ?? []).length).toBe(11); // el modelo y el período son selectores; embeddings pasó a Sugerencias; +2 claves de historial (admin 1.13.0); +cupo mensual (admin 1.14.0); +período del tope global (admin 1.15.0)
-    expect((html.match(/<label /g) ?? []).length).toBe(11);
+    for (const key of AI_KEYS.filter((k) => k !== 'ai.owner.enabled' && k !== 'ai.embedding_model' && k !== 'ai.owner.daily_quota')) expect(html, key).toContain(`data-testid="param-${key}"`);
+    expect((html.match(/<input[^>]*type="text"/g) ?? []).length + (html.match(/<select /g) ?? []).length).toBe(12); // 023 (T3618, admin 1.15.1): +consultas globales al mes y +consultas personales por período, sin la clave en retiro ai.owner.daily_quota (no se muestra); el modelo y el período son selectores; embeddings pasó a Sugerencias; +2 claves de historial (admin 1.13.0); +cupo mensual (admin 1.14.0); +período del tope global (admin 1.15.0)
+    expect((html.match(/<label /g) ?? []).length).toBe(12);
   });
 
   it('[T3536, T3618] filas planas en el orden del prototipo T3614 con sus rótulos literales (sin acordeones Plataforma / Por persona)', () => {
     const html = render();
     const at = (text: string): number => html.indexOf(`>${text}</h5>`);
-    const order = ['Interruptor', 'Consultas globales por período', 'Consultas personales al mes', 'Consultas personales por período', 'Período de la cuota', 'Techo mensual global de gasto', 'Alerta de gasto', 'Modelo de asistente', 'Tarifa estimada de entrada', 'Tarifa estimada de salida', 'Mensajes que se recuerdan por mascota', 'Días que se conserva el historial'].map(at);
+    const order = ['Interruptor', 'Consultas globales al mes', 'Consultas globales por período', 'Consultas personales al mes', 'Consultas personales por período', 'Período de la cuota', 'Techo mensual global de gasto', 'Alerta de gasto', 'Modelo de asistente', 'Tarifa estimada de entrada', 'Tarifa estimada de salida', 'Mensajes que se recuerdan por mascota', 'Días que se conserva el historial'].map(at);
     expect(order.every((n) => n > 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
     expect(html).not.toContain('Por persona: al mes');
