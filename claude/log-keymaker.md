@@ -5333,3 +5333,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - Hecho ahora: `resetAssistantCounters` borra desde min(dia 1, inicio de ventana) e incluye `win:`+usuario; `resetSuggestionCounters` borra `sm:`+usuario. Globales intactos.
 - Pruebas nuevas: tests/unit/t3618-h2-escena-claves-023.spec.ts (4 ok) y tests/integration/api/t3618-h2-contadores-mensuales-023.spec.ts (4 ok, corrida UNA vez antes de la orden que prohibe tests/integration; no se vuelve a correr). Orden de Neo recibida a mitad: detuve la corrida en segundo plano que mezclaba specs de integration.
 - Gates: tsc 0; vitest unit dirigido (t3618-h2, t1208, t3618-dominio-1152, t3618-claves-1151) verde; verify-oracles CUMPLE; verify-traceability 023 CUMPLE. vite.config.ts (maxForks 2) no es mio, no se commitea.
+
+## 2026-12-10 keymaker — T3618 pasos 3 y 7 (textos de periodo y ayudas de Parámetros)
+- Contratos verificados APPROVED en disco (ai-assistant 0.5.2, error-catalog 0.2.4). Paso 3: assistant-view.ts con periodo DAY/WEEK/MONTH (fila, línea, panel agotado, tope global, nota de rechazo, «Tope del mes» con MONTH); status del servidor emite quota.period y monthlyResetsAt; AiQuotaExceededError elige plantilla por ventana (DAY idéntica a 0.2.3).
+- Paso 7: ayudas (f) y (c1)-(c6) en ai-parameters-view, scene-limits-view y suggestions-parameters-view, sin cifras de costo. Costos/defaults/contratos/generated intactos.
+- Test nuevo tests/unit/presentation/t3618-textos-periodo-ayudas-023.spec.ts (10 ok, textos literales). Dirigido: 25 archivos/271 ok. tsc 0; verify-oracles y verify-traceability 023 CUMPLE. Sin integration (prohibido): respuesta de status con campos nuevos sin validar contra esquema v45.

@@ -102,9 +102,9 @@ export const LIMIT_DESCRIPTION: Readonly<Record<LimitKey, string>> = {
   'scene.limit.attempts_per_user_day': 'Cuántos intentos puede iniciar una persona en 24 horas, sumando todas las escenas.',
   'scene.limit.cooldown_seconds': 'Segundos que una persona debe esperar entre un intento y el siguiente en la misma escena. 0 quita la espera.',
   'scene.limit.max_pets': 'Cuántas mascotas pueden aparecer juntas en una misma escena.',
-  'scene.global_period_quota_max': 'Cuántas imágenes se pueden crear por período entre todos los usuarios. El período es el de la cuota por persona.',
-  'scene.user_monthly_quota_max': 'Cuántas generaciones puede crear cada persona por mes calendario.',
-  'scene.usd_alert_threshold': 'Porcentaje del techo mensual de gasto en el que se avisa a los administradores.',
+  'scene.global_period_quota_max': 'Cuántas imágenes se pueden crear por período entre todas las personas, contadas por el período de la cuota por persona (Día, Semana o Mes). Al agotarse, nadie genera hasta que el período se reinicie. Este conteo global no se reinicia por persona: se recupera subiendo el máximo.',
+  'scene.user_monthly_quota_max': 'Cuántas generaciones puede crear cada persona por mes calendario, además de su cupo por período. Se cuenta aparte y vuelve a cero al empezar cada mes (hora local); el reinicio de la cuenta de la persona también lo pone a cero.',
+  'scene.usd_alert_threshold': 'Porcentaje del techo mensual de gasto desde el cual se registra una alerta de gasto de escenas. Solo avisa: no bloquea; el bloqueo lo hace el techo mensual.',
 };
 
 /** Título y unidad de cada límite en las filas planas del prototipo T3614 (rótulos literales; las claves del catálogo no cambian). */

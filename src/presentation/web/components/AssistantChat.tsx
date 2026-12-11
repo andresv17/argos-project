@@ -28,7 +28,8 @@ import {
   TYPING_TEXT,
   YOU_LABEL,
   AVAILABILITY_TITLE,
-  GLOBAL_CAP_NOTICE,
+  globalCapNotice,
+  periodResetLabel,
   availabilityRows,
   disabledTexts,
   panelHeading,
@@ -127,8 +128,8 @@ function InfoIcon(): JSX.Element {
   );
 }
 
-function TurnView({ turn, petName }: { readonly turn: Turn; readonly petName: string | null }): JSX.Element {
-  const refusal = turn.refused ? refusalTexts(petName ?? 'tu mascota') : null;
+function TurnView({ turn, petName, period }: { readonly turn: Turn; readonly petName: string | null; readonly period: 'DAY' | 'WEEK' | 'MONTH' }): JSX.Element {
+  const refusal = turn.refused ? refusalTexts(petName ?? 'tu mascota', period) : null;
   return (
     <>
       <div className="ml-auto grid max-w-[85%] gap-1">
@@ -197,7 +198,7 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
   const monthExhausted = failure?.kind === 'MONTHLY_QUOTA' || quota.monthlyRemaining === 0;
   const exhausted = failure?.kind === 'QUOTA' || monthExhausted || quota.remaining === 0;
   // El mensual manda sobre el diario (prototipo T3531, caso C).
-  const exhaustedTexts = monthExhausted ? monthlyExhaustedTexts(scope, petName, quota.monthlyLimit, quota.monthResetsLabel) : quotaExhaustedTexts(scope, petName, quota.dailyLimit);
+  const exhaustedTexts = monthExhausted ? monthlyExhaustedTexts(scope, petName, quota.monthlyLimit, quota.monthResetsLabel) : quotaExhaustedTexts(scope, petName, quota.dailyLimit, quota.period ?? 'DAY', quota.periodResetsLabel);
   const noticePhase = phase === 'NOTICE';
   const fieldDisabled = noticePhase || pending || !canWrite || exhausted;
   const hint = noticePhase ? CONSENT_REASON : exhausted ? exhaustedTexts.hint : !canWrite ? (props.noEligible === true ? HERD_TEXT.noEligibleQuestionHint : questionHint(null)) : questionHint(petName);
@@ -281,7 +282,7 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
         <div id={`${id}-log`} role="log" aria-live="polite" aria-relevant="additions" aria-label={ASSISTANT_LOG_LABEL} className="grid min-h-[3rem] gap-3">
           {logLine === null ? null : <p className="text-sm text-slate-800">{logLine}</p>}
           {turns.map((turn, index) => (
-            <TurnView key={index} turn={turn} petName={petName} />
+            <TurnView key={index} turn={turn} petName={petName} period={quota.period ?? 'DAY'} />
           ))}
         </div>
 
@@ -350,7 +351,7 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
                   <span className="font-semibold text-slate-800">{row.label}</span> {row.text}
                 </p>
               ))}
-              {props.globalCapReached === true ? <p>{GLOBAL_CAP_NOTICE}</p> : null}
+              {props.globalCapReached === true ? <p>{globalCapNotice(quota.period ?? 'DAY', quota.periodResetsLabel ?? periodResetLabel(quota.period ?? 'DAY'))}</p> : null}
             </div>
           )}
         </form>
@@ -463,14 +464,14 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
   const mine = conversationFor(conv, pet?.id ?? null);
   const quota: QuotaView = status === null
     ? { dailyLimit: 0, remaining: 0, monthlyLimit: 0, monthlyRemaining: 0, monthResetsLabel: monthResetLabel('') }
-    : { dailyLimit: status.quota.dailyLimit, remaining: status.quota.remaining, monthlyLimit: status.monthlyQuota, monthlyRemaining: status.monthlyRemaining, monthResetsLabel: monthResetLabel(status.quota.resetsAt) };
+    : { dailyLimit: status.quota.dailyLimit, remaining: status.quota.remaining, monthlyLimit: status.monthlyQuota, monthlyRemaining: status.monthlyRemaining, monthResetsLabel: monthResetLabel(status.monthlyResetsAt ?? status.quota.resetsAt), period: status.quota.period ?? 'DAY', periodResetsLabel: periodResetLabel(status.quota.period ?? 'DAY', status.quota.resetsAt) };
 
   const submit = async (): Promise<void> => {
     if (pet === null || pending) return;
     setConv({ ...mine, failure: null, fieldError: null });
     setPending(true);
     try {
-      const out = await askOnce(api, { pet, scope, conv: { ...mine, failure: null, fieldError: null }, dailyLimit: quota.dailyLimit, monthly: { limit: quota.monthlyLimit, resetsLabel: quota.monthResetsLabel }, currentPetId: () => currentPet.current });
+      const out = await askOnce(api, { pet, scope, conv: { ...mine, failure: null, fieldError: null }, dailyLimit: quota.dailyLimit, monthly: { limit: quota.monthlyLimit, resetsLabel: quota.monthResetsLabel }, window: { period: quota.period ?? 'DAY', resetsLabel: quota.periodResetsLabel ?? periodResetLabel(quota.period ?? 'DAY') }, currentPetId: () => currentPet.current });
       if (out.kind === 'STALE') return; // se cambió de mascota mientras respondía: nada cruza (REQ-IAD22-014)
       setConv(out.conv);
       if (out.kind === 'ANSWERED') {
