@@ -29,12 +29,12 @@ function share(over: Partial<ShareLinksViewProps> = {}): string {
 
 describe('T1506 página única «Hogares» (REQ-HOG11-001, D11-05 = A)', () => {
   it('[REQ-HOG11-001] el detalle por hogar ofrece las pestañas Resumen, Miembros, Mascotas, Compartir, Modo cuidador, Álbum, Escena y Asistente IA, en ese orden, como tablist con una seleccionada', () => {
-    expect(HOUSEHOLD_TABS.map((t: { label: string }) => t.label)).toEqual(['Resumen', 'Miembros', 'Mascotas', 'Compartir', 'Modo cuidador', 'Álbum', 'Escena', 'Asistente IA']);
+    expect(HOUSEHOLD_TABS.map((t: { label: string }) => t.label)).toEqual(['Resumen', 'Miembros', 'Mascotas', 'Compartir con veterinario', 'Modo cuidador', 'Álbum', 'Escena', 'Asistente IA']);
     const markup = renderToStaticMarkup(h(HouseholdTabs, { householdId: 'h1', active: 'compartir', onSelect: noop }));
     expect(markup).toContain('role="tablist"');
     expect(markup.match(/role="tab"/g)).toHaveLength(8);
     expect(markup.match(/aria-selected="true"/g)).toHaveLength(1);
-    expect(markup).toMatch(/aria-selected="true"[^>]*>Compartir</);
+    expect(markup).toMatch(/aria-selected="true"[^>]*>Compartir con veterinario</);
   });
 
   it('[REQ-HOG11-001][REQ-TIP13-001] el menú principal tiene una sola entrada «Hogares» hacia /households y ninguna entrada de pestaña interna', () => {
@@ -42,7 +42,7 @@ describe('T1506 página única «Hogares» (REQ-HOG11-001, D11-05 = A)', () => {
     expect(markup.match(/href="\/households"/g)).toHaveLength(1);
     // T1822: el rótulo es «Manadas» y el contador repite «Manadas» (sr-only «N Manadas» y texto decorativo); la entrada del menú sigue siendo una sola.
     expect(markup.match(/<a [^>]*>(?:<span[^>]*>)*\s*(?:<svg.*?<\/svg>)?\s*(?:<span[^>]*>)?Gestionar Manadas/g)).toHaveLength(1); // 020 (F6): el rótulo pasó a «Gestionar Manadas»
-    for (const inner of ['Miembros', 'Compartir', 'Álbum', 'Escena']) expect(markup).not.toContain(inner);
+    for (const inner of ['Miembros', 'Compartir con veterinario', 'Álbum', 'Escena']) expect(markup).not.toContain(inner);
   });
 
   it('[REQ-HOG11-001][D11-06 = A] HouseholdsPage lista los hogares y monta el detalle con pestañas; no se añade ninguna ruta nueva (solo /households)', () => {

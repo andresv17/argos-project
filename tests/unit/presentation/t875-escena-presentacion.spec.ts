@@ -161,7 +161,9 @@ describe('T875 bloque «Escena del hogar» (REQ-ESC6-019, NFR-ESC6-004)', () => 
   it('[SC-ESC6-029] sin imagen vigente muestra un marcador textual (no una imagen rota) y la imagen se oculta ante un error de carga', () => {
     const html = render(sceneView({ imageTag: null, status: 'idle', actions: { canUpdate: false, canRegenerate: true, canUploadHouseholdPhoto: true, blockedReason: 'NO_CHANGES' } }));
     expect(html).not.toContain('<img');
-    expect(html).toContain('Aún no hay imagen');
+    expect(html).toContain('Tu escena aparecerá aquí');
+    expect(html).toContain('Cuando la generes, verás a tu manada en una sola imagen.');
+    expect(html).not.toContain('Aún no hay imagen');
   });
 });
 

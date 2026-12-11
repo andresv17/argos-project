@@ -21,7 +21,7 @@ import { UserAvatar } from '../components/UserAvatar.tsx';
 import { Icon } from '../components/icons.tsx';
 import { createCoOwnershipApi, type CoOwnerInvitationView, type OwnerRequestItem } from '../co-ownership-api.ts';
 import { createUserAvatarApi } from '../user-avatar-api.ts';
-import { createSuggestionsApi } from '../suggestions-api.ts';
+import { createSuggestionsApi, SUGGESTIONS_DISABLED_CODE, SuggestionsApiError } from '../suggestions-api.ts';
 import { SUGGESTIONS_NAV_LABEL, SUGGESTIONS_ROUTE } from '../suggestions-view.ts';
 import { unwrap } from '../api.ts';
 import { useIdleNotice, WARNING_LEAD_MINUTES } from '../idle-notice.ts';
@@ -266,7 +266,10 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
   const [householdCount, setHouseholdCount] = useState(0);
   const [avatarVersion, setAvatarVersion] = useState<number | null>(null);
   const [avatarFocus, setAvatarFocus] = useState<AvatarFocusValue | null>(null);
-  const [suggestionsEnabled, setSuggestionsEnabled] = useState(false);
+  // T3559 (REQ-UXP23-008, EDGE-023-013): tres valores. `unknown` (aún no se sabe: la entrada no se pinta pero tampoco se da por apagada), `enabled` (200) y `disabled` (solo el 404 uniforme).
+  const [suggestionsState, setSuggestionsState] = useState<'unknown' | 'enabled' | 'disabled'>('unknown');
+  const suggestionsEnabled = suggestionsState === 'enabled';
+  const { pathname } = useLocation();
   const idleWarning = useIdleNotice(session.idleExpiresAt, session.lastActivityAt);
   const mainRef = useRef<HTMLElement>(null);
   const accountChanged = session.notice === 'identity-changed';
@@ -314,21 +317,25 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
       cancelled = true;
     };
   }, []);
-  // 022 (T3315): la entrada «Sugerencias» existe solo si `GET /api/suggestions/config` responde 200 (404 uniforme o cualquier fallo = oculta, sin error visible).
+  // 022 (T3315): la entrada «Sugerencias» existe solo si `GET /api/suggestions/config` responde 200. 023 (T3559): solo el 404 uniforme la da por apagada; cualquier otro fallo (401 transitorio, 5xx, red,
+  // respuesta no válida) conserva el último valor conocido y se reintenta al navegar mientras siga `unknown` (sin temporizadores ni caché: la caché de la pestaña es de T3730). Con el layout compartido
+  // de `App.tsx` este efecto corre una vez por sesión de portal, no en cada ruta.
   useEffect(() => {
+    if (suggestionsState !== 'unknown') return;
     let cancelled = false;
     createSuggestionsApi()
       .config()
       .then(() => {
-        if (!cancelled) setSuggestionsEnabled(true);
+        if (!cancelled) setSuggestionsState('enabled');
       })
-      .catch(() => {
-        if (!cancelled) setSuggestionsEnabled(false);
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        if (error instanceof SuggestionsApiError && error.code === SUGGESTIONS_DISABLED_CODE) setSuggestionsState('disabled');
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [suggestionsState, pathname]);
   const onLogout = (): void => {
     void session.logout().then(() => navigate('/login', { replace: true }));
   };

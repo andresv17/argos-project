@@ -16,7 +16,7 @@ const noop = (): void => undefined;
 const MEDIA = h('p', null, 'RANURA-ARCHIVOS');
 const ALBUM = h('p', null, 'RANURA-ALBUM');
 const SHARE = h('p', null, 'RANURA-COMPARTIR');
-const ORDER = ['Registro', 'Compartir', 'Álbum'];
+const ORDER = ['Registro', 'Compartir con veterinario', 'Álbum'];
 const DASH = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8');
 const PAGE = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');
 const render = (activeTab: string, extra: Record<string, unknown> = {}, role: 'OWNER' | 'ADMIN' | 'READER' = 'OWNER'): string =>
@@ -34,7 +34,7 @@ describe('T1566 pestaña Álbum (REQ-PET11-002; SC-011-064)', () => {
   });
 
   it('[SC-011-064] un rol de solo lectura (sin shareSlot) con albumSlot ve «Álbum» como última pestaña, sin «Compartir»', () => {
-    expect(tabs(render('weights', { shareSlot: undefined }, 'READER'))).toEqual(ORDER.filter((l) => l !== 'Compartir'));
+    expect(tabs(render('weights', { shareSlot: undefined }, 'READER'))).toEqual(ORDER.filter((l) => l !== 'Compartir con veterinario'));
   });
 
   it('[SC-011-064] sin albumSlot (sin permiso de lectura) no hay pestaña «Álbum»', () => {

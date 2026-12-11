@@ -71,6 +71,30 @@ export interface SceneBlockViewProps {
   readonly allowancesFailed?: boolean;
 }
 
+/** Estado vacío ilustrativo de la escena (T3555, REQ-UXP23-004): tipi con huellas en colores de marca, del mismo tamaño cuadrado que la imagen real; sustituye al cuadro con «?». */
+export const SCENE_EMPTY_TITLE = 'Tu escena aparecerá aquí';
+export const SCENE_EMPTY_BODY = 'Cuando la generes, verás a tu manada en una sola imagen.';
+export function SceneEmptyState(): JSX.Element {
+  return (
+    <div data-testid="scene-empty-state" role="img" aria-label="Ilustración de un tipi con huellas: aún no hay escena" className="flex aspect-square w-full max-w-md flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-forest/35 bg-meadow p-6 text-center">
+      <svg viewBox="0 0 200 160" aria-hidden="true" className="h-auto w-[70%] max-w-[12rem]">
+        <ellipse cx="100" cy="142" rx="78" ry="9" fill="#1F3D36" opacity=".12" />
+        <path d="M100 22 38 140h124z" fill="#F6F1E4" stroke="#1F3D36" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M100 22 82 140h36z" fill="#1F3D36" />
+        <path d="M100 22V8m0 14L84 6m16 16 16-16" stroke="#1F3D36" strokeWidth="4" strokeLinecap="round" fill="none" />
+        <circle cx="52" cy="124" r="5" fill="#C4552D" />
+        <circle cx="62" cy="116" r="3" fill="#C4552D" />
+        <circle cx="148" cy="124" r="5" fill="#C4552D" />
+        <circle cx="138" cy="116" r="3" fill="#C4552D" />
+      </svg>
+      <p className="max-w-[18rem] text-sm text-slate-900">
+        <b className="block text-base font-semibold text-midnight">{SCENE_EMPTY_TITLE}</b>
+        {SCENE_EMPTY_BODY}
+      </p>
+    </div>
+  );
+}
+
 export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onRegenerate, onImageError, children, headingLevel = 2, waitSeconds = null, refreshing = false, allowances = null, allowancesFailed = false }: SceneBlockViewProps): JSX.Element {
   const titleId = `${idPrefix}-title`;
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -140,7 +164,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
           {view === null ? null : (
             <>
               {src === null ? (
-                <p className="rounded-2xl border border-dashed border-slate-400 bg-meadow px-4 py-8 text-center text-sm text-slate-900">Aún no hay imagen.</p>
+                <SceneEmptyState />
               ) : null}
               {view.stale ? (
                 <StatusBubble variant="warning">{SCENE_STALE_TEXT}</StatusBubble>

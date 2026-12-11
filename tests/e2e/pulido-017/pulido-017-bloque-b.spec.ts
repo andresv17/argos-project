@@ -149,11 +149,11 @@ test.describe('017 Bloque B: recorrido quickstart §B (estado de pestanas en la 
 
   test('[REQ-TAB17-001][BAJA-3] edicion: la URL conserva ?tab=compartir mientras la interfaz muestra Registro (comportamiento documentado)', async () => {
     await anaPage.goto('/?tab=compartir');
-    const share = anaPage.getByRole('tab', { name: 'Compartir', exact: true });
+    const share = anaPage.getByRole('tab', { name: 'Compartir con veterinario', exact: true });
     await expect(share).toHaveAttribute('aria-selected', 'true');
     const edit = anaPage.getByRole('button', { name: /^Editar/ }).first();
     await edit.click();
-    await expect(anaPage.getByRole('tab', { name: 'Compartir', exact: true })).toHaveCount(0);
+    await expect(anaPage.getByRole('tab', { name: 'Compartir con veterinario', exact: true })).toHaveCount(0);
     await expect(anaPage.getByRole('tab', { name: 'Registro', exact: true })).toHaveAttribute('aria-selected', 'true');
     expect(q(anaPage)).toBe('/?tab=compartir');
   });

@@ -1,7 +1,7 @@
 /**
  * E2E de la ayuda de rol y del aviso de hogar del enlace veterinario (Feature 008, `[GH:#25]`, T1198) con tres contextos de navegador reales: la propietaria (Ana), un Cuidador (Beto) y
  * un Lector (Dario) de un mismo hogar. Afirma, contra la UI real y no contra el catálogo: (1) la ayuda de rol aprobada en D8-13 aparece en el selector «Rol al unirse» y en la lista
- * de miembros, asociada por aria-describedby, y el Administrador no tiene frase; (2) el aviso de hogar de «Compartir con mi veterinario» lo ve la propietaria; (3) Cuidador y Lector no
+ * de miembros, asociada por aria-describedby, y el Administrador no tiene frase; (2) el aviso de hogar de «Compartir con veterinario» lo ve la propietaria; (3) Cuidador y Lector no
  * ven el aviso, ni el panel de enlaces, en ninguna parte de la ficha. Chromium siempre; Firefox y WebKit con `E2E_FIREFOX=1` / `E2E_WEBKIT=1` (`playwright.config.ts`).
  *
  * @implements REQ-ROL8-001, REQ-ROL8-002, REQ-RBAC-001, REQ-VET-001, EDGE-008-048, EDGE-008-049, SC-008-056, SC-008-057, SC-008-058, SC-008-059, SC-008-060, NFR-008-002
@@ -26,7 +26,7 @@ async function openLuna(page: Page, petId: string): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Luna', level: 2 })).toBeVisible();
 }
 
-/** REQ-PET11-001: el panel «Compartir con mi veterinario» vive en la pestaña «Compartir» (solo OWNER/ADMIN); «Historial / archivos» ya no lo trae. Se abre siempre «Historial / archivos» para que la ausencia no sea trivial. */
+/** REQ-PET11-001: el panel «Compartir con veterinario» vive en la pestaña «Compartir» (solo OWNER/ADMIN); «Historial / archivos» ya no lo trae. Se abre siempre «Historial / archivos» para que la ausencia no sea trivial. */
 async function openHistoryTab(page: Page): Promise<void> {
   await abrirRegistro(page, 'Historial / archivos');
   const tab = page.getByRole('tab', { name: 'Historial / archivos', exact: true });
@@ -99,12 +99,12 @@ test.describe.serial('ayuda de rol y aviso de enlaces (Feature 008, #25)', () =>
     await expect(section.locator('[data-role-help="ADMIN"]')).toHaveCount(0);
   });
 
-  test('[REQ-ROL8-002][SC-008-057] la propietaria ve el aviso de hogar en «Compartir con mi veterinario», ligado al grupo de alcance', async () => {
+  test('[REQ-ROL8-002][SC-008-057] la propietaria ve el aviso de hogar en «Compartir con veterinario», ligado al grupo de alcance', async () => {
     await openLuna(ownerPage, petId);
     await openHistoryTab(ownerPage);
-    await expect(ownerPage.getByRole('region', { name: 'Compartir con mi veterinario' })).toHaveCount(0); // REQ-PET11-001: no está en Historial
-    await ownerPage.getByRole('tab', { name: 'Compartir', exact: true }).click();
-    const panel = ownerPage.getByRole('region', { name: 'Compartir con mi veterinario' });
+    await expect(ownerPage.getByRole('region', { name: 'Compartir con veterinario' })).toHaveCount(0); // REQ-PET11-001: no está en Historial
+    await ownerPage.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
+    const panel = ownerPage.getByRole('region', { name: 'Compartir con veterinario' });
     await expect(panel).toBeVisible();
     const hint = panel.locator('[data-share-household-hint]');
     await expect(hint).toHaveText(LINK_NOTICE);
@@ -122,9 +122,9 @@ test.describe.serial('ayuda de rol y aviso de enlaces (Feature 008, #25)', () =>
 
       await openLuna(c.page, petId);
       await openHistoryTab(c.page);
-      await expect(c.page.getByRole('tab', { name: 'Compartir', exact: true }), `${c.name}: pestaña Compartir`).toHaveCount(0);
-      await expect(c.page.getByRole('region', { name: 'Compartir con mi veterinario' }), `${c.name}: panel de enlaces`).toHaveCount(0);
-      await expect(c.page.getByText('Compartir con mi veterinario'), `${c.name}: título del panel`).toHaveCount(0);
+      await expect(c.page.getByRole('tab', { name: 'Compartir con veterinario', exact: true }), `${c.name}: pestaña Compartir`).toHaveCount(0);
+      await expect(c.page.getByRole('region', { name: 'Compartir con veterinario' }), `${c.name}: panel de enlaces`).toHaveCount(0);
+      await expect(c.page.getByText('Compartir con veterinario'), `${c.name}: título del panel`).toHaveCount(0);
       await expect(c.page.locator('[data-share-household-hint]'), `${c.name}: aviso de Tipi (marcador)`).toHaveCount(0);
       await expect(c.page.getByText('agrúpalas en una Manada'), `${c.name}: aviso de Tipi (texto)`).toHaveCount(0);
       await expect(c.page.getByText(LINK_NOTICE), `${c.name}: aviso de Tipi (frase completa)`).toHaveCount(0);

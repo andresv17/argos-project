@@ -116,7 +116,7 @@ for (const width of VIEWPORT_WIDTHS) {
       await saveButton(page).click();
       await expect(page.getByRole('status').filter({ hasText: 'Teléfono guardado.' })).toBeVisible();
       await page.goto('/');
-      await page.getByRole('tab', { name: 'Compartir', exact: true }).click();
+      await page.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
       await expect(page.getByText(SHARE, { exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Activar ficha QR' }).click();
       await expect(page.getByLabel(/^Mostrar mi teléfono en la ficha QR de /)).toBeVisible();
@@ -138,7 +138,7 @@ for (const width of VIEWPORT_WIDTHS) {
       await expect(page.getByText(HCARE_PURPOSE_TIPI)).toBeVisible();
       await noHScroll(page);
       expect(await axeSerious(page), 'axe Modo cuidador').toEqual([]);
-      await page.getByRole('tab', { name: 'Compartir', exact: true }).click();
+      await page.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
       await expect(page.getByText(SHARE_TIPI, { exact: true })).toBeVisible(); // J3: descripcion de hogar arriba (SHARE_INTRO_HOUSEHOLD)
       await noHScroll(page);
       expect(await axeSerious(page), 'axe Compartir').toEqual([]);

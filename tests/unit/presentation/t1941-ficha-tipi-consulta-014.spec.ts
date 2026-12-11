@@ -23,8 +23,8 @@ const noop = (): void => undefined;
 const SLOT = (name: string) => h('p', null, `RANURA-${name}`);
 const ALL_SLOTS = { mediaSlot: SLOT('ARCHIVOS'), albumSlot: SLOT('ALBUM'), shareSlot: SLOT('SHARE'), ownersSlot: SLOT('OWNERS'), careSlot: SLOT('CARE') };
 const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Salud', 'Historial / archivos'];
-const RETIRED = ['Compartir', 'Propietarios', 'Modo cuidador', 'Modo cuidador', 'Álbum'];
-const MAIN = ['Registro', 'Compartir', 'Propietarios', 'Modo cuidador', 'Álbum'];
+const RETIRED = ['Compartir con veterinario', 'Propietarios', 'Modo cuidador', 'Modo cuidador', 'Álbum'];
+const MAIN = ['Registro', 'Compartir con veterinario', 'Propietarios', 'Modo cuidador', 'Álbum'];
 const PAGE = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');
 
 type Role = 'OWNER' | 'ADMIN' | 'CAREGIVER' | 'READER' | 'MEMBER';
@@ -174,7 +174,7 @@ describe('T1941 (3) «Mis mascotas» conserva las cinco pestañas (SC-014-005, R
 describe('T1941 (4) D14-08: cada capacidad retirada tiene destino (INV-CON14-001)', () => {
   it('Manadas > Compartir, Manadas > Modo cuidador y manadas > Álbum existen como pestañas de la Manada', () => {
     const labels = HOUSEHOLD_TABS.map((t) => t.label);
-    for (const destino of ['Compartir', 'Modo cuidador', 'Álbum']) expect(labels).toContain(destino);
+    for (const destino of ['Compartir con veterinario', 'Modo cuidador', 'Álbum']) expect(labels).toContain(destino);
   });
   it('Mis mascotas > Propietarios existe para el titular y solo para él', () => {
     expect(tabsOf(renderDash(dash('OWNER'), undefined), 'Secciones de la ficha')).toContain('Propietarios');

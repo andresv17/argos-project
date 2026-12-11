@@ -321,7 +321,7 @@ export const HOUSEHOLD_TABS = [
   { key: 'resumen', label: 'Resumen' },
   { key: 'miembros', label: 'Miembros' },
   { key: 'mascotas', label: 'Mascotas' },
-  { key: 'compartir', label: 'Compartir' },
+  { key: 'compartir', label: 'Compartir con veterinario' },
   { key: 'cuidador', label: 'Modo cuidador' },
   { key: 'album', label: 'Álbum' },
   { key: 'escena', label: 'Escena' },
@@ -365,7 +365,7 @@ export function HouseholdTabs({ householdId, active, onSelect }: { readonly hous
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(tab.key)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`min-h-12 shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white lg:px-2 xl:px-3 ${
+            className={`min-h-12 max-w-full shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white lg:px-2 xl:px-3 ${
               selected ? 'bg-forest font-semibold text-lime' : 'font-medium text-midnight/70 hover:bg-white'
             }`}
           >

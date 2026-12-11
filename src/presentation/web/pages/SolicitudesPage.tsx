@@ -29,6 +29,7 @@ import { householdLimitReached } from '../household-limit.ts';
 import { useSession } from '../session.tsx';
 import { countPendingRequests, OPEN_OWNER_REQUEST_STATUSES, type Schemas } from '../view-model.ts';
 import { usePendingRequests } from './AppShell.tsx';
+import { HERO_BUBBLE, HERO_TITLE, PortalHero } from '../components/PortalHero.tsx';
 import { StatusBubble } from '../components/StatusBubble.tsx';
 import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
@@ -183,25 +184,32 @@ export interface SolicitudesViewProps {
 export function SolicitudesView(props: SolicitudesViewProps): JSX.Element {
   const { aprobaciones, coPropiedad, tipi, disputas } = props;
   const allEmpty = [aprobaciones, coPropiedad, tipi, disputas].every((g) => g.kind === 'ready' && g.items.length === 0);
+  const heroDescription = allEmpty
+    ? 'No tienes solicitudes pendientes. Cuando alguien te invite o necesite tu aprobación, lo verás aquí.'
+    : props.pendingCount > 0
+      ? 'Invitaciones y aprobaciones que esperan tu respuesta.'
+      : 'No tienes nada pendiente de tu respuesta. Abajo puedes seguir el estado de tus solicitudes.';
   const errorOf = (id: SolicitudGroupId): string | null => (props.actionError?.group === id ? props.actionError.message : null);
   return (
     <div className="grid min-w-0 gap-6">
       <BackLink to="/">Volver a Mascotas</BackLink>
-      <h1 className="font-display text-4xl tracking-tight text-midnight md:text-5xl">Solicitudes</h1>
+      <PortalHero
+        heading={<h1 className={HERO_TITLE}>Solicitudes</h1>}
+        bubble={
+          <>
+            <span className={HERO_BUBBLE}>Bandeja</span>
+            <small className="text-sm text-white/70">Lo que espera tu respuesta</small>
+          </>
+        }
+        description={heroDescription}
+      />
       {allEmpty ? (
-        <>
-          <p className="text-lg text-midnight/70">No tienes solicitudes pendientes. Cuando alguien te invite o necesite tu aprobación, lo verás aquí.</p>
-          <div>
-            <Link to="/" className={LINK_CLASS}>
-              Ver mis mascotas
-            </Link>
-          </div>
-        </>
-      ) : props.pendingCount > 0 ? (
-        <p className="text-lg text-midnight/70">Invitaciones y aprobaciones que esperan tu respuesta.</p>
-      ) : (
-        <p className="text-lg text-midnight/70">No tienes nada pendiente de tu respuesta. Abajo puedes seguir el estado de tus solicitudes.</p>
-      )}
+        <div>
+          <Link to="/" className={LINK_CLASS}>
+            Ver mis mascotas
+          </Link>
+        </div>
+      ) : null}
       <div role="status" className="sr-only">
         {props.notice}
       </div>

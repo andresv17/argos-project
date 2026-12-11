@@ -41,11 +41,11 @@ test.describe('enlace veterinario en móvil emulado a 320 px (T758..T766)', () =
     await owner.close();
   });
 
-  const section = () => ownerPage.getByRole('region', { name: 'Compartir con mi veterinario' });
-  const openShareTab = () => ownerPage.getByRole('tab', { name: 'Compartir', exact: true }).click();
+  const section = () => ownerPage.getByRole('region', { name: 'Compartir con veterinario' });
+  const openShareTab = () => ownerPage.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
   const overflow = (page: Page) => page.evaluate(() => [window.innerWidth, document.documentElement.scrollWidth]);
 
-  test('[SC-005-040][REQ-VET-001] la ficha ofrece «Compartir con mi veterinario» con las casillas desmarcadas, 7 días por defecto y sin desbordar a 320 px', async () => {
+  test('[SC-005-040][REQ-VET-001] la ficha ofrece «Compartir con veterinario» con las casillas desmarcadas, 7 días por defecto y sin desbordar a 320 px', async () => {
     await ownerPage.goto('/');
     await openShareTab(); // REQ-PET11-001: el panel vive en la pestaña «Compartir» de la ficha
     await expect(section()).toBeVisible();

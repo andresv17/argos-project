@@ -18,7 +18,7 @@ import { dashboard } from './presentation-fixtures.ts';
 const noop = (): void => undefined;
 const SLOT = (name: string) => h('p', null, `RANURA-${name}`);
 const ALL: SectionFlags = { showShare: true, showOwners: true, showCare: true, showAlbum: true, showHistory: true, editing: false };
-const MAIN = ['Registro', 'Compartir', 'Propietarios', 'Modo cuidador', 'Álbum'];
+const MAIN = ['Registro', 'Compartir con veterinario', 'Propietarios', 'Modo cuidador', 'Álbum'];
 const SUBS = ['Peso', 'Medidas', 'Vacunas', 'Desparasitación', 'Consultas', 'Salud', 'Historial / archivos'];
 const SLOTS = { mediaSlot: SLOT('ARCHIVOS'), albumSlot: SLOT('ALBUM'), shareSlot: SLOT('SHARE'), ownersSlot: SLOT('OWNERS'), careSlot: SLOT('CARE') };
 const render = (activeTab: ActiveTab, extra: Record<string, unknown> = {}, role: 'OWNER' | 'READER' = 'OWNER'): string =>

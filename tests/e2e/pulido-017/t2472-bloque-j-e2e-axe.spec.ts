@@ -207,7 +207,7 @@ test('[SC-017-030][REQ-UXC17-005][REQ-UXC17-006] descripciones homogeneas arriba
   await userPage.goto('/');
   await expect(userPage.getByRole('heading', { name: 'Luna', level: 2 })).toBeVisible();
   // Compartir (ficha).
-  await userPage.getByRole('tab', { name: 'Compartir', exact: true }).click();
+  await userPage.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
   const share = userPage.getByRole('region', { name: 'Para qué sirve compartir con tu veterinario' });
   await expect(share).toBeVisible();
   await expect(share).toContainText('Compartir sirve para que tu veterinario consulte la información de Luna sin necesitar cuenta.');
@@ -296,7 +296,7 @@ for (const width of VIEWPORT_WIDTHS) {
     // Ficha: Compartir, Archivos, Modo cuidador.
     await userPage.goto('/');
     await expect(userPage.getByRole('heading', { name: 'Luna', level: 2 })).toBeVisible();
-    await userPage.getByRole('tab', { name: 'Compartir', exact: true }).click();
+    await userPage.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
     await expect(userPage.getByRole('region', { name: 'Para qué sirve compartir con tu veterinario' })).toBeVisible();
     await noHScroll(userPage, `compartir ${width}`);
     expect(await axeSerious(userPage), `axe Compartir ${width}`).toEqual([]);

@@ -31,7 +31,7 @@ export interface SectionFlags {
 
 export const SECTION_LABEL: Readonly<Record<PetSection, string>> = {
   registro: 'Registro',
-  share: 'Compartir',
+  share: 'Compartir con veterinario',
   owners: 'Propietarios',
   care: 'Modo cuidador',
   album: 'Álbum',

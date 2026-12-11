@@ -1,5 +1,5 @@
 /**
- * T767 / T775 / T777 [US4 + vista de US5] interfaz del enlace veterinario (S4 «Compartir con mi veterinario», S5 vista del resumen, S6 impresión, S7 enlace no
+ * T767 / T775 / T777 [US4 + vista de US5] interfaz del enlace veterinario (S4 «Compartir con veterinario», S5 vista del resumen, S6 impresión, S7 enlace no
  * disponible; REQ-VET-001, REQ-VET-005, REQ-SUM-004, REQ-SUM-005, REQ-SUM-007; SC-005-015, SC-005-019, SC-005-031, SC-005-032, SC-005-035, SC-005-040,
  * SC-005-046). Render estático de los componentes puros; el comportamiento en navegador real se prueba en `tests/e2e/enlace/`.
  */
@@ -47,10 +47,10 @@ function shareView(over: Partial<ShareLinksViewProps> = {}): string {
   return renderToStaticMarkup(h(ShareLinksView, props));
 }
 
-describe('T767 S4 «Compartir con mi veterinario» (REQ-VET-001, REQ-VET-005, SC-005-015, SC-005-040)', () => {
+describe('T767 S4 «Compartir con veterinario» (REQ-VET-001, REQ-VET-005, SC-005-015, SC-005-040)', () => {
   it('[SC-005-040][D5-14][D5-21] las casillas de microchip y archivos clínicos nacen desmarcadas, visibles y con descripción; la caducidad por defecto es 7 días', () => {
     const markup = shareView();
-    expect(markup).toContain('Compartir con mi veterinario');
+    expect(markup).toContain('Compartir con veterinario');
     expect(markup).toMatch(/<input[^>]*type="checkbox"[^>]*>/);
     for (const label of ['Incluir el número de microchip', 'Incluir archivos clínicos']) expect(markup).toContain(label);
     expect(markup).not.toMatch(/type="checkbox"[^>]*checked/);

@@ -277,7 +277,8 @@ export function SuggestionsView(props: SuggestionsViewProps): JSX.Element {
         )}
       </section>
 
-      {props.consent === null ? null : (
+      {/* T3558 (REQ-UXP23-007): con el consentimiento concedido `ConsentBlock` no pinta nada; la tarjeta contenedora tampoco. */}
+      {props.consent === null || props.consent.granted ? null : (
         <div className={CARD}>
           <ConsentBlock id={id} consent={props.consent} />
         </div>

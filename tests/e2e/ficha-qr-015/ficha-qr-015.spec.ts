@@ -62,7 +62,7 @@ for (const width of VIEWPORT_WIDTHS) {
       await noHScroll(page);
       // navegar sin recargar: la ficha QR toma el teléfono de la sesión
       await page.getByRole('link', { name: /^Mis mascotas|^Mascotas/ }).first().click().catch(() => page.goBack());
-      await page.getByRole('tab', { name: 'Compartir', exact: true }).click();
+      await page.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
       await page.getByRole('button', { name: 'Activar ficha QR' }).click();
       await expect(page.getByLabel(/^Mostrar mi teléfono en la ficha QR de /)).toBeVisible();
       await expect(page.getByText(/Aún no tienes teléfono guardado/)).toHaveCount(0);
@@ -75,7 +75,7 @@ for (const width of VIEWPORT_WIDTHS) {
       const petId = await createPetViaApi(page.request, petName, 'CANINE');
       expect((await apiCall(page.request, 'PUT', `/pets/${petId}/critical-allergies`, { criticalAllergies: ['Penicilina'] })).status).toBe(200);
       await page.goto('/');
-      await page.getByRole('tab', { name: 'Compartir', exact: true }).click();
+      await page.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
       await activate(page);
       const img = page.getByRole('img', { name: `Código QR de la ficha de emergencia de ${petName}` });
       const box = (await img.boundingBox())!;
@@ -111,7 +111,7 @@ test('[REQ-QR15-004] nombre de 50 caracteres (máximo de la API) sin espacios si
   const petId = await createPetViaApi(page.request, longName, 'CANINE');
   expect((await apiCall(page.request, 'PUT', `/pets/${petId}/critical-allergies`, { criticalAllergies: ['Penicilina'] })).status).toBe(200);
   await page.goto('/');
-  await page.getByRole('tab', { name: 'Compartir', exact: true }).click();
+  await page.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
   await activate(page);
   await page.evaluate(() => document.body.classList.add('printing-qr'));
   await page.emulateMedia({ media: 'print' });

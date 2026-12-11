@@ -401,7 +401,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
               tabIndex={selected ? 0 : -1}
               onClick={() => onTabChange(tabIdOf(section))}
               onKeyDown={(e) => onKeyDown(e, index)}
-              className={`relative min-h-12 whitespace-nowrap rounded-full px-6 text-sm ${RING} ${
+              className={`relative min-h-12 max-w-full whitespace-nowrap rounded-full px-4 text-sm sm:px-6 ${RING} ${
                 selected ? 'bg-forest font-semibold text-lime' : 'font-medium text-midnight/70 transition hover:bg-white'
               }`}
             >

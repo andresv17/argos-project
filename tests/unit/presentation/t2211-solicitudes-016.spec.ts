@@ -300,7 +300,10 @@ describe('T2211 (3) tarjetas movidas a componentes compartidos y enlaces (REQ-SO
 
   it('[REQ-SOL16-001] App.tsx declara /solicitudes con Guard y AppShell antes de la ruta comodín', () => {
     const app = read('src/presentation/web/App.tsx');
-    expect(app).toMatch(/<Route path="\/solicitudes" element=\{<Guard><AppShell><SolicitudesPage \/><\/AppShell><\/Guard>\} \/>/);
+    expect(app).toMatch(/<Route path="\/solicitudes" element=\{<Guard><SolicitudesPage \/><\/Guard>\} \/>/);
+    // 023 (T3559): el marco AppShell lo pone el layout compartido PortalLayout, que cubre `/solicitudes`.
+    expect(app).toContain("'/solicitudes'");
+    expect(app).toMatch(/<Route element=\{<PortalLayout/);
     expect(app.indexOf('path="/solicitudes"')).toBeLessThan(app.indexOf('path="*" element={<Navigate'));
   });
 });

@@ -9,7 +9,7 @@ import { apiCall, createPetViaApi, registerViaApi, VIEWPORT_WIDTHS } from './e2e
  * @implements REQ-CON14-001, REQ-CON14-002, REQ-CON14-005, INV-CON14-001, NFR-014-003, SC-014-005
  */
 const HOUSE = 'Casa Consulta';
-const REMOVED_TABS = ['Compartir', 'Propietarios', 'Modo cuidador', 'Álbum'] as const;
+const REMOVED_TABS = ['Compartir con veterinario', 'Propietarios', 'Modo cuidador', 'Álbum'] as const;
 test.describe.configure({ mode: 'serial' });
 
 let ana: BrowserContext;
@@ -73,7 +73,7 @@ for (const width of VIEWPORT_WIDTHS) {
     await expect(page.getByText('Editar alergias críticas')).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('status').filter({ hasText: 'Ficha de Argos en Mis mascotas.' })).toBeVisible();
-    for (const name of ['Compartir', 'Propietarios', 'Modo cuidador', 'Álbum']) await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
+    for (const name of ['Compartir con veterinario', 'Propietarios', 'Modo cuidador', 'Álbum']) await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
     await noHScroll(page);
   });
 

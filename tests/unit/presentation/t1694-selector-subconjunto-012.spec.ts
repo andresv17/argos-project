@@ -194,6 +194,6 @@ describe('T1694 la ficha de mascota NO tiene selector y el alcance es PET (SC-01
 
   it('[SC-012-055] la cadena de la ficha conserva REQ-PET11-001: la pestaña Compartir sigue siendo la 8.ª y solo existe con shareSlot', () => {
     expect(read('src/presentation/web/components/PetDashboard.tsx')).toMatch(/'share'/);
-    expect(read('tests/unit/presentation/t1562-pestana-compartir-ficha-011.spec.ts')).toContain("'Compartir'");
+    expect(read('tests/unit/presentation/t1562-pestana-compartir-ficha-011.spec.ts')).toContain("'Compartir con veterinario'");
   });
 });
