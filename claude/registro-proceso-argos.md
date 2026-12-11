@@ -5380,3 +5380,7 @@
 - 2026-12-11 Revalidacion corta R6-T3783 sobre 531382f: PASS (R6-ORA-01 cerrada). tsc 0, vitest dirigido 24 archivos 269 verdes, oraculos y trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-R6-T3783-revalidacion-2026-12-11.md. Sin [x], sin push.
 - 2026-12-11 morpheus: R6 PASS (6cd64b1); architect 0.1.3 DRAFT para R5 en curso.
 - 2026-12-11 architect: email-transactional 0.1.3 DRAFT (R5: campos y mapa 016->plantilla de 11 tipos); README; sin firma ni [x]
+- 2026-12-11 morpheus: 0.1.3 DRAFT (a477109); consolidado a Neo: firma, [x] R6, C-1, tarjeta, dudas R5.
+- 2026-12-11 keymaker: R5 T3767/T3768/T3769 (plantillas y mapa de 11 tipos, aviso de Novedades por caso de uso sin ruta HTTP, suites) + C-1 Politica §12; gates verdes; sin push, sin [x]
+- 2026-12-11 morpheus: R5 T3767..T3769 y C-1 hechos (737ae70); despacho lock T3770, architect contrato endpoint y rama C-1.
+- 2026-12-11 architect: R5 contratos DRAFT admin-novedades-notice 0.1.0 (endpoint) y email-transactional 0.1.4 (reserva NEWS_PUBLISHED:<version>); README; sin firma ni [x]
