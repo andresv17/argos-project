@@ -46,6 +46,7 @@ import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { runOwnershipTransaction, settledRequest, withEffectiveStatus } from './co-ownership-support.ts';
 import { applyLeave } from './co-ownership-use-cases.ts';
 import { anonymizeActorNotices } from './notification-retention.ts';
+import { recordRevoked } from './care-link-support.ts';
 import { EmailInUseError, type SelfEmails } from '../../domain/auth/email-in-use.ts';
 import { purgeAfterOf, type DeletionChannel } from '../../domain/account/user-existence-trace.ts';
 import { selfEmailsOf } from './self-emails.ts';
@@ -403,9 +404,9 @@ export async function eraseAccountInTransaction(
   }
   // 015 Bloque E (A-1, EDGE-015-023, REQ-ENL15-005): ANTES de `users.delete` (la FK pondría `created_by_user_id` y la autoría en NULL) los enlaces ACTIVOS del creador se revocan con `ACCOUNT_DELETED` (traza solo con el id del enlace, N-1)
   // y las filas de cuidado de la cuenta autora reciben «Usuario eliminado»: tras el `SET NULL` la autoría sigue siendo no nula y el `CHECK` de autoría (fase B del despliegue) queda íntegro. Misma transacción.
-  for (const link of await repositories.careLinks.revokeActiveOfCreator(userId, { revokedAt: now, revokedByUserId: null, reason: 'ACCOUNT_DELETED' }, now)) {
-    await repositories.careLinkAudit.record({ linkId: link.id, event: 'REVOKED', petId: link.petId, actorUserId: null, occurredAt: now, expiresAt: link.expiresAt, revokeReason: 'ACCOUNT_DELETED' });
-  }
+  // 023 I (ALTA-1 de /rama T3699, D23-12): `recordRevoked` (traza + recalculo de `purgeAfter` de las fotos del enlace con `revokedAt = now` + aviso del enlace) en lugar de solo la traza.
+  const accountDeletedRevocation = { revokedAt: now, revokedByUserId: null, reason: 'ACCOUNT_DELETED' } as const;
+  await recordRevoked(repositories, await repositories.careLinks.revokeActiveOfCreator(userId, accountDeletedRevocation, now), accountDeletedRevocation);
   await repositories.careLog.markDeletedAuthor(userId, CARE_AUTHOR_DELETED_LABEL);
   // 016 (Q16-16 = B, EDGE-016-028, REQ-RET16-003): ANTES de `users.delete` (la FK `SET NULL` pondría `actor_user_id` en NULL pero dejaría el nombre en `params`), el nombre del actor se sustituye en los avisos ajenos; misma transacción.
   await anonymizeActorNotices(repositories, userId, null);
