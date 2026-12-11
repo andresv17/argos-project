@@ -62,6 +62,6 @@ describe('T3519 version y re-aceptacion [D23-06 A, REQ-REG21-003]', () => {
 
 describe('T3518 la Politica de Datos alineada con birth_date y correo obligatorio [H-A1]', () => {
   it('la huella del contenido de la Politica es la nueva (cualquier edicion del texto rompe esta prueba)', () => {
-    expect(sha256(PRIVACY_CONTENT)).toBe('470c32d7ddc34049a54fac67c841caeaeeeb2b8416a9f5c545bc931710faf476'); // BORRADOR C1 (directiva 258) + C1/C2 de rama R3 (directiva 264): §13 correo opt-in y §12 correo de notificaciones; aviso con retiro en T3808 antes de T3624 (BAJA-1). revalidacion rama R3 (hallazgos 1, 2 y 4): sin 'solo si lo activas', tema activo y registro al preparar. 023 F (C-6): +correo (Resend), retencion y supresion en el bloque 12; version 0.2.0 sin cambio
+    expect(sha256(PRIVACY_CONTENT)).toBe('26dcf680e5d9236694f72872b72bb724c9fe73cc21c6139bc434b6a79f96e605'); // BORRADOR C1 (directiva 258) + C1/C2 de rama R3 (directiva 264): §13 correo opt-in y §12 correo de notificaciones; aviso con retiro en T3808 antes de T3624 (BAJA-1). revalidacion rama R3 (hallazgos 1, 2 y 4): sin 'solo si lo activas', tema activo y registro al preparar. 023 F (C-6): +correo (Resend), retencion y supresion en el bloque 12; version 0.2.0 sin cambio
   });
 });
