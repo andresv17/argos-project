@@ -33,6 +33,7 @@ import { runNotificationSweep } from './notification-sweep.ts';
 import { ADMIN_NOTIFICATION_READ_PURGE_BATCH, ADMIN_NOTIFICATION_READ_PURGE_LOCK_TIMEOUT_MS, ADMIN_NOTIFICATION_READ_PURGE_STEP_BUDGET_MS, EMAIL_INVITATION_PURGE_BATCH, EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS, EMAIL_INVITATION_PURGE_STEP_BUDGET_MS } from '../../domain/platform/feature-021-limits.ts';
 import { ADMIN_NOTIFICATION_RETENTION_DAYS } from '../../domain/admin/admin-notification-read.ts';
 import { NOTIFICATION_PURGE_BATCH, NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS } from '../../domain/platform/feature-016-limits.ts';
+import { QR_CONTACT_LIMIT_KEY_RETENTION_HOURS } from '../../domain/emergency/finder-contact.ts';
 import { executeDueDisputeDecisions } from './chip-dispute-admin-use-cases.ts';
 import { RotatePhoneHmacKeyUseCase, RunEmergencyMaintenanceUseCase } from './emergency-use-cases.ts';
 import { expireLapsedDisputes, purgeExpiredDisputeEvidence, sweepOrphanDisputeEvidence } from './chip-dispute-retention.ts';
@@ -506,6 +507,38 @@ export async function purgeEmailInvitationRows(deps: Pick<ApplicationDeps, 'uow'
   return { rowsPurged, verificationTokensPurged };
 }
 
+/** Conteos de la retención de los contactos del lector del QR: solo números. */
+export interface FinderContactMaintenanceResult {
+  readonly contactsPurged: number;
+  readonly limitKeysCleared: number;
+}
+const FINDER_CONTACT_PURGE_BATCH = 200;
+const FINDER_CONTACT_PURGE_LOCK_TIMEOUT_MS = 2_000;
+const FINDER_CONTACT_PURGE_STEP_BUDGET_MS = 10_000;
+
+/**
+ * Retención de los contactos del lector del QR (023, Bloque G, T3655; REQ-QRC23-004, D23-14; patrón de `purgeOwnershipData`/`purgeEmailInvitationRows`, sin planificador nuevo): borra, por lotes, las filas de
+ * `pet_finder_contacts` con `expires_at` <= ahora (`created_at` + 45 días) y anula `limit_key` en las creadas hace más de 2 h (la ventana del limitador es 1 h; la huella de la IP no vive 45 días). Una UoW con
+ * `lock_timeout` corto por lote, presupuesto de tiempo entre lotes, idempotente y reanudable; solo conteos, sin identificadores ni datos del lector en logs. Nunca lanza.
+ * @implements REQ-QRC23-004
+ */
+export async function purgeFinderContacts(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<FinderContactMaintenanceResult> {
+  const startedAt = deps.clock.nowIsoTimestamp();
+  let contactsPurged = 0;
+  let limitKeysCleared = 0;
+  try {
+    limitKeysCleared = await deps.uow.runInTransaction((r) => r.finderContacts.clearLimitKeysBefore(shiftIsoTimestamp(startedAt, -QR_CONTACT_LIMIT_KEY_RETENTION_HOURS * HOUR_MS)), { lockTimeoutMs: FINDER_CONTACT_PURGE_LOCK_TIMEOUT_MS });
+    for (;;) {
+      const batch = await deps.uow.runInTransaction((r) => r.finderContacts.purgeExpired(startedAt, FINDER_CONTACT_PURGE_BATCH), { lockTimeoutMs: FINDER_CONTACT_PURGE_LOCK_TIMEOUT_MS });
+      contactsPurged += batch;
+      if (batch < FINDER_CONTACT_PURGE_BATCH || Date.parse(deps.clock.nowIsoTimestamp()) - Date.parse(startedAt) >= FINDER_CONTACT_PURGE_STEP_BUDGET_MS) break;
+    }
+  } catch (error) {
+    reportMaintenanceFailure('purgeFinderContacts', error); // sin identificadores; la siguiente pasada reanuda
+  }
+  return { contactsPurged, limitKeysCleared };
+}
+
 /** Conteo de la purga de lecturas de la campana de /admin: solo un número. */
 export interface AdminNotificationReadMaintenanceResult {
   readonly readsPurged: number;
@@ -680,6 +713,7 @@ export async function runMaintenance(
   await purgeOwnershipData(deps);
   await purgeAdminNotificationReads(deps); // 021 (T3162): lecturas de la campana de /admin con evento de mas de 90 dias; solo conteo
   await purgeEmailInvitations(deps); // 021 (D-A): caducidad de 30 días de las invitaciones de hogar por correo; solo conteo
+  await purgeFinderContacts(deps); // 023 G (T3655, REQ-QRC23-004): contactos del lector del QR vencidos (45 días) y claves del limitador de más de 2 h; solo conteos
   await purgeEmailInvitationRows(deps); // 023 F: retención de email_invitations (plazo = invitations.email.ttl_days) y de email_verification_tokens; solo conteos
   await purgeCareData(deps);
   await purgeCareLinkData(deps);
