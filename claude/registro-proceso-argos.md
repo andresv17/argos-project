@@ -5242,3 +5242,33 @@
 - 2026-12-10 merovingian: T3623 veredicto proveedor de correo en claude/veredicto-merovingian-T3623-proveedor-correo-2026-12-10.md (recomienda Mailgun región UE; SES UE alternativa; decisiones D23-03 para Neo); commit local de6b760 sin push
 - 2026-12-10 morpheus: directiva Neo en terminal: ajuste Bloque E y decisiones Bloque F aprobadas; Logos OFF.
 - 2026-12-10 keymaker: Ajuste Bloque E (Escena sin imagen -> estado vacio a la izquierda; PetForm 2 columnas alineadas); tsc, 14 specs, oracles y trazabilidad OK; commit local sin push
+- 2026-12-10 oracle: Bloque E ajuste 1609e53 PASS (0 CRIT/ALTA/MEDIA/BAJA, 1 INFO); claude/veredicto-oracle-bloque-e-1609e53-2026-12-10.md
+- 2026-12-10 sati: validación visual Bloque E 1609e53: Escena PASS; PetForm defecto MEDIA (form con columnas implícitas por sm:col-span-2); claude/validacion-sati-bloque-e-1609e53-2026-12-10.md
+- 2026-12-10 sati: PetForm 324c7d0 PASS visual a 320/1024/1280 (informe claude/validacion-sati-bloque-e-324c7d0-2026-12-10.md, commit 1b14fa7).
+- 2026-12-10 keymaker: orden Neo, quitado subtitulo «Lo que espera tu respuesta» del banner de Solicitudes; gates OK; commit local sin push
+- 2026-12-10 oracle: Bloque E 324c7d0 PASS (0 CRIT/ALTA/MEDIA, 1 BAJA ReviveConfirmation col-span residual); claude/veredicto-oracle-bloque-e-324c7d0-2026-12-10.md
+- 2026-12-10 keymaker: orden Neo, burbujas de banner sin iconos (Tu opinion, Seguridad, Album de fotos); gates OK; commit local sin push
+- 2026-12-10 keymaker: Bloque F T3625 puerto de correo + Resend por fetch + plantilla (362a759); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3626 migracion email_invitations solo hashes (692ff3c); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3627 enviar/listar/reenviar/revocar con 202 neutro (d6a5956); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3628 registro con inviteToken sin precarga (b46c872); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3629 integracion Manada/cuidador/co-propiedad (a4a2687); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3630 parametros /admin de invitaciones (c4559d4); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3631 UI invitar/pendientes y /register?invite= (0daf09d); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3632 revocar pendientes al eliminar cuenta (93f0a30) y T3633 suites dirigidas 107 verdes; commit local sin push
+- 2026-12-10 architect: borradores DRAFT email-invitations 0.1.1 (resend {email}, validate sin correo) y admin-parameters 1.15.4 (4 claves, catalogo 38->42); pendientes de firma de Neo; commit local sin push
+- 2026-12-11 keymaker: Bloque F cero deuda: 4B Google con invitacion (94aebb8), 5B invitado por X (0eb4ab2), T3810-T3812 verificacion de correo (3d20440), retencion cableada (8278683), compilacion v45 de 0.1.1 y 1.15.4 (b23b30a); commits locales sin push
+- 2026-12-11 architect: borradores DRAFT email-invitations 0.1.2, admin-parameters 1.15.5 (catálogo 44) y admin-registrations 1.8.1 pendientes de firma de Neo; commit local sin push
+- 2026-12-11 trinity: T3634 informe Bloque F (0 CRIT, 0 ALTA, 2 MEDIA, 4 BAJA, 5 INFO); no bloquea a /oracle; claude/informe-trinity-T3634-bloque-f-2026-12-11.md (commit 0fa35b8 local)
+- 2026-12-11 lock: T3635 auditoría casos límite invitaciones (362a759..b23b30a): H-01 ALTA (reenvío revive vencidas y salta tope), 4 MEDIA, 4 BAJA, 1 INFO; 0 CRIT; informe claude/informe-lock-T3635-bloque-f-2026-12-11.md; sin push ni [x].
+- 2026-12-11 rama: T3636 dictamen APROBADO CON CONDICIÓN (0 CRIT, 1 ALTA proveedor sin decisión de Neo, 5 MEDIA: retención PENDING al doble, HMAC compartido, baja de cuenta, token en logs, aviso de privacidad, remitente); claude/dictamen-rama-T3636-bloque-f-2026-12-11.md; commit local sin push; T3636 sigue sin [x]
+- 2026-12-11 keymaker: correcciones /lock y /trinity H-01, H-02, H-07, H-08, H-10, T-3 en un commit local; sin tocar H-03..H-06, T-1, T-2
+- 2026-12-11 oracle: T3638 Bloque F PASS con condiciones (0 CRIT/ALTA, 2 MEDIA: DRAFT usados por el código y .env local con EMAIL_DRIVER=resend); claude/veredicto-oracle-T3638-bloque-f-2026-12-11.md
+- 2026-12-11 link: T3637 preparación Terraform (secretos Resend/HMAC, IAM run+viewer deployer, exclusión /register?invite=, inyección en deploy-argos.yml opcional); sin apply ni push; informe claude/preparacion-T3637-2026-12-11.md; commit local
+- 2026-12-11 keymaker: cierre Bloque F sin deuda: 508ac17 (T-1, T-2, H-03, H-04, H-05, C-4, C-5, C-6, C-2) y 1d722aa (compilacion 0.1.2, 1.15.5, 1.8.1); commits locales sin push
+- 2026-12-11 oracle: cierre Bloque F FAIL (0 CRIT, 1 ALTA workflow/HMAC en produccion, 1 MEDIA firmas sin commit); claude/veredicto-oracle-cierre-bloque-f-2026-12-11.md
+- 2026-12-11 oracle: revalidación A-1 3bb3ac6 -> A-1 resuelta; FAIL por M-1 (oráculo débil en t3637 spec L17, verify-oracles rojo). Ver veredicto-oracle-A1-3bb3ac6.
+- 2026-12-11 keymaker: T3650 diagnóstico del contacto del lector QR en research.md (sin cambios de código; migración 0067 y limitador nuevo necesarios); commit local sin push
+- 2026-12-11 architect: T3653 limitador del contacto QR: opcion (b) sobre pet_finder_contacts (limit_key HMAC); borrador DRAFT emergency-finder-contact 0.1.1 pendiente de firma de Neo; commit local
+- 2026-12-11 sati: T3651 prototipos del contacto del lector QR en claude/prototipos-023-bloque-g/ (320/1024/1280 sin desborde); pendientes de aprobación de Neo; commit local sin push
+- 2026-12-11 architect: Bloque G borrador DRAFT emergency-finder-contact 0.2.0 (leido compartido, borrar; listado +id +readAt) pendiente de firma de Neo; commit local sin push

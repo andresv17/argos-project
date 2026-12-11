@@ -1904,3 +1904,42 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 ## 2026-12-10 — admin-parameters 1.15.1 FIRMADA por Neo (orden soberana, decisiones 1-6)
 - Contrato 1.15.1: DRAFT -> APPROVED (firma Neo 2026-12-10) y registrada en contracts/README.md. 7 claves nuevas (6 del prototipo + ai.owner.period_quota_max INTEGER 1..150 def 20, periodo = ai.global_quota_period). ai.owner.daily_quota DEPRECATED sin romper API; plan de retiro en x-sdd-derived (c2) (propuesta 1.16.0).
 - INV-BUG17-006 enmendada de 11 a 14 claves de Escena en el propio contrato (x-sdd-derived d); docs de 017 no editados. Costos imagen 0,039/0,067 USD; claves sin fila no se muestran ni se borran. src/generated intacto (catalogo, no compilable). verify-traceability 023: CUMPLE.
+
+## 2026-12-10 — T3618 sin deuda: admin-parameters 1.15.2 DRAFT + plan H-1/H-2 (orden soberana de Neo)
+- Creado `contracts/openapi/admin-parameters-1.15.2.openapi.yaml` DRAFT (approval null; YAML valido): defecto `scene.global_quota_max` 80->74, referencia Anexo A 39000/67000, respaldo `ai.owner.daily_quota` 1..150, comportamiento normativo de las 7 claves (ventana personal por periodo, contadores `M`+YYYY-MM / `m:ai` / `m:sug` / `sm:`+user sin migracion de esquema), orden de bloqueo, cobertura del reinicio y texto de pantalla fijado.
+- Plan de tarea en `bloque-d-replanificacion.md` §6 (8 pasos, tabla de pruebas, 11 criterios); T3618 en tasks.md anotada como reabierta, sigue `[ ]`. Constitucion (Anexo A 45_000/75_000) no tocada (Nivel 2). traceability 023 CUMPLE.
+- Hallazgos propios: fila `scene.global_quota_max='80'` ya sembrada por migracion 0049/0045 (D-2); textos «hoy/mañana» del Asistente falsos con WEEK/MONTH (D-4). Pendiente de firma de Neo: 1.15.2 y D-1..D-4. Sin commit.
+
+## 2026-12-10 — D-4 de T3618: ai-assistant 0.5.2 DRAFT + error-catalog 0.2.4 DRAFT (textos por periodo)
+- Creados `contracts/openapi/ai-assistant-0.5.2.openapi.yaml` (DRAFT, approval null; YAML valido) y `contracts/errors/error-catalog-0.2.4.json` (DRAFT, JSON valido); README anota ambos. 0.5.1 y 0.2.3 (firmados) NO se editaron; src/ intacto.
+- 0.5.2: `quota.period` (DAY|WEEK|MONTH) y `monthlyResetsAt` requeridos; `dailyLimit` no se renombra (ahora = limite del periodo); textos por periodo en x-sdd-derived (f). 0.2.4: ERR-AI-QUOTA-EXCEEDED por ventana (USER = periodo; GLOBAL = ventana que bloqueo). DAY identico al texto vigente.
+- Hallazgo: el cliente deriva «el 1 de <mes>» de quota.resetsAt diario; con WEEK/MONTH eso es falso, de ahi `monthlyResetsAt`. ERR-VET-QUOTA-EXCEEDED («hoy») se deja: es cuota diaria por enlace/IP, no del periodo. Decisiones D-a/D-b/D-c pendientes de Neo. verify-traceability 023 CUMPLE. Sin commit.
+
+## 2026-12-10 MEDIA-1 T3618 (globalCapReached sin tope mensual)
+- Redactado specs/023-.../contracts/openapi/ai-assistant-0.5.3.openapi.yaml (DRAFT, copia de 0.5.2 + globalCapWindow).
+- Regla: MONTH si el global mensual esta agotado; si no, quota.period si el global del periodo lo esta; si no, null. Reinicio: MONTH->monthlyResetsAt, otro->quota.resetsAt.
+- Alternativa minima sin campo: ninguna limpia; keymaker no debe inferir. Sin firma, sin commit, src/ intacto.
+
+## 2026-12-10 Enmienda admin-parameters 1.15.3 (costos 45000/75000, defecto 66)
+- Redactado specs/023-.../contracts/openapi/admin-parameters-1.15.3.openapi.yaml (DRAFT, aditivo sobre 1.15.2; sin firma).
+- Cambios: costos 39000/67000 -> 45000/75000; defecto 74 -> 66; nota de guardado (66 pasa, 67 falla con modelo 3.1); D-2 80->66 aprobada.
+- bloque-d-replanificacion.md §6 y criterios actualizados a 66 y 45_000/75_000 (solo texto del plan). 1.15.2 intacta, src/ intacto.
+
+## 2026-12-10 · Bloque F: borradores DRAFT email-invitations 0.1.1 y admin-parameters 1.15.4
+- email-invitations 0.1.1 (DRAFT, approval null): resend con cuerpo {email} comparado contra HMAC y 404 uniforme; validate documentado sin correo (solo invitador y vencimiento); contextKind/contextRef se dejan en el esquema como reservados e ignorados (menos invasivo que eliminarlos).
+- admin-parameters 1.15.4 (DRAFT, approval null): 4 claves (ttl_days 1..30 def 7; max_active_per_user 1..100 def 10; ip_limit_per_hour 1..1000 def 20; email.sending_paused bool def false); catalogo 38 -> 42 verificado contra src y c4559d4.
+- 0.1.0 y 1.15.3 intactos; README marca ambos DRAFT pendientes de firma de Neo. Sin src/tests/generated, sin push, sin [x].
+
+## 2026-12-11 — Borradores DRAFT de enmiendas del Bloque F (punto 1 de /keymaker)
+- Redactados sin firma (approval null): email-invitations 0.1.2 (POST /auth/google/start-invite, token en cuerpo, 404 uniforme, sin precarga), admin-parameters 1.15.5 (email.verification_required false y email.verification.ttl_hours 24 [1..168] leídos del catálogo; 42 -> 44) y admin-registrations 1.8.1 (AdminRegistrationItem +invitedBy +emailVerified, sin correo; amenda admin 1.8.0 de 011).
+- README de contratos actualizado con 3 filas DRAFT; ningún APPROVED editado; sin src/tests/generated. Commit local, sin push ni [x].
+
+## 2026-12-11 · T3653 decisión del limitador del contacto QR
+- Elegida opción (b): conteo sobre `pet_finder_contacts` con `limit_key` HMAC (ip/64 + token_hash, dominio `qrc23:`), anulable a las 2 h; misma UoW con `FOR UPDATE` de la ficha (atomicidad y EDGE-023-008).
+- Una sola migración 0067; sin tocar `ip_rate_events`; constante de dominio de 3/h, sin catálogo.
+- Enmienda: borrador DRAFT `emergency-finder-contact-0.1.1` (429 con Retry-After, 404 uniforme, 413), `approval: null`, README actualizado. Decisión en claude/decision-architect-T3653-limitador-qr-2026-12-11.md. Sin src/tests, sin push ni [x].
+
+## 2026-12-11 · Bloque G borrador DRAFT emergency-finder-contact 0.2.0
+- Creado `contracts/openapi/emergency-finder-contact-0.2.0.openapi.yaml` (DRAFT, approval null, supersedes 0.1.1): POST `.../finder-contacts/{contactId}/read` (200, idempotente) y DELETE `.../{contactId}` (204), sesión y CSRF, 401/403 CSRF, 404 uniforme ERR-PET-NOT-FOUND.
+- Listado aditivo: items con `id` y `readAt` (null = nuevo; compartido entre titulares). Decisiones de Neo: leído compartido, cualquier titular ACTIVE borra.
+- README con fila 0.2.0 DRAFT; 0.1.0/0.1.1 intactos; sin src/tests, sin push ni [x].

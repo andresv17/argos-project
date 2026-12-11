@@ -1,0 +1,161 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (contacto del lector del QR; vista del dueno: leido y borrar; #141)"
+  version: 0.2.0
+  description: >
+    BORRADOR DRAFT, enmienda ADITIVA de 0.1.1 (APPROVED). Anade a la vista de titulares marcar un contacto como leido (estado compartido) y borrarlo. El POST publico del lector, el 404 uniforme, el 429 y la purga a 45 dias NO cambian. Pendiente de firma de Neo; el estado lo fija solo Neo.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.2.0
+    status: DRAFT
+    approval: null
+    supersedes: emergency-finder-contact-0.1.1
+    change_type: MINOR
+    change_note: "0.2.0 DRAFT (Architect 2026-12-11, Bloque G, decisiones de Neo sobre el prototipo dueno.html): AÑADE POST /pets/{petId}/finder-contacts/{contactId}/read (marca leido, estado compartido, idempotente, 200) y DELETE /pets/{petId}/finder-contacts/{contactId} (borrado definitivo, 204, cualquier titular ACTIVE). AÑADE a los items del listado los campos id y readAt (null = nuevo). Sin cambio en POST /emergency/{token}/finder-contact ni en 429/404/413/422 de 0.1.1. Requiere firma de Neo."
+    traceability: [REQ-QRC23-002, REQ-QRC23-003, REQ-QRC23-005, INV-023-005, EDGE-023-008, EDGE-023-009]
+servers:
+  - url: /api
+security: []
+paths:
+  /emergency/{token}/finder-contact:
+    post:
+      operationId: leaveFinderContact
+      summary: SIN CAMBIO respecto de 0.1.1 (lector publico por token; 202, 404 uniforme, 413, 422, 429 con Retry-After)
+      x-sdd-unchanged-from: emergency-finder-contact-0.1.1
+      parameters: [{ name: token, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [displayName, contact]
+              properties:
+                displayName: { type: string, minLength: 1, maxLength: 60 }
+                contact: { type: string, minLength: 3, maxLength: 80 }
+                note: { type: string, maxLength: 300 }
+      responses:
+        '202': { description: Recibido; cuerpo fijo, sin datos del dueno }
+        '404': { description: "Uniforme e indistinguible (igual que 0.1.1): token invalido, mal formado, vencido o QR apagado; ERR-PET-NOT-FOUND, instance /emergency" }
+        '413': { description: Cuerpo sobre el tope; sin reflejar valores }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED sin reflejar valores }
+        '429':
+          description: "ERR-RATE-LIMITED (igual que 0.1.1): barrera general por IP y 3 envios aceptados por IP y token por hora; gana el 404 uniforme."
+          headers:
+            Retry-After: { description: Segundos hasta que se libere el cupo, schema: { type: integer, minimum: 1 } }
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/RateLimitedProblem' }
+  /pets/{petId}/finder-contacts:
+    get:
+      operationId: listFinderContacts
+      summary: Titulares ACTIVE (propietario y co-propietarios) ven los contactos recibidos (45 dias), con estado leido compartido
+      security: [{ sessionCookie: [] }]
+      parameters: [{ name: petId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: >
+            Lista, mas recientes primero; Cache-Control no-store. Cada item conserva displayName, contact, note, createdAt (0.1.1) y AÑADE id y readAt. Contacto y nota siguen siendo texto plano.
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/FinderContactItem' }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+        '403': { description: "ERR-ACC-FORBIDDEN (sin cambio de 0.1.1)" }
+  /pets/{petId}/finder-contacts/{contactId}/read:
+    post:
+      operationId: markFinderContactRead
+      summary: Un titular ACTIVE marca el contacto como leido para todos los titulares de la mascota (sesion y CSRF; idempotente)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: petId, in: path, required: true, schema: { type: string } }
+        - { name: contactId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: >
+            Marcado (o ya lo estaba: repetir no cambia readAt ni da error). El estado es compartido entre propietario y co-propietarios. Cache-Control no-store.
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, readAt]
+                properties:
+                  id: { type: string }
+                  readAt: { type: string, format: date-time }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+        '403': { description: ERR-AUTH-CSRF-REJECTED (falta o es invalido el token CSRF) }
+        '404': { $ref: '#/components/responses/FinderContactNotFound' }
+  /pets/{petId}/finder-contacts/{contactId}:
+    delete:
+      operationId: deleteFinderContact
+      summary: Un titular ACTIVE borra definitivamente el contacto para todos los titulares (sesion y CSRF)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: petId, in: path, required: true, schema: { type: string } }
+        - { name: contactId, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: "Borrado definitivo, sin cuerpo; no se puede deshacer. No se registra el contenido del lector en logs ni auditoria." }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+        '403': { description: ERR-AUTH-CSRF-REJECTED (falta o es invalido el token CSRF) }
+        '404': { $ref: '#/components/responses/FinderContactNotFound' }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+  responses:
+    FinderContactNotFound:
+      description: >
+        Uniforme e indistinguible: el contacto no existe, ya fue borrado o purgado, la mascota no existe, o la mascota no es de un hogar donde quien llama es titular ACTIVE. Mismo problema ERR-PET-NOT-FOUND e instance constante; nunca revela si el contacto existe ni expone datos del lector a quien no es titular.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/NotFoundProblem' }
+  schemas:
+    FinderContactItem:
+      type: object
+      additionalProperties: false
+      required: [id, displayName, contact, createdAt, readAt]
+      properties:
+        id: { type: string, description: "ADITIVO 0.2.0; identificador opaco del contacto" }
+        displayName: { type: string }
+        contact: { type: string }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: [string, 'null'], format: date-time, description: "ADITIVO 0.2.0; estado leido COMPARTIDO por todos los titulares de la mascota; null = nuevo" }
+    RateLimitedProblem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer, enum: [429] }
+        code: { type: string, enum: [ERR-RATE-LIMITED] }
+    NotFoundProblem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer, enum: [404] }
+        code: { type: string, enum: [ERR-PET-NOT-FOUND] }
+    NotificationTypeDelta:
+      type: string
+      enum: [QR_CONTACT_LEFT]
+x-sdd-derived:
+  - "ADITIVO (a) POST /pets/{petId}/finder-contacts/{contactId}/read y DELETE /pets/{petId}/finder-contacts/{contactId}; ambos con sesion y CSRF, solo titulares ACTIVE (propietario y co-propietarios)."
+  - "ADITIVO (b) Items del listado con id y readAt (null = nuevo). readAt es un unico valor por contacto, compartido entre titulares (decision de Neo); no hay estado por usuario."
+  - "ADITIVO (c) Borrado: cualquier titular ACTIVE puede borrar (decision de Neo); es definitivo y vale para todos. 404 uniforme para contacto inexistente, ya borrado/purgado o de mascota ajena; el POST/DELETE de quien no es titular no revela si el contacto existe."
+  - "NO CAMBIA de 0.1.1: POST /emergency/{token}/finder-contact (202, 404 uniforme, 413, 422, 429 con Retry-After y dos barreras), purga a 45 dias, nota como texto plano sin enlaces, tipo QR_CONTACT_LEFT y notificacion sin texto del lector, limite por IP y token con clave HMAC. El GET conserva 403 ERR-ACC-FORBIDDEN y todos sus campos previos."
+  - "Estado: DRAFT, approval null; lo fija solo Neo. 0.1.0 y 0.1.1 permanecen APPROVED e intactos."
