@@ -5333,3 +5333,6 @@
 - 2026-12-11 rama: T3756 dictamen R3 correo APROBADO CON CONDICIÓN (0 CRIT; C1 ALTA §13 «no se envía por correo» falso; C2 ALTA §12 sin canal de correo; C3 MEDIA base legal default; C4 MEDIA supresión R4); claude/dictamen-rama-R3-correo-2026-12-11.md; commit local sin push; sin [x]
 - 2026-12-11 morpheus: rama R3 APROBADO CON CONDICIÓN (536b9e6); C1/C2 ALTA texto de Política; C3 decisión Neo.
 - 2026-12-11 oracle: T3780 validación R3 PASS (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO); claude/veredicto-oracle-R3-T3780-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: oracle R3 PASS (32fbec3); consolidado a Neo: rama R3 condiciones, firma 0.1.2, [x] T3752..T3756 y T3780.
+- 2026-12-11 morpheus: directiva 264 de Neo; R3 cerrado (0.1.2 firmado); despacho textos Política y arranque R4.
+- 2026-12-11 keymaker: Política C1 (§13 correo opt-in) y C2 (§12 correo de notificaciones, borrador) de rama R3 aplicadas; fixture y huella al día; gates verdes; commit local sin push, sin [x]

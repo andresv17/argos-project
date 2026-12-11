@@ -5467,3 +5467,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - T3754: «Preferencias de correo» en Mi cuenta → Preferencias (`NotificationEmailPreferences.tsx`, cliente en `notifications-api.ts`): cinco temas, interruptores, deshabilitados con aviso si el correo no está verificado o falta, sin «Reenviar confirmación».
 - T3755: suites t3752 (API), t3753 (API despachador), t3754 (UI), t3755 (dominio y plantillas); paridad de esquemas actualizada (PG 71 / SQLite 75 migraciones, 76 tablas).
 - Pendiente: tipos de R5 sin plantilla (no se envían), enlace de baja y tabla de supresión (R4, T3761/T3774), PG real sin verificar. Falla preexistente ajena `ui-invitation-logs.security.spec` (finder-contact-api.ts). Sin push, sin [x], sin tocar contratos ni tasks.md.
+
+## 2026-12-11 — Textos de Política C1/C2 de rama R3 (directiva 264 de Neo)
+- §13 «Para qué»: la frase «No se envía por correo…» pasa a «Te avisamos por correo, aparte de las notificaciones de la app, solo si lo activas en Mi cuenta → Preferencias de correo.» (C1).
+- §12: nuevo punto BORRADOR «Correo de notificaciones de mascotas» (canal independiente de la app, Resend con nombre de mascota y enlace, registro de envío 45 días, preferencias hasta borrar la cuenta, borrado con la cuenta); aviso «Borrador pendiente de revisión» ahora dice «cinco puntos» y conserva retiro en T3808 antes de T3624 (C2).
+- Fixture privacy-baseline.html y huella sha256 de t3519 (c69ba5b5...) actualizadas; versión legal 0.2.0 sin cambio. Gates: tsc 0, vitest t1810+t3519+t3656+t2651 verde, oracles CUMPLE, traceability 023 CUMPLE. Sin push, sin [x].
