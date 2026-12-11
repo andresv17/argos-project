@@ -6,11 +6,11 @@ info:
   description: >
     Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Lista opt-in de Novedades (nace en false), gestion en «Mi cuenta» y baja publica en un clic (RFC 8058) por token HMAC con clave propia, idempotente,
     valida tambien para los temas del canal de correo de notificaciones. Corregido el 2026-12-11 (directiva 266, D-R4-02/03/04/05, H-R4-01): el token de la cabecera List-Unsubscribe viaja en la consulta del URL (POST sin cuerpo propio, RFC 8058) y el boton de /baja-correo lo envia en el cuerpo. El resumen periodico de salud y vacunas queda fuera (backlog-futuro.md). El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, T3759"
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-12-11). +GET y +PUT /account/email-subscriptions, +POST /email/unsubscribe (publico; token en consulta para la cabecera RFC 8058 o en el cuerpo para el boton, H-R4-01/D-R4-02), +POST /email/unsubscribe/validate (publico). Requiere error-catalog 0.2.6 (ERR-EML23-UNSUBSCRIBE-INVALID). Corregido en DRAFT sin cambiar version (approval null) el 2026-12-11 por directiva 266 de Neo. Firma de Neo: T3759."

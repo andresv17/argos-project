@@ -7,11 +7,11 @@ info:
     Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Endpoint publico que recibe eventos del proveedor de correo (rebote duro, queja de spam) y suspende el envio a esa direccion. Firma verificada
     obligatoria, idempotente por id de evento, respuesta uniforme. Proveedor ELEGIDO por Neo (D-R4-01, directiva 266): Resend (ya verificado para tipi.pet); el webhook se implementa SOLO para Resend (T3763), sin Mailgun ni SES. La firma es la de Svix que usa Resend
     (cabeceras svix-id, svix-timestamp, svix-signature), marcada «a confirmar con la documentacion vigente de Resend en T3763». El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, T3759"
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-12-11). +POST /email/webhooks/{provider}. Corregido en DRAFT sin cambiar version (approval null) el 2026-12-11 por directiva 266 de Neo: D-R4-01 proveedor Resend con firma Svix (svix-id, svix-timestamp, svix-signature, tolerancia 5 min, a confirmar en T3763), provider enum [resend], retencion 24 meses (D-R4-05). Firma de Neo: T3759."

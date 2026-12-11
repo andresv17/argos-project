@@ -6,11 +6,11 @@ info:
   description: >
     Enmienda DRAFT (Architect 2026-12-11, orden de Neo D23-26). MINOR aditiva sobre auth-registration 0.5.0 (APPROVED, NO se edita; el archivo auth-registration-0.1.0.openapi.yaml conserva su nombre). Agrega al registro
     local el campo opcional newsletterOptIn (checkbox NO premarcado de Novedades, defecto false). Sin cambios en el resto del registro, el login ni la clave temporal. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.6.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, T3760"
     amends: "auth-registration 0.5.0 (specs/023-invitaciones-carne-novedades-pulido/contracts/openapi/auth-registration-0.5.0.openapi.yaml, APPROVED T3825; la cadena 0.1.0..0.4.0 es el archivo auth-registration-0.1.0.openapi.yaml)"
     supersedes: null
     change_type: MINOR
