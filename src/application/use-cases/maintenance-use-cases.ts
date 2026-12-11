@@ -528,8 +528,16 @@ export async function purgeFinderContacts(deps: Pick<ApplicationDeps, 'uow' | 'c
   let limitKeysCleared = 0;
   try {
     limitKeysCleared = await deps.uow.runInTransaction((r) => r.finderContacts.clearLimitKeysBefore(shiftIsoTimestamp(startedAt, -QR_CONTACT_LIMIT_KEY_RETENTION_HOURS * HOUR_MS)), { lockTimeoutMs: FINDER_CONTACT_PURGE_LOCK_TIMEOUT_MS });
-    // Contadores del tope diario (sin datos personales): fuera los de mas de 2 dias.
+  } catch (error) {
+    reportMaintenanceFailure('purgeFinderContacts', error); // sin identificadores; la siguiente pasada reanuda
+  }
+  // Contadores del tope diario (sin datos personales): fuera los de mas de 2 dias. Aislado: su fallo no salta la purga de contactos.
+  try {
     await deps.uow.runInTransaction((r) => r.finderContacts.purgeDaysBefore(platformDayOf(shiftIsoTimestamp(startedAt, -2 * 24 * HOUR_MS))), { lockTimeoutMs: FINDER_CONTACT_PURGE_LOCK_TIMEOUT_MS });
+  } catch (error) {
+    reportMaintenanceFailure('purgeFinderContacts', error);
+  }
+  try {
     for (;;) {
       const batch = await deps.uow.runInTransaction((r) => r.finderContacts.purgeExpired(startedAt, FINDER_CONTACT_PURGE_BATCH), { lockTimeoutMs: FINDER_CONTACT_PURGE_LOCK_TIMEOUT_MS });
       contactsPurged += batch;

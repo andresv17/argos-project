@@ -70,4 +70,13 @@ describe('T3655 purga de los contactos del lector del QR [REQ-QRC23-004]', () =>
     api.db.exec('DROP TABLE pet_finder_contacts');
     await expect(purgeFinderContacts(api.deps)).resolves.toEqual({ contactsPurged: 0, limitKeysCleared: 0 });
   });
+
+  it('B-1: un fallo al purgar los contadores diarios no salta la purga de los contactos de 45 dias', async () => {
+    api = await createApi();
+    api.clock.setClock(NOW.slice(0, 10), NOW);
+    seed(api, 'a-vencido', -(QR_CONTACT_RETENTION_DAYS + 1) * DAY, null);
+    api.db.exec('DROP TABLE pet_finder_contact_daily');
+    expect((await purgeFinderContacts(api.deps)).contactsPurged).toBe(1);
+    expect(ids(api)).toEqual([]);
+  });
 });
