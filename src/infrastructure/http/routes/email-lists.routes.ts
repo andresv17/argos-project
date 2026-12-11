@@ -17,6 +17,7 @@ import { jsonBody, rawBody } from '../request-input.ts';
 import type { RouteContext } from './use-cases.ts';
 
 export const EMAIL_WEBHOOK_BODY_LIMIT = 65_536;
+export const UNSUBSCRIBE_BODY_LIMIT = 4096;
 
 /** Token de baja del URL (consulta), del JSON o del form, en ese orden; `undefined` si no hay o el cuerpo no se reconoce (no es un 422: todo es el 404 uniforme). */
 export function unsubscribeTokenOf(request: FastifyRequest): unknown {
@@ -58,13 +59,13 @@ export function registerEmailListsRoutes(app: FastifyInstance, { useCases }: Rou
     return useCases.putEmailSubscriptions.execute(request.userId, jsonBody(request.body));
   });
 
-  app.post('/api/email/unsubscribe', async (request, reply) => {
+  app.post('/api/email/unsubscribe', { bodyLimit: UNSUBSCRIBE_BODY_LIMIT }, async (request, reply) => {
     noStore(reply);
     await useCases.unsubscribeEmail.execute(unsubscribeTokenOf(request), request.ip);
     return reply.status(204).send();
   });
 
-  app.post('/api/email/unsubscribe/validate', async (request, reply) => {
+  app.post('/api/email/unsubscribe/validate', { bodyLimit: UNSUBSCRIBE_BODY_LIMIT }, async (request, reply) => {
     noStore(reply);
     return useCases.validateUnsubscribeToken.execute(jsonBody(request.body), request.ip);
   });

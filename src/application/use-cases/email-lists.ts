@@ -86,15 +86,22 @@ export class UnsubscribeUseCase {
 
   /** `token` = el candidato leido (consulta, JSON o form, en ese orden; lo resuelve la ruta). 204 (retorno) o 404 uniforme. */
   async execute(token: unknown, clientIp: string): Promise<void> {
-    this.ipLimiter.consume(clientIp, await readIpLimit(this.deps));
     const parsed = verifyUnsubscribeToken(unsubscribeKeyOf(this.deps), token);
-    if (parsed === null) throw unsubscribeInvalid();
+    if (parsed === null) return this.failed(clientIp);
     const now = this.deps.clock.nowIsoTimestamp();
+    let found = true;
     await this.deps.uow.runInTransaction(async (r) => {
-      if ((await r.users.findById(parsed.userId)) === null) throw unsubscribeInvalid();
+      if ((await r.users.findById(parsed.userId)) === null) { found = false; return; }
       if (isNotificationTopic(parsed.topic)) await r.notificationEmail.upsert(parsed.userId, { [parsed.topic]: false }, now);
       else await r.emailSubscriptions.set(parsed.userId, 'NOVEDADES', false, 'UNSUBSCRIBE_LINK', now);
     });
+    if (!found) await this.failed(clientIp);
+  }
+
+  /** M-R4-01: el limite por IP cuenta solo los fallos de verificacion (un token valido no se puede fabricar; la baja masiva de Gmail/Yahoo/Apple no debe recibir 429). */
+  private async failed(clientIp: string): Promise<never> {
+    this.ipLimiter.consume(clientIp, await readIpLimit(this.deps));
+    throw unsubscribeInvalid();
   }
 }
 
@@ -104,12 +111,17 @@ export class ValidateUnsubscribeTokenUseCase {
 
   /** Devuelve solo el tema; nunca correo, usuario ni estado actual. No baja nada. */
   async execute(input: unknown, clientIp: string): Promise<{ readonly topic: UnsubscribeTopic }> {
-    this.ipLimiter.consume(clientIp, await readIpLimit(this.deps));
     const token = typeof input === 'object' && input !== null && !Array.isArray(input) && Object.keys(input).every((k) => k === 'token') ? (input as Record<string, unknown>)['token'] : undefined;
     const parsed = verifyUnsubscribeToken(unsubscribeKeyOf(this.deps), token);
-    if (parsed === null) throw unsubscribeInvalid();
-    if ((await this.deps.uow.runInTransaction((r) => r.users.findById(parsed.userId))) === null) throw unsubscribeInvalid();
+    if (parsed === null) return this.failed(clientIp);
+    if ((await this.deps.uow.runInTransaction((r) => r.users.findById(parsed.userId))) === null) return this.failed(clientIp);
     return { topic: parsed.topic };
+  }
+
+  /** M-R4-01: solo los fallos de verificacion consumen el limite por IP. */
+  private async failed(clientIp: string): Promise<never> {
+    this.ipLimiter.consume(clientIp, await readIpLimit(this.deps));
+    throw unsubscribeInvalid();
   }
 }
 

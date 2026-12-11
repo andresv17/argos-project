@@ -156,6 +156,30 @@ describe('T3761 baja en un clic [REQ-INV23-023, EDGE-023-027]', () => {
   });
 });
 
+describe('M-R4-01 limite por IP solo cuenta fallos de verificacion [INV-023-013]', () => {
+  it('100 bajas validas desde la misma IP son 204 (idempotentes) aunque el tope sea 2; 100 tokens invalidos dan 429 tras el umbral', async () => {
+    const { a } = await boot();
+    a.db.prepare("INSERT INTO platform_parameters (key, value, description, updated_at) VALUES ('email.unsubscribe.ip_limit_per_hour', '2', 'prueba', '2026-11-20T00:00:00.000Z')").run();
+    await a.call('POST', '/api/auth/register', { body: registration({ username: 'c.c', email: 'c@ejemplo.com', newsletterOptIn: true }), contract: false });
+    const token = tokenFor(a, 'NOVEDADES', 'c.c');
+    const ok = new Set<number>();
+    for (let i = 0; i < 100; i += 1) ok.add((await post(a, `/api/email/unsubscribe?token=${encodeURIComponent(token)}`, { raw: 'List-Unsubscribe=One-Click', headers: { 'content-type': 'application/x-www-form-urlencoded' }, ip: '198.51.100.9' })).status);
+    expect([...ok]).toEqual([204]);
+    expect(sub(a, 'c.c')).toMatchObject({ subscribed: 0 });
+    const bad = new Set<number>();
+    for (let i = 0; i < 100; i += 1) bad.add((await post(a, '/api/email/unsubscribe', { body: { token: 'x' }, ip: '198.51.100.9' })).status);
+    expect([...bad].sort()).toEqual([404, 429]);
+    // aun agotado el cupo por fallos, la baja valida desde esa IP no pierde su efecto (INV-023-013)
+    expect((await post(a, `/api/email/unsubscribe?token=${encodeURIComponent(token)}`, { raw: 'List-Unsubscribe=One-Click', headers: { 'content-type': 'application/x-www-form-urlencoded' }, ip: '198.51.100.9' })).status).toBe(204);
+  });
+
+  it('B-R4-02: el cuerpo de la baja mayor de 4 KB se rechaza en el limite de la ruta (422 del manejador global) sin procesarlo', async () => {
+    const { a } = await boot();
+    const r = await post(a, '/api/email/unsubscribe', { body: { token: 'x'.repeat(6000) }, ip: '198.51.100.10' });
+    expect(r.status).toBe(422);
+  });
+});
+
 describe('T3764 Mi cuenta: GET y PUT de /api/account/email-subscriptions [REQ-INV23-021]', () => {
   it('nace en false, el alta escribe ACCOUNT con consent_at, la baja conserva consent_at y todo es idempotente', async () => {
     const { a } = await boot();

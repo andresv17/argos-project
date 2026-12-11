@@ -208,6 +208,8 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   // 023 F R4 (T3761/T3763): claves PROPIAS de la baja en un clic y de la supresion (distintas entre si, de invitaciones y de auditoria) y secreto del webhook de Resend; solo por entorno.
   const emailLists = loadEmailListsConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret, inviteSecret: inviteHmac.secret });
   const publicBaseUrl = config.publicBaseUrl ?? `http://127.0.0.1:${config.port}`;
+  // B-R4-03: con Resend, una base no https hace que el correo de notificacion y de lista no salga (falla cerrado: sin List-Unsubscribe https); se avisa en voz alta, sin imprimir la URL.
+  if (emailConfig !== null && !publicBaseUrl.startsWith('https://')) console.warn('[email] ARGOS_PUBLIC_BASE_URL no es https: los correos de notificacion y de lista (List-Unsubscribe https obligatorio) NO se enviaran hasta usar una base https.');
   const deps: ApplicationDeps = {
     // 023 F R3 (T3753): el despachador del correo de notificaciones se suscribe a la UoW (entrega tras el commit, fuera de la ruta crítica); sin `deps.email` no entrega nada.
     uow: withNotificationEmail(persistence.uow, () => deps),
