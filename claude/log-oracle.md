@@ -1882,3 +1882,9 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). B-R4-ORA-01 (H-R4-A/B) cerrado en código: _PREV solo por entorno, versión distinta, clave >=32; verify acepta vigente y anterior; isSuppressed consulta ambas; firmado solo vigente.
 - Política §9:233 y §12:316 sin «no enviamos boletines», versión legal 0.2.0, aviso retirado en T3808; fallos preexistentes corregidos.
 - Gates: tsc 0; vitest dirigido 13 archivos 125/125; oráculos CUMPLE; trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-PREV-politica-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — R6 control operativo (T3783; b047cb2, 41572d8, 6c265cb)
+- Auditoría forense: catálogo 52 claves, modo efectivo, límites, UI, oráculos, generated y contracts. Todo conforme salvo un oráculo.
+- Hallazgo MEDIA R6-ORA-01: `tests/unit/t3618-claves-admin-parameters-1151-023.spec.ts:28` slice(-13,-6) debe ser (-21,-14); falla. INFO R6-ORA-02.
+- Gates: tsc 0; vitest dirigido 35/36 archivos (1 falla); oráculos CUMPLE; trazabilidad 023 CUMPLE; src/generated vacío.
+- Acta: claude/veredicto-oracle-R6-T3783-2026-12-11.md. BLOQUEADO a /keymaker (MAX_RETRY=1). Sin [x], sin push.
