@@ -1987,3 +1987,7 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 
 ## 2026-12-11 · Decisión 7 (directiva 270): spec.md alineado a POST /validate
 - REQ-INV23-023 (spec.md línea 197): `GET /api/email/unsubscribe/validate` -> `POST /api/email/unsubscribe/validate`, igual al contrato email-subscriptions 0.1.0 y al código. Sin cambio de requisitos. plan.md y tasks.md sin menciones GET de /validate. Sin tocar src/tests/contracts/logos, sin [x].
+
+## 2026-12-11 · email-transactional 0.1.3 DRAFT (R5 de #76, prerrequisito de T3767/T3768)
+- Creado `contracts/openapi/email-transactional-0.1.3.openapi.yaml` (DRAFT, `approval: null`, supersedes 0.1.2, MINOR): cierra campos de los 11 tipos de R5 y mapa tipo 016 -> plantilla en x-sdd-derived (i)(j)(k). Corrige drift: CARE_ROUTINE_OVERDUE sin `routineName` (016 solo lo admite en CARE_ROUTINE_DONE), `expiresAt` -> `occurredAt`; `username` en todas las NOTIFICATION y NEWS_PUBLISHED; INVITE_EXISTING_USER con `inviteKind` HOUSEHOLD|CO_OWNER.
+- Enum sin cambios (22 tipos; se conserva NEWS_PUBLISHED). Dudas para Neo: cuidador existente sin tipo 016, nombre de hogar/mascota en invitaciones (016 params NONE), nombre NEWS_PUBLISHED. README fila DRAFT. YAML validado con ruby. Sin src/tests/tasks.md/logos, sin firma ni [x].

@@ -5375,3 +5375,8 @@
 - 2026-12-11 rama: revalidacion 3 textos §12 (66c1a86): APROBADO CON CONDICION (C-1 aviso mascotas en queja, C-2 emisor R5 MARKETING, C-3 bump version). Dictamen claude/dictamen-rama-R4-textos-revalidacion3-2026-12-11.md
 - 2026-12-11 morpheus: rama revalidación 3 §12 APROBADO CON CONDICIÓN (68b2cfe); C-1 pendiente de Neo.
 - 2026-12-11 keymaker: R6 T3772/T3773 (catalogo 52 claves, modo de envio en invitaciones, subbloque Correo de Tipi en /admin, oraculos 44->52, suites t3772); gates verdes; contratos sin recompilar; sin push, sin [x]
+- 2026-12-11 morpheus: R6 implementado (b047cb2, 41572d8); oracle T3783 en curso.
+- 2026-12-11 oracle: R6 T3783 BLOQUEADO (1 MEDIA oráculo t3618-claves slice(-13,-6) roto, 1 INFO); resto conforme; claude/veredicto-oracle-R6-T3783-2026-12-11.md; commit local sin push
+- 2026-12-11 Revalidacion corta R6-T3783 sobre 531382f: PASS (R6-ORA-01 cerrada). tsc 0, vitest dirigido 24 archivos 269 verdes, oraculos y trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-R6-T3783-revalidacion-2026-12-11.md. Sin [x], sin push.
+- 2026-12-11 morpheus: R6 PASS (6cd64b1); architect 0.1.3 DRAFT para R5 en curso.
+- 2026-12-11 architect: email-transactional 0.1.3 DRAFT (R5: campos y mapa 016->plantilla de 11 tipos); README; sin firma ni [x]
