@@ -1943,3 +1943,13 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 - Creado `contracts/openapi/emergency-finder-contact-0.2.0.openapi.yaml` (DRAFT, approval null, supersedes 0.1.1): POST `.../finder-contacts/{contactId}/read` (200, idempotente) y DELETE `.../{contactId}` (204), sesión y CSRF, 401/403 CSRF, 404 uniforme ERR-PET-NOT-FOUND.
 - Listado aditivo: items con `id` y `readAt` (null = nuevo; compartido entre titulares). Decisiones de Neo: leído compartido, cualquier titular ACTIVE borra.
 - README con fila 0.2.0 DRAFT; 0.1.0/0.1.1 intactos; sin src/tests, sin push ni [x].
+
+## 2026-12-11 · emergency-finder-contact 0.2.0 ajustado y plan de ampliación de #76
+- 0.2.0 (DRAFT, approval null): listado `{contacts:[...]}` con ejemplo; 429 de barrera general por IP antes del 404 y «nunca 429» solo para límites de contactos; borrado por cualquier titular ACTIVE, 404 uniforme a no titulares y canal de supresión del lector (contacto del titular y contacto@tipi.pet) en x-sdd-derived; tope 10/mascota/día natural (America/Bogota) con Retry-After.
+- No hay código adecuado (ERR-INV23-LIMIT-REACHED es de invitaciones): propuesto aditivo ERR-QRC23-DAILY-CAP-REACHED (catálogo 0.2.5, firma de Neo).
+- Plan #76 completo en claude/plan-ampliacion-76-2026-12-11.md: T3735..T3789, 5 contratos nuevos y 4 enmiendas por versión; spec.md y tasks.md sin tocar; sin src/tests, sin push ni [x].
+
+## 2026-12-11 · Enmienda E4 (D23-26): ampliación de #76 aplicada a spec/plan/tasks y contratos DRAFT
+- Neo aprobó las seis decisiones de §4. spec.md: D23-26 (+detalle: equivalencia de rutas, mapa tema→tipos de 016, correo mínimo de QR), D23-01/D23-15/«Sin correo» de D23-14 anuladas, no-alcance ajustado, REQ-INV23-012..030, INV-023-011..013, EDGE-023-023..030, SC-023-013/014. backlog-futuro.md (resumen periódico FUERA).
+- tasks.md: sub-bloques R1..R7 (T3735..T3784; T3785..T3789 reservadas; oracle por sub-bloque T3778..T3783 y consolidado T3776), mapa GH, T3716, deps de T3638/T3790; plan.md y data-model.md con E4.
+- Contratos DRAFT (approval null): auth-password-reset 0.1.0, email-transactional 0.1.0, notification-email-preferences 0.1.0, email-subscriptions 0.1.0, email-provider-webhooks 0.1.0, auth-registration 0.6.0, admin-parameters 1.16.0 (44→52 claves), error-catalog 0.2.6 (0.2.5 no se emite). README renumerado (se retiró la fila DRAFT obsoleta de email-invitations 0.1.1). verify-traceability: spec→tasks 179/179; el gate falla solo por pureza en src/domain/emergency/finder-contact.ts:20 (edición paralela de keymaker, no mía). Sin src/tests, push, firmas ni [x].

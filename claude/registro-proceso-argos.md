@@ -5272,3 +5272,17 @@
 - 2026-12-11 architect: T3653 limitador del contacto QR: opcion (b) sobre pet_finder_contacts (limit_key HMAC); borrador DRAFT emergency-finder-contact 0.1.1 pendiente de firma de Neo; commit local
 - 2026-12-11 sati: T3651 prototipos del contacto del lector QR en claude/prototipos-023-bloque-g/ (320/1024/1280 sin desborde); pendientes de aprobación de Neo; commit local sin push
 - 2026-12-11 architect: Bloque G borrador DRAFT emergency-finder-contact 0.2.0 (leido compartido, borrar; listado +id +readAt) pendiente de firma de Neo; commit local sin push
+- 2026-12-11 keymaker: Bloque G T3653 migración PG 0067 / SQLite 0071 pet_finder_contacts + POST /api/emergency/{token}/finder-contact con limitador 3/IP+token/h (commit local sin push)
+- 2026-12-11 keymaker: Bloque G T3654 aviso QR_CONTACT_LEFT a titulares (dedupeKey = id de contacto, sin coalescer) y GET /api/pets/{petId}/finder-contacts (commit local sin push)
+- 2026-12-11 keymaker: Bloque G T3655 purga de contactos del lector a los 45 días en el barrido diario (purgeFinderContacts); T3656 y acciones leído/borrar pendientes (commit local sin push)
+- 2026-12-11 keymaker: corregidos t3156, t3268, t3311 (por prefijo, no por cola) y h07 (excepción justificada user-existence-trace); documentada numeración SQLite = PG + 4; commit local
+- 2026-12-11 trinity: T3658 informe contacto lector QR (0 CRIT, 0 ALTA, 2 MEDIA, 3 BAJA, 5 INFO); claude/informe-trinity-T3658-qr-2026-12-11.md; commit local sin push
+- 2026-12-11 oracle: Bloque G T3653..T3655 + b60c2b7 PASS (0 CRIT/ALTA, 1 MEDIA documental {contacts} para 0.2.0); claude/veredicto-oracle-bloque-g-2026-12-11.md
+- 2026-12-11 rama: T3659 dictamen APROBADO CON CONDICIÓN (0 CRIT; 2 ALTA: aviso no implementado en UI y privacidad sin QR/lector; 2 MEDIA: «terceros» y canal de supresión; purga tras pasos sin catch; cadencia real cada 15 min; B-1 clave del limitador); claude/dictamen-rama-T3659-qr-2026-12-11.md; commit local sin push; T3659 sigue sin [x]
+- 2026-12-11 morpheus: órdenes Neo Bloque G y ampliación de #76; architect 0.2.0 y plan; keymaker B.1-B.3.
+- 2026-12-11 architect: emergency-finder-contact 0.2.0 ajustado (envoltorio {contacts}, 429/404, supresión, tope 10/día) y plan de ampliación de #76 (T3735..T3789) en claude/plan-ampliacion-76-2026-12-11.md; pendientes de Neo; commit local sin push
+- 2026-12-11 keymaker: correcciones Neo B.1 (8cacbde), B.2 (c0f216c), B.3 (c798f27); commits locales sin push; falla preexistente t3618-fila-a-fila (filas de correo sin prototipo)
+- 2026-12-11 morpheus: cierre de sesión; handover claude/handover-morpheus-2026-12-11.md; HEAD c798f27, sin push.
+- 2026-12-11 morpheus: inicio de sesión; estado leído de disco, HEAD c798f27, Logos OFF; a la espera de decisiones de Neo (1..8 del handover).
+- 2026-12-11 morpheus: Logos ON; directiva Neo aprobada; despachados keymaker (Bloque G T3656) y architect (ampliación #76).
+- 2026-12-11 architect: Enmienda E4 (D23-26) aplicada: spec/plan/tasks T3735..T3789 (R1..R7, REQ-INV23-012..030), backlog-futuro.md y 8 contratos DRAFT (5 nuevos + auth-registration 0.6.0, admin-parameters 1.16.0, error-catalog 0.2.6) pendientes de firma de Neo; commits locales sin push
