@@ -17,7 +17,6 @@ import { ImageLightbox } from './ImageLightbox.tsx';
 
 export const PET_CARD_UI = {
   title: 'Carné digital',
-  intro: 'Una imagen con los datos básicos de tu mascota para guardarla o enviarla. No incluye tu teléfono ni tus datos.',
   includeMicrochip: 'Incluir el microchip',
   includeBirthDate: 'Incluir la fecha de nacimiento',
   download: 'Descargar PNG',
@@ -125,7 +124,6 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false 
       <h3 id={`pet-card-title-${profile.id}`} ref={titleRef} tabIndex={-1} className="text-lg font-semibold focus:outline-none">
         {PET_CARD_UI.title}
       </h3>
-      <p className="max-w-prose text-sm text-slate-800">{PET_CARD_UI.intro}</p>
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
         <div className="mx-auto w-full max-w-sm min-w-0">
           {png === null ? (

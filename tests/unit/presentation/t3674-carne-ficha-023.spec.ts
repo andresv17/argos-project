@@ -51,8 +51,10 @@ describe('T3674 PetCardDownload (marcado inicial)', () => {
     expect(deceased).toContain(PET_CARD_UI.memorialNote);
     expect(deceased).not.toContain(PET_CARD_TEXTS.noQrNote);
   });
-  it('no incluye telefono ni datos del dueno en el texto visible', () => {
-    expect(markup().toLowerCase()).toContain('no incluye tu teléfono ni tus datos');
+  it('no repite el texto introductorio retirado por decision de Neo (sin telefono ni datos del dueno)', () => {
+    expect(markup().toLowerCase()).not.toContain('datos básicos de tu mascota');
+    expect(markup().toLowerCase()).not.toContain('tu teléfono');
+    expect(PET_CARD_UI).not.toHaveProperty('intro');
   });
 });
 
