@@ -1961,3 +1961,12 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 ## 2026-12-11 · email-transactional 0.1.1 DRAFT (BAJA-1 oracle R1/R2)
 - Creado `contracts/openapi/email-transactional-0.1.1.openapi.yaml` (DRAFT, `approval: null`, supersedes 0.1.0, PATCH): PASSWORD_CHANGED `fields: [changedAt, scope]` (nuevo schema `PasswordChangedScope` ALL|OTHERS), se retira `supportHint` (el código no lo usa). Resto idéntico; 0.1.0 intacto.
 - README: fila DRAFT 0.1.1. YAML validado con ruby. Sin src/tests, sin push, sin firma ni [x].
+
+## 2026-12-11 · T3749 diagnóstico R3 (directiva 258, canal de correo con opt-in)
+- Sección «T3749 diagnóstico R3» añadida a `specs/023-invitaciones-carne-novedades-pulido/research.md` (commit f7aab42): emisor único `notification-emitter.ts:62`, regímenes de UoW, mapa tema→tipos, sin cola ni reintentos, enganche antes de la preferencia in-app y envío tras commit, defecto por fila ausente.
+- Hallazgos: H-R3-01 (dedupe con in-app apagado; propuesta tabla `notification_email_dispatch`, decide Neo en T3751), H-R3-02 (defecto true de QR casi vacío en cuentas previas por regla de correo verificado), H-R3-03 (drift de plantilla INVITE_EXISTING_USER, R5).
+- Sin cambios en src/tests/contratos/tasks.md; sin [x]; sin firma ni push.
+
+## 2026-12-11 · R3 decisiones H-R3-01/02 (directiva 260): tabla de despacho y contrato DRAFT
+- data-model.md: `notification_email_dispatch (user_id, dedupe_key, sent_at)`, único `(user_id, dedupe_key)`, purga 45 días; numeración propuesta: preferencias PG 0070/SQLite 0074, despacho PG 0071/SQLite 0075 (últimos aplicados PG 0069, SQLite 0073).
+- notification-email-preferences 0.1.0 sigue DRAFT (`approval: null`): +`emailStatus`, PUT parcial idempotente, sin ACTIVITY, notas (g)(h)(i). README y research.md (nota de decisión) actualizados. YAML validado con ruby. Sin src/tests/tasks.md, sin firma ni [x].

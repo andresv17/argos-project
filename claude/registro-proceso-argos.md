@@ -5322,3 +5322,4 @@
 - 2026-12-11 morpheus: directiva 260 de Neo (R3 decisiones); despachados architect, sati y keymaker.
 - 2026-12-11 sati: R3 T3750 prototipo Preferencias sin «Reenviar confirmación» (3b); axe 0, sin desborde; commit local en prototipos-023-r3.
 - 2026-12-11 keymaker: lote BAJA Política (directiva 260): aviso borrador con retiro en T3808 antes de T3624; huella y fixture actualizadas; gates verdes.
+- 2026-12-11 architect: R3 H-R3-01/02 aplicadas (data-model notification_email_dispatch, contrato preferencias DRAFT con emailStatus, README, research); migraciones PG 0070/0071, SQLite 0074/0075; commit local sin push

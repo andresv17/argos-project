@@ -13,7 +13,7 @@ info:
     approval: null
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 DRAFT (Architect 2026-12-11). +GET y +PUT /notifications/email-preferences. No modifica notifications.openapi.yaml de 016. Firma de Neo: T3751."
+    change_note: "0.1.0 DRAFT (Architect 2026-12-11; ajustado el mismo dia por H-R3-02 de Neo: +emailStatus en las respuestas). +GET y +PUT /notifications/email-preferences. No modifica notifications.openapi.yaml de 016. Firma de Neo: T3751."
     traceability: [REQ-INV23-018, REQ-INV23-019, REQ-INV23-020, INV-023-011, INV-023-013, EDGE-023-026, SC-023-014]
 servers:
   - url: /api
@@ -25,7 +25,7 @@ paths:
       operationId: getNotificationEmailPreferences
       x-sdd-change: NEW
       summary: Preferencias de correo del usuario autenticado (con defectos aplicados)
-      description: "Devuelve los cinco temas con su valor efectivo (fila guardada o defecto). Solo el titular de la sesion; Cache-Control no-store. La respuesta nunca incluye correos."
+      description: "Devuelve los cinco temas con su valor efectivo (fila guardada o defecto). Solo el titular de la sesion; Cache-Control no-store. La respuesta nunca incluye correos; incluye emailStatus (VERIFIED, UNVERIFIED, NO_PRIMARY_EMAIL) para que la UI deshabilite los interruptores cuando no pueda llegar correo."
       responses:
         '200':
           description: Preferencias efectivas
@@ -39,7 +39,7 @@ paths:
       x-sdd-change: NEW
       summary: Activa o apaga temas del canal de correo
       description: >
-        Reemplazo parcial: solo se escriben los temas enviados. Idempotente. Un tema no listado en el enum o con un valor no booleano = 422. No afecta las preferencias in-app de 016 ni las notificaciones ya emitidas.
+        Reemplazo parcial: solo se escriben los temas enviados. Idempotente. Un tema no listado en el enum, ACTIVITY o un valor no booleano = 422. Con emailStatus distinto de VERIFIED el PUT tambien se acepta (se guarda la preferencia; no es error ni hay codigo nuevo): la UI deshabilita los interruptores y el despachador no envia hasta que el correo sea verificado. No afecta las preferencias in-app de 016 ni las notificaciones ya emitidas.
         CSRF por X-Argos-Request.
       parameters:
         - { name: X-Argos-Request, in: header, required: true, schema: { type: string, const: "1" } }
@@ -74,8 +74,12 @@ components:
     NotificationEmailPreferences:
       type: object
       additionalProperties: false
-      required: [topics]
+      required: [topics, emailStatus]
       properties:
+        emailStatus:
+          type: string
+          enum: [VERIFIED, UNVERIFIED, NO_PRIMARY_EMAIL]
+          description: "VERIFIED = correo principal verificado o identidad de Google; UNVERIFIED = principal local sin verificar; NO_PRIMARY_EMAIL = sin correo principal. Solo VERIFIED permite envio (EDGE-023-026)."
         topics:
           type: object
           additionalProperties: false
@@ -109,3 +113,6 @@ x-sdd-derived:
   - "(d) Contenido. El despachador de R3 entrega por EmailSenderPort solo plantillas NOTIFICATION de email-transactional 0.1.0, sin datos clinicos, microchip, contraparte ni datos del lector (INV-023-011); el correo de QR_CONTACT_LEFT es minimo y con enlace a la ficha (REQ-INV23-020)."
   - "(e) Sin envio si: tema apagado, sin correo principal o sin correo verificado, direccion suprimida, modo PAUSED o CRITICAL_ONLY, o cuenta en baja (EDGE-023-026). La notificacion in-app no se afecta."
   - "(f) La baja en un clic (email-subscriptions 0.1.0) apaga el tema aqui: una sola fuente de verdad en BD."
+  - "(g) Estado del correo (H-R3-02, Neo: solo correo verificado o Google). emailStatus VERIFIED/UNVERIFIED/NO_PRIMARY_EMAIL en GET y PUT; con UNVERIFIED o NO_PRIMARY_EMAIL la pantalla muestra los interruptores deshabilitados con aviso. En 023 NO hay 'Reenviar confirmacion' en Preferencias (decision 3b de Neo)."
+  - "(h) Deduplicacion (H-R3-01, Neo: SI). El envio es una sola vez por (user_id, dedupe_key) en la tabla notification_email_dispatch (data-model.md); no cambia este contrato."
+  - "(i) Apagado en un clic (decision 3c de Neo). Todo correo de notificacion lleva el pie 'Apagar este tipo de correos' con el enlace de baja de email-subscriptions 0.1.0, que escribe enabled=false del tema aqui (nota f)."

@@ -383,3 +383,8 @@ Tipos de 016 SIN correo (quedan solo in-app): `OWNER_REQUEST_PENDING`, `ABSENCE_
 - **H-R3-02 (MEDIA, producto):** el defecto `true` de QR llega a pocas cuentas existentes por la regla de correo verificado (§5). Confirmar en T3751.
 - **H-R3-03 (BAJA, drift):** `email-transactional` declara `INVITE_EXISTING_USER` en lugar de `CO_OWNER_INVITE_RECEIVED`/`HOUSEHOLD_INVITE_RECEIVED` como plantilla del tema `ACTION_REQUIRED` (R5): mapa de plantilla→tipos de 016 pendiente para T3767; no afecta R3.
 - **Sin reintentos ni cola en 023:** coherente con R1/R2; si Neo los quiere, tarea nueva (tabla de cola y trabajador).
+
+### Decisión de Neo sobre H-R3-01 y H-R3-02 (directiva 260, 2026-12-11, anotada por `/architect`)
+- **H-R3-01 SÍ:** tabla mínima `notification_email_dispatch (user_id, dedupe_key, sent_at)`, clave única `(user_id, dedupe_key)`, envío una sola vez (reserva antes de enviar, sin reintento), purga a 45 días; migraciones PG `0071` y SQLite `0075` (preferencias: PG `0070`, SQLite `0074`); enmienda en `data-model.md`. Sin cola ni reintentos.
+- **H-R3-02 SÍ:** solo se envía a correo verificado o identidad de Google (EDGE-023-026). El contrato `notification-email-preferences` 0.1.0 (`DRAFT`, `approval: null`) añade `emailStatus` y la UI (T3754) muestra los interruptores deshabilitados con aviso cuando falte correo verificado o principal (sati, 3a). **3b NO:** sin «Reenviar confirmación» en Preferencias en 023. **3c SÍ:** pie «Apagar este tipo de correos» con un clic (enlace de `email-subscriptions` 0.1.0, escribe `enabled=false` del tema).
+- Pendiente de Neo: firma `APPROVED` del contrato en T3751. `tasks.md` sin tocar (T3752/T3753 deberán citar la tabla y la numeración; lo ajusta quien tenga la edición de tareas).
