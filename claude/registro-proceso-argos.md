@@ -5391,3 +5391,8 @@
 - 2026-12-11 morpheus: lock T3770 (1925bb8); keymaker corrige M-01 y M-04; decisiones M-02/M-03 a Neo.
 - 2026-12-11 keymaker: R5 M-01 (pausa a mitad de envio Novedades, 503) y M-04 (capReached en corte de escaneo) corregidas; t3768 +2 pruebas; gates verdes.
 - 2026-12-11 oracle: R5 T3782 PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA nuevas; M-05 ruta HTTP pendiente de firma, M-02/M-03 decisiones de Neo); claude/veredicto-oracle-R5-T3782-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: oracle R5 PASS CON CONDICIONES (b48ce13); consolidado a Neo por Logos.
+- 2026-12-11 morpheus: cierre de sesión; handover claude/handover-morpheus-2026-12-11.md; HEAD b48ce13, sin push; R5 espera decisiones de Neo.
+- 2026-12-11 morpheus: inicio de sesión; estado leído; espera decisiones de Neo (9) y destino de 5 archivos editados a mano.
+- 2026-12-11 morpheus: Logos ON; directiva Neo (firmas 0.1.0/0.1.4, decisiones 1-9); commit firmas y despacho keymaker.
+- 2026-12-11 merovingian: T3775 revalidación proveedor 5.000/envío (claude/informe-merovingian-T3775-2026-12-11.md); H: Free Resend límite diario 100 y falta prueba de List-Unsubscribe-Post; sin [x], sin push.

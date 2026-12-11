@@ -108,3 +108,15 @@
 - CC: fuentes oficiales leídas 2026-12-07 (docs.cloud.google.com): ZDR (no entrenamiento «sin permiso previo», actualizada 2026-12-07), abuse-monitoring (90 días región/multirregión para modelos Google por exclusión; exención por Master Agreement), data-residency (us-central1 procesa en EE. UU.; reposo estable).
 - H: (d) contradicción entre página del modelo (solo global, us, eu) y ubicaciones (Iowa us-central1 con Flash-Lite); no resuelto. Caché y desactivación de abuso NO confirmados.
 - Acta: claude/merovingian-022-T3203-cita.md (redacción propuesta INV-022-010 solo con lo confirmado). Sin cambios en specs/src, sin commit, sin [x]. T3203 en REVIEW; /link validar us-central1 con prueba real si Neo lo pide.
+
+## 2026-12-10 — T3623 veredicto proveedor de correo (D23-03)
+- CC-T3623-1: consulta standard a SES, Postmark, Resend, SendGrid, Mailgun y SMTP propio; páginas oficiales leídas por WebFetch (2026-12-10). Sin instalar nada ni tocar src/tests/contratos.
+- H-T3623-1: Resend guarda datos en EE. UU. (oficial). Postmark sin región UE comprobada. SendGrid residencia UE por plan no determinada. Mailgun ofrece región UE oficial, pero sin DPA propio localizado.
+- CC-T3623-2: recomendación Mailgun región UE (preferido), SES región UE como alternativa; decisiones D23-03 numeradas para Neo en el veredicto.
+- Veredicto: claude/veredicto-merovingian-T3623-proveedor-correo-2026-12-10.md (commit local de6b760, sin push).
+
+## 2026-12-11 | T3775 (/merovingian, Feature 023, R7, solo lectura documental)
+- CC-T3775-1: revalidación del proveedor con volumen de 5.000 por envío. Fuentes oficiales leídas 2026-12-11: RFC 8058, Resend (lote, cabeceras, límites, webhooks, eventos, precios), SES (cuotas) y Mailgun (lote). Consultas genéricas, sin datos del proyecto.
+- H-T3775-1 (ALTA para el diseño): el plan Free de Resend tiene límite diario de 100; no sirve para un envío de 5.000. Pro ($20/mes) es el mínimo.
+- H-T3775-2: Resend no documenta `List-Unsubscribe-Post` ni el algoritmo/tolerancia de firma de webhooks (remite a Svix); requiere prueba real antes de T3624.
+- Informe: claude/informe-merovingian-T3775-2026-12-11.md. package.json y lock sin diff. Sin src/tests/contratos, sin [x], sin push.
