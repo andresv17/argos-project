@@ -10,7 +10,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { AiParametersCard } from '../../../src/presentation/admin/AiParametersPanel.tsx';
-import { AI_EMBEDDING_DEFAULT, AI_EMBEDDING_OPTIONS, AI_KEYS, AI_MODEL_DEFAULT, AI_MODEL_OPTIONS, AI_TOGGLE_BLOCKED, aiDisplayValue, aiSummary, validateAiField } from '../../../src/presentation/admin/ai-parameters-view.ts';
+import { AI_EMBEDDING_DEFAULT, AI_EMBEDDING_OPTIONS, AI_KEYS, AI_MODEL_DEFAULT, AI_MODEL_OPTIONS, AI_TOGGLE_BLOCKED, aiDisplayValue, aiFormValue, aiShownValue, aiSummary, validateAiField } from '../../../src/presentation/admin/ai-parameters-view.ts';
 import type { ParameterView } from '../../../src/presentation/admin/parameters-api.ts';
 
 const noop = (): void => undefined;
@@ -122,6 +122,10 @@ describe('T3271 validaciones previas al envio', () => {
     expect(r.ok).toBe(false);
     expect(JSON.stringify(r)).toMatch(/enteros/);
     expect(validateAiField('ai.monthly_usd_cap', '25', { min: 1, max: 100000 })).toEqual({ ok: true, value: '25' });
+    // B.1: como Escena, el tope se muestra y se acepta con dos decimales y coma («5,00»).
+    expect(validateAiField('ai.monthly_usd_cap', '5,00', { min: 1, max: 100000 })).toEqual({ ok: true, value: '5' });
+    expect(aiFormValue('ai.monthly_usd_cap', '5')).toBe('5,00');
+    expect(aiShownValue('ai.monthly_usd_cap', '5')).toBe('5,00');
   });
 
   it('[D22-10] modelo: patron de codigo gemini-*, sin «..»; embeddings: patron propio', () => {

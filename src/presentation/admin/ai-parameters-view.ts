@@ -6,7 +6,7 @@
  * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, REQ-CFG9-001
  */
 import type { ParameterConstraints, ParameterKey, ParameterView } from './parameters-api.ts';
-import { microToUsdField, parseUsdToMicro } from './scene-limits-view.ts';
+import { microToUsdField, parseUsdToMicro, usdAmount } from './scene-limits-view.ts';
 
 export const AI_KEYS = [
   'ai.owner.enabled',
@@ -87,7 +87,7 @@ export const AI_UNIT: Readonly<Partial<Record<Exclude<AiKey, 'ai.owner.enabled'>
 };
 
 /** Valor tal como se muestra y se edita: tarifas en USD, período con su rótulo en «vigente/defecto» (el borrador del selector sigue siendo el código). */
-export const aiFormValue = (key: string, value: string): string => (isAiCostKey(key) && /^\d+$/.test(value) ? microToUsdField(Number(value)) : value);
+export const aiFormValue = (key: string, value: string): string => (isAiCostKey(key) && /^\d+$/.test(value) ? microToUsdField(Number(value)) : key === 'ai.monthly_usd_cap' && INTEGER.test(value) ? usdAmount(Number(value) * 1_000_000) : value);
 export const aiShownValue = (key: string, value: string): string => (value === '' ? AI_UNSET : key === 'ai.global_quota_period' ? (AI_PERIOD_LABEL[value] ?? value) : aiFormValue(key, value));
 
 /** Orden de las filas de la tarjeta «Asistente IA usuario» (prototipo T3614); el texto base y el reinicio los coloca la tarjeta. */
@@ -138,6 +138,8 @@ export function validateAiField(key: Exclude<AiKey, 'ai.owner.enabled'>, raw: st
     return typeof micro === 'number' && micro >= min && micro <= max ? { ok: true, value: String(micro) } : { ok: false, message: bad };
   }
   const usd = key === 'ai.monthly_usd_cap';
+  // El tope se muestra como Escena («5,00»); se acepta «5» o «5,00» y se guarda en dólares enteros.
+  if (usd) raw = raw.replace(/,00$/, '');
   const message = usd ? `Escribe una cantidad de dólares enteros entre ${min} y ${max}, sin decimales ni símbolos.` : `Escribe un número entero entre ${min} y ${max}, sin espacios.`;
   return INTEGER.test(raw) && Number(raw) >= min && Number(raw) <= max ? { ok: true, value: raw } : { ok: false, message };
 }
@@ -146,7 +148,7 @@ export function validateAiField(key: Exclude<AiKey, 'ai.owner.enabled'>, raw: st
 export function aiDisplayValue(param: ParameterView): string {
   if (param.value === '') return AI_UNSET;
   if (param.key === 'ai.global_quota_period') return AI_PERIOD_LABEL[param.value] ?? param.value;
-  return param.key === 'ai.monthly_usd_cap' ? `${param.value} USD` : param.value;
+  return param.key === 'ai.monthly_usd_cap' ? `${aiFormValue(param.key, param.value)} USD` : param.value;
 }
 
 export function aiSummary(params: readonly ParameterView[]): string {
