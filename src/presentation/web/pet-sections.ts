@@ -11,9 +11,9 @@ import { RECORD_MODULES, type RecordModule } from './records.ts';
 /** 022 (T3270): `assistant` es la pestaña «Asistente» de IA, junto a «Historial / archivos». */
 export type RecordSubTab = RecordModule | 'history' | 'assistant';
 /** Pestaña principal de la ficha. Ningún módulo clínico es una pestaña principal (INV-REG14-001). */
-export type PetSection = 'registro' | 'share' | 'owners' | 'care' | 'album' | 'qr';
+export type PetSection = 'registro' | 'share' | 'owners' | 'care' | 'album' | 'qr' | 'card';
 /** Valor que la página guarda (`useState<ActiveTab>('weights')`): subpestaña de registro o sección auxiliar. */
-export type ActiveTab = RecordSubTab | 'album' | 'share' | 'owners' | 'care' | 'qr';
+export type ActiveTab = RecordSubTab | 'album' | 'share' | 'owners' | 'care' | 'qr' | 'card';
 
 /** Qué ranuras existen; `editing` es la edición del perfil, que oculta todo salvo «Registro» y sus 6 módulos clínicos. */
 export interface SectionFlags {
@@ -23,6 +23,8 @@ export interface SectionFlags {
   readonly showAlbum: boolean;
   /** 020 (T2751, REQ-QRF20-001): pestaña «QR» tras «Álbum»; ausente = sin pestaña (los tests y vistas anteriores no cambian). */
   readonly showQr?: boolean | undefined;
+  /** 023 (Bloque H, decisión de Neo): pestaña «Carné» (`?tab=carne`) tras «QR»; ausente = sin pestaña. */
+  readonly showCard?: boolean | undefined;
   readonly showHistory: boolean;
   /** 022 (T3270, REQ-IAD22-001): pestaña «Asistente» tras «Historial / archivos»; ausente = sin pestaña (la ficha anterior no cambia). */
   readonly showAssistant?: boolean | undefined;
@@ -36,11 +38,12 @@ export const SECTION_LABEL: Readonly<Record<PetSection, string>> = {
   care: 'Modo cuidador',
   album: 'Álbum',
   qr: 'QR',
+  card: 'Carné',
 };
 export const HISTORY_LABEL = 'Historial / archivos';
 export const ASSISTANT_LABEL = 'Asistente IA';
 
-const AUX_SECTIONS: readonly PetSection[] = ['share', 'owners', 'care', 'album', 'qr'];
+const AUX_SECTIONS: readonly PetSection[] = ['share', 'owners', 'care', 'album', 'qr', 'card'];
 
 export function toSection(tab: ActiveTab): PetSection {
   return AUX_SECTIONS.includes(tab as PetSection) ? (tab as PetSection) : 'registro';
@@ -54,6 +57,7 @@ export function visibleSections(flags: SectionFlags): readonly PetSection[] {
     care: !flags.editing && flags.showCare,
     album: !flags.editing && flags.showAlbum,
     qr: !flags.editing && flags.showQr === true,
+    card: !flags.editing && flags.showCard === true,
   };
   return (['registro', ...AUX_SECTIONS] as const).filter((s) => shown[s]);
 }
@@ -70,7 +74,7 @@ export function resolveActive(tab: ActiveTab, flags: SectionFlags): { readonly s
 }
 
 /** Valor de `?tab=` ↔ sección interna (017, T2322, AD-17-08): mapa cerrado; las claves internas no se exponen en la URL. */
-const URL_TAB_TO_SECTION: Readonly<Record<string, PetSection>> = { registro: 'registro', compartir: 'share', propietarios: 'owners', cuidador: 'care', album: 'album', qr: 'qr' };
+const URL_TAB_TO_SECTION: Readonly<Record<string, PetSection>> = { registro: 'registro', compartir: 'share', propietarios: 'owners', cuidador: 'care', album: 'album', qr: 'qr', carne: 'card' };
 /** Valor de `?sub=` ↔ módulo de Registro (o `history`). */
 const URL_SUB_TO_MODULE: Readonly<Record<string, RecordSubTab>> = {
   peso: 'weights',

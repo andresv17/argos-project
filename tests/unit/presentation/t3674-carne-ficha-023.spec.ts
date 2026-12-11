@@ -88,8 +88,9 @@ describe('T3674 montaje y permisos (REQ-CAR23-005)', () => {
     expect(page).not.toContain('issuedSlot');
     expect(page).not.toMatch(/<PetCardDownload[^>]*\bkey=/);
   });
-  it('[M-1] PetDashboard pinta cardSlot bajo el hero y EmergencyCardPanel solo avisa con onIssued (sin segunda instancia del carne)', () => {
-    expect(read('src/presentation/web/components/PetDashboard.tsx')).toMatch(/\{transferSlot\}\s*\{cardSlot\}/);
+  it('[M-1] PetDashboard pinta cardSlot en la pestaña «Carné» (no bajo el hero) y EmergencyCardPanel solo avisa con onIssued (sin segunda instancia del carne)', () => {
+    expect(read('src/presentation/web/components/PetDashboard.tsx')).toMatch(/activeSection === 'card' \? cardSlot/);
+    expect(read('src/presentation/web/components/PetDashboard.tsx')).not.toMatch(/\{transferSlot\}\s*\{cardSlot\}/);
     const panel = read('src/presentation/web/components/EmergencyCard.tsx');
     expect(panel).not.toContain('issuedSlot');
     expect(panel).not.toContain('PetCardDownload');

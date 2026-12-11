@@ -441,7 +441,7 @@ export function PetsPage(): JSX.Element {
   // 014, Bloque D: en el contexto de un hogar («Tipi») la ficha es de consulta; en «Mis mascotas» no cambia nada.
   const consult = !isMine && dashboard !== null && user !== null ? consultPolicy(dashboard, { context: 'HOUSEHOLD', viewerUserId: user.id }) : undefined;
   const contextLabel = options.find((o) => o.id === contextId)?.label ?? '';
-  // 023 (T3673, REQ-CAR23-005; M-1): UN solo carné, bajo el hero. Lo ven quienes ven la ficha con acceso (titular, copropietarios, administrador del Tipi y cuidador); el lector y el modo consulta no.
+  // 023 (T3673, REQ-CAR23-005; M-1): UN solo carné, en su pestaña «Carné» (`?tab=carne`, tras «QR»). Lo ven quienes ven la ficha con acceso (titular, copropietarios, administrador del Tipi y cuidador); el lector y el modo consulta no.
   // Con la tarjeta de emergencia recién emitida (activar o regenerar) el carné incluye el QR (QR-1); si no, sale sin QR y con la nota.
   const cardSlot =
     dashboard !== null && consult === undefined && dashboard.myRole !== 'READER' ? (
@@ -458,6 +458,7 @@ export function PetsPage(): JSX.Element {
           showAlbum: owned,
           showShare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN'),
           showQr: owned && qrTabPolicy(dashboard.myRole).showTab,
+          showCard: cardSlot !== undefined,
           showOwners: owned && user !== null && dashboard.myRole === 'OWNER',
           showCare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'CAREGIVER'),
           editing: false,
@@ -603,7 +604,6 @@ export function PetsPage(): JSX.Element {
                             key={`edit-${dashboard.profile.id}-v${dashboard.profile.version ?? 1}`}
                             profile={dashboard.profile}
                             canAssign={dashboard.permissions.assignPetToHouseholds}
-                            onSubmit={editPet}
                             photoSlot={
                               <AvatarEditor
                                 key={`avatar-${dashboard.profile.id}`}
@@ -614,6 +614,7 @@ export function PetsPage(): JSX.Element {
                                 onChanged={refreshAll}
                               />
                             }
+                            onSubmit={editPet}
                             onCancel={() => setMode('VIEW')}
                           />
                           <PetReferenceNote hasAvatar={avatarVersionOf(dashboard.profile) !== null} />

@@ -152,7 +152,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly consult?: ConsultPolicy | undefined;
   /** 014, Bloque D: bloque «Alergias críticas» entre la cabecera y el Registro; solo se dibuja en modo consulta. */
   readonly allergiesSlot?: ReactNode;
-  /** 023 (T3673, `[GH:#103]`): bloque «Carné digital» bajo el hero; la página lo pasa solo a quien puede ver la ficha fuera del modo consulta. */
+  /** 023 (T3673, `[GH:#103]`): pestaña «Carné» (`?tab=carne`, tras «QR»); la página lo pasa solo a quien puede ver la ficha fuera del modo consulta. */
   readonly cardSlot?: ReactNode;
 }): JSX.Element {
   const { profile, permissions } = dashboard;
@@ -170,6 +170,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
     showAlbum: !consulting && albumSlot !== undefined,
     showShare: !consulting && shareSlot !== undefined,
     showQr: !consulting && qrSlot !== undefined,
+    showCard: !consulting && cardSlot !== undefined,
     showOwners: !consulting && ownersSlot !== undefined,
     showCare: !consulting && careSlot !== undefined,
     editing: editSlot !== undefined,
@@ -381,7 +382,6 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           </div>
           {deleteSlot}
           {transferSlot}
-          {cardSlot}
         </>
       )}
       <div className={consulting ? 'grid min-w-0 gap-4' : 'grid min-w-0 gap-4 rounded-panel border border-white bg-white p-4 shadow-sm'}>
@@ -452,7 +452,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
         </section>
       ) : (
         <section id={`module-panel-${activeSection}`} role="tabpanel" aria-labelledby={`module-tab-${activeSection}`} tabIndex={0} className={`grid min-w-0 gap-3 rounded-2xl ${RING}`}>
-          {activeSection === 'share' ? shareSlot : activeSection === 'owners' ? ownersSlot : activeSection === 'care' ? careSlot : activeSection === 'qr' ? qrSlot : albumSlot}
+          {activeSection === 'share' ? shareSlot : activeSection === 'owners' ? ownersSlot : activeSection === 'care' ? careSlot : activeSection === 'qr' ? qrSlot : activeSection === 'card' ? cardSlot : albumSlot}
         </section>
       )}
       </div>
