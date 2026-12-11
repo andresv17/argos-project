@@ -5341,3 +5341,6 @@
 - 2026-12-11 architect: T3757 diagnóstico R4 en research.md; H-R4-01 ALTA token de baja en consulta (RFC 8058), H-R4-02..04; D-R4-01..05 para Neo; migraciones PG 0072/0073, SQLite 0076/0077; commit local sin push, sin [x]
 - 2026-12-11 morpheus: T3757 R4 (97dcd18) listo; consolidado a Neo C3 y D-R4-01..05.
 - 2026-12-11 keymaker: textos Politica hallazgos 1, 2 y 4 de /rama corregidos (sha t3519 470c32d7); gates verdes; Base 'con tu activacion' pendiente C3.
+- 2026-12-11 · /rama · Revalidación 2 textos Política 886ce71 (hallazgos 1, 2 y 4): APROBADO CON CONDICIÓN (solo C3). Dictamen: claude/dictamen-rama-R3-textos-revalidacion2-2026-12-11.md
+- 2026-12-11 morpheus: Logos ON; directiva 266 de Neo; despachados keymaker, architect y sati.
+- 2026-12-11 architect: R4 contratos DRAFT corregidos (email-subscriptions y email-provider-webhooks 0.1.0, auth-registration 0.6.0 nota; D-R4-01..05, H-R4-01/02); T3759/T3761..T3763/T3774 ajustadas; sin firma ni [x]; commit local sin push

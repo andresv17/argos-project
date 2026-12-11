@@ -45,8 +45,9 @@ components:
       description: "Se SUMA como propiedad opcional a RegisterUserRequestDelta de la cadena 0.1.0..0.5.0; no sustituye a las demas propiedades."
       additionalProperties: false
       properties:
-        newsletterOptIn: { type: boolean, default: false, description: "Checkbox «Quiero recibir las novedades de Tipi»; NO premarcado; opcional" }
+        newsletterOptIn: { type: boolean, default: false, description: "Checkbox con el texto exacto «Quiero recibir las novedades de Tipi» (D-R4-03); NO premarcado; opcional; defecto false. El texto es de UI, no del contrato" }
 x-sdd-derived:
   - "(a) Consentimiento: la suscripcion a Novedades solo existe por accion expresa del titular (checkbox no premarcado o Mi cuenta); queda con consent_at y source REGISTRATION (data-model.md E4)."
   - "(b) Independiente del correo transaccional: el correo de verificacion y el de aprobacion se envian igual con o sin newsletterOptIn."
   - "(c) Sin dato nuevo en la respuesta ni en logs/auditoria: la bandera no se registra en auditoria (INV-023-013)."
+  - "(d) Revisado el 2026-12-11 (directiva 266, D-R4-03): el contrato ya cubre el checkbox (newsletterOptIn?: boolean, default false, additionalProperties false); solo se precisa el texto de UI «Quiero recibir las novedades de Tipi», sin premarcar. Sin cambio de forma ni de version (DRAFT, approval null)."

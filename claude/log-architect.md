@@ -1974,3 +1974,13 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 ## 2026-12-11 · email-transactional 0.1.2 DRAFT (drift P1 R3: username en QR_*)
 - Creado `contracts/openapi/email-transactional-0.1.2.openapi.yaml` (DRAFT, `approval: null`, supersedes 0.1.1, PATCH): `username` (titular de la cuenta, saludo; no dato del lector) añadido a QR_CONTACT_LEFT [username, petName, petLink], QR_SCANNED [username, petName, occurredAt] y QR_AUTO_DEACTIVATED [username, petName]; nota (h) en x-sdd-derived. Resto idéntico a 0.1.1.
 - 0.1.0 y 0.1.1 intactos. README: fila DRAFT 0.1.2. YAML validado con ruby. Sin src/tests/tasks.md/logos, sin firma ni [x].
+
+## 2026-12-11 · T3757 diagnóstico R4 (directiva 264, listas, baja RFC 8058 y supresión)
+- Sección «T3757 diagnóstico R4» añadida a `specs/023-invitaciones-carne-novedades-pulido/research.md`: adaptador Resend sin `headers` (`resend-email-sender.adapter.ts:40`, `email-sender.port.ts:8-14`), firma Svix «a confirmar», tablas `email_subscriptions` y `email_suppressions`, token HMAC con clave propia, migraciones PG 0072/0073 y SQLite 0076/0077, orden T3761..T3766.
+- Hallazgos: H-R4-01 ALTA (token solo en cuerpo no sirve para RFC 8058; corregir contrato DRAFT antes de T3759), H-R4-02 (T3761 debe cubrir los 3 envíos transaccionales), H-R4-03 (secretos y exclusión de logs para T3774), H-R4-04 (veredicto descarta Resend). Decisiones D-R4-01..05 para Neo.
+- Sin cambios en src/tests/contratos/tasks.md/logos; sin [x], sin firma ni push.
+
+## 2026-12-11 · R4 contratos DRAFT corregidos (directiva 266, D-R4-01..05, H-R4-01/02)
+- email-subscriptions 0.1.0 (DRAFT, approval null, sin cambio de versión): POST /email/unsubscribe con token en la consulta del URL de List-Unsubscribe (RFC 8058, cuerpo fijo List-Unsubscribe=One-Click) o en el cuerpo JSON del botón «Confirmar baja»; todo fallo = 404 uniforme; solo https sin mailto; sin enlace no sale con Resend; nota (h) exclusión de logs para T3774 (terraform sin tocar); nota (i) consent_at: se conserva tras la baja 24 meses desde updated_at y luego se purga (propuesta para /rama T3766).
+- email-provider-webhooks 0.1.0 (DRAFT): solo Resend (enum [resend]), firma Svix (svix-id, svix-timestamp, svix-signature, tolerancia 5 min, «a confirmar en T3763»), retención de supresión 24 meses desde el último evento. auth-registration 0.6.0: solo precisión del texto del checkbox (newsletterOptIn, default false).
+- README y tasks.md (texto de T3759, T3761 con los 3 envíos transaccionales H-R4-02, T3762, T3763 sin dep T3624, T3774) actualizados. YAML validado con ruby. Sin src/tests/terraform/logos, sin firma ni [x].

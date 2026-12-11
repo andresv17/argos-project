@@ -5,8 +5,8 @@ info:
   version: 0.1.0
   description: >
     Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Endpoint publico que recibe eventos del proveedor de correo (rebote duro, queja de spam) y suspende el envio a esa direccion. Firma verificada
-    obligatoria, idempotente por id de evento, respuesta uniforme. Depende de la eleccion del proveedor (T3624, veredicto de /merovingian T3623): hasta entonces solo existe el adaptador memoria y este contrato
-    describe la forma generica; los nombres de cabecera de firma del proveedor real se fijan en T3757. El estado lo fija solo Neo.
+    obligatoria, idempotente por id de evento, respuesta uniforme. Proveedor ELEGIDO por Neo (D-R4-01, directiva 266): Resend (ya verificado para tipi.pet); el webhook se implementa SOLO para Resend (T3763), sin Mailgun ni SES. La firma es la de Svix que usa Resend
+    (cabeceras svix-id, svix-timestamp, svix-signature), marcada «a confirmar con la documentacion vigente de Resend en T3763». El estado lo fija solo Neo.
   x-sdd-status: DRAFT
   x-sdd-metadata:
     version: 0.1.0
@@ -14,7 +14,7 @@ info:
     approval: null
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 DRAFT (Architect 2026-12-11). +POST /email/webhooks/{provider}. Firma de Neo: T3759; implementacion bloqueada por T3624."
+    change_note: "0.1.0 DRAFT (Architect 2026-12-11). +POST /email/webhooks/{provider}. Corregido en DRAFT sin cambiar version (approval null) el 2026-12-11 por directiva 266 de Neo: D-R4-01 proveedor Resend con firma Svix (svix-id, svix-timestamp, svix-signature, tolerancia 5 min, a confirmar en T3763), provider enum [resend], retencion 24 meses (D-R4-05). Firma de Neo: T3759."
     traceability: [REQ-INV23-024, INV-023-013, EDGE-023-028]
 servers:
   - url: /api
@@ -26,12 +26,17 @@ paths:
       x-sdd-change: NEW
       summary: Recibe un evento de rebote o queja del proveedor de correo
       description: >
-        Publico, sin sesion ni CSRF (autentica la firma, no la cookie). {provider} es un valor del enum configurado en el servidor; uno desconocido responde el mismo 401 uniforme. El servidor valida la firma
-        del cuerpo CRUDO con el secreto del proveedor (Secret Manager, T3774) y una marca de tiempo dentro de la tolerancia (5 min) ANTES de interpretar el JSON. Firma ausente, invalida, marca antigua o proveedor
+        Publico, sin sesion ni CSRF (autentica la firma, no la cookie). {provider} es hoy solo «resend» (D-R4-01); cualquier otro valor responde el mismo 401 uniforme. El servidor valida la firma Svix de Resend sobre el
+        cuerpo CRUDO (bytes exactos recibidos, sin reserializar) con el secreto de firma del webhook (Secret Manager, T3774) y la marca de tiempo svix-timestamp dentro de la tolerancia (5 min) ANTES de interpretar el JSON. Cabeceras
+        requeridas: svix-id (id del mensaje, tambien clave de idempotencia de entrega), svix-timestamp (segundos Unix) y svix-signature (lista separada por espacios de «v1,<base64>»; basta que una coincida; HMAC-SHA-256 en tiempo constante de «svix-id.svix-timestamp.cuerpo» con la clave decodificada del secreto «whsec_...»). Esquema marcado
+        «a confirmar con la documentacion vigente de Resend en T3763» (nombres de cabecera, formato del secreto y tipos de evento nativos); si la documentacion difiere, se corrige este contrato DRAFT antes de firmar. Firma ausente, invalida, cabeceras svix ausentes, marca antigua o proveedor
         desconocido = 401 uniforme (ERR-AUTH-UNAUTHENTICATED) sin efecto y sin distinguir la causa. Con firma valida: evento de rebote duro (HARD_BOUNCE) o queja (COMPLAINT) = se guarda el HMAC de la direccion en
         email_suppressions (idempotente por provider_event_id); eventos de otro tipo = 202 sin efecto. Nunca crea cuentas ni datos de usuario; la direccion se guarda solo como HMAC. Sin PII en logs. Responde siempre 202 rapido.
       parameters:
-        - { name: provider, in: path, required: true, schema: { type: string, pattern: '^[a-z0-9-]{1,32}$' } }
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [resend], description: "Solo resend (D-R4-01); otro valor = 401 uniforme, no 404, para no distinguir causa" } }
+        - { name: svix-id, in: header, required: true, description: "Id del mensaje Svix (a confirmar en T3763)", schema: { type: string, minLength: 1, maxLength: 128 } }
+        - { name: svix-timestamp, in: header, required: true, description: "Segundos Unix; fuera de +/-5 min = 401 (a confirmar en T3763)", schema: { type: string, pattern: '^[0-9]{1,12}$' } }
+        - { name: svix-signature, in: header, required: true, description: "Una o mas firmas «v1,<base64>» separadas por espacio (a confirmar en T3763)", schema: { type: string, minLength: 1, maxLength: 1024 } }
       requestBody:
         required: true
         content:
@@ -46,7 +51,7 @@ components:
   schemas:
     ProviderEvent:
       type: object
-      description: "Forma generica ya normalizada por el adaptador del proveedor; el adaptador real mapea el JSON nativo a estos campos tras verificar la firma. additionalProperties permite los campos nativos que se ignoran."
+      description: "Forma generica ya normalizada por el adaptador de Resend; el adaptador mapea el JSON nativo de Resend (tipos nativos email.bounced con bounce permanente, email.complained y otros; a confirmar en T3763) a estos campos tras verificar la firma. El id normalizado sale de svix-id. additionalProperties permite los campos nativos que se ignoran."
       additionalProperties: true
       required: [id, type, email]
       properties:
@@ -58,6 +63,8 @@ x-sdd-derived:
   - "(a) Supresion. email_suppressions(email_hash HMAC con clave propia, reason, provider_event_id UNIQUE, created_at). Se consulta antes de todo envio NOTIFICATION y LIST y antes de los TRANSACTIONAL tras un HARD_BOUNCE; una queja suprime listas y notificaciones pero no bloquea reset ni verificacion."
   - "(b) Idempotencia: un provider_event_id repetido no duplica ni falla (202)."
   - "(c) Uniformidad: todos los fallos de autenticacion son el mismo 401; sin distinguir proveedor desconocido de firma mala (EDGE-023-028)."
-  - "(d) Dependencia de plataforma: secreto de firma en Secret Manager y exclusion de logs del cuerpo del webhook (T3774). Sin proveedor real decidido (T3624) el endpoint solo se prueba con el adaptador memoria y una firma de prueba."
+  - "(d) Dependencia de plataforma: secreto de firma del webhook (whsec_ de Resend) en Secret Manager y exclusion de logs del cuerpo del webhook (T3774). Proveedor decidido: Resend (D-R4-01); T3624 queda cumplida en cuanto a eleccion. En vitest/local se prueba con el adaptador memoria y un secreto de prueba que firma igual que Svix."
+  - "(g) Solo Resend, sin Mailgun ni SES (D-R4-01): el enum de {provider} es [resend] y el verificador es el de Svix. Anadir otro proveedor exige nueva version del contrato. Nota (H-R4-04): el veredicto de /merovingian T3623 descarto Resend para datos personales de la UE; Neo lo decidio igual en D-R4-01 y la decision prevalece (el aviso de privacidad y /rama lo reflejan)."
+  - "(h) Idempotencia doble: svix-id repetido y provider_event_id repetido no duplican ni fallan (202). Reintentos de Resend con la misma firma son seguros."
   - "(e) Limites: cuerpo <= 64 KB, 202 rapido; el procesamiento pesado (si lo hubiera) es asincrono. Sin cron nuevo."
-  - "(f) Retencion: a revisar por /rama en T3766 (propuesta: mientras la direccion pueda reutilizarse, con purga a los 24 meses sin nuevos eventos)."
+  - "(f) Retencion (D-R4-05, decision de Neo): email_suppressions se conserva 24 meses desde el ultimo evento de esa direccion (created_at del evento mas reciente de su email_hash); sin nuevos eventos en 24 meses se purga la direccion. Un evento nuevo reinicia el plazo. Sin cron nuevo: la purga se hace oportunista al insertar o en el job de purga existente (T3761). /rama ratifica en T3766."
