@@ -12,13 +12,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { AccordionBlock } from '../../../src/presentation/admin/AccordionBlock.tsx';
 import { ADMIN_CARDS_GRID, AdminCard } from '../../../src/presentation/admin/AdminCard.tsx';
 import { ParametersPanel } from '../../../src/presentation/admin/ParametersPanel.tsx';
-import { SceneLimitsPanel } from '../../../src/presentation/admin/SceneLimitsPanel.tsx';
 import { BlocksEditor } from '../../../src/presentation/admin/SceneParameterEditors.tsx';
 import { BLOCK_NAMES, PLATFORM_BLOCK_TITLE, platformBlockSummary, serializeBlocks, SUMMARY_NO_DATA } from '../../../src/presentation/admin/parameters-view.ts';
-import { LIMIT_KEYS, LIMIT_SCOPE, SEED_VALUES } from '../../fixtures/scene-limits-a2-017.ts';
 
-const item = (key: (typeof LIMIT_KEYS)[number]) => ({ key, value: SEED_VALUES[key], defaultValue: SEED_VALUES[key], unit: 'IMAGES', scope: LIMIT_SCOPE[key], description: `Descripcion de ${key}`, min: 1, max: 5_000_000, lastEditedAt: null, lastEditedBy: null, writable: true });
-const list = { items: LIMIT_KEYS.map(item), imagesFit: [{ model: 'gemini-2.5-flash-image', costMicroUsd: 45_000, fits: 111 }], activeModel: 'gemini-2.5-flash-image', monthSpendMicroUsd: 0, monthlyCapMicroUsd: 5_000_000 };
 const blocksParam = { key: 'scene.prompt.blocks', valueType: 'JSON_BLOCKS', value: serializeBlocks(Object.fromEntries(BLOCK_NAMES.map((n) => [n, 'texto'])) as never), default: '{}', source: 'DATABASE', constraints: { maxBlockLength: 800 }, writable: true, lastEditedAt: null, lastEditedBy: null, etag: '"abcdefgh12345678"' };
 const noop = (): void => undefined;
 
@@ -36,14 +32,6 @@ describe('T2461 (a) tres tarjetas hermanas con h3 propio y h2 «Parámetros» (R
     expect(html).toMatch(/<h3 id="t1" tabindex="-1"/);
     expect(html).toContain('Propósito');
     expect(ADMIN_CARDS_GRID).toContain('gap-4 lg:gap-6');
-  });
-
-  it('[REQ-ADM17-008] «Límites de escenas» es una tarjeta (section raíz con h3 propio y contenedor propio), sin cambio interno', () => {
-    const html = renderToStaticMarkup(h(SceneLimitsPanel, { list } as never));
-    expect(html).toMatch(/^<section aria-labelledby="limits-heading" data-testid="scene-limits" class="[^"]*rounded-2xl[^"]*bg-white/);
-    expect(html).toMatch(/<h3 id="limits-heading"/);
-    expect((html.match(/<h3[ >]/g) ?? []).length).toBe(1);
-    expect((html.match(/data-limit-key=/g) ?? []).length).toBe(11);
   });
 
   it('[REQ-ADM17-008] el contenedor de las tres tarjetas no es blanco: el panel raíz no pinta fondo ni borde', async () => {
@@ -124,14 +112,6 @@ describe('T2461 (c) «Texto base de la escena»: tarjeta propia con un solo h3 (
     const card = /<Disclosure idBase="scene-blocks"[\s\S]*?<\/Disclosure>/.exec(src)?.[0] ?? '';
     expect(card).toContain('blocks-personal-data-warning');
     expect(card).toContain('<BlocksEditor');
-  });
-});
-
-describe('T2461 (e) cero regresión de límites y editores (REQ-ADM17-010)', () => {
-  it('[REQ-ADM17-010] los 11 límites y sus formularios siguen en la tarjeta de límites; los títulos de los editores bajan a h5 dentro del acordeón (h3 > h4 > h5)', () => {
-    const html = renderToStaticMarkup(h(SceneLimitsPanel, { list } as never));
-    expect((html.match(/<form aria-label="Editar /g) ?? []).length).toBe(11);
-    expect((html.match(/<h4[^>]*>\s*<button/g) ?? []).length).toBe(5);
   });
 });
 

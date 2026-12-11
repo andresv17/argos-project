@@ -87,27 +87,6 @@ export const LIMIT_UNIT: Readonly<Record<LimitKey, LimitUnit>> = {
 export const RULE_KEYS: ReadonlySet<string> = new Set(['scene.monthly_cap_micro_usd', 'scene.cost_micro_usd.gemini-2.5-flash-image', 'scene.cost_micro_usd.gemini-3.1-flash-image', 'scene.global_quota_max']);
 export const COST_KEYS: ReadonlySet<string> = new Set(['scene.cost_micro_usd.gemini-2.5-flash-image', 'scene.cost_micro_usd.gemini-3.1-flash-image']);
 
-export type LimitBlockId = 'budget' | 'user' | 'costs' | 'abuse' | 'scene';
-export interface LimitBlockDef {
-  readonly id: LimitBlockId;
-  readonly title: string;
-  readonly description: string;
-  readonly keys: readonly LimitKey[];
-}
-/**
- * Los cuatro bloques de «Parametros» (acta `/sati` T2440 §1.3, REQ-ADM17-001). El bloque 4 contiene SOLO `scene.limit.max_pets` (H-17-I1: los demas editores de la pagina no se mueven). El cupo global va antes
- * de los costos porque la regla de guardado los une (`cupo x costo <= techo`).
- */
-export const LIMIT_BLOCKS: readonly LimitBlockDef[] = [
-  // 023 (T3536, REQ-CUP23-002; prototipo T3531 firmado, decision 4): mismo orden que «Asistente IA» (Plataforma, Por persona); los costos van en su propio bloque. Claves sin renombrar; sin cupo diario de plataforma (decision b).
-  { id: 'budget', title: 'Plataforma', description: 'Aplica a todas las personas juntas: cuánto se puede gastar al mes en crear imágenes y cuántas imágenes se permiten en total.', keys: ['scene.monthly_cap_micro_usd', 'scene.global_quota_max'] },
-  { id: 'user', title: 'Por persona', description: 'Aplica a cada persona por separado: cuántas imágenes puede crear y cada cuánto se reinicia ese número.', keys: ['scene.user_quota.max', 'scene.user_quota.period'] },
-  { id: 'costs', title: 'Costos', description: 'Lo que cuesta cada imagen según el modelo; se usa para la regla del techo mensual.', keys: ['scene.cost_micro_usd.gemini-2.5-flash-image', 'scene.cost_micro_usd.gemini-3.1-flash-image'] },
-  { id: 'abuse', title: 'Protección antiabuso', description: 'Frenos para que nadie pida imágenes sin parar ni repita intentos fallidos.', keys: ['scene.limit.failed_per_user_scene_day', 'scene.limit.closed_without_call_per_user_scene_day', 'scene.limit.attempts_per_user_day', 'scene.limit.cooldown_seconds'] },
-  { id: 'scene', title: 'Límites de escena y plataforma', description: 'Reglas de cada escena, como cuántas mascotas caben juntas.', keys: ['scene.limit.max_pets'] },
-];
-export const LIM_BLOCK_RULE = 'Regla: el cupo de imágenes por el costo de cada imagen no puede superar el techo mensual. Al guardar te mostramos cuántas imágenes caben.';
-export const LIM_UNSAVED = '● Cambios sin guardar';
 export const LIM_PERIOD_HINT = 'Valores permitidos: Día, Semana o Mes.';
 
 /** Copy visible de cada limite: es del CLIENTE (H-17-I2); el `description` del servidor ya no se pinta. */
@@ -200,10 +179,6 @@ export function formatLimitValue(key: LimitKey, value: number | string): string 
 
 const PERIOD_PER: Readonly<Record<string, string>> = { DAY: 'por día', WEEK: 'por semana', MONTH: 'por mes' };
 const periodPhrase = (period: string): string => PERIOD_PER[period] ?? 'por período';
-
-/** Alcance de «Generaciones por usuario» con el periodo del FORMULARIO (EDGE-017-024, H-17-I7); si difiere del vigente se avisa que aun no rige. */
-export const userQuotaScope = (periodDraft: string, savedPeriod: string): string => `Cada usuario, ${periodPhrase(periodDraft)}${periodDraft === savedPeriod ? '' : ' (período sin guardar)'}`;
-export const SCOPE_ALL_USERS = 'Todos los usuarios';
 
 export function scopeText(scope: string, period: string | null): string {
   switch (scope) {
@@ -330,48 +305,4 @@ export const summaryFits = (model: string, n: number): string => `Con ${model} c
 
 export function lastEditedText(item: Pick<LimitItemView, 'lastEditedAt' | 'lastEditedBy'>, author: (id: string | null) => string, format: (iso: string | null) => string): string {
   return item.lastEditedBy === null && item.lastEditedAt === null ? LIM_EDITED_SEED : `${author(item.lastEditedBy)}, ${format(item.lastEditedAt)}`;
-}
-
-
-const modelShortName = (model: string): string => {
-  const m = /^gemini-(\d+(?:\.\d+)?)/.exec(model);
-  return m === null ? model : `Gemini ${m[1]}`;
-};
-
-/** Resumen del encabezado de cada bloque con los valores VIGENTES guardados (no borradores; acta `/sati` T2440 §1.4). Sin filas, cadena vacia. */
-export function blockSummary(id: LimitBlockId, list: Pick<SceneLimitsList, 'items' | 'activeModel'>): string {
-  const value = (key: LimitKey): number | string | undefined => list.items.find((i) => i.key === key)?.value;
-  const num = (key: LimitKey): number | null => {
-    const v = value(key);
-    return v === undefined ? null : Number(v);
-  };
-  switch (id) {
-    case 'budget': {
-      const cap = num('scene.monthly_cap_micro_usd');
-      const quota = num('scene.global_quota_max');
-      if (cap === null || quota === null) return '';
-      return `Techo ${usdText(cap)} · ${plural(quota, 'imagen', 'imágenes')} al mes`;
-    }
-    case 'user': {
-      const max = num('scene.user_quota.max');
-      const period = value('scene.user_quota.period');
-      return max === null || period === undefined ? '' : `${plural(max, 'generación', 'generaciones')} por persona, ${periodPhrase(String(period))}`;
-    }
-    case 'costs': {
-      const cost = list.items.find((i) => i.key === `scene.cost_micro_usd.${list.activeModel}`);
-      return cost === undefined ? '' : `${modelShortName(list.activeModel)}: ${usdAmount(Number(cost.value))} USD por imagen`;
-    }
-    case 'abuse': {
-      const attempts = num('scene.limit.attempts_per_user_day');
-      const cooldown = num('scene.limit.cooldown_seconds');
-      const failed = num('scene.limit.failed_per_user_scene_day');
-      const closed = num('scene.limit.closed_without_call_per_user_scene_day');
-      if (attempts === null || cooldown === null || failed === null || closed === null) return '';
-      return `${plural(attempts, 'intento', 'intentos')} al día · ${cooldown === 0 ? 'sin espera' : `espera de ${cooldown} s`} · ${failed} con error y ${closed} sin imagen por escena`;
-    }
-    case 'scene': {
-      const pets = num('scene.limit.max_pets');
-      return pets === null ? '' : `Hasta ${plural(pets, 'mascota', 'mascotas')} por escena`;
-    }
-  }
 }

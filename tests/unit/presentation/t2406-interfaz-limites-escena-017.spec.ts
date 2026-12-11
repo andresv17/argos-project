@@ -1,8 +1,6 @@
-import { createElement as h } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sceneRenewalDateText } from '../../../src/presentation/web/scene-view.ts';
-import { BLOCK_ORDER, LIMIT_KEYS, SEED_VALUES, fn, loadModule } from '../../fixtures/scene-limits-a2-017.ts';
+import { BLOCK_ORDER, fn } from '../../fixtures/scene-limits-a2-017.ts';
 
 /**
  * T2406 (Feature 017, Bloque A2, GH #119; PRUEBAS ROJAS hasta T2415/T2416; `/keymaker`): interfaz y portal. (1) UN MENSAJE POR CAUSA (los 7 codigos) compuesto con la fecha de `getSceneAllowances`, sin USD, costos,
@@ -108,18 +106,6 @@ describe('T2406 (3) cliente getSceneAllowances (REQ-BUG17-011, INV-BUG17-007)', 
 });
 
 describe('T2406 (4) seccion de escenas de /admin (REQ-BUG17-009, SC-017-012)', () => {
-  const item = (key: string) => ({ key, value: SEED_VALUES[key as keyof typeof SEED_VALUES], defaultValue: SEED_VALUES[key as keyof typeof SEED_VALUES], unit: 'IMAGES', scope: 'PLATFORM_MONTH', description: `Descripcion de ${key}`, min: 1, max: 5_000_000, lastEditedAt: null, lastEditedBy: null, writable: true });
-  const list = { items: LIMIT_KEYS.map(item), imagesFit: [{ model: 'gemini-2.5-flash-image', costMicroUsd: 45_000, fits: 111 }], activeModel: 'gemini-2.5-flash-image', monthSpendMicroUsd: 0, monthlyCapMicroUsd: 5_000_000 };
-
-  it('[SC-017-012] el panel muestra los 11 limites editables con valor, defecto, alcance, descripcion y autor; sin T_GEN ni T_LEASE; con el aviso «Puede tardar hasta 1 minuto en aplicarse»', async () => {
-    const mod = await loadModule<{ SceneLimitsPanel?: unknown }>('../../src/presentation/admin/SceneLimitsPanel.tsx');
-    const html = renderToStaticMarkup(h(mod.SceneLimitsPanel as never, { list } as never));
-    for (const key of LIMIT_KEYS.slice(0, 11)) expect(html, key).toContain(key); // 023: las 3 claves de admin 1.15.1 son filas de Parametros, no tarjetas de este panel
-    expect((html.match(/<input|<select/g) ?? []).length).toBeGreaterThanOrEqual(11);
-    expect(html).not.toMatch(/T_GEN|T_LEASE/);
-    expect(html).toContain('Puede tardar hasta 1 minuto en aplicarse');
-  });
-
   it('[REQ-BUG17-007] la vista previa se lee «Caben 111 imagenes»; un rechazo de la regla muestra cuantas caben y que no se guardo', async () => {
     const preview = (await fn<string>(ADMIN_VIEW, 'previewText'))({ accepted: false, fits: 111, globalQuotaMax: 250, capacityMicroUsd: 11_250_000, monthlyCapMicroUsd: 5_000_000 } as never);
     expect(preview).toMatch(/111/);

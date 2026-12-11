@@ -182,15 +182,3 @@ export const aiOptionsFor = (key: Exclude<AiKey, 'ai.owner.enabled'>): readonly 
   const list = key === 'ai.model' ? AI_MODEL_OPTIONS : key === 'ai.embedding_model' ? AI_EMBEDDING_OPTIONS : key === 'ai.global_quota_period' ? AI_PERIOD_VALUES : [];
   return list.length > 0 ? list : undefined;
 };
-
-/** `ai.embedding_model` se edita en la tarjeta «Sugerencias» (bloque «Modelo»); la clave y el contrato no cambian. */
-/** Grupos de la tarjeta unificada (mismo patrón de bloques que «Generación de escenas»). */
-export const AI_GROUPS: ReadonlyArray<{ readonly id: string; readonly title: string; readonly summary: string; readonly keys: ReadonlyArray<Exclude<AiKey, 'ai.owner.enabled'>> }> = [
-  // 023 (T3536, prototipo T3531 firmado): mismo orden que el rechazo del backend (funcion apagada, plataforma, mes, dia). Las claves no se renombran.
-  { id: 'platform', title: 'Plataforma', summary: 'Aplica a todas las personas juntas. Se revisa primero.', keys: ['ai.global_quota_max', 'ai.global_quota_period'] },
-  { id: 'monthly', title: 'Por persona: al mes', summary: 'Aplica a cada persona por separado.', keys: ['ai.owner.monthly_quota'] },
-  { id: 'daily', title: 'Por persona: al día', summary: 'Aplica a cada persona por separado. Se revisa al final.', keys: ['ai.owner.daily_quota'] },
-  { id: 'history', title: 'Historial', summary: 'Cuánto se conserva la conversación de cada persona con el asistente. Bajar un valor borra historial de las personas.', keys: ['ai.owner.history_max_turns', 'ai.owner.history_retention_days'] },
-  { id: 'models', title: 'Modelo', summary: 'Modelo del asistente.', keys: ['ai.model'] },
-  { id: 'spend', title: 'Gasto', summary: 'Tope mensual, alerta y tarifas estimadas.', keys: ['ai.monthly_usd_cap', 'ai.usd_alert_threshold', 'ai.cost_input_micro_usd_per_mtok', 'ai.cost_output_micro_usd_per_mtok'] },
-];

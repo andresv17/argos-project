@@ -5321,3 +5321,9 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - UI: 6 filas pendientes pintadas con rotulos del prototipo; daily_quota, pending_cap y scene.* ajenas se ocultan (no se borran). Cliente: items<=14, PARAMETER_KEYS +7.
 - Tests ajustados solo a cifras nuevas (11->14, 31->38, costos 45000->39000 donde rige el defecto de codigo; fixtures 017 conservan 45000/75000). Test t3618 sin PENDIENTES; test nuevo t3618-claves-admin-parameters-1151-023.
 - Gates etapa 1: tsc 0; vitest tests/unit 584 archivos/7873 pass; integration y security tocados verdes; verify-oracles CUMPLE; verify-traceability --feature 023 CUMPLE.
+
+## 2026-12-10 keymaker — T3618 retiro de codigo muerto de bloques antiguos de Escena (commit 2)
+- Grep previo: LIMIT_BLOCKS, AI_GROUPS, LimitBlock, LimitCard, SceneLimitsPanel, SceneLimitsSection sin consumidores en src (solo ParametersPanel importa SceneLimitRow/useSceneLimits, que se conservan). Borrados tambien LimitBlockDef/Id, blockSummary, modelShortName, LIM_BLOCK_RULE, LIM_UNSAVED, userQuotaScope, SCOPE_ALL_USERS.
+- Tests 017 borrados por cubrir solo codigo muerto (por prueba, sin reescribir): 3 de t2406/t2415, 18 de t2442 (queda 1 vivo: LIMIT_DESCRIPTION), 4 de t2445-conf, 2 de t2455, 2 de t2461. Sin tocar contratos/generated/tasks/package.json.
+- Decision H: la prop `preload` de ParametersPanel y useSceneLimits queda aislada (opcional, solo pruebas); no se creo ParametersPanelView para no reestructurar el estado del panel.
+- Gates etapa 1: tsc 0; vitest tests/unit/presentation 277 archivos/3041 pass + ai/suggestions/t3618/t2403/t2445 verdes; verify-oracles CUMPLE; verify-traceability --feature 023 CUMPLE.
