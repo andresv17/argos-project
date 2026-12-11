@@ -13,7 +13,8 @@ Todos nacen `DRAFT` (Architect, 2026-12-09). `auth-registration` 0.1.0 y `errors
 | `openapi/admin-users-0.1.2.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3827; enmienda sobre 0.1.1) | #164 | `adminResetUserPassword` exige `stepUpGrantId` (`reset_password`) | **T3827** |
 | `openapi/admin-governance-0.4.0.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3572; enmienda sobre 0.3.0 de 015 con `deactivate_user`), **enmendado por 0.4.1** | #164 | `deactivate_user` en `createGovernanceStepUp` | T3572 |
 | `openapi/admin-governance-0.4.1.openapi.yaml` | **APPROVED** (firmado por Neo 2026-12-10, T3826; enmienda sobre 0.4.0) | #164 | `reset_password` en `createGovernanceStepUp` | **T3826** |
-| `openapi/email-invitations-0.1.0.openapi.yaml` | DRAFT | #76 | enviar, listar, reenviar, revocar, validar token | T3622 |
+| `openapi/email-invitations-0.1.0.openapi.yaml` | **APPROVED 0.1.0** (firmado por Neo 2026-12-10, T3622) | #76 | enviar, listar, reenviar, revocar, validar token | **T3622 (0.1.0)** |
+| `openapi/email-invitations-0.1.1.openapi.yaml` | **DRAFT 0.1.1** (pendiente de firma de Neo; `approval: null`) | #76 | enmienda aditiva sobre 0.1.0: `resend` exige cuerpo `{email}` (HMAC, 404 uniforme), `validate` sin correo, `contextKind`/`contextRef` reservados e ignorados | pendiente |
 | `openapi/emergency-finder-contact-0.1.0.openapi.yaml` | DRAFT | #141 | contacto del lector, listado para dueños, tipo `QR_CONTACT_LEFT` | T3652 |
 | `openapi/care-action-photo-0.1.0.openapi.yaml` | DRAFT | #112 | foto de acción de cuidado (cuenta y enlace temporal) | T3692 |
 | `errors/error-catalog.json` | **APPROVED 0.2.1** (tilde en `ERR-AUTH23-EMAIL-IN-USE` e `INV-023-010`; firmado por Neo 2026-12-10, T3823; 0.2.0 firmada T3799) | varios | 13 códigos `ERR-*` nuevos (E1 añade `ERR-AUTH23-EMAIL-IN-USE` y `ERR-AUTH23-EMAIL-NOT-VERIFIED`) | T3512 (0.1.0), **T3799 (0.2.0)**, **T3823 (0.2.1)** |
@@ -87,3 +88,7 @@ Enmiendas DRAFT sin firma (2026-12-10, orden de Neo; pendientes de firma de Neo 
 Enmienda `admin-parameters` 1.15.2 (2026-12-10, orden de Neo, T3618): `openapi/admin-parameters-1.15.2.openapi.yaml` **APPROVED** (firmado por Neo 2026-12-10; amenda 1.15.1 APPROVED; defecto 74, Anexo A 39000/67000, comportamiento de contadores y reinicio).
 
 Enmienda `admin-parameters` 1.15.3 (2026-12-10, orden de Neo, T3618): `openapi/admin-parameters-1.15.3.openapi.yaml` **APPROVED** (firmado por Neo 2026-12-10; amenda 1.15.2 APPROVED; costos Anexo A 45000/75000, defecto `scene.global_quota_max` 66, migración D-2 `80 → 66`).
+
+Enmienda `email-invitations` 0.1.1 (2026-12-10, Architect, desvíos 1-3 de /keymaker Bloque F): `openapi/email-invitations-0.1.1.openapi.yaml` **DRAFT pendiente de firma de Neo** (0.1.0 APPROVED no se edita).
+
+Enmienda `admin-parameters` 1.15.4 (2026-12-10, Architect, desvío 4 de /keymaker Bloque F): `openapi/admin-parameters-1.15.4.openapi.yaml` **DRAFT pendiente de firma de Neo**; 4 claves nuevas (`invitations.email.ttl_days` 7, `invitations.email.max_active_per_user` 10, `invitations.email.ip_limit_per_hour` 20, `email.sending_paused` false); catálogo 38 → 42 (1.15.3 APPROVED no se edita).

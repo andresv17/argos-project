@@ -1,0 +1,110 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (invitar por correo al portal; #76 alcance base D23-01 A)"
+  version: 0.1.1
+  description: >
+    Contrato NUEVO. Invitacion por correo a quien no tiene cuenta. Respuesta neutra 202 sin importar si el correo ya existe. Token opaco de un solo uso; solo se guarda su hash. El correo en claro no aparece en logs ni auditoria. El interruptor email.sending_paused detiene el envio sin redeploy (la invitacion se rechaza con 503 ERR-INV23-SENDING-PAUSED solo para el invitador; el 202 sigue siendo neutro para el invitado).
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.1
+    status: DRAFT
+    approval: null
+    supersedes: null
+    amends: "email-invitations 0.1.0 (APPROVED; no se edita)"
+    change_type: PATCH
+    change_note: "0.1.1 DRAFT (Architect 2026-12-10, desvios 1-3 del informe de /keymaker Bloque F). (1) POST /invitations/email/{id}/resend exige cuerpo {email}, comparado contra el HMAC guardado; 404 uniforme si no coincide. (2) validate devuelve el invitador sin correo enmascarado. (3) contextKind/contextRef se aceptan e ignoran en el POST publico de invitar. Sin cambios de rutas. El estado lo fija solo Neo."
+    traceability: [REQ-INV23-002, REQ-INV23-003, REQ-INV23-004, REQ-INV23-005, REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, REQ-INV23-009, REQ-INV23-010, INV-023-003, INV-023-004, EDGE-023-001, EDGE-023-002, EDGE-023-003, EDGE-023-007]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+paths:
+  /invitations/email:
+    post:
+      operationId: sendEmailInvitation
+      summary: Invita por correo a unirse al portal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                contextKind: { type: string, enum: [HOUSEHOLD, CO_OWNER, CAREGIVER], description: "Reservado: el endpoint publico lo acepta e ignora (el contexto lo fijan solo las integraciones internas Manada, cuidador y co-propiedad)" }
+                contextRef: { type: string, description: "Reservado: aceptado e ignorado en el endpoint publico" }
+      responses:
+        '202': { description: Aceptada; cuerpo identico exista o no la cuenta }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED }
+        '429': { description: ERR-RATE-LIMITED o ERR-INV23-LIMIT-REACHED }
+    get:
+      operationId: listEmailInvitations
+      summary: Invitaciones propias pendientes
+      responses:
+        '200': { description: Lista con correo enmascarado, estado y vencimiento }
+  /invitations/email/{id}/resend:
+    post:
+      operationId: resendEmailInvitation
+      summary: Reenvia rotando el token (el anterior queda invalido)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+      responses:
+        '202': { description: Reenviada con token nuevo; el anterior queda invalido }
+        '404': { description: ERR-INV23-NOT-FOUND uniforme si la invitacion no existe, no es del invitador, no esta PENDING o el correo no coincide con el HMAC guardado }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED }
+  /invitations/email/{id}:
+    delete:
+      operationId: revokeEmailInvitation
+      summary: Revoca antes de ser usada
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '204': { description: Revocada }
+  /invitations/email/validate:
+    post:
+      operationId: validateInvitationToken
+      summary: Publico, sin sesion; valida el token de /register?invite= sin devolver el correo
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [token], properties: { token: { type: string } } }
+      responses:
+        '200':
+          description: Nombre y usuario de quien invita y vencimiento; NO devuelve correo (ni enmascarado); Cache-Control no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [inviter, expiresAt]
+                properties:
+                  inviter:
+                    type: object
+                    additionalProperties: false
+                    required: [displayName, username]
+                    properties: { displayName: { type: string }, username: { type: string } }
+                  expiresAt: { type: string, format: date-time }
+        '404': { description: Uniforme para invalido, vencido, usado o revocado }
+        '429': { description: ERR-RATE-LIMITED }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+x-sdd-derived:
+  - "(a) El registro con invitacion usa auth-registration 0.1.0 con campo opcional inviteToken (en cuerpo, no en la ruta de la API); el token viaja en el query de la pagina /registro y se mueve a fragmento tras leerlo."
+  - "(b) Consumir el token ocurre en la misma transaccion que el alta; el invitado entra PENDING marcado «Invitado por X» (D23-02 A)."
+  - "(c) EmailSenderPort: sin proveedor real hasta firma de D23-03."
+  - "(f) 0.1.1 resend: el servidor guarda solo el HMAC del correo y rota el token, por eso el reenvio necesita el correo en el cuerpo; se compara contra el HMAC y, si no coincide (o la fila no es del invitador o no esta PENDING), responde el mismo 404 ERR-INV23-NOT-FOUND. La respuesta de validate corrige 0.1.0, que prometia correo enmascarado: nunca se devuelve correo. contextKind/contextRef se conservan en el esquema como campos reservados ignorados (opcion menos invasiva: eliminarlos romperia a clientes que ya los envian bajo additionalProperties:false)."
+  - "(d) E1 (2026-12-10, aun DRAFT 0.1.0): el mismo puerto envia el enlace de verificacion de correo de los registros nuevos (auth-registration 0.2.0, D23-19). Invitar un correo ya en uso sigue respondiendo 202 neutro (INV-023-004: la excepcion de Neo cubre solo registro y vinculacion). El registro con inviteToken aplica la unicidad global: correo en uso = 409 ERR-AUTH23-EMAIL-IN-USE."
