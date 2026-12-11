@@ -23,13 +23,7 @@
 <div class="r4-field"><label class="r4-label" for="e2">Correo</label><input class="r4-in" id="e2" type="email" value="ana@ejemplo.com"></div>
 <label class="r4-chk" for="nw2"><input type="checkbox" id="nw2" checked aria-describedby="nw2-d"><span class="t"><strong>Quiero recibir las novedades de Tipi</strong><small id="nw2-d">Opcional. Te escribiremos desde tipi.pet. Puedes darte de baja cuando quieras desde cualquier correo o en Mi cuenta.</small></span></label></form></div></section>
 
-<section class="r4-sec" aria-labelledby="s3"><div><h2 id="s3">3. Sin correo escrito</h2><p>Sin correo no se puede suscribir: la casilla queda deshabilitada y la razón se lee en su descripción. En cuanto se escribe un correo con forma válida, se habilita (sigue sin marcar).</p></div>
-<div class="r4-card"><p class="r4-brand">Tipi</p><h3 class="r4-h">Crea tu cuenta</h3>
-<form class="r4-form" onsubmit="return false" aria-label="Registro sin correo">
-<div class="r4-field"><label class="r4-label" for="e3">Correo (opcional)</label><input class="r4-in" id="e3" type="email" autocomplete="email"></div>
-<label class="r4-chk dis" for="nw3"><input type="checkbox" id="nw3" disabled aria-describedby="nw3-d"><span class="t"><strong>Quiero recibir las novedades de Tipi</strong><small id="nw3-d">Escribe tu correo para poder recibir novedades.</small></span></label></form></div></section>
-
-<section class="r4-sec" aria-labelledby="s4"><div><h2 id="s4">4. Error</h2><p>Dos casos. (a) Valor inválido en el envío (422): error junto a la casilla con <code>aria-invalid</code>, icono y texto. (b) Cuenta creada pero la suscripción no se guardó: la cuenta no se pierde; aviso <code>role=alert</code> con salida a Mi cuenta.</p></div>
+<section class="r4-sec" aria-labelledby="s4"><div><h2 id="s4">3. Error</h2><p>Dos casos. (a) Valor inválido en el envío (422): error junto a la casilla con <code>aria-invalid</code>, icono y texto. (b) Cuenta creada pero la suscripción no se guardó: la cuenta no se pierde; aviso <code>role=alert</code> con salida a Mi cuenta.</p></div>
 <div class="r4-card"><p class="r4-brand">Tipi</p><h3 class="r4-h">Crea tu cuenta</h3>
 <form class="r4-form" onsubmit="return false" aria-label="Registro con error en la casilla">
 <label class="r4-chk err" for="nw4"><input type="checkbox" id="nw4" aria-invalid="true" aria-describedby="nw4-d nw4-e"><span class="t"><strong>Quiero recibir las novedades de Tipi</strong><small id="nw4-d">Opcional. Te escribiremos desde tipi.pet.</small></span></label>
@@ -38,6 +32,4 @@
 <p class="r4-msg warn" role="alert"><span class="r4-ic" aria-hidden="true">⚠</span><span>Creamos tu cuenta, pero no pudimos guardar tu suscripción a las novedades. Puedes activarla en Mi cuenta → Preferencias de correo.</span></p>
 <div class="r4-actions"><a class="r4-btn2" href="preferencias-novedades.html">Ir a Preferencias de correo</a></div></div></section>
 </main>
-<script>
-document.getElementById('e3').addEventListener('input',function(e){var ok=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.target.value);var c=document.getElementById('nw3');c.disabled=!ok;c.closest('label').classList.toggle('dis',!ok);document.getElementById('nw3-d').textContent=ok?'Opcional. Te escribiremos desde tipi.pet. Puedes darte de baja cuando quieras.':'Escribe tu correo para poder recibir novedades.';});
-</script></body></html>
+</body></html>
