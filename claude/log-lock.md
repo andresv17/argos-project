@@ -86,3 +86,14 @@
 - Hallazgos: H-1 ALTA rollout X-Origin-Verify (orden de despliegue sin tarea); H-2 ALTA deploy-argos.yml fail-open aunque app sea fail-closed; H-3 ALTA límites en memoria ×2 y XFF con entrada directa; H-4 ALTA concurrencia de cuota de escenas sin prueba; H-5 A VERIFICAR limitador de POST /api/auth/login no localizado; H-6..H-11 MEDIA/BAJA.
 - EDGE 001..006 cubiertos salvo prosa de "no relajar aserciones"; 9 EDGE propuestos (007..015) con 9 tareas T-NEW-01..09 sin asignar ID definitivo.
 - Acta: claude/lock-018-fase0-2026-12-02.md. Sin ediciones de código, specs ni contratos; sin [x]; sin commit ni push.
+# Bitácora de /lock (Commander Lock)
+
+- 2026-12-11 lock: T3635 auditoría de casos límite de invitaciones (rango 362a759..b23b30a). Lectura de use-cases, repositorios PG, registro, verificación, purga y Google. Sin cambios en src/, tests/ ni contratos; sin suites.
+- 2026-12-11 lock: H-01 ALTA: el reenvío (email-invitation-use-cases.ts:217-235) revive invitaciones vencidas y no aplica el tope de activas (sí lo aplica el envío, línea 179).
+- 2026-12-11 lock: H-02..H-05 MEDIA (fail-open de verificación sin remitente, purga por created_at, pausa que no cubre verificación, titular único con invitación de 7 días desde el alta); H-06..H-10 BAJA/INFO.
+- 2026-12-11 lock: Casos 1, 2, 3, 5, 6 y 9 cubiertos con evidencia de código; 4, 7 y 8 con hallazgos. Informe en claude/informe-lock-T3635-bloque-f-2026-12-11.md (commit local solo del informe).
+
+## 2026-12-11 — T3770 [AUDIT] casos límite R5 (lock, solo lectura, sin [x])
+- Revisados 3cf297d, cbcc256 y 42769e5 con evidencia de archivo y línea: dispatch (sin correo verificado, cuenta en baja, dedupe 016 y ventana, enlace revocado fail-cerrado), Novedades (tope, reanudación NEWS_PUBLISHED, supresión MARKETING, cabecera de baja) y C-1.
+- Hallazgos: CRIT 0, ALTA 0, MEDIA 5 (M-01 pausa no respetada a mitad de envío; M-02 dedupe de rutinas por hora y no por día, contradice el comentario; M-03 reserva de Novedades purgada a los 45 días; M-04 corte silencioso por tope de escaneo; M-05 sin ruta HTTP), BAJA 3, INFO 9.
+- Acta: claude/informe-lock-T3770-r5-2026-12-11.md. Commit local solo del informe; sin push, sin [x], sin tocar src/tests/contracts/logos.json.

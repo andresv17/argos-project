@@ -350,3 +350,19 @@ MEDIA-1 CERRADA: contentTypeOf por metadatos, 404=null, error saneado; prueba fa
 ## 2026-12-10 — T3611 revision de seguridad Bloque D (94c62fd, ea51d7b, 0df2ccc, 69b8832, 5fb0eeb) — /trinity
 - Solo lectura. Semgrep p/default (--metrics=off) sobre rutas, casos de uso, repos y migraciones tocadas: 0 hallazgos. Conformes: reinicio ai/suggestions SUPER_ONLY en registro + assertSuperAdmin; resetOwner solo scope OWNER (GLOBAL intacto); tope por enlace atomico (UPDATE ... count<max), ligado a share_links.id resuelto por token; tabla solo entero, CASCADE, sin IP ni texto; auditoria sin ids.
 - Hallazgos: 0 CRIT, 0 ALTA, 2 MEDIA (scene-quota/reset OPERATIONS: OPERATOR reinicia su cuota y la de la raiz, admin.routes.ts:213, admin-role-registry.ts:58; sin limitador por accion en los 3 reinicios), 2 BAJA, 3 INFO. Sin cambios en src/tests, sin commit.
+
+## 2026-12-11 T3634
+Auditoria Bloque F (362a759..b23b30a): T-1 MEDIA token en consulta del primer GET /register?invite= (sin exclusion en terraform); T-2 MEDIA sin tope por destinatario ni enfriamiento de reenvio. 0 CRIT/ALTA. Informe en claude/informe-trinity-T3634-bloque-f-2026-12-11.md, commit 0fa35b8.
+
+## 2026-12-11 T3658
+Auditoria contacto lector QR 6d7611e..a9aaa55: 0 CRIT, 0 ALTA, M-01 sin tope por ficha, M-02 vista titular pendiente (T3656). Informe claude/informe-trinity-T3658-qr-2026-12-11.md.
+
+### 2026-12-11 — T3742 auditoría SAST y de seguridad de R1 (restablecimiento de contraseña)
+- Alcance 873f560 + ca5b3c9; semgrep con las 5 reglas del repo: 0 hallazgos en 8 archivos. Revisión manual de request/confirm, limitadores, logs, sesiones y canal de correo.
+- Resultado: 0 CRIT, 0 ALTA, 2 MEDIA (token no invalidado por otros eventos de credencial; enlace a correo local no verificado), 4 BAJA, 6 INFO.
+- Acta: claude/informe-trinity-R1-restablecer-2026-12-11.md. Sin cambios en src, contracts, logos; sin [x], sin push.
+
+## 2026-12-11 — T3766 auditoría R4 (listas, baja RFC 8058, supresión, webhook Svix)
+- Auditados 5bb1bb3, ba5ca9d, 4bbf8ca (solo lectura). Semgrep con tests/security/sast-rules/: 0 hallazgos en 14 archivos.
+- Conteo: CRIT 0, ALTA 0, MEDIA 2 (límite IP de baja puede dar 429 a clientes de correo; Novedades sin titularidad del correo, para R5), BAJA 3, INFO 6.
+- Acta: claude/informe-trinity-R4-2026-12-11.md. Sin push, sin [x], sin tocar src/ ni contracts/.

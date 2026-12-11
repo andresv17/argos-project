@@ -5552,3 +5552,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - 18 archivos de src (use-cases, shared.routes, email-in-use, api/birth-date-api/assistant-api/email-invitations-api web, suggestion-core) y 3 pruebas (t3633, t3607, t3818) pasan a `generated/v46` (alias DomainErrorV45 -> DomainErrorV46). `problem-details.ts` conserva v45 y suma v46 en los instanceof (aditivo); `presentation-architecture` suma las rutas v46 a la lista permitida. Sin cambio de comportamiento.
 - PENDIENTE: retiro de declaraciones manuales equivalentes a R1..R6 (no hay duplicado identificable sin riesgo; se reporta). v45 intacto, contracts intacto.
 - Gates: tsc 0; vitest 4 archivos (14) + 7 suites R1/R4/R5 (63, 1 skip previo) verdes; oraculos 1233 CUMPLE; trazabilidad 023 CUMPLE.
+
+## 2026-12-11 — Orden A/B de Neo: genero «Sin Tipi asignado» y commit de bitacoras
+- PetsPage.tsx:560 `Sin ${HP.s} asignada` -> `asignado` (cambios previos de Neo en el archivo conservados, incluidos en el commit de codigo por su autorizacion). Pin t1617 (linea 167/169) ajustado minimo.
+- Gates etapa 1: tsc 0; t1617 20 verdes; oraculos 1233 CUMPLE; trazabilidad 023 CUMPLE. Sin push, sin [x].

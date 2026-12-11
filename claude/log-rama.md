@@ -557,3 +557,72 @@
 - CC-RAMA-T3579-01: lectura de migraciones PG 0060 y SQLite 0064, setTemporaryPasswordState (sqlite:402, pg:217), admin-users-use-cases.ts:276-289 (reset), account-use-cases.ts:181-200 (cambio), auth-use-cases.ts:194, audit-support.ts, canonical-view.ts:14-16, cloud-logging.ts:95, admin-governance.routes.ts:103-106, :161-173, DELETE users (sqlite:307, pg:241), data-model.md y privacy-content.ts:43.
 - H-RAMA-T3579-01 MEDIA (documental): data-model.md no lista must_change_password ni temporary_password_issued_at (0 coincidencias); D23-10 «de un solo uso» tampoco se refleja. H-RAMA-T3579-02 MEDIA: Política (privacy-content.ts) no describe la clave temporal emitida por admin, hash, caducidad 24 h ni los dos campos.
 - Verificado PASS: clave temporal y nueva solo como hash (admin-users:286, account:186-199); auditoría reset sin estados ni clave; canonical-view excluye passwordHash; logs redactan temporarypassword/newpassword; respuesta reset no-store; borrado de cuenta elimina ambas columnas; PG 0060 aditiva (ADD COLUMN, sin relleno), paridad con SQLite 0064, TEXT como el resto. Sin CRIT/ALTA. BAJA: expirada la clave, su hash persiste hasta cambio o baja; «de un solo uso» no se impone (login repetible en 24 h).
+
+- 2026-12-10 rama D-2 (023): validación de migración UPDATE condicional scene.global_quota_max 80→66. CC-D2: criterio `updated_by_user_id IS NULL` DESCARTADO (admin también deja NULL, MER-09); se usa `updated_at <= applied_at` de 0049 (SQLite) / 0045 (PG) en schema_migrations.
+- H-D2: auditoría (admin_audit_entries) tiene purga por antigüedad; NO se usa NOT EXISTS como prueba.
+- Archivos propuestos en claude/migraciones-propuestas-023-D2/ (0066 SQLite, 0062 PG), NO en carpetas de migraciones (el migrador aplica pendientes al arrancar). Dictamen en claude/dictamen-rama-D2-escena-66-2026-12-10.md. Sin commit, sin push, sin tests, nada aplicado.
+
+- 2026-12-11 rama T3636 (023 Bloque F, commits 362a759..b23b30a): dictamen APROBADO CON CONDICIÓN en claude/dictamen-rama-T3636-bloque-f-2026-12-11.md. 0 CRIT, 1 ALTA (A-1 proveedor Resend fijado en código sin decisión de Neo, T3624 [ ]), 5 MEDIA (M-1 purga PENDING vencidas al doble del plazo por cutoff en expires_at; M-2 HMAC del correo con el mismo secreto de auditoría, no rotable; M-3 baja de cuenta deja ids y email_hash, diverge de FK CASCADE de data-model; M-4 token en consulta de /register en logs de Cloud Run, coincide con T-1 de trinity; M-5 aviso de privacidad sin invitaciones ni proveedor; M-6 remitente no-reply@tipi.pet no fijado).
+- H-T3636: sin cambios en src/, tests/ ni contratos; sin suites; sin push; T3636 no marcada [x]. Verificado: migraciones sin columna de correo ni default con datos personales; logs solo reason/providerStatus; 202 neutro; plantilla sin mascotas ni clínicos.
+
+## 2026-12-11 — T3659 auditoría de datos y privacidad del contacto QR
+- CC: dictamen APROBADO CON CONDICIÓN escrito en claude/dictamen-rama-T3659-qr-2026-12-11.md (commits 6d7611e, 3165683, a9aaa55).
+- H: aviso del formulario sin implementar en src/presentation (ALTA); política de privacidad sin mención QR/lector (ALTA).
+- H: purga corre en runMaintenance cada 15 min (terraform/scheduler.tf:11), no diaria; tras pasos sin catch (maintenance-use-cases.ts:697-716).
+- Sin cambios en src/, tests/, contratos; sin push; sin [x].
+
+## 2026-12-11 — T3748 dictamen R2 cuenta (6301c83, retención de 873f560)
+- Veredicto APROBADO CON CONDICIÓN: 0 CRIT, 0 BLOQUEO; C1 ALTA (Política §12 no describe correos de reset, avisos de cuenta, resumen admin ni retención de 7 días); C2 MEDIA (marca Tipi en código frente a ARGOS en prototipos R1/R2 aprobados, decisión de Neo); C3 MEDIA (texto «cerramos tus sesiones» falso en cambio desde Mi cuenta).
+- Verificado conforme: baja resuelta antes del borrado dentro de la transacción y enviada tras commit (3 caminos), correos de cuenta solo al principal, resumen admin con conteo y enlace, sin PII en logs, retención de tokens como máximo (purga por creación).
+- BAJA: B1 reset a dirección tecleada; B2 usuario en aprobación; B3 fallo silencioso del modo de envío (transactional-email.ts:56-60); B4 IP en claro y clave HMAC compartida con invitaciones; B5 criterio de purga por creación; B6 Términos sin correo.
+- Dictamen claude/dictamen-rama-R2-cuenta-2026-12-11.md; commit local solo de ese archivo; sin push, sin [x], sin tocar src ni contratos.
+
+## 2026-12-11 — T3756 dictamen R3 correo de notificaciones (6a6e690..7af2234)
+- Veredicto APROBADO CON CONDICIÓN: 0 CRIT, 0 BLOQUEO; C1 ALTA (§13 línea 327 afirma que el aviso del QR «no se envía por correo»: falso tras R3); C2 ALTA (§12 no describe el canal de correo, H-R3-01, Resend ni retención de 45 días); C3 MEDIA (base legal y default de QR_CONTACT_LEFT, decisión de Neo); C4 MEDIA (supresión R4 pendiente).
+- Verificado conforme en código: defecto sin escritura masiva, correo verificado o Google, plantillas con campos cerrados sin datos del lector, purga a 45 días por sent_at, cascada FK PG y SQLite, reserva con user_id, dedupe_key y sent_at, canal de correo anotado antes de la preferencia in-app.
+- BAJA: B-1 PUT sin verificación; B-2 petLink con id interno; B-3 sent_at es reserva; B-4 contactId sobrevive al borrado del contacto; B-5 §12 no nombra preferencias ni reservas en el borrado.
+- Dictamen claude/dictamen-rama-R3-correo-2026-12-11.md; commit local solo de ese archivo; sin push, sin [x], sin tocar src ni contratos.
+
+## 2026-12-11 — revalidación textos Política R3 (8743801, C1/C2)
+- Veredicto BLOQUEADO: §13 línea 328 y §12 línea 315 dicen «solo si lo activas» y «con tu activación», pero QR_CONTACT_LEFT viene activo por defecto (email-topics.ts:16; dispatch:47). C2 cumple (a)..(g) salvo esas frases; C4 sin promesa de supresión.
+- BAJA: «de cada envío» inexacto (reserva antes del envío); «datos clínicos» es promesa de futuro para R5. Base legal queda para decisión de Neo (C3).
+- Dictamen claude/dictamen-rama-R3-textos-revalidacion-2026-12-11.md; commit local solo de ese archivo; sin push, sin [x], sin tocar src ni contratos.
+
+## 2026-12-11 · Feature 023 · Revalidación 2 de textos de Política (886ce71), hallazgos 1, 2 y 4 · solo lectura de código · sin [x]
+- CC-RAMA-REVAL2-01: revisión de `privacy-content.ts` en 886ce71: §13 línea 328 y §12 línea 315. Se contrastó con `email-topics.ts:16` (QR_CONTACT_LEFT true) y `notification-email-dispatch.ts:47-64` (defecto, requisitos de envío, reserva antes de enviar).
+- Hallazgo 1 (§13): CONFORME. «solo si lo activas» retirado; texto nuevo verdadero con defecto true. Observación BAJA opcional: no dice que viene activo por defecto ni la exigencia de correo verificado y modo ALL.
+- Hallazgo 2 (§12 «si un tema está activo»): CONFORME. Admite el defecto true. Observación BAJA opcional: no nombra qué tema viene activo.
+- Hallazgo 4 (registro «Al preparar un envío» y «fecha de preparación»): CONFORME con `dispatch:62-64`, la reserva precede a `send` y queda aunque falle.
+- Pendiente C3 («Base: ... con tu activación», línea 315): no revalidado, sigue abierto para decisión de Neo.
+- H-RAMA-REVAL2-01 BAJA (opcional): precisar en §13 el defecto activo y la condición de correo verificado. No bloqueante.
+- Veredicto: APROBADO CON CONDICIÓN (solo C3). Dictamen: claude/dictamen-rama-R3-textos-revalidacion2-2026-12-11.md. Sin código, sin contratos, sin push, sin logos.json.
+
+## 2026-12-11 · Feature 023 · T3766 dictamen R4 (listas Novedades, baja RFC 8058, supresión y webhook) · solo lectura de código · sin [x]
+- CC-RAMA-R4-01: revisado 5bb1bb3, ba5ca9d y 4bbf8ca contra spec REQ-INV23-021..024, EDGE-023-027/028, data-model y research T3757. Alta atómica en auth-use-cases.ts:156-188 (decisión de Neo: reportada tal cual).
+- H-RAMA-R4-C ALTA (operación): no hay exclusión en terraform/logging.tf para /api/email/unsubscribe?token=; el registro de Cloud Run guarda la query. Condición antes de desplegar (T3774).
+- H-RAMA-R4-A MEDIA: isSuppressed solo consulta hash_version vigente; sin _PREV, rotar la clave de supresión reactiva direcciones que rebotaron. Condición antes de rotar.
+- H-RAMA-R4-B MEDIA: verifyUnsubscribeToken solo acepta la versión vigente; tras rotar, los enlaces de correos previos no dan de baja. Condición antes de rotar o de R5.
+- Textos: Política §9:233 («no enviamos ... boletines») ALTA y §12 sin lista, baja, supresión ni retención 24 meses ALTA; pendientes de Neo, sin editar.
+- Veredicto: APROBADO CON CONDICIÓN. Dictamen: claude/dictamen-rama-R4-2026-12-11.md. Sin push, sin logos.json, sin src/ ni contracts/**.
+
+## 2026-12-11 — Revalidación de textos Política §9/§12 Novedades (0ffb779) · solo lectura · sin [x]
+- CC-RAMA-TXT-01: diff 0ffb779 de privacy-content.ts (§9:233, §12:310 y :316) contrastado con AuthPages.tsx:375, email-lists.ts:6/:61-64/:84, postgres/sqlite-email-lists-repository, maintenance-use-cases.ts:541-557, migraciones 0072/0076 (FK cascade) y 0073/0077 (sin FK), tasks.md T3808 (:73) y T3624 (:168).
+- §9: CONFORME. Casilla sin premarcar verificada.
+- H-RAMA-TXT-01 ALTA: §12:316 dice que solo el rebote duro suprime; el código suprime también por queja para la lista (scope MARKETING).
+- H-RAMA-TXT-02 ALTA: §12:316 promete borrado a 730 días del consentimiento; las suscripciones activas no se purgan.
+- H-RAMA-TXT-03 ALTA: «o antes si eliminas tu cuenta» cierto solo para email_subscriptions; email_suppressions no tiene FK a users (0077:2-3).
+- H-RAMA-TXT-04 MEDIA: T3808 no dice que retire el aviso BORRADOR y T3624 no depende de T3808; comentario :309 dice «cinco» (son seis).
+- Veredicto: BLOQUEADO. Dictamen: claude/dictamen-rama-R4-textos-revalidacion-2026-12-11.md; commit local solo de ese archivo. Textos pendientes de Neo; sin editar.
+
+## 2026-12-11 — Revalidacion 3 de textos §12 Novedades (commit 66c1a86), solo lectura
+- Verificado en codigo: queja suprime lista (MARKETING) y no reset/verificacion (ALL = solo rebote duro); suscripcion activa no se purga; baja se purga a 730 dias desde updated_at; supresiones sin FK y sin borrado al eliminar cuenta; H-5 resuelto (T3808 retira aviso; T3624 Dep T3808).
+- Condiciones: C-1 texto de queja omite avisos de mascotas (MARKETING en notification-email-dispatch:57); C-2 emisor R5 debe usar MARKETING; C-3 bump de version legal (0.2.0) antes del cierre.
+- Veredicto: APROBADO CON CONDICION. Dictamen: claude/dictamen-rama-R4-textos-revalidacion3-2026-12-11.md. Sin editar codigo, textos ni tasks.md; sin [x], sin push.
+
+## 2026-12-11 · Feature 023 · Cierre R5: revalidación corta de C-1 y verificación de correos de R5 · solo lectura · sin [x]
+- CC-RAMA-R5-01: C-1 (R4) cerrado: §12 «Correo de notificaciones de mascotas» (privacy-content.ts:315) dice que queja o rebote duro bloquean avisos de mascotas por correo sin afectar clave ni verificación; coincide con notification-email-dispatch.ts:69 (MARKETING) y transactional-email.ts:64 / email-verification-use-cases.ts:79 (ALL). Nota: la brief citaba :57; la supresión está en :69.
+- CC-RAMA-R5-02: C-2 (R4) conforme: novedades-notice.ts:115 usa MARKETING; subscribed=1 con consent_at (listSubscribed, postgres-email-lists-repository.ts:26), ACTIVE (:109), correo principal VERIFIED (:110-111), modo ALL (:67-68).
+- CC-RAMA-R5-03: RFC 8058 conforme: novedades-notice.ts:116-122, list-email-footer.ts:19-21, resend-email-sender.adapter.ts:36, requireUnsubscribe en server.ts:273. Pie buildListFooter en news-template.ts:42.
+- CC-RAMA-R5-04: recordatorios R5 sin datos clínicos, microchip ni contraparte: catálogo cerrado notification-templates.ts:13-25, despachador rellena solo claves del catálogo (dispatch:70-77), emisor pasa solo petName/occurredAt/careLinkId (notification-emitter.ts:102).
+- Hallazgos: N-1 BAJA (novedades-notice.ts:107 no relee consent_at); N-2/N-3/N-4 INFO. Condición abierta C-3 de R4: legal-documents.ts:25/:33 siguen en 0.2.0 (bump antes del test:gate final y PR).
+- Veredicto: APROBADO CON CONDICIÓN (solo C-3 de cierre). Dictamen: claude/dictamen-rama-R5-cierre-2026-12-11.md. Sin código, sin contratos, sin push, sin logos.json.

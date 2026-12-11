@@ -98,3 +98,8 @@ Auditoria de acceso del alcance PETS 012: CUMPLE CON RESERVAS. 52 pruebas verdes
 - Sujeto = session.adminId en las 6 rutas (routes l.34-85); parseAdminProfileUpdate rechaza adminId/email/role como extra (admin-profile.ts l.63-64); 404 uniforme por puerta unica (admin-gate.ts) y writeGate; auditoria objectRef null salvo conteo de revoke-others; email solo en GET /profile con identidad Google (use-cases l.139); cliente sin storage/cookies (profile-api.ts, credentials same-origin).
 - Vitest dirigido 8 archivos: 99/99 verdes (t3134 24, t3112 26, t3143 19, t3140, t3131 10, t3091 4, t1525 5, idor 2). Sin test:gate.
 - INFO: limites reales de la foto de admin = 512 KiB, cuadrada 64..1024 (contrato admin-profile), no 2 MiB/4096/8 MP (eso es Bloque N, REQ-PRF21-008); DELETE avatar y PUT profile sin limitador propio.
+
+## 2026-12-11 T3742 (023 R1, GH #76) restablecimiento de contraseña — /seraph
+- Auditoría de 873f560/ca5b3c9: CUMPLE CON OBSERVACIONES, 0 CRIT/ALTA, 2 MEDIA, 2 BAJA, 3 INFO. Sin ediciones en src/tests/contracts; mutaciones en worktree desechable.
+- S-R1-01 MEDIA: prueba de carrera débil (cola de SQLite serializa; quitar el CAS sobrevive 14/14). S-R1-02 MEDIA: reset no limpia login_attempts (login con clave nueva = 429 reproducido).
+- Vitest dirigido t3738 14/14 + t3740 6/6. Acta: claude/informe-seraph-R1-restablecer-2026-12-11.md

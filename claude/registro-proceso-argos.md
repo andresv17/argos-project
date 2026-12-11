@@ -5406,3 +5406,7 @@
 - 2026-12-11 keymaker T3784: compile-contracts --feature 023 -> src/generated/v46 (APPROVED completos, rc 0); gates 4/4 OK; imports v45 intactos; sin push/[x].
 - 2026-12-11 oracle: T3784 v46 (3ed47af) y T3776 R1..R6 PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA); claude/veredicto-oracle-T3784-T3776-3ed47af-2026-12-11.md; sin push, sin [x]
 - 2026-12-11 keymaker T3784 2a mitad: imports v45->v46 migrados (21 archivos); retiro de declaraciones manuales pendiente; gates verdes; commit local.
+- 2026-12-11 morpheus: dab1b7b migración v46 hecha; oracle en curso; T3784 pendiente retiro manual; T3776 bloqueado.
+- 2026-12-11 oracle: T3784 migración v45->v46 (dab1b7b) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO; retiro manual pendiente); claude/veredicto-oracle-T3784-migracion-dab1b7b-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: directiva Neo 1-5; despacho architect (lista tipos T3784) y Bloque H (T3670, T3671).
+- 2026-12-11 keymaker: «Sin Tipi asignado» (PetsPage.tsx:560 + pin t1617) y commit docs de bitacoras/tasks; gates etapa 1 CUMPLE; sin push.

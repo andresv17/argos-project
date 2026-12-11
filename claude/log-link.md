@@ -474,3 +474,13 @@
 - H-LINK-T3454-1: brechas B-1 (dump semanal en formato plano vs migration-safety-021 en custom), B-2 (sin congelación de escrituras definida), B-3 (la fuente de borrados de consentimiento, turnos, sugerencias y pérdida de acceso no existe en src/; audit_log solo recoge ACCOUNT_DELETE).
 - H-LINK-T3454-2: cifrado en reposo de Neon y GCS = PENDIENTE DE VERIFICACIÓN EXTERNA (C2.3). No afirmado. Consola/documentación a revisar indicada en la sección 6 del procedimiento.
 - Sin dry-run (solo lectura; requiere autorización de Neo). Sin llamadas externas, sin cambios de infra, IAM, código ni tasks.md. Sin [x], sin commit, sin push.
+
+- 2026-12-11 link: T3637 cambios en terraform/{secret_manager,iam,logging,cloud_run}.tf y deploy-argos.yml; fmt OK, validate OK, 14 specs verdes tras actualizar pins de inventario (4 specs).
+  Decisión abierta: el código no lee ARGOS_INVITE_HMAC_SECRET (usa audit HMAC); se inyecta pero es inerte hasta cambio en src/ (keymaker).
+  Desviación: deployer recibe viewer (solo metadatos) para resolver versiones; Neo confirma.
+
+### 2026-12-11 — T3774 · R7 secretos y exclusiones de logs del correo (solo lectura + logging.tf)
+- CC-LINK-T3774-1: `terraform/logging.tf` +2 exclusiones (`email_unsubscribe_query_requests` POST /api/email/unsubscribe con consulta; `baja_correo_restablecer_clave_requests`). `terraform fmt -check` OK. Sin apply, sin gcloud, sin push.
+- H-LINK-T3774-01: los contenedores de EMAIL_WEBHOOK_SECRET, ARGOS_UNSUBSCRIBE_HMAC_SECRET, ARGOS_SUPPRESSION_HMAC_SECRET y sus _PREV NO existen en `secret_manager.tf`; `gcloud versions add` fallaría. Diff propuesto en el informe, no aplicado (fuera de alcance).
+- H-LINK-T3774-02: `iam.tf` y `deploy-argos.yml` no inyectan los secretos nuevos; sin ese cableado no hay efecto en la app. Pendiente /keymaker o /link.
+- Informe: claude/informe-link-T3774-2026-12-11.md. Commit local con logging.tf y el informe; sin [x].
