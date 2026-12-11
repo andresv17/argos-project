@@ -1888,3 +1888,4 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - Hallazgo MEDIA R6-ORA-01: `tests/unit/t3618-claves-admin-parameters-1151-023.spec.ts:28` slice(-13,-6) debe ser (-21,-14); falla. INFO R6-ORA-02.
 - Gates: tsc 0; vitest dirigido 35/36 archivos (1 falla); oráculos CUMPLE; trazabilidad 023 CUMPLE; src/generated vacío.
 - Acta: claude/veredicto-oracle-R6-T3783-2026-12-11.md. BLOQUEADO a /keymaker (MAX_RETRY=1). Sin [x], sin push.
+- 2026-12-11 Revalidacion corta R6-T3783 sobre 531382f: PASS (R6-ORA-01 cerrada). tsc 0, vitest dirigido 24 archivos 269 verdes, oraculos y trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-R6-T3783-revalidacion-2026-12-11.md. Sin [x], sin push.
