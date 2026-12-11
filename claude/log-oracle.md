@@ -1924,3 +1924,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS (0 CRIT/ALTA/MEDIA/BAJA, 2 INFO). Solo proyeccion del listado omite note null/vacio; ruta, dominio, repositorios, contracts y generated sin diff; commit sin archivos de Neo ni settings.json; registro con 1 linea propia.
 - Gates: tsc 0; vitest dirigido 4 archivos 45 verdes/17 omitidos; oraculos 1233 CUMPLE; trazabilidad 023 CUMPLE.
 - Acta: claude/veredicto-oracle-T3784-note-4a053e6-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3677 Bloque H carné digital (408bfd2..6384e96, 587f247, 0332115)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Un solo carné (cardSlot + onIssued, issuedSlot retirado), QR-1 y D-H-01..04, PNG por fillRect/toDataURL/atob sin toBlob, sin PDF, M-01 con tope 10 s y reintento de foto, nombre maxLength 50 en contrato y validadores (sin ruta admin/pets), B-01..B-04 corregidos.
+- Condiciones: M-02 (QR obsoleto) y M-04 (READER) son decisiones de Neo.
+- Gates: tsc 0; vitest dirigido 13 archivos 153 verdes; oráculos 1236 CUMPLE; trazabilidad 023 CUMPLE. contracts/generated/archivos de Neo sin diff. Acta: claude/veredicto-oracle-T3677-bloque-h-587f247-2026-12-11.md. Sin [x], sin push.
