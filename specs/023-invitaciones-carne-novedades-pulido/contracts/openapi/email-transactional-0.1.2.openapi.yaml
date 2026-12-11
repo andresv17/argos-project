@@ -7,11 +7,11 @@ info:
     Enmienda PATCH DRAFT sobre email-transactional 0.1.1 APPROVED (Architect 2026-12-11, drift P1 de R3): QR_CONTACT_LEFT, QR_SCANNED y QR_AUTO_DEACTIVATED declaran `username` (nombre de usuario del titular de la cuenta, saludo del correo; dato minimo de cuenta, no del lector). Resto identico a 0.1.1. Enmienda previa 0.1.1 (BAJA-1 del oracle R1/R2): PASSWORD_CHANGED declara el campo de entrada `scope` (ALL | OTHERS) y retira `supportHint`. Resto identico a 0.1.0. Contrato original (0.1.0): Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Sin endpoints: declara el CATALOGO CERRADO de plantillas de correo que EmailSenderPort puede emitir, su familia (TRANSACTIONAL, NOTIFICATION, LIST),
     los campos permitidos por tipo y las reglas de baja y de modo de envio. Fija que ningun correo lleva datos clinicos, microchip, identidad de la contraparte ni datos del lector del QR (INV-023-011). No edita
     contratos firmados. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.2
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, R3"
     supersedes: email-transactional 0.1.1
     change_type: PATCH
     change_note: "0.1.2 DRAFT (Architect 2026-12-11, drift P1 R3): se anade `username` como campo permitido de QR_CONTACT_LEFT [username, petName, petLink], QR_SCANNED [username, petName, occurredAt] y QR_AUTO_DEACTIVATED [username, petName]; es el nombre de usuario del destinatario (titular de la cuenta) para el saludo «Hola, {username}», aprobado en el prototipo R3; no es dato del lector del QR (INV-023-011, REQ-INV23-020 intactos). Sin otro cambio sobre 0.1.1 APPROVED, que no se edita. Historia: 0.1.1 DRAFT (Architect 2026-12-11, BAJA-1 oracle R1/R2). 0.1.1 DRAFT (Architect 2026-12-11, BAJA-1 oracle R1/R2). PASSWORD_CHANGED: fields [changedAt, scope] (scope ALL|OTHERS, obligatorio; ALL = reset, se cerraron todas las sesiones; OTHERS = cambio en Mi cuenta, la sesion actual sigue abierta) y se retira supportHint (la plantilla no lo usa; el texto de ayuda es fijo). Sin otro cambio sobre 0.1.0 APPROVED, que no se edita."
