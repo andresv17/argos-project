@@ -5433,3 +5433,4 @@
 - 2026-12-11 keymaker: 3 ajustes UX (pestaña Carné ?tab=carne 0b8da9b, intro del carné retirada dd547e4, foto al inicio en edición ccb777b); gates etapa 1 verdes salvo 4 fallos preexistentes ajenos; sin push, sin [x]
 - 2026-12-11 oracle: tres ajustes UX (dd547e4, ccb777b, 0b8da9b) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 INFO; t2618/t3014 preexistentes confirmados en base limpia); claude/veredicto-oracle-UX-dd547e4-ccb777b-0b8da9b-2026-12-11.md; sin push, sin [x]
 2026-12-11 keymaker: deuda Bloque H cerrada (t2618, t3014 en verde; StatusBubble/aria-live en 3 vistas; cardCaps).
+- 2026-12-11 oracle: 8641e46 (t2618/t3014 en verde) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA apariencia StatusBubble para Neo, 2 INFO); claude/veredicto-oracle-8641e46-2026-12-11.md; sin push, sin [x]

@@ -1939,3 +1939,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Intro retirada, photoSlot en «Foto de perfil» (URL a la derecha, sin duplicado), pestaña «Carné» ?tab=carne tras QR con una sola instancia, visibilidad y QR-1/qrCardOff intactos; contracts/generated/archivos de Neo sin diff.
 - Gates: tsc 0; vitest dirigido 19 archivos 407 verdes + 4 fallos (t2618 x2, t3014 x2) que fallan IGUAL en dd547e4^ (worktree limpio): preexistentes del Bloque H; oraculos 1237 CUMPLE; trazabilidad 023 CUMPLE.
 - Acta: claude/veredicto-oracle-UX-dd547e4-ccb777b-0b8da9b-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Revalidación 8641e46 (t2618/t3014 en verde)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA cambio de apariencia StatusBubble a decidir por Neo, 2 INFO). cardCaps equivalente en `es`; excepción hex por ruta exacta; sin archivos de Neo/contracts/generated; roles y aria-live adecuados.
+- Gates: tsc 0; vitest dirigido 9 archivos 100 verdes; oráculos 1237 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-8641e46-2026-12-11.md. Sin [x], sin push.
