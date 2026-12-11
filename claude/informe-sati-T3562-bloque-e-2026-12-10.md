@@ -1,0 +1,35 @@
+# Informe /sati T3562 — Legibilidad, foco y contraste WCAG del Bloque E (NFR-023-004)
+
+Fecha: 2026-12-10 · Alcance: commit dcc8c2c (T3552-T3561; 80a788e no es del bloque) · Método: lectura de código + cálculo de contraste con los tokens de `tailwind.config.ts` (MIDNIGHT #121623, FOREST #1F3D36, meadow #E8E6D5, clay #F4EFE8, terracota #C4552D). No se renderizó la app real (requiere registro de usuario y API; los prototipos aprobados de T3551 ya se verificaron a 320/1024/1280). Sin cambios en `src/`, `tests/` ni contratos.
+
+## Resumen por severidad
+CRIT 0 · ALTA 0 · MEDIA 1 · BAJA 4 · INFO 6. Nada bloquea el paso a /oracle; M-1 conviene corregirla antes (cambio trivial, 1 línea de rol).
+
+## Hallazgos
+
+### M-1 (MEDIA) — Texto del estado vacío de Escena queda oculto a lectores de pantalla
+`src/presentation/web/components/SceneBlock.tsx:79` (contenedor con `role="img"` y `aria-label`), texto en `:90-93`. WCAG 1.3.1 / 4.1.2 / 1.1.1. Los hijos de `role="img"` son presentacionales: el título «Tu escena aparecerá aquí» y «Cuando la generes, verás a tu manada en una sola imagen.» no se exponen; solo se anuncia el `aria-label` («...aún no hay escena»). Antes (`Aún no hay imagen.`) el texto era legible. Corrección sugerida: mover `role="img"`/`aria-label` al `<svg>` (`:80`) y dejar el `<p>` como texto normal. La prueba t3561 (`tests/unit/presentation/t3561-pulido-bloque-e-023.spec.ts:80`) espera `role="img"` en el HTML, seguirá cumpliéndose.
+
+### B-1 (BAJA) — Etiqueta de pestaña larga con `whitespace-nowrap` y `max-w-full`
+`src/presentation/web/pages/HouseholdsPage.tsx:324,368`; `src/presentation/web/components/PetDashboard.tsx:404`; `src/presentation/web/pet-sections.ts:34`. WCAG 1.4.10 (reflow) / 1.4.4 / 1.4.12. «Compartir con veterinario» (25 caracteres) cabe a 320 px con texto por defecto (~207 px frente a ~232 px útiles en la ficha; el hogar usa `text-xs`, más holgado), pero `max-w-full` con `nowrap` no evita que el texto se salga del botón si el usuario amplía texto o espaciado: la «píldora» se queda corta y el texto la desborda. Sugerencia: permitir `whitespace-normal` (o `text-left leading-tight`) en esa pestaña, o conservar la etiqueta y quitar `nowrap` solo de ella.
+
+### B-2 (BAJA) — Medidor de contraseña: la lista «Falta: …» está fuera de la región viva
+`src/presentation/web/components/PasswordStrengthMeter.tsx:27` (región `aria-live`/`role=status`) vs `:30-36` (lista). WCAG 4.1.3. La región existe siempre (se monta vacía con `sr-only`, correcto para que se anuncie el primer cambio) y anuncia el nivel (Débil/Media/Cumple los requisitos). Pero al cumplirse una regla sin cambiar de nivel (p. ej., añadir el número dentro de Débil) la lista cambia y no se anuncia; con T3557 ya no existe el «Listo: …» que daba confirmación. Se recupera con `aria-describedby` solo al volver a enfocar el campo. Sugerencia: incluir la lista dentro del contenedor vivo o añadir `aria-atomic` y el recuento («Faltan 2 requisitos»). No bloquea: el nivel y el estado final sí se anuncian.
+
+### B-3 (BAJA) — Doble rotulación «Foto de perfil»
+`src/presentation/web/components/PetForm.tsx:253` (h3 de la sección) y `src/presentation/web/components/PetPhotoPicker.tsx:30` (legend «Foto de perfil (opcional)»). WCAG 1.3.1 / 2.4.6 (redundancia, no falla). En el alta un lector anuncia sección «Foto de perfil» y luego grupo «Foto de perfil (opcional)». Sugerencia: titular la sección «Foto» o dejar el legend visualmente oculto; en edición la sección solo contiene la URL del avatar y el nombre «Foto de perfil» es correcto.
+
+### B-4 (BAJA) — Casilla «Fecha aproximada» de 16 px
+`src/presentation/web/components/PetForm.tsx:317` (`h-4 w-4`; movida dentro de «Datos básicos», ya existía antes del bloque). WCAG 2.5.8 (WCAG 2.2). Cumple por la excepción de «equivalente» (la etiqueta envuelve la casilla y amplía el objetivo) y el anillo de foco es el nativo del navegador (no se anula). `Field.tsx:136` usa `h-6 w-6` con anillo terracota; por coherencia convendría igualarla. No es regresión del bloque.
+
+### INFO
+- I-1 Contraste del banner de Solicitudes (`SolicitudesPage.tsx:196-205`, `PortalHero.tsx:14,36`): descripción `text-white/70` sobre el degradado: 6,7:1 sobre FOREST y 9,2:1 sobre MIDNIGHT (AA 4,5:1, cumple, 1.4.3). `small text-white/70` igual. Burbuja «Bandeja» forest sobre lime 9,19:1. El brillo lime/5 decorativo no altera el cálculo. La burbuja usa `text-[10px]` (token compartido con Perfil/Manadas; legible por contraste, pequeño por tamaño; 1.4.4 se cumple por zoom).
+- I-2 Contraste del estado vacío: texto `slate-900` sobre meadow 14,2:1; título `midnight` mayor. Borde punteado `forest/35` (1,89:1) es decorativo: el contenedor no depende de él (1.4.11 no aplica). Estado vacío de grupos en Solicitudes: `midnight/70` sobre `clay/50` 6,4:1.
+- I-3 Foco: controles nuevos o movidos usan `focus-visible:ring-2 ring-terracota` (4,48:1 sobre blanco; ≥ 3:1, 2.4.7 / 1.4.11). Enlace «Ver mis mascotas» (`SolicitudesPage.tsx:86`), títulos de grupo (`:117`) y pestañas del hogar con `ring-offset-white` cumplen. Las pestañas seleccionadas (fondo FOREST) llevan anillo con separación blanca (`ring-offset-2`), por lo que el anillo se lee contra blanco y no contra forest (terracota sobre forest sería 2,63:1: no ocurre porque el offset es blanco).
+- I-4 Orden de foco de PetForm (`PetForm.tsx:252-413`): DOM = orden visual = Foto (selector/recorte, luego URL de avatar) → Datos básicos → Salud y registro → Hogar → confirmación de revivir → errores → Guardar/Cancelar. Sin `tabIndex` positivo; las 3-4 secciones son `<section aria-labelledby>` con h3 (`:253,271,336,376`) y el formulario `aria-labelledby` del h2: nombres correctos (2.4.6, 1.3.1). `sm:col-span-2` en `:402,405` quedó sin efecto (el formulario ya no es rejilla de 2 columnas), inocuo. Los botones (`:405`, `flex gap-2`) caben a 320 px.
+- I-5 Marco compartido (`App.tsx:106,124-139`, `AppShell.tsx:272-338`): al no remontarse, el foco ya no se reinicia al cambiar de ruta (queda en el enlace de navegación, correcto 2.4.3) pero tampoco hay anuncio ni foco al contenido en la navegación (4.1.3; igual que antes, no es regresión). La entrada «Sugerencias» aparece al resolverse `unknown`→`enabled`: añade un elemento al `nav` sin mover el foco.
+- I-6 Desbordes a 320 px (sin render real): `PortalHero` título `text-4xl` «Solicitudes» (~200 px) cabe en ~224 px útiles; `SceneEmptyState` es `aspect-square` y el contenido puede hacerlo crecer verticalmente, sin desborde horizontal (1.4.10). Sugerencia de verificación humana (HUM) en móvil real. En Sugerencias (`SuggestionsScreen.tsx:281`) quitar la tarjeta vacía es positivo; al aceptar el consentimiento el bloque con el foco se desmonta (ya ocurría antes del bloque, `:111`), foco a `body`: considerar mover el foco al formulario en un bloque posterior (2.4.3).
+
+## Pruebas locales exigidas por T3562
+- Cada hallazgo cita archivo y línea.
+- `git status --short` no muestra cambios en `src/` ni `tests/` hechos por esta auditoría (solo este informe, `claude/log-sati.md` y `claude/registro-proceso-argos.md`).
