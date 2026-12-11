@@ -1934,3 +1934,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA, 3 INFO). Aviso solo OWNER (BAJA-1) y dependiente de statusReason en ventana de retención (BAJA-2); cardOffNote no toca el PNG; contracts/generated sin diff; sin archivos de Neo en el commit; READER excluido documentado y coherente con el código.
 - Gates: tsc 0; vitest dirigido 4 archivos 60 verdes; oraculos 1236 CUMPLE; trazabilidad 023 CUMPLE. [x] T3670..T3677: Neo debe confirmar autoría.
 - Acta: claude/veredicto-oracle-M02-M04-e534b6e-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Tres ajustes UX carné/edición (dd547e4, ccb777b, 0b8da9b)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Intro retirada, photoSlot en «Foto de perfil» (URL a la derecha, sin duplicado), pestaña «Carné» ?tab=carne tras QR con una sola instancia, visibilidad y QR-1/qrCardOff intactos; contracts/generated/archivos de Neo sin diff.
+- Gates: tsc 0; vitest dirigido 19 archivos 407 verdes + 4 fallos (t2618 x2, t3014 x2) que fallan IGUAL en dd547e4^ (worktree limpio): preexistentes del Bloque H; oraculos 1237 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-UX-dd547e4-ccb777b-0b8da9b-2026-12-11.md. Sin [x], sin push.
