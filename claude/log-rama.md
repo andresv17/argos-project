@@ -626,3 +626,11 @@
 - CC-RAMA-R5-04: recordatorios R5 sin datos clínicos, microchip ni contraparte: catálogo cerrado notification-templates.ts:13-25, despachador rellena solo claves del catálogo (dispatch:70-77), emisor pasa solo petName/occurredAt/careLinkId (notification-emitter.ts:102).
 - Hallazgos: N-1 BAJA (novedades-notice.ts:107 no relee consent_at); N-2/N-3/N-4 INFO. Condición abierta C-3 de R4: legal-documents.ts:25/:33 siguen en 0.2.0 (bump antes del test:gate final y PR).
 - Veredicto: APROBADO CON CONDICIÓN (solo C-3 de cierre). Dictamen: claude/dictamen-rama-R5-cierre-2026-12-11.md. Sin código, sin contratos, sin push, sin logos.json.
+
+## 2026-12-11 · Feature 023 · Bloque I (#112) · texto de retención del cuidador con cuenta · solo documentación · sin [x]
+- CC-RAMA-FOT-01: redactado `claude/texto-retencion-foto-cuidador-cuenta-2026-12-11.md`. Texto de cuenta (2 frases, sin «enlace», sin hora concreta): regla `purgeAfter` = min(fin de acceso de cuidador, 90 días), igual que contrato (b).
+- H-RAMA-FOT-01 MEDIA: REQ-FOT23-003 nombra solo «enlace de cuidador»; la cuenta no tiene enlace. Propuesta a /architect: «enlace o acceso de cuidador». No editado.
+- H-RAMA-FOT-02 MEDIA: `foto.html` no contiene el literal [TEXTO-RAMA] (solo contract:153); el prototipo solo tiene la variante de enlace. Propuesta de copia para /sati.
+- H-RAMA-FOT-03 ALTA (legal, Nivel 2): privacy-content.ts no menciona al cuidador ni la foto del cuidador; la Política debe describirla antes de activar el Bloque I (bump + abogado).
+- H-RAMA-FOT-04 BAJA: el prototipo muestra nombres de cuenta en el historial («Camilo (cuenta)») y listCareActionPhotos dice «sin nombres de cuentas ajenas»; decisión pendiente de Neo.
+- Sin edición de src/, tests/, contracts/, spec ni tasks; no se tocan los archivos sin commitear de Neo; sin [x], sin push.
