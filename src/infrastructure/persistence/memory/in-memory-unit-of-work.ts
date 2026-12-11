@@ -599,7 +599,7 @@ function petRepository(state: MemoryState): PetRepositoryPort {
       if (state.emergencyConsents !== undefined) state.emergencyConsents = state.emergencyConsents.filter((c) => c.petId !== petId);
       if (state.finderContacts !== undefined) state.finderContacts = state.finderContacts.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de pet_finder_contacts (023 G)
       if (state.finderContactDays !== undefined) state.finderContactDays = state.finderContactDays.filter((d) => d.petId !== petId); // como ON DELETE CASCADE de pet_finder_contact_daily
-      if (state.careActionPhotos !== undefined) state.careActionPhotos = state.careActionPhotos.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de care_action_photos (023 I; el objeto lo recoge la conciliacion)
+      if (state.careActionPhotos !== undefined) state.careActionPhotos = state.careActionPhotos.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de care_action_photos (023 I; el objeto entra en la cola por enqueueObjectsOfPet, MEDIA-1)
       if (state.petAllergies !== undefined) delete state.petAllergies[petId];
     },
     async findAvatarVersions(petIds) {
@@ -695,6 +695,7 @@ function mediaQueueRepository(state: MemoryState): MediaDeletionQueuePort {
       const keys = state.media.filter((m) => m.petId === petId).map((m) => mediaObjectKey(petId, m.kind, m.id));
       const avatarId = state.avatars[petId]?.objectId ?? null;
       if (avatarId !== null) keys.push(avatarObjectKey(petId, avatarId));
+      for (const photo of state.careActionPhotos ?? []) if (photo.petId === petId) keys.push(photo.objectKey); // 023 I (MEDIA-1 de /rama T3699): foto del cuidador
       for (const key of keys) upsert(key, 'DELETE', enqueuedAt);
       return keys;
     },

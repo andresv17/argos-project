@@ -966,6 +966,7 @@ function mediaQueueRepository(db: SqliteDatabase): MediaDeletionQueuePort {
   );
   const mediaKeys = db.prepare<[string], { key: string }>(`SELECT ${DERIVED_MEDIA_KEY} AS key FROM pet_media WHERE pet_id = ?`);
   const avatarKey = db.prepare<[string], { key: string }>("SELECT 'pets/' || id || '/avatar/' || avatar_object_id AS key FROM pets WHERE id = ? AND avatar_object_id IS NOT NULL");
+  const carePhotoKeys = db.prepare<[string], { key: string }>('SELECT object_key AS key FROM care_action_photos WHERE pet_id = ?'); // 023 I (MEDIA-1 de /rama T3699)
   const byKey = db.prepare<[string], QueueRow>('SELECT object_key, reason, enqueued_at, attempts FROM media_deletion_queue WHERE object_key = ?');
   const pending = db.prepare<[number], QueueRow>('SELECT object_key, reason, enqueued_at, attempts FROM media_deletion_queue ORDER BY enqueued_at, object_key LIMIT ?');
   const remove = db.prepare('DELETE FROM media_deletion_queue WHERE object_key = ?');
@@ -977,7 +978,7 @@ function mediaQueueRepository(db: SqliteDatabase): MediaDeletionQueuePort {
       upsert.run(objectKey, reason, enqueuedAt);
     },
     async enqueueObjectsOfPet(petId, enqueuedAt) {
-      const keys = [...mediaKeys.all(petId), ...avatarKey.all(petId)].map((row) => row.key);
+      const keys = [...mediaKeys.all(petId), ...avatarKey.all(petId), ...carePhotoKeys.all(petId)].map((row) => row.key);
       for (const key of keys) upsert.run(key, 'DELETE', enqueuedAt);
       return keys;
     },

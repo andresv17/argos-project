@@ -43,6 +43,7 @@ export function sqliteCareActionPhotoRepository(db: SqliteDatabase): CareActionP
   const byKey = db.prepare<[string], Row>('SELECT 1 AS one FROM care_action_photos WHERE object_key = ?');
   const capLink = db.prepare('UPDATE care_action_photos SET hard_purge_at = ? WHERE uploaded_by_link_id = ? AND hard_purge_at > ?');
   const capUser = db.prepare('UPDATE care_action_photos SET hard_purge_at = ? WHERE uploaded_by_user_id = ? AND pet_id = ? AND hard_purge_at > ?');
+  const keysByUser = db.prepare<[string], Row>('SELECT object_key FROM care_action_photos WHERE uploaded_by_user_id = ? ORDER BY object_key');
   const due = db.prepare<[string, number], Row>(`SELECT ${CARE_ACTION_PHOTO_COLUMNS} FROM care_action_photos WHERE hard_purge_at <= ? ORDER BY hard_purge_at ASC, id ASC LIMIT ?`);
   const dayCount = db.prepare<[string, string], Row>('SELECT uploaded FROM care_action_photo_daily WHERE scope = ? AND day = ?');
   const bump = db.prepare('INSERT INTO care_action_photo_daily (scope, day, uploaded) VALUES (?, ?, 1) ON CONFLICT (scope, day) DO UPDATE SET uploaded = uploaded + 1');
@@ -72,6 +73,9 @@ export function sqliteCareActionPhotoRepository(db: SqliteDatabase): CareActionP
     },
     async capPurgeForUserOnPet(userId, petId, at) {
       return Number(capUser.run(at, userId, petId, at).changes);
+    },
+    async listObjectKeysByUser(userId) {
+      return keysByUser.all(userId).map((r) => String(r['object_key']));
     },
     async listDue(now, limit) {
       return due.all(now, limit).map(toCareActionPhoto);

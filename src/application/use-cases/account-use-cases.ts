@@ -402,6 +402,11 @@ export async function eraseAccountInTransaction(
     await repositories.mediaQueue.enqueue(avatarKey, 'DELETE', now);
     objectKeys.push(avatarKey);
   }
+  // 023 I (MEDIA-1 de /rama T3699): las fotos que esta cuenta subio como cuidadora (en mascotas ajenas) caen por la FK; sus objetos entran en la cola en ESTA transaccion en vez de esperar la conciliacion.
+  for (const photoKey of await repositories.careActionPhotos.listObjectKeysByUser(userId)) {
+    await repositories.mediaQueue.enqueue(photoKey, 'DELETE', now);
+    if (!objectKeys.includes(photoKey)) objectKeys.push(photoKey);
+  }
   // 015 Bloque E (A-1, EDGE-015-023, REQ-ENL15-005): ANTES de `users.delete` (la FK pondría `created_by_user_id` y la autoría en NULL) los enlaces ACTIVOS del creador se revocan con `ACCOUNT_DELETED` (traza solo con el id del enlace, N-1)
   // y las filas de cuidado de la cuenta autora reciben «Usuario eliminado»: tras el `SET NULL` la autoría sigue siendo no nula y el `CHECK` de autoría (fase B del despliegue) queda íntegro. Misma transacción.
   // 023 I (ALTA-1 de /rama T3699, D23-12): `recordRevoked` (traza + recalculo de `purgeAfter` de las fotos del enlace con `revokedAt = now` + aviso del enlace) en lugar de solo la traza.

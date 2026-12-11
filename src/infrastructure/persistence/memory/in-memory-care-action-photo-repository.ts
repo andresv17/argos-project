@@ -67,6 +67,9 @@ export function memoryCareActionPhotoRepository(state: CareActionPhotoMemoryStat
       });
       return changed;
     },
+    async listObjectKeysByUser(userId) {
+      return rows().filter((r) => r.uploadedByUserId === userId).map((r) => r.objectKey).sort();
+    },
     async listDue(now, limit) {
       return rows()
         .filter((r) => r.purgeAfter <= now)

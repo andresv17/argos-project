@@ -116,3 +116,35 @@ describe('ALTA-2: el fin del acceso EFECTIVO de cuidador acota las fotos de la c
     expect(h.uow.snapshot().careActionPhotos?.map((p) => p.purgeAfter)).toEqual([NOW]);
   });
 });
+
+describe('MEDIA-1: la foto del cuidador entra en la cola de borrado (mascota, baja de cuenta y reemplazo por copia)', () => {
+  it('enqueueObjectsOfPet (baja de mascota, de cuenta y reemplazo por copia) incluye la clave de la foto de la mascota y no la de otra', async () => {
+    const mine = photo({ id: 'p0000000-0000-4000-8000-0000000000a1', careLogEntryId: ENTRY_BASE.id, uploadedBy: 'ACCOUNT', careAccessRef: `user:${MARIA}`, uploadedByUserId: MARIA, uploadedByLinkId: null, petId: ARGOS.id, objectKey: `care/${ARGOS.id}/photo/p0000000-0000-4000-8000-0000000000a1` });
+    const state = canonicalState();
+    state.careRoutines = [{ ...ROUTINE_BASE }];
+    state.careLog = [{ ...ENTRY_BASE }];
+    state.careActionPhotos = [mine];
+    const h = createHarness(state);
+    const keys = await h.uow.runInTransaction((r) => r.mediaQueue.enqueueObjectsOfPet(ARGOS.id, NOW));
+    expect(keys).toContain(mine.objectKey);
+    expect(h.uow.snapshot().mediaQueue.find((e) => e.objectKey === mine.objectKey)?.reason).toBe('DELETE');
+    expect(await h.uow.runInTransaction((r) => r.mediaQueue.enqueueObjectsOfPet('99999999-9999-4999-8999-999999999999', NOW))).toEqual([]);
+  });
+
+  it('baja de la cuenta cuidadora: sus fotos en mascotas ajenas entran en la cola de borrado en la misma transaccion', async () => {
+    const state = identityState();
+    const entry: CareLogRecord = { ...ENTRY_BASE, petId: ANA_PETS[0]!.id, performedByUserId: BRUNO };
+    state.careRoutines = [{ ...ROUTINE_BASE, petId: ANA_PETS[0]!.id }];
+    state.careLog = [entry];
+    const mine = photo({ careLogEntryId: entry.id, uploadedBy: 'ACCOUNT', careAccessRef: `user:${BRUNO}`, uploadedByUserId: BRUNO, uploadedByLinkId: null, petId: ANA_PETS[0]!.id, objectKey: `care/${ANA_PETS[0]!.id}/photo/p0000000-0000-4000-8000-000000000001` });
+    state.careActionPhotos = [mine];
+    const h = createHarness(state);
+    h.clock.setClock(REFERENCE_TODAY, REFERENCE_NOW);
+    await h.uow.runInTransaction((r) => r.sessions.save('ses-bruno', { userId: BRUNO, createdAt: REFERENCE_NOW, lastActivityAt: REFERENCE_NOW, revokedAt: null }));
+    const token = (await h.uow.runInTransaction((r) => h.deps.backupTokens.issue(r, BRUNO, h.deps.clock.nowIsoTimestamp()))).token;
+    expect(await new DeleteAccountUseCase(h.deps).execute(BRUNO, 'ses-bruno', { confirmationPhrase: CONFIRMATION_PHRASE, password: IDENTITY_PASSWORDS['bruno.admin'], backupConfirmationToken: token })).toBe(204);
+    const after = h.uow.snapshot();
+    expect(after.careActionPhotos ?? []).toEqual([]); // la FK ya borro la fila
+    expect(after.mediaQueue.find((e) => e.objectKey === mine.objectKey)).toMatchObject({ reason: 'DELETE' });
+  });
+});

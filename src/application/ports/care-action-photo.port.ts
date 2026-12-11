@@ -52,6 +52,8 @@ export interface CareActionPhotoRepositoryPort {
   capPurgeForLink(linkId: string, at: string): Promise<number>;
   /** Recalculo al revocar o acotar el acceso de cuidador de una cuenta a esa mascota: `purgeAfter = min(purgeAfter, at)`. Devuelve cuantas cambio. */
   capPurgeForUserOnPet(userId: string, petId: string, at: string): Promise<number>;
+  /** Claves de objeto de todas las fotos subidas por esa cuenta (baja de cuenta: entran en la cola de borrado junto con la cascada de filas; MEDIA-1 de /rama T3699). */
+  listObjectKeysByUser(userId: string): Promise<string[]>;
   /** Filas con `purgeAfter` <= `now`, hasta `limit` (mas antiguas primero). */
   listDue(now: string, limit: number): Promise<CareActionPhotoRecord[]>;
   /** Borra las filas por id; devuelve cuantas. */

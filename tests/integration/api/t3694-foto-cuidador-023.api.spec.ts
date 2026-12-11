@@ -330,3 +330,21 @@ describe('enlace temporal: POST /care-links/photo (REQ-FOT23-004; B3)', () => {
     expect(await photoRows()).toBe(0);
   });
 });
+
+describe('MEDIA-1 (/rama T3699): el objeto de la foto entra en la cola de borrado de la mascota, no espera la conciliacion de 15 min', () => {
+  it('borrar la mascota (SQLite): la clave care/<pet>/photo/<id> entra en la cola en la misma transaccion y el objeto se borra al confirmar', async () => {
+    const { storage, owner, routineId } = await setup();
+    const id = await logAs(owner, routineId);
+    expect((await putPhoto(owner, id, jpegWithExif())).status).toBe(200);
+    const [key] = await photoKeys(storage);
+    expect(key).toMatch(new RegExp(`^care/${PET}/photo/`));
+    const queued = await api.deps.uow.runInTransaction((r) => r.mediaQueue.enqueueObjectsOfPet(PET, NOW)); // mismo camino que la baja de mascota, de cuenta y el reemplazo por copia
+    expect(queued).toContain(key);
+    expect((await api.deps.uow.runInTransaction((r) => r.mediaQueue.findByKey(key!)))?.reason).toBe('DELETE');
+    const removed = await api.call('DELETE', `/api/pets/${PET}`, { cookie: owner, ...NC });
+    expect(removed.status).toBe(204);
+    expect(await photoRows()).toBe(0);
+    expect(await photoKeys(storage)).toEqual([]); // sin esperar a la conciliacion
+  });
+});
+

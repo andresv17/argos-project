@@ -621,11 +621,12 @@ function mediaQueueRepository(client: PoolClientLike): MediaDeletionQueuePort {
       );
     },
     async enqueueObjectsOfPet(petId, enqueuedAt) {
-      // INSERT … SELECT con las claves derivadas (medios y avatar) en la misma sentencia y la misma transacción (data-model.md §3).
+      // INSERT … SELECT con las claves derivadas (medios, avatar y fotos del cuidador, 023 I MEDIA-1) en la misma sentencia y la misma transacción (data-model.md §3).
       const { rows } = await client.query(
         `INSERT INTO media_deletion_queue (object_key, reason, enqueued_at)
          SELECT ${DERIVED_MEDIA_KEY}, 'DELETE', $2 FROM pet_media WHERE pet_id = $1
          UNION ALL SELECT 'pets/' || id || '/avatar/' || avatar_object_id, 'DELETE', $2 FROM pets WHERE id = $1 AND avatar_object_id IS NOT NULL
+         UNION ALL SELECT object_key, 'DELETE', $2 FROM care_action_photos WHERE pet_id = $1
          ON CONFLICT (object_key) DO UPDATE SET reason = 'DELETE'
          RETURNING object_key`,
         [petId, enqueuedAt],

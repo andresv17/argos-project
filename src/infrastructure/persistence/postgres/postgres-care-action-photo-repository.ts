@@ -42,6 +42,10 @@ export function postgresCareActionPhotoRepository(client: PoolClientLike): CareA
       const result = await client.query('UPDATE care_action_photos SET hard_purge_at = $1 WHERE uploaded_by_user_id = $2 AND pet_id = $3 AND hard_purge_at > $1', [at, userId, petId]);
       return result.rowCount ?? 0;
     },
+    async listObjectKeysByUser(userId) {
+      const { rows } = await client.query('SELECT object_key FROM care_action_photos WHERE uploaded_by_user_id = $1 ORDER BY object_key', [userId]);
+      return rows.map((r) => String(r['object_key']));
+    },
     async listDue(now, limit) {
       const { rows } = await client.query(`SELECT ${CARE_ACTION_PHOTO_COLUMNS} FROM care_action_photos WHERE hard_purge_at <= $1 ORDER BY hard_purge_at ASC, id ASC LIMIT $2`, [now, limit]);
       return rows.map(toCareActionPhoto);
