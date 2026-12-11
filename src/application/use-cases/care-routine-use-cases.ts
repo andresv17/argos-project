@@ -237,6 +237,7 @@ export class SetCaregiverAccessUseCase {
       const row: CaregiverAccessRecord = { petId, userId: targetUserId, level: level as CareLevelValue, careUntil: careUntil as string | null, grantedByUserId: actorUserId, grantedAt: now, version: existing === null ? 1 : existing.version + 1 };
       await repositories.caregiverAccess.upsert(row);
       if (row.careUntil !== null) await repositories.careActionPhotos.capPurgeForUserOnPet(targetUserId, petId, careUntilEndsAt(row.careUntil)); // 023 I (T3695): un `care_until` acota la retencion de sus fotos
+      if (row.level === 'VIEW_ONLY') await repositories.careActionPhotos.capPurgeForUserOnPet(targetUserId, petId, now); // 023 I (ALTA-2 de /rama T3699, REQ-FOT23-003): la baja a VIEW_ONLY termina el acceso que autorizo la subida
       const names = await usernamesById(repositories, [targetUserId]);
       return { access: presentAccess(row, names.get(targetUserId) ?? '', now), created: existing === null };
     });

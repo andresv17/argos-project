@@ -173,7 +173,9 @@ describe('cuidador con cuenta: fin del acceso, visibilidad y revocacion (REQ-FOT
     const hidden = await getPhoto(maria, id);
     expect([hidden.status, problemOf(hidden).code]).toEqual([404, 'ERR-PET-NOT-FOUND']);
     expect((await listPhotos(maria)).json).toEqual({ photos: [] });
-    expect((await getPhoto(owner, id)).status).toBe(200);
+    // ALTA-2 (/rama T3699): la baja a VIEW_ONLY termina el acceso de cuidador que autorizo la subida; la foto vence en ese instante tambien para el titular (el barrido borra fila y objeto).
+    expect((await getPhoto(owner, id)).status).toBe(404);
+    expect((await listPhotos(owner)).json).toEqual({ photos: [] });
   });
 
   it('sin care_until: solo 90 dias; al revocar el acceso, purgeAfter pasa a la hora de la revocacion, la URL da 404 y el barrido borra fila y objeto', async () => {

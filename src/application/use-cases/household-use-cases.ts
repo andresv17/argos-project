@@ -63,6 +63,7 @@ import { assignOwnedPetToHousehold, authorizePetsToAssign } from './assignment-u
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { notifyHouseholdMemberLeft, notifyInviteAccepted } from './activity-notifications.ts';
 import { anonymizeActorNotices, dropNoticesWithoutAccess } from './notification-retention.ts';
+import { capCaregiversOfHouseholdOnPet, capMemberOnHouseholdPets } from './care-photo-access-loss.ts';
 import { recordAssignmentRemoved, recordAudit } from './audit-support.ts';
 import { runOwnershipTransaction } from './co-ownership-support.ts';
 import { notifyHouseholdInvited } from './ownership-notifications.ts';
@@ -416,6 +417,9 @@ async function endMembership(deps: ApplicationDeps, actorUserId: string, househo
     }
     // ENM-005-E §5.1 fila 3 (EDGE-012-075): quien deja de ser propietario o ADMIN ACTIVE del hogar pierde sus `PETS` (candado del hogar, sin bloqueos de mascota).
     await PetsLinkRevocation.revokeForCreatorsWithoutHouseholdRole(deps, repositories, { householdId, actorUserId, now: deps.clock.nowIsoTimestamp() });
+    // 023 I (ALTA-2 de /rama T3699, REQ-FOT23-003): el miembro que sale pierde el acceso de cuidador a las mascotas del hogar y, en las mascotas retiradas, los CAREGIVER que quedan; sus fotos se acotan a ahora (misma transaccion).
+    await capMemberOnHouseholdPets(repositories, targetUserId, assignments.map((a) => a.petId), deps.clock.nowIsoTimestamp());
+    for (const assignment of assignments) if (!kept.has(assignment.petId)) await capCaregiversOfHouseholdOnPet(repositories, householdId, assignment.petId, deps.clock.nowIsoTimestamp());
     // 016 REQ-RET16-003 / Q16-16 = B: en esta misma transacción, el miembro que sale pierde los avisos del hogar y de las mascotas que veía por él, los que quedan pierden los de las mascotas que salieron del hogar con él,
     // y su nombre deja de persistirse en los avisos del hogar (ANTES de emitir `MEMBER_LEFT`, cuyo propósito es nombrar a quien sale).
     await dropNoticesWithoutAccess(repositories, { recipientUserIds: [targetUserId, ...result.memberships.filter((m) => m.status === 'ACTIVE').map((m) => m.userId)] });
@@ -444,6 +448,8 @@ export class ChangeMemberRoleUseCase {
       await saveChangedRows(repositories, memberships, out.memberships);
       // ENM-005-E §5.1 fila 3 (EDGE-012-021): la degradación revoca los `PETS` activos del hogar creados por quien deja de ser ADMIN.
       await PetsLinkRevocation.revokeForCreatorsWithoutHouseholdRole(this.deps, repositories, { householdId, actorUserId, now: this.deps.clock.nowIsoTimestamp() });
+      // 023 I (ALTA-2 de /rama T3699, REQ-FOT23-003): quien deja de ser CAREGIVER ACTIVE pierde el acceso de cuidador a las mascotas del hogar; sus fotos se acotan a ahora.
+      await capMemberOnHouseholdPets(repositories, input.userId, (await repositories.assignments.listByHousehold(householdId)).map((a) => a.petId), this.deps.clock.nowIsoTimestamp());
       // 022 E1 (orden de Neo, D22-20): el cambio a LECTOR (u otro rol sin lectura clinica) borra, misma transaccion, el historial de las mascotas que el miembro ya no puede leer; las demas no se tocan.
       await purgeAssistantHistoryOnAccessLoss(this.deps, repositories, { executorUserId: actorUserId, cause: 'ROLE_CHANGE', userIds: [input.userId] });
       const row = out.memberships.find((m) => m.userId === input.userId && m.status === 'ACTIVE')!;

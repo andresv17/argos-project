@@ -19,6 +19,7 @@ import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { transferPetOwnership } from '../../domain/pet/ownership-transfer.ts';
 import { auditPetView, recordAssignmentRemoved, recordAudit } from './audit-support.ts';
 import { dropNoticesForUnassignedPet } from './notification-retention.ts';
+import { capCaregiversOfHouseholdOnPet } from './care-photo-access-loss.ts';
 import { assertMatchesSchema, requirePetAction, type ApplicationDeps } from './use-case-support.ts';
 
 /** @implements REQ-OWN-001, INV-OWN2-001, SC-016, ERR-OWN-TRANSFER-INVALID-TARGET, REQ-VET-011, SC-005-052, EDGE-005-20-bis */
@@ -53,6 +54,7 @@ export class TransferPetOwnershipUseCase {
       }
       const transferred = { ...pet, ownerUserId: out.pet.ownerUserId, updatedAt: this.deps.clock.nowIsoTimestamp() };
       await repositories.pets.save(transferred);
+      for (const householdId of pruned) await capCaregiversOfHouseholdOnPet(repositories, householdId, petId, this.deps.clock.nowIsoTimestamp()); // 023 I (ALTA-2 de /rama T3699, REQ-FOT23-003)
       for (const householdId of pruned) await dropNoticesForUnassignedPet(repositories, petId, householdId); // 016 REQ-RET16-003: tras fijar el nuevo titular, el espejo del acceso ve el estado final
       await purgeAssistantHistoryOnAccessLoss(this.deps, repositories, { executorUserId: actorUserId, cause: 'OWNERSHIP_TRANSFER', petIds: [petId] }); // 022 E1 (D22-20): quien pierde la lectura clinica pierde su historial
       // EDGE-005-20-bis / SC-005-052: los enlaces PET ACTIVOS no sobreviven a la transferencia (ni a un regreso A -> B -> A).
