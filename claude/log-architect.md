@@ -1957,3 +1957,7 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 ## 2026-12-11 · emergency-finder-contact 0.2.1 DRAFT (orden de Neo, iteración 253)
 - Creado `contracts/openapi/emergency-finder-contact-0.2.1.openapi.yaml` (DRAFT, `approval: null`, supersedes 0.2.0, PATCH): el tope de 10 contactos/mascota/día (Bogotá) responde `ERR-RATE-LIMITED` (429, Retry-After hasta 00:00 Bogotá); se quita `ERR-QRC23-DAILY-CAP-REACHED` del enum de RateLimitedProblem y de la causa 3 del 429; borrar/purgar no devuelve cupo (reafirmado).
 - Resto idéntico a 0.2.0 (rutas, esquemas, 202/404/413/422). 0.2.0 y 0.1.x intactos. README: fila 0.2.1 DRAFT y nota «corregido por 0.2.1» en 0.2.0. YAML validado con ruby. Sin src/tests, sin compilar, sin push ni [x].
+
+## 2026-12-11 · email-transactional 0.1.1 DRAFT (BAJA-1 oracle R1/R2)
+- Creado `contracts/openapi/email-transactional-0.1.1.openapi.yaml` (DRAFT, `approval: null`, supersedes 0.1.0, PATCH): PASSWORD_CHANGED `fields: [changedAt, scope]` (nuevo schema `PasswordChangedScope` ALL|OTHERS), se retira `supportHint` (el código no lo usa). Resto idéntico; 0.1.0 intacto.
+- README: fila DRAFT 0.1.1. YAML validado con ruby. Sin src/tests, sin push, sin firma ni [x].
