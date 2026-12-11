@@ -1919,3 +1919,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Solo RETIRABLES de la lista 4caae5a (8 archivos src); N1..N12 intactos (FinderContactItem/View con H-T3784-A abierto); solo tipos con nombres exportados conservados; contracts, src/generated, PetsPage y archivos de Neo sin tocar.
 - Gates: tsc 0; vitest dirigido 12 archivos 118 verdes; oraculos 1233 CUMPLE; trazabilidad 023 CUMPLE.
 - Acta: claude/veredicto-oracle-T3784-retiro-461aa91-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3784 note omitido en listado finder-contacts (4a053e6)
+- PASS (0 CRIT/ALTA/MEDIA/BAJA, 2 INFO). Solo proyeccion del listado omite note null/vacio; ruta, dominio, repositorios, contracts y generated sin diff; commit sin archivos de Neo ni settings.json; registro con 1 linea propia.
+- Gates: tsc 0; vitest dirigido 4 archivos 45 verdes/17 omitidos; oraculos 1233 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-T3784-note-4a053e6-2026-12-11.md. Sin [x], sin push.
