@@ -5375,3 +5375,67 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - SceneBlock.tsx: imgFailed (onError, reset en src) + SceneEmptyState en columna izquierda; sin descarga si no hay imagen.
 - PetForm.tsx: foto/URL en 2 columnas; sm:items-start en 4 secciones.
 - Pruebas añadidas en t3561. Gates OK.
+
+## 2026-12-10 · Bloque F (#76) T3625..T3633 (invitaciones por correo)
+- T3625 362a759: EmailSenderPort; adaptadores null/memory solo vitest; Resend por fetch (EMAIL_DRIVER=resend, RESEND_API_KEY, EMAIL_FROM; fail-closed; sin driver = correo DESCONECTADO con aviso al arrancar y 503); plantilla sin mascotas; .env.example. Sin dependencias nuevas.
+- T3626 692ff3c: migracion PG 0063 / SQLite 0067 email_invitations (solo hash SHA-256 del token y HMAC del correo; sin FK), repos memoria/sqlite/pg, oraculos de migraciones y paridad actualizados.
+- T3627 d6a5956: POST/GET /invitations/email, resend (rota token; exige reescribir el correo, se compara con HMAC), DELETE; 202 neutro con fila siempre y envio posterior a la respuesta; validate publico en archivo aparte (lista publica de t2536).
+- T3628 b46c872: registro con inviteToken (sin precarga; 404 uniforme si token o correo no coinciden; consumo en la misma transaccion; 409 si el correo esta en uso).
+- T3629 a4a2687: integracion Manada/cuidador (rol) y co-propiedad: fila siempre, correo solo si no hay cuenta; al registrarse queda invitacion de Manada o co-propiedad (si un solo titular) para la cuenta nueva.
+- T3630 c4559d4: 4 claves en el catalogo /admin (ttl_days, max_active_per_user, ip_limit_per_hour, email.sending_paused) al final del orden; oraculos de conteo 38 a 42.
+- T3631 0daf09d: EmailInvitations en Mi cuenta (datos), /register?invite= con token a fragmento, email-invitations-api.ts (fetch en lista blanca).
+- T3632 93f0a30: revokePendingByInviter en eraseAccountInTransaction. T3633: suites del bloque 107 verdes; tsc, oracles y trazabilidad OK. Pendiente: T3810..T3812, Google con invite, contrato (resend body, claves admin).
+
+## 2026-12-11 · Bloque F cero deuda (4B, 5B, T3810-T3812, retencion, compilacion)
+- 4B 94aebb8: alta con Google desde invitacion (POST /api/auth/google/start-invite con token en el cuerpo; oauth_flow_states.invitation_id; correo de Google contra hash; 404 uniforme). Migraciones PG 0064 / SQLite 0068.
+- 5B 0eb4ab2: invitedBy en /admin Solicitudes desde email_invitations (solo usuario del invitador). T3810-T3812 3d20440: email_verification_tokens (PG 0065 / SQLite 0069), verify/resend, claves email.verification_required y email.verification.ttl_hours, bloqueo de aprobacion 409, emailVerified en Solicitudes, pagina /verificar-correo.
+- Retencion 8278683: purgeEmailInvitationRows en el mantenimiento (plazo invitations.email.ttl_days; tokens 30 dias). Compilacion b23b30a: email-invitations 0.1.1 y admin-parameters 1.15.4 en v45; dominio sin node:crypto.
+
+## 2026-12-11 · Correcciones /lock y /trinity (T3634/T3635)
+- H-01 (reenvio: 404 si vencida, tope de activas, UI sin Reenviar en Vencida), H-02 (verificacion exigida sin envio: no emite token y aprobacion 409), H-07 (pausa reevaluada al enviar), H-08 (instante dentro del candado), H-10 (purga sin tokens de cuentas PENDING), T-3 (plantilla sin bidireccionales). Esperan Neo: H-03, H-04, H-05, H-06, T-1, T-2.
+
+## 2026-12-11 · Cierre Bloque F sin deuda (ordenes de Neo)
+- 508ac17: T-1 enlace /register#invite= en fragmento; T-2 enfriamiento 60 s y tope 5 reenvios por invitacion; H-03 purga por expires_at conservando «Invitado por» de cuentas PENDING; H-04 pausa cubre verificacion; H-05 contexto al aprobar; C-4 ARGOS_INVITE_HMAC_SECRET/VERSION (fail-closed en produccion y con Resend; migracion PG 0066/SQLite 0070); C-5 anonimizar al eliminar cuenta; C-6 politica bloque 12; C-2 remitente no-reply@tipi.pet.
+- 1d722aa: compila email-invitations 0.1.2, admin-parameters 1.15.5 y admin-registrations 1.8.1 en v45.
+
+### 2026-12-11 — T3650 diagnóstico contacto del lector QR (Bloque G, [GH:#141])
+- Solo lectura: añadida sección «T3650 diagnóstico contacto del lector QR» en `specs/023-.../research.md`; commit local, sin push, sin `[x]`.
+- Hallazgos: `/e/:token` es solo lectura (sin formulario); `QR_CONTACT_LEFT` no existe (patrón `qr-notifications.ts`, destinatarios `titularsOf`); limitador actual 30/min por IP en memoria, no cubre 3/h por IP y token; QR por mascota con 404 uniforme; migración `0067` necesaria.
+- Pendiente para T3653: campos `contact`/`displayName`/`note` en `SENSITIVE_FIELDS`; admitir POST y `finder-contact` en el plugin público.
+
+### 2026-12-11 — T3653 contacto del lector QR: migración, endpoint y limitador (Bloque G, [GH:#141])
+- Migración PG `0067_finder_contacts_023.sql` / SQLite `0071_finder_contacts_023.sql` (la numeración de SQLite va 4 por delante de PG desde 0063): tabla `pet_finder_contacts` (FK pets CASCADE, `expires_at` = +45 d, `read_at`, `limit_key` HMAC con índice `(limit_key, created_at)`); puerto `finderContacts` en los 3 motores y `emergencyCards.lockByTokenHash` (`FOR UPDATE` en PG).
+- `POST /api/emergency/{token}/finder-contact` en el plugin público (solo ese segmento admite POST; `bodyLimit` 8 KB -> 413): una UoW (bloqueo de ficha ON + guarda de lectura, saneo, conteo de la ventana de 1 h, insert); 404 -> 422 -> 429 con `Retry-After`; 202 de cuerpo fijo; `QR_CONTACT_MAX_PER_IP_TOKEN_PER_HOUR = 3` en dominio; saneo por rechazo (HTML, enlaces, control/bidi).
+- `contact`, `displayname`, `note` añadidos a `SENSITIVE_FIELDS` ya aquí (el cuerpo llega con este commit). Gates: tsc 0; specs t3653 (engines + api), persistencia, emergency-012, logs; oracles y trazabilidad CUMPLE. Sin push, sin [x], sin contratos ni generated.
+
+### 2026-12-11 — T3654 aviso QR_CONTACT_LEFT y listado para titulares (Bloque G, [GH:#141])
+- Tipo `QR_CONTACT_LEFT` (HEALTH_QR, destino PET_QR, params `P_O`) en `notification-policy.ts`; `scheduleQrContactLeft` (qr-notifications.ts) emite tras la respuesta a `titularsOf` (propietario y co-propietarios ACTIVE), `dedupeKey` = id del contacto, sin coalescer; copy del centro sin datos del lector.
+- `GET /api/pets/:petId/finder-contacts` (`ListFinderContactsUseCase`): 404 si la mascota no es visible, 403 `ERR-ACC-FORBIDDEN` si no es titular (contrato 0.1.1), 200 `{contacts:[{displayName,contact,note,createdAt}]}` con `private, no-store`. `SENSITIVE_FIELDS` ya cubierto en T3653.
+- Ajuste de t `notification-policy-016.spec` (QR_CONTACT_LEFT es delta aditivo del contrato 023, no del 016). Specs: t3654 (engines, api, unit), notificaciones 016 (22 archivos) verdes. Fallan por posición desde el final, ya antes de este bloque: t3156, t3268, t3311 (migraciones 023 A/F); no se tocaron.
+
+### 2026-12-11 — T3655 purga de los contactos del lector a los 45 días (Bloque G, [GH:#141])
+- `purgeFinderContacts` en `maintenance-use-cases.ts` (patrón `purgeEmailInvitationRows`: lotes de 200, UoW con `lock_timeout` 2 s, presupuesto 10 s, nunca lanza), enganchada al barrido diario `runMaintenance`: borra `expires_at <= ahora` y pone `limit_key = NULL` a las filas de más de 2 h.
+- Spec `t3655-purga-contactos-lector-qr-023` (4 casos: borde exacto, claves, barrido diario, >1 lote y fallo tolerado). Los 49 archivos que invocan `runMaintenance` pasan salvo `h07-escritores-log-redactados-018`, que ya fallaba por `user-existence-trace-maintenance.ts` (023 C, ajeno).
+- Pendiente (no hecho, espera firma de `emergency-finder-contact` 0.2.0): acciones «Marcar como leído» y «Borrar» de la vista del dueño; la columna `read_at` ya existe. Sin push, sin [x].
+
+### 2026-12-11 — Cero deuda: specs de migraciones y h07
+- t3156/t3268/t3311 filtran por prefijo; h07 admite la llamada fija de purgeUserExistenceTrace (solo Error.name). Numeración SQLite = PG + 4 documentada en entorno-y-lecciones.md.
+
+## 2026-12-11 — Correcciones de Neo B.1, B.2, B.3 (feature 023)
+- B.1 8cacbde: ai.monthly_usd_cap se muestra con dos decimales y coma (5,00) reutilizando usdAmount de Escena; la entrada acepta «5» o «5,00» y se guarda en dólares enteros.
+- B.2 c0f216c: ParametersPanel pasa de closedCards a openCards (vacío): las seis tarjetas nacen contraídas; test nuevo en t3618-seis-tarjetas.
+- B.3 c798f27: texto del correo de invitación («plataforma de seguimiento y bienestar…»); test en t3625.
+- Gates por commit: tsc, vitest dirigido, verify-oracles, verify-traceability 023 en verde. Preexistente (no mío): t3618-parametros-fila-a-fila-prototipo-023 falla por 6 filas de invitaciones/correo sin prototipo.
+
+## 2026-12-11 — T3656 UI del contacto del lector, leer/borrar, tope diario y privacidad (Bloque G, [GH:#141])
+- 67d7871: t3618 fila a fila (Opción A): `SIN_PROTOTIPO` declara las 6 filas aprobadas de invitaciones y correo en «Parámetros generales»; prototipo intacto.
+- Backend 0.2.0: migración PG 0068 / SQLite 0072 `pet_finder_contact_daily` (contador propio por mascota y día de Bogotá); `MarkFinderContactRead` (POST .../read, idempotente) y `DeleteFinderContact` (DELETE, 204, 404 uniforme a no titulares); listado con `id` y `readAt`; tope de 10/día reutiliza ERR-RATE-LIMITED con Retry-After a medianoche de Bogotá; borrar no devuelve cupo; barrido borra contadores de más de 2 días. Sin ERR-QRC23-DAILY-CAP-REACHED ni error-catalog 0.2.5.
+- UI: `FinderContactForm` en `/e/:token` (aviso de uso con precisión «otras empresas» y canal de supresión), `FinderContactsPanel` en la pestaña QR (lista, leído compartido, borrar con confirmación), cliente `finder-contact-api.ts`; mensajes por StatusBubble (t3014).
+- Privacidad: sección 13 nueva (QR y lector; 14 y 15 renumeradas), fixture privacy-baseline regenerada. Texto redactado desde el prototipo y el dictamen T3659 (C-1..C-4): Neo debe confirmar la redacción literal.
+- Pureza: `platformDayOf` usa `addMillis` (sin `new Date`). Gates: tsc 0, oracles CUMPLE, traceability 023 CUMPLE, vitest dirigido verde. PG real NO verificado (sin TEST_DATABASE_URL). Sin push, sin [x].
+
+## 2026-12-11 — Lote BAJA del Bloque G (B-1, B-2, B-3; orden Neo 253)
+- B-1: `purgeFinderContacts` separa limit_key, contadores diarios y borrado de contactos en try independientes; test nuevo (tabla diaria caída, los contactos se purgan igual).
+- B-2: el aviso de /e/:token dice «Hasta 3 envíos por hora desde esta ficha y 10 por día para cada mascota».
+- B-3: el aviso usa el marcador `{contact}` resuelto con `LEGAL_DOCUMENTS.privacy.contact` (mismo origen que la sección 13); sin literal en el archivo; test lo fija.
+- Gates: tsc 0, vitest t3655 + t3656 (14) verde, oracles CUMPLE, traceability 023 CUMPLE. Sin push, sin [x], sin tocar contracts/generated/logos.

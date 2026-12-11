@@ -5286,3 +5286,10 @@
 - 2026-12-11 morpheus: inicio de sesión; estado leído de disco, HEAD c798f27, Logos OFF; a la espera de decisiones de Neo (1..8 del handover).
 - 2026-12-11 morpheus: Logos ON; directiva Neo aprobada; despachados keymaker (Bloque G T3656) y architect (ampliación #76).
 - 2026-12-11 architect: Enmienda E4 (D23-26) aplicada: spec/plan/tasks T3735..T3789 (R1..R7, REQ-INV23-012..030), backlog-futuro.md y 8 contratos DRAFT (5 nuevos + auth-registration 0.6.0, admin-parameters 1.16.0, error-catalog 0.2.6) pendientes de firma de Neo; commits locales sin push
+- 2026-12-11 morpheus: hand-back architect recibido (E4 aplicada, contratos DRAFT); hallazgo new Date() en finder-contact.ts:20 enviado a keymaker; Logos en espera del keymaker y oracle.
+- 2026-12-11 keymaker: T3656 UI lector/titular, leer/borrar, tope 10/día (ERR-RATE-LIMITED) y privacidad §13; t3618 Opción A; gates tsc/oracles/traceability OK; PG no verificado; commits locales sin push
+- 2026-12-11 oracle: Bloque G T3656 (4bb3e0e) PASS con condiciones (0 CRIT/ALTA, 2 MEDIA: contrato 0.2.0/firmas sin commit y PG real sin verificar); claude/veredicto-oracle-bloque-g-T3656-2026-12-11.md
+- 2026-12-11 morpheus: Oracle Bloque G PASS con condiciones (0 CRIT/ALTA, 2 MEDIA); consolidado a Neo por Logos con decisiones 1..N.
+- 2026-12-11 morpheus: directiva Neo 253 (decisiones 1-8); despachados architect (0.2.1 DRAFT), keymaker (B-1..B-3) y sati (R1+R2 prototipos).
+- 2026-12-11 architect: emergency-finder-contact 0.2.1 DRAFT (tope diario = ERR-RATE-LIMITED, sin ERR-QRC23-DAILY-CAP-REACHED); pendiente de firma de Neo; commit local sin push
+- 2026-12-11 keymaker: lote BAJA Bloque G B-1/B-2/B-3 aplicado (purga en try independientes, aviso con 10/día, canal {contact}); gates verdes; commits locales sin push
