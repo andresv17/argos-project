@@ -5588,3 +5588,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - M-04: exclusión de READER registrada en spec.md REQ-CAR23-005 y research.md D-H-02; sin cambio de código.
 - ADMIN del Tipi: incluido, confirmado; sin cambios.
 - Gates etapa 1: tsc 0; vitest 4 archivos 60 verdes; oráculos 1236 CUMPLE; trazabilidad 023 CUMPLE. Sin push, sin [x] nuevos (T3672..T3677 ya marcados por Neo).
+
+## 2026-12-11 — T3690 diagnóstico de la foto del cuidador (Bloque I, [GH:#112])
+- Escrita la sección «T3690 diagnóstico de la foto del cuidador» en `specs/023-invitaciones-carne-novedades-pulido/research.md` (solo lectura de código; sin contratos, generated ni src).
+- Hallazgos: almacén y URL firmada existen; saneo EXIF/GPS por lista blanca sin dependencia (falta recompresión en servidor: solo en cliente, B-1); clave y tabla propias necesarias (M-1); espacio público `/api/care-links` solo JSON de 4 KiB, el multipart del contrato exige excepción (B-4); no hay cuota diaria de fotos (tabla de contador propuesta, B-7); retención de cuenta sin enlace sin regla (B-9).
+- Decisiones para Neo: D-I-01 (librería, recomendado NO), D-I-02, D-I-03, D-I-04 y las 7 de Sati. Sin [x], sin firmas, sin push.

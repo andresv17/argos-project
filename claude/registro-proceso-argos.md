@@ -5427,3 +5427,4 @@
 - 2026-12-11 sati: T3691 prototipo foto opcional del cuidador (claude/prototipos-023-foto-evidencia/, 3 capturas; axe 0); 7 decisiones pendientes de Neo; sin [x], sin push.
 - 2026-12-11 keymaker: Bloque H M-02 aviso carné con tarjeta desactivada e534b6e; M-04 READER excluido registrado en spec/research; ADMIN incluido; gates etapa 1 verdes; sin push
 - 2026-12-11 oracle: M-02/M-04 (e534b6e, 0971f0c) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA, 3 INFO); claude/veredicto-oracle-M02-M04-e534b6e-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 keymaker T3690: diagnóstico foto del cuidador en research.md (almacén y saneo existen; brechas B-1 recompresión solo cliente, B-4 multipart en espacio público 4 KiB, B-7 cuota sin tabla, B-9 retención de cuenta); 7 decisiones de Sati cruzadas; sin [x], sin push.
