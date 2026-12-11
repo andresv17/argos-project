@@ -84,6 +84,7 @@ import { memoryPromoVisitRepository, type PromoMemoryState } from './in-memory-p
 import { memoryNotificationRepository, type NotificationMemoryState } from './in-memory-notification-repository.ts';
 import { memoryCareLinkAuditRepository, memoryCareLinkRepository, memoryCareLinkRoutineOptInRepository } from './in-memory-care-link-repositories.ts';
 import { memoryCareLogRepository, memoryCareRoutineRepository, memoryCaregiverAccessRepository, type CareMemoryState } from './in-memory-care-repositories.ts';
+import { memoryFinderContactRepository, type FinderContactMemoryState } from './in-memory-finder-contact-repository.ts';
 import { memoryEmergencyCardRepository, memoryEmergencyConsentRepository, type EmergencyMemoryState } from './in-memory-emergency-repositories.ts';
 import { memoryCoOwnerRepository, memoryCoOwnerUnresolvedRepository, memoryOwnerRequestRepository, memoryOwnershipOps } from './in-memory-ownership-repositories.ts';
 import type { RecordModule, RecordOf } from '../../../domain/records/record-invariants.ts';
@@ -91,7 +92,7 @@ import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
-export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, AiMemoryState, TraceMemoryState, SuggestionMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState, EmailInvitationMemoryState, EmailVerificationMemoryState {
+export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, AiMemoryState, TraceMemoryState, SuggestionMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState, EmailInvitationMemoryState, EmailVerificationMemoryState, FinderContactMemoryState {
   users: UserAccount[];
   sessions: Record<string, SessionRecord>;
   loginFailures: Record<string, string[]>;
@@ -588,6 +589,7 @@ function petRepository(state: MemoryState): PetRepositoryPort {
       // Ficha QR (012 #32): la ficha, sus consentimientos y las alergias críticas caen con la mascota (CASCADE; `critical_allergies` es columna de `pets`).
       if (state.emergencyCards !== undefined) state.emergencyCards = state.emergencyCards.filter((c) => c.petId !== petId);
       if (state.emergencyConsents !== undefined) state.emergencyConsents = state.emergencyConsents.filter((c) => c.petId !== petId);
+      if (state.finderContacts !== undefined) state.finderContacts = state.finderContacts.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de pet_finder_contacts (023 G)
       if (state.petAllergies !== undefined) delete state.petAllergies[petId];
     },
     async findAvatarVersions(petIds) {
@@ -1621,6 +1623,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     promoVisits: memoryPromoVisitRepository(state),
     emergencyCards: memoryEmergencyCardRepository(state),
     emergencyConsents: memoryEmergencyConsentRepository(state),
+    finderContacts: memoryFinderContactRepository(state),
     notifications: memoryNotificationRepository(state),
     emailInvitations: memoryEmailInvitationRepository(state),
     emailVerifications: memoryEmailVerificationRepository(state),

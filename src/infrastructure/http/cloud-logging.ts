@@ -95,6 +95,8 @@ const SENSITIVE_FIELDS: ReadonlySet<string> = new Set(['original_name', 'origina
   'temporarypassword', 'currentpassword', 'newpassword', 'sessiontoken',
   // 023 (Bloque A, INV-023-001, INV-023-004): la fecha de nacimiento y el identificador de inicio de sesion (usuario o correo) nunca se registran.
   'birthdate', 'birth_date', 'identifier',
+  // 023 (Bloque G, T3653, REQ-QRC23-004): datos de un TERCERO (el lector del QR): medio de contacto, nombre o apodo y nota nunca se registran.
+  'contact', 'displayname', 'note',
 ]);
 
 /** Elimina de `text` toda URL `postgres(ql)://` y, si se conoce, la `DATABASE_URL` configurada y sus partes, más las formas sensibles de los medios. */

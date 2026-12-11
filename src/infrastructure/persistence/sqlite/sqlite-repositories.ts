@@ -85,6 +85,7 @@ import { sqlitePromoVisitRepository } from './sqlite-promo-visit-repository.ts';
 import { sqliteNotificationRepository } from './sqlite-notification-repository.ts';
 import { sqliteCareLinkAuditRepository, sqliteCareLinkRepository, sqliteCareLinkRoutineOptInRepository } from './sqlite-care-link-repositories.ts';
 import { sqliteCareLogRepository, sqliteCareRoutineRepository, sqliteCaregiverAccessRepository } from './sqlite-care-repositories.ts';
+import { sqliteFinderContactRepository } from './sqlite-finder-contact-repository.ts';
 import { sqliteEmergencyCardRepository, sqliteEmergencyConsentRepository } from './sqlite-emergency-repositories.ts';
 import { sqliteCoOwnerRepository, sqliteCoOwnerUnresolvedRepository, sqliteOwnerRequestRepository, sqliteOwnershipOps } from './sqlite-ownership-repositories.ts';
 import { focusFromColumns } from '../../../domain/media/avatar-focus.ts';
@@ -1500,6 +1501,7 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     promoVisits: sqlitePromoVisitRepository(db),
     notifications: sqliteNotificationRepository(db),
     emergencyCards: sqliteEmergencyCardRepository(db),
+    finderContacts: sqliteFinderContactRepository(db),
     emergencyConsents: sqliteEmergencyConsentRepository(db),
     emailInvitations: sqliteEmailInvitationRepository(db),
     emailVerifications: sqliteEmailVerificationRepository(db),

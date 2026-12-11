@@ -25,11 +25,14 @@ import {
   UpdateAccountPhoneUseCase,
   UpdateCriticalAllergiesUseCase,
 } from '../../../application/use-cases/emergency-use-cases.ts';
+import { LeaveFinderContactUseCase, type LeaveFinderContactInput, type LeaveFinderContactResult } from '../../../application/use-cases/finder-contact-use-cases.ts';
 import type { ApplicationDeps } from '../../../application/use-cases/use-case-support.ts';
+import { QR_CONTACT_BODY_LIMIT_BYTES } from '../../../domain/emergency/finder-contact.ts';
 import { hashEmergencyToken } from '../../../domain/emergency/token.ts';
 import { PUBLIC_PROBLEM_INSTANCE } from '../../../domain/platform/feature-012-limits.ts';
 import { DomainError, type EmergencyCardPublicView } from '../../../generated/v38/index.ts';
 import { EmergencyScanLimiter } from '../emergency-scan-limiter.ts';
+import { finderContactLimitKey } from '../finder-contact-limit-key.ts';
 import { PROBLEM_CONTENT_TYPE } from '../plugins/problem-details.ts';
 import { requireSession } from '../plugins/session-auth.ts';
 import { CONTENT_SECURITY_POLICY } from '../plugins/security-headers.ts';
@@ -41,6 +44,8 @@ export const EMERGENCY_API_PREFIX = '/api/emergency';
 export const EMERGENCY_PAGE_PREFIX = '/e';
 /** 020 (T2755): único segmento adicional admitido tras el token; la foto de la ficha. */
 const PHOTO_SEGMENT = 'photo';
+/** 023 (T3653): único segmento POST admitido tras el token; el contacto del lector (`emergency-finder-contact` 0.1.1). */
+const CONTACT_SEGMENT = 'finder-contact';
 const PHOTO_CSP = "default-src 'none'";
 
 /** La ruta pertenece a la superficie pública de la ficha (`/api/emergency…` o el shell `/e…`). */
@@ -60,10 +65,11 @@ function applyPublicHeaders(reply: { header(name: string, value: string): unknow
   reply.header('X-Content-Type-Options', 'nosniff');
 }
 
-function sendPublicProblem(reply: FastifyReply, error: DomainError, retryAfterSeconds?: number): FastifyReply {
+function sendPublicProblem(reply: FastifyReply, error: DomainError, retryAfterSeconds?: number, statusOverride?: number): FastifyReply {
   applyPublicHeaders(reply);
   if (retryAfterSeconds !== undefined) reply.header('Retry-After', String(retryAfterSeconds));
-  return reply.status(error.status).type(PROBLEM_CONTENT_TYPE).send(error.toProblemDetails(PUBLIC_PROBLEM_INSTANCE));
+  const status = statusOverride ?? error.status;
+  return reply.status(status).type(PROBLEM_CONTENT_TYPE).send({ ...error.toProblemDetails(PUBLIC_PROBLEM_INSTANCE), status });
 }
 
 /** Contador del prefijo por instancia de Fastify: el `frameworkErrors` de `app.ts` se construye antes de registrar las rutas y lo busca aquí. */
@@ -77,6 +83,8 @@ export interface EmergencyPublicRoutesOptions {
   readonly lookupByTokenHash: (tokenHash: string) => Promise<(EmergencyCardPublicView & { readonly hasPhoto?: boolean }) | null>;
   /** 020 (T2755): foto principal YA saneada o `null` (404 uniforme). Ausente = la ruta `/photo` responde el 404 uniforme. */
   readonly lookupPhotoByTokenHash?: (tokenHash: string) => Promise<EmergencyPublicPhoto | null>;
+  /** 023 (T3653): deja el contacto del lector (POST `{token}/finder-contact`). Ausente = el POST responde el 404 uniforme como cualquier otro verbo no admitido. */
+  readonly leaveContact?: (input: LeaveFinderContactInput) => Promise<LeaveFinderContactResult>;
   /** Clave HMAC (≥ 32 caracteres) que reduce la IP efectiva a la clave opaca del contador. */
   readonly ipSecret: string;
   readonly clock: { now(): Date };
@@ -105,7 +113,11 @@ export async function registerEmergencyPublicRoutes(app: FastifyInstance, option
     return count(request, reply) ? reply : notFound(reply);
   });
 
-  const scope = (prefix: string, handler: (request: FastifyRequest<{ Params: { '*': string } }>, reply: FastifyReply) => Promise<FastifyReply>) =>
+  const scope = (
+    prefix: string,
+    handler: (request: FastifyRequest<{ Params: { '*': string } }>, reply: FastifyReply) => Promise<FastifyReply>,
+    postHandler?: (request: FastifyRequest<{ Params: { '*': string } }>, reply: FastifyReply) => Promise<FastifyReply>,
+  ) =>
     app.register(
       async (plugin) => {
         plugin.addHook('onRequest', async (request, reply) => {
@@ -117,12 +129,15 @@ export async function registerEmergencyPublicRoutes(app: FastifyInstance, option
         plugin.setNotFoundHandler((_request, reply) => notFound(reply));
         plugin.setErrorHandler((error, request, reply) => {
           const code = (error as { code?: unknown }).code;
+          // 023 (T3653): cuerpo del POST del contacto sobre el tope (`bodyLimit` de la ruta): 413 sin reflejar valores.
+          if (code === 'FST_ERR_CTP_BODY_TOO_LARGE') return sendPublicProblem(reply, new DomainError('ERR-SCHEMA-VALIDATION-FAILED'), undefined, 413);
           if (typeof code === 'string' && code.startsWith('FST_')) return notFound(reply);
           request.log.error({ err: error }, 'error no previsto en la superficie pública de la ficha QR');
           return sendPublicProblem(reply, new DomainError('ERR-INTERNAL-UNEXPECTED'));
         });
         // `/*` y no `/:token`: un valor largo o con caracteres raros llega al mismo manejador (el parámetro nombrado de Fastify se limita a 100 caracteres y daría otro camino).
         plugin.get<{ Params: { '*': string } }>('/*', { exposeHeadRoute: false }, handler);
+        if (postHandler !== undefined) plugin.post<{ Params: { '*': string } }>('/*', { bodyLimit: QR_CONTACT_BODY_LIMIT_BYTES }, postHandler);
       },
       { prefix },
     );
@@ -144,23 +159,60 @@ export async function registerEmergencyPublicRoutes(app: FastifyInstance, option
     return null;
   };
 
-  await scope(EMERGENCY_API_PREFIX, async (request, reply) => {
-    const target = apiTarget(request);
-    // El hash se calcula SIEMPRE (también para valores mal formados) y solo él viaja hacia el caso de uso.
-    const hash = hashEmergencyToken(target?.token ?? '');
-    if (target !== null && target.photo) {
-      const photo = options.lookupPhotoByTokenHash === undefined ? null : await options.lookupPhotoByTokenHash(hash);
-      if (photo === null) return notFound(reply);
-      // Cabeceras de INV-020-003: sin nombre de archivo, sin SVG, CSP cerrada, sin indexar (las demás las pone `applyPublicHeaders`).
-      reply.header('Content-Security-Policy', PHOTO_CSP);
-      reply.header('Content-Disposition', 'inline');
-      return reply.type(photo.mime).send(Buffer.from(photo.bytes));
-    }
-    const found = target === null ? null : await options.lookupByTokenHash(hash);
-    if (found === null || target === null) return notFound(reply);
-    const { hasPhoto, ...view } = found;
-    return reply.type('application/json; charset=utf-8').send({ ...view, photoUrl: hasPhoto === true ? `${EMERGENCY_API_PREFIX}/${target.token}/${PHOTO_SEGMENT}` : null });
-  });
+  /** 023 (T3653): destino del POST: SOLO `{token}/finder-contact`; cualquier otro (token solo, otra subruta, barra final) es `null` = 404 uniforme. */
+  const contactTarget = (request: FastifyRequest<{ Params: { '*': string } }>): string | null => {
+    const parts = request.params['*'].split('/');
+    return parts.length === 2 && parts[0] !== '' && parts[1] === CONTACT_SEGMENT ? parts[0]! : null;
+  };
+
+  const leaveContact = options.leaveContact;
+  const secret = options.ipSecret;
+  const postContact =
+    leaveContact === undefined
+      ? undefined
+      : async (request: FastifyRequest<{ Params: { '*': string } }>, reply: FastifyReply): Promise<FastifyReply> => {
+          const token = contactTarget(request);
+          // El hash se calcula SIEMPRE (también para valores mal formados) y solo él viaja hacia el caso de uso.
+          const tokenHash = hashEmergencyToken(token ?? '');
+          if (token === null) return notFound(reply);
+          let body: unknown;
+          try {
+            body = jsonBody(request.body);
+          } catch {
+            body = undefined; // se rechaza por esquema (422) SOLO después de resolver el token (404 primero)
+          }
+          try {
+            const result = await leaveContact({ tokenHash, limitKey: finderContactLimitKey(secret, request.ip, tokenHash), body });
+            if (!result.accepted) return sendPublicProblem(reply, new DomainError('ERR-RATE-LIMITED'), result.retryAfterSeconds);
+            return reply.status(202).type('application/json; charset=utf-8').send({ received: true });
+          } catch (error) {
+            if (error instanceof DomainError && error.code === 'ERR-PET-NOT-FOUND') return notFound(reply);
+            if (error instanceof DomainError && error.code === 'ERR-SCHEMA-VALIDATION-FAILED') return sendPublicProblem(reply, error);
+            throw error;
+          }
+        };
+
+  await scope(
+    EMERGENCY_API_PREFIX,
+    async (request, reply) => {
+      const target = apiTarget(request);
+      // El hash se calcula SIEMPRE (también para valores mal formados) y solo él viaja hacia el caso de uso.
+      const hash = hashEmergencyToken(target?.token ?? '');
+      if (target !== null && target.photo) {
+        const photo = options.lookupPhotoByTokenHash === undefined ? null : await options.lookupPhotoByTokenHash(hash);
+        if (photo === null) return notFound(reply);
+        // Cabeceras de INV-020-003: sin nombre de archivo, sin SVG, CSP cerrada, sin indexar (las demás las pone `applyPublicHeaders`).
+        reply.header('Content-Security-Policy', PHOTO_CSP);
+        reply.header('Content-Disposition', 'inline');
+        return reply.type(photo.mime).send(Buffer.from(photo.bytes));
+      }
+      const found = target === null ? null : await options.lookupByTokenHash(hash);
+      if (found === null || target === null) return notFound(reply);
+      const { hasPhoto, ...view } = found;
+      return reply.type('application/json; charset=utf-8').send({ ...view, photoUrl: hasPhoto === true ? `${EMERGENCY_API_PREFIX}/${target.token}/${PHOTO_SEGMENT}` : null });
+    },
+    postContact,
+  );
 
   await scope(EMERGENCY_PAGE_PREFIX, async (request, reply) => {
     if (singleSegment(request) === null) return notFound(reply);
@@ -277,6 +329,7 @@ export async function registerEmergencyRoutes(app: FastifyInstance, context: Rou
   if (deps.emergency === undefined) return;
   registerEmergencyPrivateRoutes(app, context, deps);
   const lookup = new GetEmergencyCardPublicUseCase(deps);
+  const leave = new LeaveFinderContactUseCase(deps);
   const shellHtml = await readShell(options.staticRoot);
   await registerEmergencyPublicRoutes(app, {
     lookupByTokenHash: async (hash) => {
@@ -284,6 +337,7 @@ export async function registerEmergencyRoutes(app: FastifyInstance, context: Rou
       return found === null ? null : { ...found.view, hasPhoto: found.hasPhoto };
     },
     lookupPhotoByTokenHash: (hash) => lookup.lookupPhotoByTokenHash(hash),
+    leaveContact: (input) => leave.execute(input),
     ipSecret: deps.sharing?.ipHmacSecret ?? deps.auditHmacSecret,
     clock: { now: () => new Date(Date.parse(deps.clock.nowIsoTimestamp())) },
     ...(shellHtml === undefined ? {} : { shellHtml }),

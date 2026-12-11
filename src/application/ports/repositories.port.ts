@@ -35,6 +35,7 @@ import type { EmailVerificationRepositoryPort } from './email-verification.port.
 import type { NotificationRepositoryPort } from './notification.port.ts';
 import type { CareLinkAuditRepositoryPort, CareLinkRepositoryPort, CareLinkRoutineOptInRepositoryPort } from './care-link.port.ts';
 import type { EmergencyCardRepositoryPort, EmergencyConsentRepositoryPort } from './emergency.port.ts';
+import type { FinderContactRepositoryPort } from './finder-contact.port.ts';
 import type { AdminCredentialRepositoryPort } from './admin-credential.port.ts';
 import type { AdminProfileRepositoryPort } from './admin-profile.port.ts';
 import type { AdminNotificationReadRepositoryPort } from './admin-notification-read.port.ts';
@@ -565,6 +566,8 @@ export interface RepositorySet {
   readonly emergencyCards: EmergencyCardRepositoryPort;
   /** Consentimientos de teléfono por mascota (012 #32): `pet_emergency_phone_consents`. */
   readonly emergencyConsents: EmergencyConsentRepositoryPort;
+  /** Contactos del lector del QR (023 Bloque G, T3653): `pet_finder_contacts`, retencion de 45 dias. */
+  readonly finderContacts: FinderContactRepositoryPort;
   /** Centro de Notificaciones Tipi (016 #95, T2221): `notifications` (y, desde T2252, sus preferencias), un único puerto para los tres motores. */
   readonly notifications: NotificationRepositoryPort;
   /** Invitaciones por correo (023, Bloque F, T3626): `email_invitations`, solo hashes. */

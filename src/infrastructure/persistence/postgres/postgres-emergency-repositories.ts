@@ -18,6 +18,10 @@ export function postgresEmergencyCardRepository(client: PoolClientLike): Emergen
       const { rows } = await client.query(`SELECT ${EMERGENCY_CARD_COLUMNS} FROM pet_emergency_cards WHERE token_hash = $1`, [tokenHash]);
       return rows[0] === undefined ? null : toEmergencyCard(rows[0]);
     },
+    async lockByTokenHash(tokenHash) {
+      const { rows } = await client.query(`SELECT ${EMERGENCY_CARD_COLUMNS} FROM pet_emergency_cards WHERE token_hash = $1 FOR UPDATE`, [tokenHash]);
+      return rows[0] === undefined ? null : toEmergencyCard(rows[0]);
+    },
     async save(r) {
       await client.query(
         `INSERT INTO pet_emergency_cards (${EMERGENCY_CARD_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)

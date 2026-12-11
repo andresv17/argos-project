@@ -28,6 +28,11 @@ export interface EmergencyCardRepositoryPort {
   findByPet(petId: string): Promise<EmergencyCardRecord | null>;
   /** La ficha cuyo `token_hash` coincide (índice único); la comparación en tiempo constante la hace quien llama sobre el valor devuelto. */
   findByTokenHash(tokenHash: string): Promise<EmergencyCardRecord | null>;
+  /**
+   * Como `findByTokenHash` pero con bloqueo de fila (`SELECT ... FOR UPDATE` en PostgreSQL; SQLite y memoria ya serializan escritores): serializa los envios del contacto del lector contra el apagado de la ficha
+   * y entre si (023 Bloque G, T3653, EDGE-023-008). Solo dentro de una transaccion.
+   */
+  lockByTokenHash(tokenHash: string): Promise<EmergencyCardRecord | null>;
   /** Inserta o reemplaza la fila de la mascota (`INSERT … ON CONFLICT (pet_id) DO UPDATE`). */
   save(record: EmergencyCardRecord): Promise<void>;
   /**
