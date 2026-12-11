@@ -5420,3 +5420,5 @@
 - 2026-12-11 /oracle: T3784 note 4a053e6 PASS (tsc 0, vitest 45 verdes, oraculos/trazabilidad 023 CUMPLE); acta claude/veredicto-oracle-T3784-note-4a053e6-2026-12-11.md
 - 2026-12-11 keymaker: Bloque H T3672 `408bfd2` / T3673 `fcd10b2` / T3674 `6384e96` (carné digital PNG, QR-1, ficha); gates etapa 1 verdes; sin push, sin [x]
 - 2026-12-11 mifune: T3675 auditoría simplicidad Bloque H (408bfd2..6384e96): APTO CON AJUSTES MENORES (0 CRIT/ALTA, 1 MEDIA M-1 doble carné tras activar); informe claude/informe-mifune-T3675-bloque-h-2026-12-11.md; sin [x], sin push.
+- 2026-12-11 lock: T3676 auditoría carné digital Bloque H (CRIT 0, ALTA 0, MEDIA 4, BAJA 5, INFO 13); acta claude/informe-lock-T3676-bloque-h-2026-12-11.md; sin [x], sin push
+- 2026-12-11 keymaker: Bloque H lote de correcciones mifune/lock (un solo carne, foto con reintento, nombre sin solapar, guardas); M-02/M-04 sin tocar; gates etapa 1 verdes; sin push, sin [x]
