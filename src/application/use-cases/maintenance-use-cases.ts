@@ -33,7 +33,7 @@ import { runNotificationSweep } from './notification-sweep.ts';
 import { ADMIN_NOTIFICATION_READ_PURGE_BATCH, ADMIN_NOTIFICATION_READ_PURGE_LOCK_TIMEOUT_MS, ADMIN_NOTIFICATION_READ_PURGE_STEP_BUDGET_MS, EMAIL_INVITATION_PURGE_BATCH, EMAIL_INVITATION_PURGE_LOCK_TIMEOUT_MS, EMAIL_INVITATION_PURGE_STEP_BUDGET_MS } from '../../domain/platform/feature-021-limits.ts';
 import { ADMIN_NOTIFICATION_RETENTION_DAYS } from '../../domain/admin/admin-notification-read.ts';
 import { NOTIFICATION_PURGE_BATCH, NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS } from '../../domain/platform/feature-016-limits.ts';
-import { QR_CONTACT_LIMIT_KEY_RETENTION_HOURS } from '../../domain/emergency/finder-contact.ts';
+import { QR_CONTACT_LIMIT_KEY_RETENTION_HOURS, platformDayOf } from '../../domain/emergency/finder-contact.ts';
 import { executeDueDisputeDecisions } from './chip-dispute-admin-use-cases.ts';
 import { RotatePhoneHmacKeyUseCase, RunEmergencyMaintenanceUseCase } from './emergency-use-cases.ts';
 import { expireLapsedDisputes, purgeExpiredDisputeEvidence, sweepOrphanDisputeEvidence } from './chip-dispute-retention.ts';
@@ -528,6 +528,8 @@ export async function purgeFinderContacts(deps: Pick<ApplicationDeps, 'uow' | 'c
   let limitKeysCleared = 0;
   try {
     limitKeysCleared = await deps.uow.runInTransaction((r) => r.finderContacts.clearLimitKeysBefore(shiftIsoTimestamp(startedAt, -QR_CONTACT_LIMIT_KEY_RETENTION_HOURS * HOUR_MS)), { lockTimeoutMs: FINDER_CONTACT_PURGE_LOCK_TIMEOUT_MS });
+    // Contadores del tope diario (sin datos personales): fuera los de mas de 2 dias.
+    await deps.uow.runInTransaction((r) => r.finderContacts.purgeDaysBefore(platformDayOf(shiftIsoTimestamp(startedAt, -2 * 24 * HOUR_MS))), { lockTimeoutMs: FINDER_CONTACT_PURGE_LOCK_TIMEOUT_MS });
     for (;;) {
       const batch = await deps.uow.runInTransaction((r) => r.finderContacts.purgeExpired(startedAt, FINDER_CONTACT_PURGE_BATCH), { lockTimeoutMs: FINDER_CONTACT_PURGE_LOCK_TIMEOUT_MS });
       contactsPurged += batch;

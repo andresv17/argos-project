@@ -5,10 +5,29 @@
  * @implements REQ-QRC23-001, REQ-QRC23-003, REQ-QRC23-004, EDGE-023-009
  */
 import { DomainError } from '../../generated/v38/index.ts';
+import { addMillis } from '../auth/utc-timestamp.ts';
 import { isRejectedChar } from './text-policy.ts';
 
 /** D23-14: envíos ACEPTADOS por IP y token en la ventana (constante de dominio; no entra a `/admin`). */
 export const QR_CONTACT_MAX_PER_IP_TOKEN_PER_HOUR = 3;
+/** 023 (T3656, `emergency-finder-contact` 0.2.0): tope de contactos ACEPTADOS por mascota y dia natural. Reutiliza ERR-RATE-LIMITED (429 uniforme); borrar o leer NO devuelve cupo. */
+export const QR_CONTACT_MAX_PER_PET_PER_DAY = 10;
+/** Huso de la plataforma para el dia natural del tope (sin horario de verano). */
+const PLATFORM_UTC_OFFSET_MS = -5 * 3_600_000;
+const DAY_MS_DOMAIN = 86_400_000;
+
+/** Dia natural `YYYY-MM-DD` (America/Bogota) del instante ISO. */
+export function platformDayOf(isoTimestamp: string): string {
+  return addMillis(isoTimestamp, PLATFORM_UTC_OFFSET_MS).slice(0, 10);
+}
+
+/** Segundos hasta las 00:00 (America/Bogota) del dia natural siguiente (minimo 1). */
+export function secondsUntilPlatformMidnight(isoTimestamp: string): number {
+  const local = Date.parse(isoTimestamp) + PLATFORM_UTC_OFFSET_MS;
+  const nextMidnightLocal = (Math.floor(local / DAY_MS_DOMAIN) + 1) * DAY_MS_DOMAIN;
+  return Math.max(1, Math.ceil((nextMidnightLocal - local) / 1000));
+}
+
 /** Ventana del limitador por IP y token. */
 export const QR_CONTACT_WINDOW_MS = 3_600_000;
 /** D23-14 / REQ-QRC23-004: retención de los datos del lector. */

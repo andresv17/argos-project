@@ -311,7 +311,24 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
       ],
     },
     {
-      heading: '13. Cambios en esta política',
+      heading: '13. Ficha QR de emergencia: datos de quien deja un contacto',
+      blocks: [
+        {
+          kind: 'list',
+          ordered: true,
+          items: [
+            [{ strong: 'Qué se guarda' }, '. Si encuentras una mascota y escaneas su código QR, la ficha pública te permite dejar, sin crear cuenta, tu nombre o apodo, un teléfono o correo y una nota opcional. Es voluntario: lo envías por tu propia iniciativa para que la familia de la mascota pueda contactarte.'],
+            [{ strong: 'Para qué' }, '. Solo para que el propietario de la mascota y las personas con quienes comparte su propiedad puedan contactarte. No lo usamos para publicidad ni lo compartimos con otras empresas; solo lo guardan los proveedores que alojan el servicio (base de datos, servidores y copias de seguridad). No se envía por correo ni como notificación externa: el aviso que reciben es interno de Tipi y no lleva tus datos.'],
+            [{ strong: 'Quién lo ve' }, '. El propietario y los co-propietarios activos de esa mascota, que pueden marcarlo como leído o borrarlo. Nadie más, y tú no ves datos de la cuenta del propietario.'],
+            [{ strong: 'Cuánto tiempo' }, '. 45 días desde que lo envías; después se borra automáticamente. También se borra si se elimina la mascota o la cuenta de su propietario sin co-propietarios. Si se borra antes, el dato puede seguir en las copias de seguridad de la base de datos hasta 14 días más.'],
+            [{ strong: 'Límites' }, '. Hasta 3 envíos por hora desde una misma conexión y ficha, y 10 por día para cada mascota. Para aplicar el límite guardamos una huella irreversible de tu conexión (no tu dirección), que se elimina a las 2 horas.'],
+            [{ strong: 'Tus derechos y cómo pedir el borrado' }, '. Puedes pedir que borremos tus datos antes de los 45 días: pídeselo a quien te contactó por el medio que te haya dado, o escribe a {contact} indicando lo que dejaste (nombre, contacto y fecha aproximada). El borrado automático a los 45 días es el límite máximo de conservación.'],
+          ],
+        },
+      ],
+    },
+    {
+      heading: '14. Cambios en esta política',
       blocks: [
         {
           kind: 'p',
@@ -322,7 +339,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
       ],
     },
     {
-      heading: '14. Contacto',
+      heading: '15. Contacto',
       blocks: [{ kind: 'p', segments: ['{owner} — {contact}.'] }],
     },
   ],

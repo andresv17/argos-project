@@ -13,6 +13,9 @@ import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { sameHex } from '../../domain/emergency/phone-hmac.ts';
 import {
   QR_CONTACT_MAX_PER_IP_TOKEN_PER_HOUR,
+  QR_CONTACT_MAX_PER_PET_PER_DAY,
+  platformDayOf,
+  secondsUntilPlatformMidnight,
   QR_CONTACT_RETENTION_DAYS,
   QR_CONTACT_WINDOW_MS,
   sanitizeFinderContact,
@@ -60,6 +63,9 @@ export class LeaveFinderContactUseCase {
         const frees = Date.parse(inWindow[inWindow.length - QR_CONTACT_MAX_PER_IP_TOKEN_PER_HOUR]!) + QR_CONTACT_WINDOW_MS;
         return { accepted: false, retryAfterSeconds: Math.max(1, Math.ceil((frees - Date.parse(now)) / 1000)) };
       }
+      // 3b) tope de 10 contactos aceptados por mascota y dia natural (contador propio: borrar o leer no devuelve cupo); mismo 429 uniforme.
+      const day = platformDayOf(now);
+      if ((await repositories.finderContacts.acceptedOnDay(card.petId, day)) >= QR_CONTACT_MAX_PER_PET_PER_DAY) return { accepted: false, retryAfterSeconds: secondsUntilPlatformMidnight(now) };
       const id = (deps.notificationIds ?? deps.auditIds).nextId();
       await repositories.finderContacts.insert({
         id,
@@ -72,6 +78,7 @@ export class LeaveFinderContactUseCase {
         readAt: null,
         limitKey: input.limitKey,
       });
+      await repositories.finderContacts.bumpDay(card.petId, day);
       return { accepted: true, contactId: id, petId: card.petId, createdAt: now };
     });
     // 016/023 (T3654): aviso in-app a los titulares, tras confirmar la transacción y la respuesta; nunca altera el 202.
@@ -82,10 +89,14 @@ export class LeaveFinderContactUseCase {
 
 /** Vista de un contacto para el titular: solo lo firmado en `emergency-finder-contact` 0.1.1 (sin ids internos, sin clave del limitador, sin IP). */
 export interface FinderContactView {
+  /** Identificador opaco (0.2.0). */
+  readonly id: string;
   readonly displayName: string;
   readonly contact: string;
   readonly note: string | null;
   readonly createdAt: string;
+  /** Estado leido compartido por los titulares (0.2.0); `null` = nuevo. */
+  readonly readAt: string | null;
 }
 
 /**
@@ -103,7 +114,62 @@ export class ListFinderContactsUseCase {
       await requireReadablePet(repositories, actorUserId, petId);
       if (!(await titularsOf(repositories, petId)).includes(actorUserId)) throw new DomainError('ERR-ACC-FORBIDDEN', undefined, 'petId');
       const rows = await repositories.finderContacts.listByPet(petId, now);
-      return { contacts: rows.map((r) => ({ displayName: r.displayName, contact: r.contact, note: r.note, createdAt: r.createdAt })) };
+      return { contacts: rows.map((r) => ({ id: r.id, displayName: r.displayName, contact: r.contact, note: r.note, createdAt: r.createdAt, readAt: r.readAt })) };
+    });
+  }
+}
+
+/**
+ * Autoriza una accion del titular sobre un contacto (0.2.0): 404 uniforme (`ERR-PET-NOT-FOUND`) si la mascota no es visible, quien llama no es titular ACTIVE o el contacto no existe (ya borrado, purgado o de otra mascota).
+ * Nunca revela si el contacto existe a quien no es titular.
+ */
+async function requireTitularContact(
+  repositories: Parameters<Parameters<ApplicationDeps['uow']['runInTransaction']>[0]>[0],
+  actorUserId: string,
+  petId: string,
+  contactId: string,
+  now: string,
+): Promise<void> {
+  const uniform = notFound;
+  try {
+    await requireReadablePet(repositories, actorUserId, petId);
+  } catch {
+    throw uniform();
+  }
+  if (!(await titularsOf(repositories, petId)).includes(actorUserId)) throw uniform();
+  if ((await repositories.finderContacts.findForPet(petId, contactId, now)) === null) throw uniform();
+}
+
+/**
+ * `POST /pets/{petId}/finder-contacts/{contactId}/read` (0.2.0): marca leido para TODOS los titulares; idempotente (repetir no cambia `readAt`).
+ * @implements REQ-QRC23-002, INV-023-005
+ */
+export class MarkFinderContactReadUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(actorUserId: string, petId: string, contactId: string): Promise<{ readonly id: string; readonly readAt: string }> {
+    const now = this.deps.clock.nowIsoTimestamp();
+    return this.deps.uow.runInTransaction(async (repositories) => {
+      await requireTitularContact(repositories, actorUserId, petId, contactId, now);
+      const readAt = await repositories.finderContacts.markRead(petId, contactId, now);
+      if (readAt === null) throw notFound();
+      return { id: contactId, readAt };
+    });
+  }
+}
+
+/**
+ * `DELETE /pets/{petId}/finder-contacts/{contactId}` (0.2.0): cualquier titular ACTIVE borra definitivamente el contacto para todos. No devuelve cupo del tope diario; no registra el contenido.
+ * @implements REQ-QRC23-004, REQ-QRC23-005, INV-023-005
+ */
+export class DeleteFinderContactUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(actorUserId: string, petId: string, contactId: string): Promise<void> {
+    const now = this.deps.clock.nowIsoTimestamp();
+    await this.deps.uow.runInTransaction(async (repositories) => {
+      await requireTitularContact(repositories, actorUserId, petId, contactId, now);
+      if (!(await repositories.finderContacts.deleteForPet(petId, contactId))) throw notFound();
     });
   }
 }

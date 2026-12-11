@@ -8,6 +8,7 @@ import type { FinderContactRecord, FinderContactRepositoryPort } from '../../../
 export interface FinderContactMemoryState {
   finderContacts?: FinderContactRecord[] | undefined;
   /** Mascotas existentes: la fila exige la FK. */
+  finderContactDays?: Array<{ petId: string; day: string; accepted: number }> | undefined;
   pets?: ReadonlyArray<{ readonly id: string }> | undefined;
 }
 
@@ -36,6 +37,36 @@ export function memoryFinderContactRepository(state: FinderContactMemoryState): 
         .filter((r) => r.petId === petId && r.expiresAt > now)
         .sort((a, b) => (a.createdAt === b.createdAt ? (a.id < b.id ? 1 : -1) : a.createdAt < b.createdAt ? 1 : -1))
         .map((r) => ({ ...r }));
+    },
+    async findForPet(petId, contactId, now) {
+      const row = rows().find((r) => r.id === contactId && r.petId === petId && r.expiresAt > now);
+      return row === undefined ? null : { ...row };
+    },
+    async markRead(petId, contactId, at) {
+      const row = rows().find((r) => r.id === contactId && r.petId === petId);
+      if (row === undefined) return null;
+      const readAt = row.readAt ?? at;
+      state.finderContacts = rows().map((r) => (r.id === contactId ? { ...r, readAt } : r));
+      return readAt;
+    },
+    async deleteForPet(petId, contactId) {
+      const before = rows().length;
+      state.finderContacts = rows().filter((r) => !(r.id === contactId && r.petId === petId));
+      return rows().length < before;
+    },
+    async acceptedOnDay(petId, day) {
+      return (state.finderContactDays ?? []).find((d) => d.petId === petId && d.day === day)?.accepted ?? 0;
+    },
+    async bumpDay(petId, day) {
+      const days = (state.finderContactDays ??= []);
+      const row = days.find((d) => d.petId === petId && d.day === day);
+      if (row === undefined) days.push({ petId, day, accepted: 1 });
+      else row.accepted += 1;
+    },
+    async purgeDaysBefore(dayExclusive) {
+      const before = (state.finderContactDays ?? []).length;
+      state.finderContactDays = (state.finderContactDays ?? []).filter((d) => d.day >= dayExclusive);
+      return before - state.finderContactDays.length;
     },
     async purgeExpired(now, limit) {
       const doomed = new Set(

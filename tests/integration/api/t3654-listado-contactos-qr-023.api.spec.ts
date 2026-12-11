@@ -39,7 +39,7 @@ describe('GET /api/pets/{petId}/finder-contacts', () => {
     const res = await api.call('GET', `/api/pets/${PET}/finder-contacts`, { cookie: andres, ...NC });
     expect(res.status).toBe(200);
     expect(res.headers['cache-control']).toContain('no-store');
-    expect(res.json).toEqual({ contacts: [{ displayName: 'Marta', contact: '3001234567', note: 'En el parque', createdAt: NOW }] });
+    expect(res.json).toEqual({ contacts: [{ id: expect.any(String), displayName: 'Marta', contact: '3001234567', note: 'En el parque', createdAt: NOW, readAt: null }] });
     expect((await api.call('GET', `/api/pets/${PET}/finder-contacts`, { cookie: null, ...NC })).status).toBe(401);
     const forbidden = await api.call('GET', `/api/pets/${PET}/finder-contacts`, { cookie: maria, ...NC });
     expect([forbidden.status, problemOf(forbidden).code]).toEqual([403, 'ERR-ACC-FORBIDDEN']);

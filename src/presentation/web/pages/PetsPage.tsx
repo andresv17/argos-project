@@ -33,6 +33,7 @@ import { CarePanel } from '../components/CarePanel.tsx';
 import { ShareLinksPanel } from '../components/ShareLinks.tsx';
 import { createEmergencyApi } from '../emergency-api.ts';
 import { EmergencyCardPanel } from '../components/EmergencyCard.tsx';
+import { FinderContactsPanel } from '../components/FinderContactsPanel.tsx';
 import { QrPublicPhotoNotice, ShareMultiPetNotice } from '../components/PetQrNotices.tsx';
 import { ConsultBanner } from '../components/ConsultBanner.tsx';
 import { consultPolicy } from '../consult-policy.ts';
@@ -645,6 +646,8 @@ export function PetsPage(): JSX.Element {
                         <>
                           {qrTabPolicy(dashboard.myRole).showCard && <QrPublicPhotoNotice />}
                           {qrTabPolicy(dashboard.myRole).showCard && <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} onChanged={() => void loadEmergencyStatus()} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} />}
+                          {/* 023 (T3656): contactos que dejo el lector del QR; solo titulares (OWNER). */}
+                          {qrTabPolicy(dashboard.myRole).showCard && <FinderContactsPanel key={`finder-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} />}
                           {/* 012, T1676 / 020 (Q-B4): las alergias críticas alimentan solo la ficha pública, así que se editan en la pestaña «QR» (OWNER y ADMIN). */}
                           {qrTabPolicy(dashboard.myRole).showAllergies && <CriticalAllergiesEditor key={`allergies-${dashboard.profile.id}`} petId={dashboard.profile.id} initial={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies} />}
                         </>

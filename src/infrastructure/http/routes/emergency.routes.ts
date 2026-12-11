@@ -25,7 +25,7 @@ import {
   UpdateAccountPhoneUseCase,
   UpdateCriticalAllergiesUseCase,
 } from '../../../application/use-cases/emergency-use-cases.ts';
-import { LeaveFinderContactUseCase, ListFinderContactsUseCase, type LeaveFinderContactInput, type LeaveFinderContactResult } from '../../../application/use-cases/finder-contact-use-cases.ts';
+import { DeleteFinderContactUseCase, LeaveFinderContactUseCase, ListFinderContactsUseCase, MarkFinderContactReadUseCase, type LeaveFinderContactInput, type LeaveFinderContactResult } from '../../../application/use-cases/finder-contact-use-cases.ts';
 import type { ApplicationDeps } from '../../../application/use-cases/use-case-support.ts';
 import { QR_CONTACT_BODY_LIMIT_BYTES } from '../../../domain/emergency/finder-contact.ts';
 import { hashEmergencyToken } from '../../../domain/emergency/token.ts';
@@ -262,6 +262,8 @@ export function registerEmergencyPrivateRoutes(app: FastifyInstance, { useCases 
   const allergies = new UpdateCriticalAllergiesUseCase(deps);
   const phone = new UpdateAccountPhoneUseCase(deps);
   const finderContacts = new ListFinderContactsUseCase(deps);
+  const markContactRead = new MarkFinderContactReadUseCase(deps);
+  const deleteContact = new DeleteFinderContactUseCase(deps);
 
   app.get<PetParams>('/api/pets/:petId/emergency-card', { onRequest }, async (request, reply) => {
     privateHeaders(reply);
@@ -273,6 +275,20 @@ export function registerEmergencyPrivateRoutes(app: FastifyInstance, { useCases 
     const view = await finderContacts.execute(request.userId, request.params.petId);
     privateHeaders(reply);
     return view;
+  });
+
+  // 023 (T3656, 0.2.0): marcar leido (estado compartido, idempotente) y borrar (definitivo); sesion + CSRF globales, solo titulares; 404 uniforme.
+  type ContactParams = { Params: { petId: string; contactId: string } };
+  app.post<ContactParams>('/api/pets/:petId/finder-contacts/:contactId/read', { onRequest }, async (request, reply) => {
+    const view = await markContactRead.execute(request.userId, request.params.petId, request.params.contactId);
+    privateHeaders(reply);
+    reply.header('Cache-Control', 'no-store');
+    return view;
+  });
+  app.delete<ContactParams>('/api/pets/:petId/finder-contacts/:contactId', { onRequest }, async (request, reply) => {
+    await deleteContact.execute(request.userId, request.params.petId, request.params.contactId);
+    privateHeaders(reply);
+    return reply.status(204).send();
   });
 
   app.post<PetParams>('/api/pets/:petId/emergency-card/activate', { onRequest }, async (request, reply) => {

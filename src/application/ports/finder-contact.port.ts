@@ -14,7 +14,7 @@ export interface FinderContactRecord {
   readonly createdAt: string;
   /** `createdAt` + 45 dias (D23-14). */
   readonly expiresAt: string;
-  /** Reservado a la vista del dueno (marcar como leido; contrato 0.2.0 pendiente). */
+  /** Estado leido COMPARTIDO por todos los titulares de la mascota (contrato 0.2.0); `null` = nuevo. */
   readonly readAt: string | null;
   /** HMAC hex (64) de IP + token; `null` tras la ventana del limitador. */
   readonly limitKey: string | null;
@@ -28,6 +28,18 @@ export interface FinderContactRepositoryPort {
   listByPet(petId: string, now: string): Promise<FinderContactRecord[]>;
   /** Borra por lotes los contactos con `expires_at` <= `now`; devuelve cuantos. */
   purgeExpired(now: string, limit: number): Promise<number>;
+  /** Un contacto vigente de ESA mascota (`expires_at` > `now`) o `null` (no existe, otra mascota, borrado o purgado). */
+  findForPet(petId: string, contactId: string, now: string): Promise<FinderContactRecord | null>;
+  /** Fija `read_at` solo si aun es `null` (idempotente: repetir no lo cambia); devuelve el `read_at` final o `null` si la fila no existe. */
+  markRead(petId: string, contactId: string, at: string): Promise<string | null>;
+  /** Borrado definitivo del contacto de esa mascota; `true` si existia. NO devuelve cupo del tope diario. */
+  deleteForPet(petId: string, contactId: string): Promise<boolean>;
+  /** Contactos aceptados de la mascota en el dia natural `day` (`YYYY-MM-DD`, America/Bogota): contador propio, no un COUNT de filas vivas. */
+  acceptedOnDay(petId: string, day: string): Promise<number>;
+  /** Suma 1 al contador del dia (alta o incremento). */
+  bumpDay(petId: string, day: string): Promise<void>;
+  /** Borra los contadores de dias anteriores a `dayExclusive`; devuelve cuantos. */
+  purgeDaysBefore(dayExclusive: string): Promise<number>;
   /** Anula `limit_key` en las filas creadas antes del corte (la ventana ya paso); devuelve cuantas. */
   clearLimitKeysBefore(cutoffExclusive: string): Promise<number>;
 }

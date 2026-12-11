@@ -590,6 +590,7 @@ function petRepository(state: MemoryState): PetRepositoryPort {
       if (state.emergencyCards !== undefined) state.emergencyCards = state.emergencyCards.filter((c) => c.petId !== petId);
       if (state.emergencyConsents !== undefined) state.emergencyConsents = state.emergencyConsents.filter((c) => c.petId !== petId);
       if (state.finderContacts !== undefined) state.finderContacts = state.finderContacts.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de pet_finder_contacts (023 G)
+      if (state.finderContactDays !== undefined) state.finderContactDays = state.finderContactDays.filter((d) => d.petId !== petId); // como ON DELETE CASCADE de pet_finder_contact_daily
       if (state.petAllergies !== undefined) delete state.petAllergies[petId];
     },
     async findAvatarVersions(petIds) {

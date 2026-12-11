@@ -107,9 +107,9 @@ for (const factory of ENGINE_FACTORIES) {
       for (const actor of [ANDRES, MARIA]) {
         const { contacts } = await list(actor);
         expect(contacts.map((c) => c.displayName)).toEqual(['Segundo', 'Primero']);
-        expect(contacts[0]).toEqual({ displayName: 'Segundo', contact: '3004445566', note: 'Con nota', createdAt: '2026-11-26T12:00:00.000Z' });
+        expect(contacts[0]).toEqual({ id: expect.any(String), displayName: 'Segundo', contact: '3004445566', note: 'Con nota', createdAt: '2026-11-26T12:00:00.000Z', readAt: null });
         expect(contacts[1]!.note).toBeNull();
-        expect(Object.keys(contacts[0]!).sort()).toEqual(['contact', 'createdAt', 'displayName', 'note']);
+        expect(Object.keys(contacts[0]!).sort()).toEqual(['contact', 'createdAt', 'displayName', 'id', 'note', 'readAt']);
       }
       await expect(list('usuario-sin-relacion')).rejects.toMatchObject({ code: 'ERR-PET-NOT-FOUND' });
       e.setNow('2027-01-10T12:00:00.000Z'); // 45 dias despues del primero ya no sale
