@@ -78,7 +78,7 @@ export const TERMS_CONTENT: LegalDocumentContent = {
       ],
     },
     {
-      heading: `6. ${HP.p} compartidas`,
+      heading: `6. ${HP.p} compartidos`,
       blocks: [
         {
           kind: 'p',

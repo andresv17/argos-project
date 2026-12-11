@@ -125,7 +125,7 @@ export function scopeText(link: Pick<ShareLinkView, 'scope'>, props: Pick<ShareL
     case 'PET':
       return props.petName;
     case 'HOUSEHOLD':
-      return `${HP.s} compartida`;
+      return `${HP.s} compartido`;
     case 'PETS':
       return 'Varias mascotas';
     default:
@@ -525,7 +525,7 @@ export function ShareLinksPanel({ petId, petName, household, canCreateLinks = fa
       const outcome = subsetSelected ? await api.createPetsShareLink(householdId, { ...options, petIds: selectedPetIds }, idempotencyKey.current) : await api.create(ref(scope), options, idempotencyKey.current);
       idempotencyKey.current = null;
       if (outcome.kind === 'CREATED') {
-        setCreated({ url: outcome.url, scopeLabel: scope === 'PET' ? petName : subsetSelected ? `${selectedPetIds.length} ${selectedPetIds.length === 1 ? 'mascota' : 'mascotas'}` : `${HP.s} compartida · ${household?.petCount ?? 0} mascotas`, expiresAt: outcome.link.expiresAt, includeMicrochip: outcome.link.includeMicrochip, includeClinicalFiles: outcome.link.includeClinicalFiles });
+        setCreated({ url: outcome.url, scopeLabel: scope === 'PET' ? petName : subsetSelected ? `${selectedPetIds.length} ${selectedPetIds.length === 1 ? 'mascota' : 'mascotas'}` : `${HP.s} compartido · ${household?.petCount ?? 0} mascotas`, expiresAt: outcome.link.expiresAt, includeMicrochip: outcome.link.includeMicrochip, includeClinicalFiles: outcome.link.includeClinicalFiles });
         setCopyStatus('IDLE');
       } else {
         setNotice('Ese enlace ya se había creado; su dirección no se puede volver a mostrar. Revócalo y crea otro si la perdiste.');
