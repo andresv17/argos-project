@@ -1,0 +1,77 @@
+/**
+ * T3674 (Feature 023, Bloque H, [GH:#103]): componente `PetCardDownload` (marcado estatico), montaje en la ficha y en el panel del QR, y permisos (REQ-CAR23-001, REQ-CAR23-002, REQ-CAR23-005; SC-023-008).
+ * Sin jsdom: `renderToStaticMarkup` y lectura del cableado de `PetsPage`.
+ *
+ * @implements REQ-CAR23-001, REQ-CAR23-002, REQ-CAR23-005
+ */
+import { readFileSync } from 'node:fs';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { encodeQr, qrToSvg } from '../../../src/domain/emergency/qr-encoder.ts';
+import { PET_CARD_UI, PetCardDownload } from '../../../src/presentation/web/components/PetCardDownload.tsx';
+import { PET_CARD_TEXTS } from '../../../src/presentation/web/pet-card-view.ts';
+import type { PetProfile } from '../../../src/presentation/web/view-model.ts';
+
+const SVG = qrToSvg(encodeQr('https://argos.example/e/token-de-prueba'));
+const profile = { id: 'p-1', name: 'Luna', species: 'CANINE', breed: 'Criollo', sex: 'FEMALE', birthDate: '2023-08-12', microchipId: '985112004558213', lifeStatus: 'ALIVE' } as unknown as PetProfile;
+const age = { years: 3, months: 4 } as never;
+const markup = (p: PetProfile = profile, qrSvg?: string | null): string => renderToStaticMarkup(h(PetCardDownload, { profile: p, age, ...(qrSvg === undefined ? {} : { qrSvg }) }));
+const read = (path: string): string => readFileSync(path, 'utf8');
+
+describe('T3674 PetCardDownload (marcado inicial)', () => {
+  it('interruptores por defecto: microchip apagado, fecha de nacimiento encendida', () => {
+    const html = markup();
+    expect(html).toContain(PET_CARD_UI.includeMicrochip);
+    expect(html).toContain(PET_CARD_UI.includeBirthDate);
+    const chip = /<input[^>]*type="checkbox"[^>]*>/g;
+    const boxes = html.match(chip) ?? [];
+    expect(boxes.length).toBe(2);
+    expect(boxes[0]).not.toContain('checked');
+    expect(boxes[1]).toContain('checked');
+  });
+  it('sin microchip registrado no hay interruptor de microchip', () => {
+    const html = markup({ ...profile, microchipId: null } as PetProfile);
+    expect(html).not.toContain(PET_CARD_UI.includeMicrochip);
+    expect(html).toContain(PET_CARD_UI.includeBirthDate);
+  });
+  it('mientras prepara: boton deshabilitado «Preparando imagen…», vista con texto alternativo y sin «Compartir» en un navegador sin Web Share', () => {
+    const html = markup();
+    expect(html).toContain(PET_CARD_UI.preparing);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>[^<]*Preparando imagen/);
+    expect(html).toContain('role="img"');
+    expect(html).toContain('aria-label="Carné de Luna');
+    expect(html).not.toContain(`>${PET_CARD_UI.share}<`);
+    expect(html).toContain(PET_CARD_UI.noShare);
+  });
+  it('QR-1: sin SVG la nota breve; con SVG (justo tras activar) la nota desaparece; fallecida: nota «En memoria» y nunca QR', () => {
+    expect(markup()).toContain(PET_CARD_TEXTS.noQrNote);
+    expect(markup(profile, SVG)).not.toContain(PET_CARD_TEXTS.noQrNote);
+    const deceased = markup({ ...profile, lifeStatus: 'DECEASED' } as PetProfile, SVG);
+    expect(deceased).toContain(PET_CARD_UI.memorialNote);
+    expect(deceased).not.toContain(PET_CARD_TEXTS.noQrNote);
+  });
+  it('no incluye telefono ni datos del dueno en el texto visible', () => {
+    expect(markup().toLowerCase()).toContain('no incluye tu teléfono ni tus datos');
+  });
+});
+
+describe('T3674 montaje y permisos (REQ-CAR23-005)', () => {
+  const page = read('src/presentation/web/pages/PetsPage.tsx');
+  it('la ficha monta el carne fuera del modo consulta y sin el rol lector; el QR recien emitido lo recibe por issuedSlot', () => {
+    expect(page).toMatch(/consult === undefined && dashboard\.myRole !== 'READER'[\s\S]{0,260}cardSlot: <PetCardDownload/);
+    expect(page).toMatch(/issuedSlot=\{\(qrSvg\) => <PetCardDownload[^>]*qrSvg=\{qrSvg\}/);
+    expect(page).not.toMatch(/cardSlot[^\n]*qrSvg/);
+  });
+  it('PetDashboard pinta cardSlot bajo el hero y EmergencyCardPanel solo lo pinta con el codigo recien emitido', () => {
+    expect(read('src/presentation/web/components/PetDashboard.tsx')).toMatch(/\{transferSlot\}\s*\{cardSlot\}/);
+    expect(read('src/presentation/web/components/EmergencyCard.tsx')).toMatch(/issued !== null && issuedSlot !== undefined \? issuedSlot\(issued\.result\.qrSvg\)/);
+  });
+  it('el servidor y los contratos no cambian: el carne es solo cliente (sin rutas ni token nuevos)', () => {
+    const src = read('src/presentation/web/components/PetCardDownload.tsx') + read('src/presentation/web/pet-card-render.ts') + read('src/presentation/web/pet-card-view.ts');
+    const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); // los comentarios citan lo prohibido
+    expect(code).not.toMatch(/\/api\/emergency|activate|regenerate|token/i);
+    expect(code).not.toContain('new Image(');
+    expect(code).not.toContain('.toBlob(');
+  });
+});
