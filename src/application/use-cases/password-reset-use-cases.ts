@@ -3,6 +3,7 @@
  * - `request`: SIEMPRE el mismo 202 y el mismo cuerpo vacio (cuenta local, solo-Google o inexistente); solo cambia lo interno. Cuenta con contrasena local = token de un solo uso (solo su hash SHA-256; vigencia
  *   `auth.password_reset.ttl_minutes`, 30 por defecto; solo vale el ultimo) y correo con enlace `/restablecer-clave#token=`; cuenta solo-Google = correo «ingresa con Google» SIN enlace; sin cuenta (o no `ACTIVE`) = nada.
  *   El envio sale DESPUES de la respuesta. Limitado por IP y por correo (el contador por correo sube igual exista o no la cuenta). El unico 422 posible es la forma del correo.
+ *   MEDIA-2 (/trinity): si el correo local NO esta verificado (`emailVerifiedAt`) y no es el de una identidad de Google, no se envia nada (mismo 202).
  * - `confirm`: valida primero la politica de contrasenas (si falla, el token NO se consume), luego consume el token en la misma transaccion (404 uniforme `ERR-AUTH23-RESET-TOKEN-INVALID` para inexistente, vencido,
  *   usado, reemplazado o de cuenta eliminada), reemplaza el hash, limpia `must_change_password` (EDGE-023-025), REVOCA TODAS las sesiones (no abre una nueva) y encola el aviso `PASSWORD_CHANGED` al correo principal.
  * - Ni el correo ni el token ni la contrasena aparecen en logs, auditoria ni respuestas. Los parametros `auth.password_reset.*` de `admin-parameters` 1.16.0 (DRAFT hasta T3771) se leen de sus filas en cada
@@ -83,6 +84,9 @@ export class RequestPasswordResetUseCase {
       const token = this.deps.tokens.nextConfirmationToken();
       const tokenHash = hashInviteToken(token);
       if (account === null || !isAccountActive(account.accountStatus) || this.deps.email === undefined) return null;
+      // MEDIA-2 /trinity: el enlace solo sale a un correo verificado (local con `emailVerifiedAt` o el de una identidad de Google). Un correo local sin verificar se trata como cuenta sin correo: mismo 202 y nada se envia ni se guarda.
+      const viaGoogle = (await r.authIdentities.listByUser(account.id)).some((identity) => identity.email?.toLowerCase() === email);
+      if (!viaGoogle && account.emailVerifiedAt === undefined) return null;
       if (!hasPassword(account.passwordHash)) return { to: email, type: 'PASSWORD_RESET_GOOGLE_ONLY', fields: {} };
       await r.passwordResets.invalidateForUser(account.id, now);
       await r.passwordResets.insert({ id: this.deps.ids.nextId(), userId: account.id, tokenHash, createdAt: now, expiresAt: addMillis(now, params.ttlMinutes * 60_000), consumedAt: null });
@@ -121,7 +125,7 @@ export class ConfirmPasswordResetUseCase {
       await recordAudit(this.deps, r, { executorUserId: account.id, mutationType: 'UPDATE', entityType: 'USER', entityId: account.id, previous: account, next: changed });
       // TODAS las sesiones: la cadena vacia no coincide con ningun hash, asi que no se conserva ninguna (no se abre una sesion nueva).
       await r.sessions.revokeOthersByTokenHash(account.id, '', now);
-      return pendingForPrimaryEmail(this.deps, r, changed, 'PASSWORD_CHANGED', { changedAt: now });
+      return pendingForPrimaryEmail(this.deps, r, changed, 'PASSWORD_CHANGED', { changedAt: now, scope: 'ALL' });
     });
     deliverTransactional(this.deps, notice);
   }

@@ -259,6 +259,7 @@ export class RevokeUserSessionsUseCase {
     await this.deps.uow.runInTransaction(async (r) => {
       const account = await requireActiveAccount(r, ref);
       await r.sessions.revokeOthersByTokenHash(account.id, '', now);
+      await r.passwordResets.invalidateForUser(account.id, now); // 023 R1 (MEDIA-1 /trinity): revocar las sesiones tambien anula enlaces de restablecimiento pendientes
       await auditUserAction(this.deps, r, { adminId: actor.adminId, action: ADMIN_USERS_AUDIT_ACTIONS.sessionsRevoked, userId: account.id, now });
     });
   }
@@ -302,6 +303,7 @@ export class AdminResetUserPasswordUseCase {
       await r.users.update({ ...account, passwordHash: await this.deps.hasher.hash(temporaryPassword) });
       await r.users.setTemporaryPasswordState(account.id, now); // T3579: must_change_password = true y hora de emision (caducidad de 24 h)
       await r.sessions.revokeOthersByTokenHash(account.id, '', now);
+      await r.passwordResets.invalidateForUser(account.id, now); // 023 R1 (MEDIA-1 /trinity): la clave temporal anula un enlace de restablecimiento pendiente
       await auditUserAction(this.deps, r, { adminId: actor.adminId, action: ADMIN_USERS_AUDIT_ACTIONS.passwordReset, userId: account.id, now });
       return { temporaryPassword };
     });

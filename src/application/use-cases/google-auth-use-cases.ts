@@ -320,6 +320,8 @@ export class CompleteGoogleLoginUseCase {
     if (account.email !== null && account.email.toLowerCase() === email.toLowerCase()) await repositories.users.markEmailVerified(userId, now);
     // REQ-VIN8-004: se conserva la sesión de origen (la actual) y se revocan las demás; no se emite sesión nueva ni Set-Cookie.
     await repositories.sessions.revokeOthersByTokenHash(userId, originHash, now);
+    // 023 R1 (MEDIA-1 /trinity, EDGE-023-024): vincular Google deja sin efecto un enlace de restablecimiento pendiente.
+    await repositories.passwordResets.invalidateForUser(userId, now);
     // La auditoría no lleva correo ni `sub` (la vista canónica de USER excluye el hash y los datos de Google no entran).
     await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: account });
     // 023 F R2 (T3746): aviso de seguridad al correo PRINCIPAL; lleva solo el instante (no repite el correo ni el nombre de la cuenta de Google).

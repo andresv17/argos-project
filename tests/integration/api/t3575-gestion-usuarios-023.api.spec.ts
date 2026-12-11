@@ -153,6 +153,22 @@ describe('T3579 revocar sesiones, desbloquear y clave temporal [REQ-USR23-009, R
     expect(((await lockedOf()) as { locked?: boolean }).locked).toBe(false);
   });
 
+  it('MEDIA-1 /trinity (EDGE-023-024): la clave temporal y revocar sesiones consumen un enlace de restablecimiento pendiente', async () => {
+    g = await bootGov();
+    const maria = ref(g, 'maria.v');
+    const seed = (id: string): void => {
+      g!.api.db.prepare("INSERT INTO password_reset_tokens (id, user_id, token_hash, created_at, expires_at, consumed_at) VALUES (?, ?, ?, '2026-11-05T10:00:00.000Z', '2099-01-01T00:00:00.000Z', NULL)").run(id, maria, id.repeat(64).slice(0, 64));
+    };
+    const pending = (): number => g!.api.db.prepare("SELECT count(*) FROM password_reset_tokens WHERE consumed_at IS NULL").pluck().get() as number;
+    seed('a');
+    expect(pending()).toBe(1);
+    expect((await g.call(g.root, 'POST', `/api/admin/users/${maria}/sessions/revoke`)).status).toBe(200);
+    expect(pending()).toBe(0);
+    seed('b');
+    expect((await g.call(g.root, 'POST', `/api/admin/users/${maria}/password-reset`, await resetBody(g, maria))).status).toBe(200);
+    expect(pending()).toBe(0);
+  });
+
   it('la clave temporal sale una vez (no-store), sirve para entrar, cierra la sesion previa y no queda en auditoria ni logs', async () => {
     g = await bootGov();
     const maria = ref(g, 'maria.v');

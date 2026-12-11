@@ -33,6 +33,8 @@ async function boot(): Promise<{ a: Api; sender: MemoryEmailSender }> {
   await a.call('POST', '/api/auth/register', { body: registration({ username: 'pia.p', email: 'pia@ejemplo.com' }), contract: false });
   a.db.prepare("UPDATE users SET account_status = 'ACTIVE' WHERE username IN ('ana.ruiz', 'gabo.g')").run();
   a.db.prepare("UPDATE users SET password_hash = '!no-password!' WHERE username = 'gabo.g'").run();
+  // MEDIA-2: solo se envia a correos locales verificados; ana y gabo lo estan, pia (PENDING) no importa.
+  a.db.prepare("UPDATE users SET email_verified_at = '2026-11-20T00:00:00.000Z' WHERE username IN ('ana.ruiz', 'gabo.g')").run();
   return { a, sender };
 }
 
@@ -177,13 +179,43 @@ describe('T3739 confirmacion [REQ-INV23-013, INV-023-013, EDGE-023-024, EDGE-023
     expect(a.db.prepare("SELECT must_change_password, temporary_password_issued_at FROM users WHERE username = 'ana.ruiz'").get()).toEqual({ must_change_password: 0, temporary_password_issued_at: null });
   });
 
-  it('carrera: dos confirmaciones del mismo token, solo una gana', async () => {
+  it('carrera real (dos confirmaciones del mismo token, solo una gana); la prueba determinista del compare-and-set esta en t3738-compare-and-set-023.spec.ts', async (ctx) => {
+    // Con SQLite la cola de la unidad de trabajo serializa: la carrera real con conexiones concurrentes solo existe en PostgreSQL.
+    if (process.env['TEST_DATABASE_URL'] === undefined) ctx.skip();
     const { a, sender } = await boot();
     await request(a, 'ana@ejemplo.com');
     await flush();
     const token = tokenOf(sender.sent[0]!.text);
     const results = await Promise.all([confirm(a, token), confirm(a, token, 'Otra-Clave-2026!')]);
     expect(results.map((r) => r.status).sort()).toEqual([204, 404]);
+  });
+
+  it('MEDIA-2: un correo local SIN verificar recibe el mismo 202 y no sale correo ni se guarda token', async () => {
+    const { a, sender } = await boot();
+    a.db.prepare("UPDATE users SET email_verified_at = NULL WHERE username = 'ana.ruiz'").run();
+    const res = await request(a, 'ana@ejemplo.com');
+    await flush();
+    expect([res.status, res.text, res.headers['cache-control']]).toEqual([202, '', 'no-store']);
+    expect(sender.sent).toHaveLength(0);
+    expect(a.db.prepare('SELECT count(*) FROM password_reset_tokens').pluck().get()).toBe(0);
+  });
+
+  it('MEDIA-1 / EDGE-023-024: un enlace pendiente deja de servir tras cambio de correo o de clave en Mi cuenta (clave temporal y revocar sesiones del administrador: t3575)', async () => {
+    const cases: readonly { name: string; act: (a: Api, cookie: string) => Promise<void> }[] = [
+      { name: 'cambio de clave', act: async (a, cookie) => { expect((await a.call('POST', '/api/account/password', { cookie, body: { currentPassword: 'Clave2026x!', newPassword: 'Otra-Clave-2026!' }, contract: false })).status).toBe(204); } },
+      { name: 'cambio de correo', act: async (a, cookie) => { expect((await a.call('PATCH', '/api/account/profile', { cookie, body: { email: 'nuevo@ejemplo.com' }, contract: false })).status).toBe(200); } },
+    ];
+    for (const c of cases) {
+      const { a, sender } = await boot();
+      const cookie = (await a.call('POST', '/api/auth/login', { body: { username: 'ana.ruiz', password: 'Clave2026x!' }, contract: false })).cookie!;
+      await request(a, 'ana@ejemplo.com');
+      await flush();
+      const token = tokenOf(sender.sent[0]!.text);
+      await c.act(a, cookie);
+      expect(problemOf(await confirm(a, token)), c.name).toEqual({ status: 404, code: 'ERR-AUTH23-RESET-TOKEN-INVALID' });
+      await a.close();
+      api = null;
+    }
   });
 
   it('limite por IP de la confirmacion: 30 por hora', async () => {

@@ -102,6 +102,8 @@ export class UpdateProfileUseCase {
       // 023 F (T3810, D23-19): con la verificacion activa, el correo local nuevo emite su enlace (los tokens del correo anterior quedan consumidos); el envio va despues de la respuesta.
       if (emailChanged) {
         await repositories.emailVerifications.invalidateForUser(userId, this.deps.clock.nowIsoTimestamp());
+        // 023 R1 (MEDIA-1 /trinity, EDGE-023-024): cambiar el correo local deja sin efecto un enlace de restablecimiento pendiente.
+        await repositories.passwordResets.invalidateForUser(userId, this.deps.clock.nowIsoTimestamp());
         verification = await issueEmailVerification(this.deps, repositories, updated, this.deps.clock.nowIsoTimestamp());
       }
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: updated });
@@ -179,11 +181,13 @@ export class ChangePasswordUseCase {
       if (!(await verifyCurrentPassword(this.deps, repositories, account, valid.currentPassword, now))) return false;
       const changedAccount: UserAccount = { ...account, passwordHash: await this.deps.hasher.hash(valid.newPassword) };
       await repositories.users.update(changedAccount);
+      // 023 R1 (MEDIA-1 /trinity, EDGE-023-024): un enlace de restablecimiento ya emitido deja de servir al cambiar la clave.
+      await repositories.passwordResets.invalidateForUser(userId, now);
       // La vista canónica excluye passwordHash: la fila existe pero ambos hashes coinciden (INV-AUD-001).
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: changedAccount });
       if (sessionToken !== null) await repositories.sessions.revokeOthers(userId, sessionToken, now);
       // 023 F R2 (T3746, REQ-INV23-017): aviso de cambio de clave al correo PRINCIPAL (solo el instante; nunca la clave ni su pista), enviado despues de la respuesta.
-      notice = await pendingForPrimaryEmail(this.deps, repositories, changedAccount, 'PASSWORD_CHANGED', { changedAt: now });
+      notice = await pendingForPrimaryEmail(this.deps, repositories, changedAccount, 'PASSWORD_CHANGED', { changedAt: now, scope: 'OTHERS' });
       return true;
     });
     if (!changed) throw invalidCredentialsError();
@@ -212,6 +216,7 @@ export class ChangeTemporaryPasswordUseCase {
       const changedAccount: UserAccount = { ...account, passwordHash: await this.deps.hasher.hash(valid.newPassword) };
       await repositories.users.update(changedAccount);
       await repositories.users.setTemporaryPasswordState(userId, null);
+      await repositories.passwordResets.invalidateForUser(userId, now);
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: changedAccount });
       if (sessionToken !== null) await repositories.sessions.revokeOthers(userId, sessionToken, now);
     });
