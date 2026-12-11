@@ -202,14 +202,6 @@ def cmd_wait(args):
             iter_curr = data.get("iteracion_actual", 0)
             max_iter = data.get("max_iteraciones", 10)
 
-            morpheus_side = ["claude", "morpheus"]
-            source_side = ["source", "gemini", "neo"]
-            same_morpheus = expected in morpheus_side and current_turn in morpheus_side
-            same_source = expected in source_side and current_turn in source_side
-            if current_turn == expected or same_morpheus or same_source:
-                print(f"[logos] Turn granted to '{expected}'! (Iteration {iter_curr}/{max_iter})")
-                sys.exit(0)
-
             if estado in [
                 "COMPLETED", "PAUSE_NEO", "PAUSE_CIRCUIT_BREAKER", "PAUSE_TIMEOUT", "OFF",
                 "COMPLETADO", "PAUSA_NEO", "PAUSA_CIRCUIT_BREAKER", "APAGADO",
@@ -220,6 +212,14 @@ def cmd_wait(args):
             if iter_curr >= max_iter:
                 print(f"[LOGOS STOPPED] Max iterations reached ({iter_curr}/{max_iter}). Stopping channel.")
                 sys.exit(2)
+
+            morpheus_side = ["claude", "morpheus"]
+            source_side = ["source", "gemini", "neo"]
+            same_morpheus = expected in morpheus_side and current_turn in morpheus_side
+            same_source = expected in source_side and current_turn in source_side
+            if current_turn == expected or same_morpheus or same_source:
+                print(f"[logos] Turn granted to '{expected}'! (Iteration {iter_curr}/{max_iter})")
+                sys.exit(0)
 
         elapsed = time.time() - start
         if elapsed >= timeout:

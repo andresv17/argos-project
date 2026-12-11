@@ -19,7 +19,7 @@ export const PENDING_EMPTY_MESSAGE = 'No tienes invitaciones pendientes por corr
 const CARD = `${GLASS_CARD} grid gap-4 rounded-panel p-card shadow-sm sm:p-10`;
 const H2 = 'font-display text-2xl tracking-tight text-midnight';
 
-const formatDay = (iso: string): string => new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Bogota' }).format(new Date(iso));
+const formatDay = (iso: string): string => new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Bogota' }).format(Date.parse(iso));
 
 export interface InviteByEmailViewProps {
   readonly value: string;

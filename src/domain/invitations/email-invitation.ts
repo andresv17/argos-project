@@ -4,8 +4,9 @@
  *
  * @implements REQ-INV23-003, REQ-INV23-010, INV-023-003, INV-023-004
  */
-import { createHash, createHmac } from 'node:crypto';
+import { sha256Hex } from '../audit/sha256.ts';
 import { addMillis } from '../auth/utc-timestamp.ts';
+import { phoneHmac as hmacSha256Hex } from '../emergency/phone-hmac.ts';
 
 export const EMAIL_INVITATION_STATUSES = ['PENDING', 'CONSUMED', 'REVOKED', 'EXPIRED'] as const;
 export type EmailInvitationStatus = (typeof EMAIL_INVITATION_STATUSES)[number];
@@ -29,12 +30,12 @@ export function normalizeInviteEmail(raw: unknown): string | null {
 }
 
 /** Hash del token (SHA-256 hexadecimal): lo único del token que se guarda. */
-export const hashInviteToken = (token: string): string => createHash('sha256').update(token, 'utf8').digest('hex');
+export const hashInviteToken = (token: string): string => sha256Hex(token);
 
 /** HMAC del correo normalizado con clave derivada (`HMAC(secreto, 'email-invitation-v1')`): sirve para deduplicar y validar la coincidencia sin guardar el correo. */
 export function hashInviteEmail(email: string, secret: string): string {
-  const key = createHmac('sha256', secret).update('email-invitation-v1', 'utf8').digest();
-  return createHmac('sha256', key).update(email, 'utf8').digest('hex');
+  const key = hmacSha256Hex(secret, 'email-invitation-v1');
+  return hmacSha256Hex(key, email);
 }
 
 /** Forma plausible de un token de invitación (base64url, 20..128): descarta basura antes de tocar la base. */

@@ -5,6 +5,7 @@
  *
  * @implements REQ-INV23-002, REQ-INV23-005, REQ-INV23-006, REQ-INV23-010, INV-023-004
  */
+import type { operations } from '../../generated/v45/api/openapi-types.ts';
 import { notifyActivity } from './activity.ts';
 
 export interface EmailInvitationRow {
@@ -14,10 +15,10 @@ export interface EmailInvitationRow {
   readonly createdAt: string;
   readonly expiresAt: string;
 }
-export interface ValidatedInvitationView {
-  readonly inviter: { readonly displayName: string; readonly username: string };
-  readonly expiresAt: string;
-}
+/** Respuesta de `validateInvitationToken` (email-invitations 0.1.1, compilado en v45): quien invita y el vencimiento; nunca correo. */
+export type ValidatedInvitationView = operations['validateInvitationToken']['responses'][200]['content']['application/json'];
+/** Cuerpo de `resendEmailInvitation` (0.1.1): el correo se reescribe y se compara con el HMAC guardado. */
+export type ResendBody = operations['resendEmailInvitation']['requestBody']['content']['application/json'];
 
 export const EMAIL_INVITATION_UNEXPECTED_CODE = 'ERR-INTERNAL-UNEXPECTED';
 export class EmailInvitationApiError extends Error {
@@ -101,7 +102,8 @@ export function createEmailInvitationsApi(fetchImpl: typeof fetch = (...args) =>
     },
     list: async () => (await sendJson<{ items: EmailInvitationRow[] }>(fetchImpl, 'GET', '/api/invitations/email')).items,
     resend: async (id, email) => {
-      await sendJson<unknown>(fetchImpl, 'POST', `/api/invitations/email/${encodeURIComponent(id)}/resend`, { body: { email } });
+      const body: ResendBody = { email };
+      await sendJson<unknown>(fetchImpl, 'POST', `/api/invitations/email/${encodeURIComponent(id)}/resend`, { body });
     },
     revoke: async (id) => {
       await sendJson<void>(fetchImpl, 'DELETE', `/api/invitations/email/${encodeURIComponent(id)}`);
