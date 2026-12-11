@@ -5,11 +5,11 @@ info:
   version: 0.2.0
   description: >
     BORRADOR DRAFT, enmienda de 0.1.1 (APPROVED). Anade a la vista de titulares marcar un contacto como leido (estado compartido) y borrarlo; fija el envoltorio {contacts} del listado; precisa el orden de las barreras 429/404; y anade un tope de 10 contactos por mascota y dia natural. El POST publico del lector conserva su 404 uniforme, su 202 y la purga a 45 dias. Pendiente de firma de Neo; el estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.2.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, Bloque G"
     supersedes: emergency-finder-contact-0.1.1
     change_type: MINOR
     change_note: "0.2.0 DRAFT (Architect 2026-12-11, Bloque G, decisiones de Neo sobre el prototipo dueno.html): AÑADE POST /pets/{petId}/finder-contacts/{contactId}/read (marca leido, estado compartido, idempotente, 200) y DELETE /pets/{petId}/finder-contacts/{contactId} (borrado definitivo, 204, cualquier titular ACTIVE). AÑADE a los items del listado los campos id y readAt (null = nuevo). AJUSTE 2026-12-11 (Neo): (1) listado con envoltorio explicito {contacts:[...]}; (2) precision del 429 de la barrera general por IP antes del 404 y alcance de 'nunca 429'; (3) borrado por cualquier titular ACTIVE, 404 uniforme a no titulares y canal de supresion del lector (sin endpoint publico nuevo); (4) tope de 10 contactos aceptados por mascota y dia natural, 429 con Retry-After (Trinity M-01), codigo aditivo propuesto ERR-QRC23-DAILY-CAP-REACHED. Sin cambio en 202/404/413/422 del POST. Requiere firma de Neo."

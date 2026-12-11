@@ -3,8 +3,8 @@
   "title": "ArgosDeterministicErrorCatalogIncremental023",
   "x-sdd-metadata": {
     "version": "0.2.6",
-    "status": "DRAFT",
-    "approval": null,
+    "status": "APPROVED",
+    "approval": "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, T3737",
     "previous_approval": "0.2.4 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, D-4 de T3618",
     "supersedes": null,
     "amends": "errors/error-catalog-0.2.4.json 0.2.4 (APPROVED; no se edita). La versión 0.2.5 NO se emite: el tope diario de 10 contactos del lector QR reutiliza ERR-RATE-LIMITED (decisión 6 de Neo, D23-26).",

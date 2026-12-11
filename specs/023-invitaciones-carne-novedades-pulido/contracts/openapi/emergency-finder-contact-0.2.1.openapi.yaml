@@ -5,11 +5,11 @@ info:
   version: 0.2.1
   description: >
     BORRADOR DRAFT, correccion de 0.2.0 (APPROVED) para reflejar lo implementado: el tope de 10 contactos por mascota y dia natural (America/Bogota) responde ERR-RATE-LIMITED (429 con Retry-After hasta las 00:00 de Bogota), no el codigo aditivo ERR-QRC23-DAILY-CAP-REACHED, que se retira. Borrar no devuelve cupo. Todo lo demas es identico a 0.2.0. Pendiente de firma de Neo; el estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.2.1
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, Bloque G"
     supersedes: emergency-finder-contact-0.2.0
     change_type: PATCH
     change_note: "0.2.1 DRAFT (Architect 2026-12-11, orden de Neo iteracion 253, decision 6 del error-catalog 0.2.6): corrige 0.2.0 sin cambiar rutas ni esquemas de exito. (1) El tope de 10 contactos aceptados por mascota y dia natural (America/Bogota) responde 429 ERR-RATE-LIMITED con Retry-After hasta las 00:00 de Bogota; se QUITA ERR-QRC23-DAILY-CAP-REACHED del enum de RateLimitedProblem y de la causa 3 del 429 (el codigo nunca se emitio: el error-catalog 0.2.5 no se emite). (2) Borrar o purgar un contacto NO devuelve cupo (contador diario propio de la mascota). Sin cambio en 202/404/413/422, GET, POST read ni DELETE. Requiere firma de Neo."

@@ -5,11 +5,11 @@ info:
   version: 0.1.1
   description: >
     Contrato NUEVO. Endpoint publico por token de emergencia (sin cookie ni CSRF, como /e/:token de 013/020). 404 uniforme si el QR esta apagado, vencido o el token es invalido. Limitador por IP y token. Anade el tipo de notificacion QR_CONTACT_LEFT a la 016 (aditivo).
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.1
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, T3652"
     supersedes: emergency-finder-contact-0.1.0
     change_type: PATCH
     change_note: "0.1.1 DRAFT (Architect 2026-12-11, T3653). Precisa el 429 (ERR-RATE-LIMITED con Retry-After, dos barreras), el 404 uniforme y que solo los envios aceptados cuentan para el limite. Sin cambio de campos ni de rutas. El estado lo fija solo Neo."

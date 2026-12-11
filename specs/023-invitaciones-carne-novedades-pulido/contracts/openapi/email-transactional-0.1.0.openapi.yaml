@@ -7,11 +7,11 @@ info:
     Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Sin endpoints: declara el CATALOGO CERRADO de plantillas de correo que EmailSenderPort puede emitir, su familia (TRANSACTIONAL, NOTIFICATION, LIST),
     los campos permitidos por tipo y las reglas de baja y de modo de envio. Fija que ningun correo lleva datos clinicos, microchip, identidad de la contraparte ni datos del lector del QR (INV-023-011). No edita
     contratos firmados. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, T3744"
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-12-11). Catalogo cerrado de 22 plantillas en tres familias; sin paths. Firma de Neo: T3744."
