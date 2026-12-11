@@ -115,7 +115,7 @@ export function ReviveConfirmation({ petName, onConfirm, onCancel }: {
     confirmRef.current?.focus();
   }, []);
   return (
-    <div role="alert" className="grid gap-2 rounded-2xl border border-amber-700 bg-amber-50 p-4 text-amber-950 sm:col-span-2">
+    <div role="alert" className="grid gap-2 rounded-2xl border border-amber-700 bg-amber-50 p-4 text-amber-950">
       <p className="font-semibold">{`${REVIVE_CONFIRMATION_TEXT}.`}</p>
       <p className="text-sm">{`${petName} dejará de figurar como fallecida y se borrará su fecha de fallecimiento.`}</p>
       <div className="flex flex-wrap gap-2">
