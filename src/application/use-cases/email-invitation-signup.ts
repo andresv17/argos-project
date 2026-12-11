@@ -1,0 +1,35 @@
+/**
+ * Registro con invitación por correo (feature 023, Bloque F, T3628/T3629; REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, EDGE-023-002, EDGE-023-003). El enlace `/register?invite=<token>` lleva el token; la persona escribe su
+ * correo (sin precarga) y el servidor lo compara con el HMAC guardado. Todo fallo es el mismo 404 `ERR-INV23-NOT-FOUND`. El consumo ocurre en la transacción del alta.
+ *
+ * @implements REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, EDGE-023-002
+ */
+import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { DomainError } from '../../generated/index.ts';
+import { hashInviteEmail } from '../../domain/invitations/email-invitation.ts';
+import type { EmailInvitationRecord } from '../ports/email-invitation.port.ts';
+import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
+import { findLiveInvitation } from './email-invitation-use-cases.ts';
+import { linkInvitationContext } from './email-invitation-context.ts';
+import type { ApplicationDeps } from './use-case-support.ts';
+
+/** Separa `inviteToken` del cuerpo de registro; un valor que no es texto es 422 (forma). */
+export function splitInviteToken(input: unknown): { readonly rest: unknown; readonly token: string | undefined } {
+  if (typeof input !== 'object' || input === null || Array.isArray(input) || !Object.hasOwn(input, 'inviteToken')) return { rest: input, token: undefined };
+  const { inviteToken, ...rest } = input as Record<string, unknown>;
+  if (typeof inviteToken !== 'string' || inviteToken.length === 0 || inviteToken.length > 256) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'inviteToken no es válido.', 'inviteToken');
+  return { rest, token: inviteToken };
+}
+
+/** Invitación vigente del token cuyo correo coincide con el escrito, o el 404 uniforme. */
+export async function requireInvitationFor(deps: ApplicationDeps, r: RepositorySet, token: string, email: string, now: string): Promise<EmailInvitationRecord> {
+  const row = await findLiveInvitation(r, token, now);
+  if (row === null || row.emailHash !== hashInviteEmail(email, deps.auditHmacSecret)) throw new DomainErrorV45('ERR-INV23-NOT-FOUND');
+  return row;
+}
+
+/** Consume el token (un solo uso) y deja el contexto listo en Solicitudes; si perdió la carrera, 404 y la transacción se revierte. */
+export async function consumeInvitationAtSignup(deps: ApplicationDeps, r: RepositorySet, invitation: EmailInvitationRecord, account: UserAccount, now: string): Promise<void> {
+  if (!(await r.emailInvitations.consume(invitation.id, account.id, now))) throw new DomainErrorV45('ERR-INV23-NOT-FOUND');
+  await linkInvitationContext(deps, r, invitation, account, now);
+}

@@ -17,6 +17,7 @@
  * @implements STATE-ACCT9-001, REQ-APR9-001, REQ-APR9-002, ERR-ACCOUNT-PENDING, ERR-ACCOUNT-REJECTED, EDGE-009-005, REQ-AUTH2-001, REQ-AUTH2-002, REQ-LOG-001, REQ-LOG-002, INV-LOG-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005
  */
 
+import { consumeInvitationAtSignup, requireInvitationFor, splitInviteToken } from './email-invitation-signup.ts';
 import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { TEMPORARY_PASSWORD_TTL_HOURS } from '../../domain/platform/feature-023-limits.ts';
@@ -137,14 +138,18 @@ export class RegisterUserUseCase {
     // 021 (REQ-REG21-002, EDGE-021-015): `termsAccepted` se exige justo despues de 18+ (orden fijo) y tambien ANTES de la existencia; 422 uniforme.
     // 022 E1 (D22-19): la casilla opcional de IA se separa antes del esquema cerrado de 021 (orden de validacion intacto); sin marcarla el registro sigue igual.
     const ai = splitAiConsentFields(input);
+    // 023 F (T3628, REQ-INV23-006): `inviteToken` opcional del enlace `/register?invite=`; se separa antes del esquema cerrado (no cambia el orden de validacion) y solo se interpreta dentro de la transaccion.
+    const invite = splitInviteToken(ai.rest);
     // 023 E2 (D23-23, REQ-AUT23-003): el alta NO acepta fecha de nacimiento (solo adultDeclaration); si llega, 422 uniforme tras 18+ y Terminos y antes de toda consulta.
-    const checked = requireTermsAcceptance(requireAdultDeclaration(ai.rest));
+    const checked = requireTermsAcceptance(requireAdultDeclaration(invite.rest));
     rejectBirthDateAtSignup(checked);
     const valid = parseRegisterUserInput(checked);
     // 023 (REQ-AUT23-001, REQ-AUT23-002): correo obligatorio, de cualquier dominio y normalizado (recorte + minusculas).
     const email = requireRegistrationEmail(valid.email);
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction(async (repositories) => {
+      // 023 F (T3628, EDGE-023-002): con invitacion, token invalido/vencido/usado/revocado o correo distinto del invitado = el mismo 404 uniforme, antes de cualquier otra consulta.
+      const invitation = invite.token === undefined ? null : await requireInvitationFor(this.deps, repositories, invite.token, email, now);
       const existing = await repositories.users.findByUsername(valid.username);
       // 023 (Bloque C, T3586, D23-05 b, INV-023-004): las dos comprobaciones corren siempre y comparten el error uniforme de usuario no disponible (sin revelar si el nombre esta reservado por una baja).
       const reserved = await repositories.userExistenceTrace.isUsernameReserved(usernameKeyOf(valid.username));
@@ -170,6 +175,8 @@ export class RegisterUserUseCase {
       // Carrera entre dos altas del mismo username (INV-LOG-001): la base es la última defensa y su violación es ERR-AUTH-USERNAME-TAKEN, no un 500.
       await mapEmailViolation(() => mapUsernameViolation(() => repositories.users.insert(account)));
       await recordAudit(this.deps, repositories, { executorUserId: account.id, mutationType: 'CREATE', entityType: 'USER', entityId: account.id, previous: null, next: account });
+      // 023 F (T3628, REQ-INV23-007/008): el token se consume en la MISMA transaccion del alta (un solo uso; la carrera pierde con 404); la cuenta ya nace PENDING y queda ligada a quien invita.
+      if (invitation !== null) await consumeInvitationAtSignup(this.deps, repositories, invitation, account, now);
       if (ai.aiConsentAccepted) await grantUnifiedAiConsent(this.deps, repositories, account.id); // misma transaccion que la cuenta
       return { accountStatus: INITIAL_ACCOUNT_STATUS };
     });
