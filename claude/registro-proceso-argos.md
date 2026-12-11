@@ -5311,3 +5311,4 @@
 - 2026-12-11 morpheus: architect 0.1.1 DRAFT (a0fbf70) listo para firma de Neo; drift de contrato registrado.
 - 2026-12-11 morpheus: directiva 258 de Neo; firmas commiteadas; despachados sati (prototipos Tipi) y keymaker (S-R1-02 + Política).
 - 2026-12-11 sati: prototipos de correo/restablecer de #76 con marca Tipi y tipi.pet; grep limpio; capturas regeneradas
+- 2026-12-11 keymaker: S-R1-02 (reset borra intentos de login) y borrador de Política §12 (C1) aplicados; texto pendiente de Neo; gates verdes; commits locales sin push, sin [x]

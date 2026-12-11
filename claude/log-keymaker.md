@@ -5451,3 +5451,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - MEDIA-2: `request` solo envia (y solo guarda token) si el correo local tiene `emailVerifiedAt` o es el de una identidad de Google; si no, mismo 202 y nada. Ojo: con `email.verification_required` apagado ningun correo local queda verificado, asi que el reset por correo local no sale hasta activarlo (decision de producto, a Neo).
 - S-R1-01: prueba determinista con puerto falso (tests/unit/auth/t3738-compare-and-set-023.spec.ts); la carrera real de t3738 se omite sin TEST_DATABASE_URL.
 - C3: PASSWORD_CHANGED gana el campo `scope` (ALL en reset, OTHERS en Mi cuenta); el contrato email-transactional 0.1.0 lista `[changedAt, supportHint]`, el campo es de entrada interna, sin editar contracts/** (lo senalo a Neo/architect). S-R1-02 NO implementado (espera decision de Neo).
+
+## 2026-12-11 — S-R1-02 y borrador de Política (directiva 258 de Neo)
+- S-R1-02: `ConfirmPasswordResetUseCase` borra en la misma transacción los fallos de login de la cuenta (`loginAttempts.deleteFailures` por usuario y por correo); respuesta y orden de comprobaciones intactos. Prueba nueva en t3738 api (6 fallos, 429, reset 204, `login_attempts` vacío, clave nueva 200).
+- C1: sección 12 de `privacy-content.ts` gana 5 ítems marcados BORRADOR (aviso visible + comentario): correo de restablecimiento, avisos de cuenta, resumen a administradores y retención 7 días de tokens. Pendiente de revisión de Neo (cierre de 023, antes de T3624/T3808). Fixture `privacy-baseline.html` regenerada y huella sha256 de t3519 actualizada; versión legal 0.2.0 sin cambio.
+- Gates: tsc 0, vitest dirigido verde, oracles CUMPLE, traceability 023 CUMPLE. Sin push, sin [x].
