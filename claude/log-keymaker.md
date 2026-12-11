@@ -5526,3 +5526,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - T3769: suites t3767 (unit, 13) y t3767 api (9), t3768 api (10), listSubscribed en t3761 persistencia; ajustes de t3755 y t3753 (VACCINE ya tiene plantilla).
 - C-1: Politica §12 (privacy-content.ts): queja o rebote duro tambien bloquea los avisos de mascotas por correo, sin afectar clave ni verificacion; fixture privacy-baseline.html y sha256 t3519 -> d7f19e58...; version legal 0.2.0 sin cambio.
 - Gates: tsc 0; vitest dirigido 18 archivos verdes (t3767 x2, t3768, t3755, t3753, t3752, t3754, t3761 api+persistencia, t1810, t3519, t2651, notification-emission-016, notifications-016); verify-oracles CUMPLE; verify-traceability 023 CUMPLE. Sin push, sin [x], sin contracts, PG real sin verificar.
+
+## 2026-12-11 — R5 correccion MEDIA de /lock T3770 (M-01, M-04)
+- M-01: `SendNovedadesNoticeUseCase` relee `readEmailSendingMode` antes de cada destinatario; si no es ALL registra la auditoria del envio parcial y lanza 503 `ERR-INV23-SENDING-PAUSED` (los ya enviados quedan reservados, repetir continua sin duplicar; el parcial va solo al log estructurado, no a la respuesta porque el 503 no la lleva).
+- M-04: al cortarse el escaneo por el limite y quedar suscritos (peek de 1), `capReached = true` (semantica ampliada; sin campo nuevo, contrato intacto; a reportar a /architect para documentar). No toque M-02, M-03, M-05.
+- Pruebas nuevas en t3768 api (pausa a mitad con 5 suscritos; 2100 suscritos con cap 100). Gates: tsc 0; vitest t3768/t3767/t3761/t3753/t3755 7 archivos 93/93; oraculos y trazabilidad 023 CUMPLE. Sin push, sin [x], sin contracts.

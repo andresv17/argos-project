@@ -5384,3 +5384,9 @@
 - 2026-12-11 keymaker: R5 T3767/T3768/T3769 (plantillas y mapa de 11 tipos, aviso de Novedades por caso de uso sin ruta HTTP, suites) + C-1 Politica §12; gates verdes; sin push, sin [x]
 - 2026-12-11 morpheus: R5 T3767..T3769 y C-1 hechos (737ae70); despacho lock T3770, architect contrato endpoint y rama C-1.
 - 2026-12-11 architect: R5 contratos DRAFT admin-novedades-notice 0.1.0 (endpoint) y email-transactional 0.1.4 (reserva NEWS_PUBLISHED:<version>); README; sin firma ni [x]
+- 2026-12-11 morpheus: architect contratos Novedades DRAFT (546f5db); pendiente firma Neo.
+- 2026-12-11 · /rama · Cierre R5 (C-1 cerrado, C-2 conforme, RFC 8058 y plantillas R5 verificadas): APROBADO CON CONDICIÓN (solo bump C-3 de cierre). Dictamen claude/dictamen-rama-R5-cierre-2026-12-11.md; commit local sin push, sin [x].
+- 2026-12-11 morpheus: rama R5 APROBADO CON CONDICIÓN (74caf4d); lock T3770 pendiente; oracle T3782 después.
+- 2026-12-11 lock: T3770 auditoría R5 (CRIT 0, ALTA 0, MEDIA 5, BAJA 3, INFO 9); acta claude/informe-lock-T3770-r5-2026-12-11.md; sin [x], sin push
+- 2026-12-11 morpheus: lock T3770 (1925bb8); keymaker corrige M-01 y M-04; decisiones M-02/M-03 a Neo.
+- 2026-12-11 keymaker: R5 M-01 (pausa a mitad de envio Novedades, 503) y M-04 (capReached en corte de escaneo) corregidas; t3768 +2 pruebas; gates verdes.
