@@ -5295,3 +5295,13 @@
 - 2026-12-11 keymaker: lote BAJA Bloque G B-1/B-2/B-3 aplicado (purga en try independientes, aviso con 10/día, canal {contact}); gates verdes; commits locales sin push
 - 2026-12-11 morpheus: architect 0.2.1 DRAFT (6250d37) y keymaker B-1..B-3 (6e90b4b, 7d02d75) verificados; pendiente sati R1+R2.
 - 2026-12-11 sati: T3736 y T3743 prototipos R1/R2 en claude/prototipos-023-r1r2/ (320/1024/1280 sin desborde, axe 0); pendientes de aprobación de Neo; commit local sin push
+- 2026-12-11 morpheus: sati R1/R2 entregado (99214ae); consolidado a Neo: firma 0.2.1 y aprobación de prototipos.
+- 2026-12-11 morpheus: directiva 254 de Neo; firmas commiteadas; prototipos R1/R2 aprobados; R1+R2 desbloqueados.
+- 2026-12-11 keymaker: R1 (873f560) restablecimiento de contraseña y R2 (6301c83) correos de cuenta aplicados sobre error-catalog 0.2.6 compilado (ca5b3c9); gates verdes; commits locales sin push, sin [x]
+- 2026-12-11 morpheus: R1+R2 implementados (ca5b3c9..d418c2d); despachadas auditorías trinity/seraph y rama antes del oracle.
+- 2026-12-11 trinity: T3742 informe R1 restablecer clave (0 CRIT, 0 ALTA, 2 MEDIA, 4 BAJA, 6 INFO); claude/informe-trinity-R1-restablecer-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: trinity R1 (35271bb) 0 CRIT/ALTA, 2 MEDIA; se batchea con seraph y rama antes de keymaker.
+- 2026-12-11 rama: T3748 dictamen R2 cuenta APROBADO CON CONDICIÓN (0 CRIT; C1 ALTA Política §12 sin correos de cuenta/reset; C2 MEDIA marca Tipi vs ARGOS en prototipos aprobados, decisión Neo; C3 MEDIA texto de sesiones); claude/dictamen-rama-R2-cuenta-2026-12-11.md; commit local sin push; sin [x]
+- 2026-12-11 morpheus: rama R2 APROBADO CON CONDICIÓN (0b04cc7); decisiones Tipi/ARGOS y Política §12 a Neo; seraph pendiente.
+- 2026-12-11 seraph: T3742 R1 restablecer clave CUMPLE CON OBSERVACIONES (0 CRIT/ALTA, 2 MEDIA: carrera sin oráculo fuerte y bloqueo por intentos no limpiado; 2 BAJA, 3 INFO); claude/informe-seraph-R1-restablecer-2026-12-11.md; commit local sin push
+- 2026-12-11 keymaker: correcciones auditoria R1/R2 (MEDIA-1/2 trinity, S-R1-01 seraph, C3 rama) aplicadas; S-R1-02 pendiente de Neo; gates verdes; commits locales sin push, sin [x]
