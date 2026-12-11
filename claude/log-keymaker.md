@@ -5472,3 +5472,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - §13 «Para qué»: la frase «No se envía por correo…» pasa a «Te avisamos por correo, aparte de las notificaciones de la app, solo si lo activas en Mi cuenta → Preferencias de correo.» (C1).
 - §12: nuevo punto BORRADOR «Correo de notificaciones de mascotas» (canal independiente de la app, Resend con nombre de mascota y enlace, registro de envío 45 días, preferencias hasta borrar la cuenta, borrado con la cuenta); aviso «Borrador pendiente de revisión» ahora dice «cinco puntos» y conserva retiro en T3808 antes de T3624 (C2).
 - Fixture privacy-baseline.html y huella sha256 de t3519 (c69ba5b5...) actualizadas; versión legal 0.2.0 sin cambio. Gates: tsc 0, vitest t1810+t3519+t3656+t2651 verde, oracles CUMPLE, traceability 023 CUMPLE. Sin push, sin [x].
+
+## 2026-12-11 — Correccion textos Politica tras revalidacion /rama 10999aa (hallazgos 1, 2 y 4)
+- §13 «Para qué» sin «solo si lo activas»; §12 «si un tema está activo ... (puedes activarlo o desactivarlo cuando quieras)»; registro «Al preparar un envío ... fecha de preparación». «Base: ... con tu activación» intacta (C3 pendiente de Neo); version legal 0.2.0.
+- Fixture privacy-baseline.html y sha256 t3519 -> 470c32d7...; gates tsc 0, vitest t1810+t3519+t2651 29/29, oraculos y trazabilidad 023 CUMPLE.

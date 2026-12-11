@@ -5336,3 +5336,8 @@
 - 2026-12-11 morpheus: oracle R3 PASS (32fbec3); consolidado a Neo: rama R3 condiciones, firma 0.1.2, [x] T3752..T3756 y T3780.
 - 2026-12-11 morpheus: directiva 264 de Neo; R3 cerrado (0.1.2 firmado); despacho textos Política y arranque R4.
 - 2026-12-11 keymaker: Política C1 (§13 correo opt-in) y C2 (§12 correo de notificaciones, borrador) de rama R3 aplicadas; fixture y huella al día; gates verdes; commit local sin push, sin [x]
+- 2026-12-11 morpheus: textos Política (8743801) listos; rama revalida C1/C2.
+- 2026-12-11 rama: revalidación textos Política R3 (8743801) BLOQUEADO: §13:328 y §12:315 dicen «solo si lo activas»/«con tu activación» y QR_CONTACT_LEFT viene activo por defecto; C2 (a)-(g) conforme salvo esas frases; claude/dictamen-rama-R3-textos-revalidacion-2026-12-11.md; commit local sin push
+- 2026-12-11 architect: T3757 diagnóstico R4 en research.md; H-R4-01 ALTA token de baja en consulta (RFC 8058), H-R4-02..04; D-R4-01..05 para Neo; migraciones PG 0072/0073, SQLite 0076/0077; commit local sin push, sin [x]
+- 2026-12-11 morpheus: T3757 R4 (97dcd18) listo; consolidado a Neo C3 y D-R4-01..05.
+- 2026-12-11 keymaker: textos Politica hallazgos 1, 2 y 4 de /rama corregidos (sha t3519 470c32d7); gates verdes; Base 'con tu activacion' pendiente C3.
