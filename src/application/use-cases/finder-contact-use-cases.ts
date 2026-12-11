@@ -93,7 +93,8 @@ export interface FinderContactView {
   readonly id: string;
   readonly displayName: string;
   readonly contact: string;
-  readonly note: string | null;
+  /** Se OMITE cuando no hay nota (decision de Neo; contrato 0.2.1 `note?: string`, sin null). */
+  readonly note?: string;
   readonly createdAt: string;
   /** Estado leido compartido por los titulares (0.2.0); `null` = nuevo. */
   readonly readAt: string | null;
@@ -114,7 +115,7 @@ export class ListFinderContactsUseCase {
       await requireReadablePet(repositories, actorUserId, petId);
       if (!(await titularsOf(repositories, petId)).includes(actorUserId)) throw new DomainError('ERR-ACC-FORBIDDEN', undefined, 'petId');
       const rows = await repositories.finderContacts.listByPet(petId, now);
-      return { contacts: rows.map((r) => ({ id: r.id, displayName: r.displayName, contact: r.contact, note: r.note, createdAt: r.createdAt, readAt: r.readAt })) };
+      return { contacts: rows.map((r) => ({ id: r.id, displayName: r.displayName, contact: r.contact, ...(r.note === null || r.note === '' ? {} : { note: r.note }), createdAt: r.createdAt, readAt: r.readAt })) };
     });
   }
 }

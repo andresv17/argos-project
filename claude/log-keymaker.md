@@ -5566,3 +5566,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - Sustituidos por alias de `components['schemas']` v46 (mismos nombres exportados, importadores intactos): presentación `notifications-api.ts` (EmailTopic, EmailStatus, NotificationEmailPreferences), `email-lists-api.ts` (UnsubscribeTopic, EmailSubscriptions); aplicación `notification-email-preferences.ts` (EmailStatus, View), `email-lists.ts` (EmailSubscriptionsView), `novedades-notice.ts`, `transactional-email.ts` (EmailSendingMode); puertos `email-webhook.port.ts` (ProviderEvent['type']), `email-sender.port.ts` (category = EmailTemplateFamily).
 - N1..N12 intactos; PetsPage no tocada; los 5 archivos de Neo intactos. Todos los alias asignables sin cambios.
 - Gates etapa 1: tsc 0; vitest 10 archivos 102 verdes; oráculos 1233 CUMPLE; trazabilidad 023 CUMPLE. Sin push, sin [x].
+
+## 2026-12-11 — Decisión Neo: servidor omite `note` vacío (H-T3784-A cerrado por código)
+- `ListFinderContactsUseCase` omite la clave `note` si es null/vacío; `FinderContactView.note?: string`; cliente `FinderContactItem.note?: string` (Panel ya toleraba ausencia). t3654 ajustada (`note` undefined y claves sin `note`).
+- contracts/ y generated/ intactos; 4 archivos de Neo y settings.json intactos. FinderContactItem/View no retirados a alias v46 (no trivial: import de generated en capas; ahora alineados, candidato a T3784 posterior).
+- Gates etapa 1: tsc 0; vitest 4 archivos 45 verdes (17 skip previos); oráculos 1233 CUMPLE; trazabilidad 023 CUMPLE. Sin push, sin [x].

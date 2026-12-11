@@ -58,7 +58,7 @@ export interface FinderContactItem {
   readonly id: string;
   readonly displayName: string;
   readonly contact: string;
-  readonly note?: string | null;
+  readonly note?: string;
   readonly createdAt: string;
   readonly readAt: string | null;
 }

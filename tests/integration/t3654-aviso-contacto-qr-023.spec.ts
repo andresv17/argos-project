@@ -108,7 +108,8 @@ for (const factory of ENGINE_FACTORIES) {
         const { contacts } = await list(actor);
         expect(contacts.map((c) => c.displayName)).toEqual(['Segundo', 'Primero']);
         expect(contacts[0]).toEqual({ id: expect.any(String), displayName: 'Segundo', contact: '3004445566', note: 'Con nota', createdAt: '2026-11-26T12:00:00.000Z', readAt: null });
-        expect(contacts[1]!.note).toBeNull();
+        expect(contacts[1]!.note).toBeUndefined();
+        expect(Object.keys(contacts[1]!).sort()).toEqual(['contact', 'createdAt', 'displayName', 'id', 'readAt']);
         expect(Object.keys(contacts[0]!).sort()).toEqual(['contact', 'createdAt', 'displayName', 'id', 'note', 'readAt']);
       }
       await expect(list('usuario-sin-relacion')).rejects.toMatchObject({ code: 'ERR-PET-NOT-FOUND' });
