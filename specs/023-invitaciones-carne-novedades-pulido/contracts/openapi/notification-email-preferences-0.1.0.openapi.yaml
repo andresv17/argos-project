@@ -6,11 +6,11 @@ info:
   description: >
     Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Canal de correo de las notificaciones, independiente del canal in-app de 016 (que no se enmienda). Cinco temas con mapa propio tema->tipos de 016;
     defecto true SOLO para QR_CONTACT_LEFT (tambien cuentas existentes, sin escritura masiva) y false para el resto. El tema ACTIVITY no tiene tipos con correo en 023 y no aparece. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, T3751"
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-12-11; ajustado el mismo dia por H-R3-02 de Neo: +emailStatus en las respuestas). +GET y +PUT /notifications/email-preferences. No modifica notifications.openapi.yaml de 016. Firma de Neo: T3751."
