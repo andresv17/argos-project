@@ -5518,3 +5518,4 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - UI: subbloque colapsable «Correo de Tipi» (`EmailParametersPanel.tsx`, `email-parameters-view.ts`) dentro de «Parametros generales»: el prototipo aprobado tiene SEIS tarjetas (oraculos t3618), una septima exige prototipo de /sati. Aviso si la pausa heredada esta activa.
 - Oraculos de conteo 44 -> 52 (t1258 ORDER, t1269, t1307, t3437, promo-catalog-015, suggestions-admin-catalog-022 con offsets, t3630 slice, t3618 fila a fila). Suites nuevas: t3772 api (8) y unit (6).
 - Gates: tsc 0; vitest dirigido 33 archivos 407 verdes; oraculos y trazabilidad 023 CUMPLE. Sin push, sin [x], sin contracts.
+- 2026-12-11 R6-ORA-01 (MEDIA) corregida: t3618 linea 28 slice(-13,-6) -> slice(-21,-14) (52 claves, las 8 de 1.16.0 al final). vitest t3618 15/15 verde, tsc 0. Sin push, sin [x], sin contracts.
