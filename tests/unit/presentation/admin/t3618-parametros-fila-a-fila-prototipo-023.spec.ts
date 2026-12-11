@@ -15,7 +15,17 @@ import { LIMIT_KEYS } from '../../../../src/presentation/admin/scene-limits-view
 
 const PROTO = readFileSync('claude/prototipos-023-parametros/parametros.html', 'utf8');
 
-/** Sin filas pendientes: admin-parameters 1.15.1 (APPROVED) aportó las 7 claves que faltaban; cada fila del prototipo tiene ya su clave y debe pintarse. */
+/** Filas de invitaciones y correo aprobadas por Neo (admin-parameters 1.15.4/1.15.5) que el prototipo de Parámetros no recoge: el DOM debe pintarlas, en este orden, tras las filas del prototipo (Opción A). */
+const SIN_PROTOTIPO: Readonly<Record<string, readonly string[]>> = {
+  'Parámetros generales': [
+    'Días de vigencia de la invitación por correo',
+    'Invitaciones por correo activas por persona',
+    'Envíos de invitaciones por IP y hora',
+    'Envío de invitaciones por correo en pausa',
+    'Exigir verificar el correo de los registros nuevos',
+    'Horas de vigencia del enlace de verificación',
+  ],
+};
 const PENDIENTES: Readonly<Record<string, readonly string[]>> = {};
 
 const plain = (fragment: string): string =>
@@ -83,7 +93,7 @@ describe('T3618 Parámetros fila a fila según el prototipo aprobado', () => {
     it(`«${card}»: filas y rótulos literales, en el orden del prototipo (todas pintadas, sin pendientes)`, () => {
       const pend = PENDIENTES[card] ?? [];
       const expected = (proto.get(card) ?? []).filter((l) => !pend.includes(l));
-      expect(dom.get(card)).toEqual(expected);
+      expect(dom.get(card)).toEqual([...expected, ...(SIN_PROTOTIPO[card] ?? [])]);
       for (const p of pend) {
         expect(proto.get(card)).toContain(p);
         expect(dom.get(card)).not.toContain(p);
