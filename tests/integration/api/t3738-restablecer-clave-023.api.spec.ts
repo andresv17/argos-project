@@ -143,6 +143,17 @@ describe('T3739 confirmacion [REQ-INV23-013, INV-023-013, EDGE-023-024, EDGE-023
     expect(JSON.stringify(a.db.prepare('SELECT * FROM password_reset_tokens').all())).not.toContain(NEW_PASSWORD);
   });
 
+  it('S-R1-02: tras 6 fallos de login, el reset (204) borra los intentos y la clave nueva entra con 200 (no 429)', async () => {
+    const { a, sender } = await boot();
+    for (let n = 0; n < 6; n += 1) await a.call('POST', '/api/auth/login', { body: { username: 'ana.ruiz', password: `mala-${n}` }, contract: false, ip: `198.51.100.${n + 1}` });
+    expect((await a.call('POST', '/api/auth/login', { body: { username: 'ana.ruiz', password: 'Clave2026x!' }, contract: false, ip: '198.51.100.50' })).status).toBe(429);
+    await request(a, 'ana@ejemplo.com');
+    await flush();
+    expect((await confirm(a, tokenOf(sender.sent[0]!.text))).status).toBe(204);
+    expect(a.db.prepare('SELECT count(*) FROM login_attempts').pluck().get()).toBe(0);
+    expect((await a.call('POST', '/api/auth/login', { body: { username: 'ana.ruiz', password: NEW_PASSWORD }, contract: false, ip: '198.51.100.51' })).status).toBe(200);
+  });
+
   it('una clave debil = 422 y el token NO se consume; despues sirve una valida', async () => {
     const { a, sender } = await boot();
     await request(a, 'ana@ejemplo.com');

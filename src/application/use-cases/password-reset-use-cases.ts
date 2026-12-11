@@ -6,6 +6,7 @@
  *   MEDIA-2 (/trinity): si el correo local NO esta verificado (`emailVerifiedAt`) y no es el de una identidad de Google, no se envia nada (mismo 202).
  * - `confirm`: valida primero la politica de contrasenas (si falla, el token NO se consume), luego consume el token en la misma transaccion (404 uniforme `ERR-AUTH23-RESET-TOKEN-INVALID` para inexistente, vencido,
  *   usado, reemplazado o de cuenta eliminada), reemplaza el hash, limpia `must_change_password` (EDGE-023-025), REVOCA TODAS las sesiones (no abre una nueva) y encola el aviso `PASSWORD_CHANGED` al correo principal.
+ * - S-R1-02: borra los intentos fallidos de login de la cuenta (usuario y correo) en la misma transaccion, para que la clave nueva no quede bloqueada.
  * - Ni el correo ni el token ni la contrasena aparecen en logs, auditoria ni respuestas. Los parametros `auth.password_reset.*` de `admin-parameters` 1.16.0 (DRAFT hasta T3771) se leen de sus filas en cada
  *   peticion; mientras la clave no exista en el catalogo de `/admin` rigen los defectos del contrato (30 min, 10 por IP y hora, 3 por correo y hora).
  *
@@ -122,6 +123,9 @@ export class ConfirmPasswordResetUseCase {
       // EDGE-023-025: el reset limpia la clave temporal administrativa pendiente (la temporal deja de servir porque el hash se reemplazo).
       await r.users.setTemporaryPasswordState(account.id, null);
       await r.passwordResets.invalidateForUser(account.id, now);
+      // S-R1-02 /seraph (aprobado por Neo, directiva 258): el correo probo la titularidad, asi que los fallos de login previos de la cuenta (por usuario y por correo) se borran en esta transaccion; sin esto la clave nueva seguiria bloqueada (429) hasta vencer la ventana.
+      await r.loginAttempts.deleteFailures(normalizeLoginIdentifier(account.username));
+      if (account.email) await r.loginAttempts.deleteFailures(normalizeLoginIdentifier(account.email));
       await recordAudit(this.deps, r, { executorUserId: account.id, mutationType: 'UPDATE', entityType: 'USER', entityId: account.id, previous: account, next: changed });
       // TODAS las sesiones: la cadena vacia no coincide con ningun hash, asi que no se conserva ninguna (no se abre una sesion nueva).
       await r.sessions.revokeOthersByTokenHash(account.id, '', now);
