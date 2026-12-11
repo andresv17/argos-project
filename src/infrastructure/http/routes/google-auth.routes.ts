@@ -74,6 +74,14 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
     return reply.header('cache-control', 'no-store').redirect(authorizationUrl, 302);
   });
 
+  // 023 F (4B, REQ-INV23-006): alta con Google desde una invitacion. POST con el token en el CUERPO (nunca en la URL); responde `{ authorizationUrl }` y la cookie `argos_oauth`, como `link`. 404 uniforme si el token no sirve.
+  app.post('/api/auth/google/start-invite', async (request, reply) => {
+    limiter.consume('start', ipLimitKey(request.ip));
+    const { authorizationUrl, oauthToken } = await useCases.googleStartInvite.execute(jsonBody(request.body));
+    setOAuthCookie(reply, oauthToken, cookieSecure);
+    return reply.header('cache-control', 'no-store').status(200).send({ authorizationUrl });
+  });
+
   app.get<{ Querystring: { code?: unknown; state?: unknown; error?: unknown } }>('/api/auth/google/callback', async (request, reply) => {
     limiter.consume('callback', ipLimitKey(request.ip));
     const { code, state, error } = request.query;

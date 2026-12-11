@@ -84,6 +84,8 @@ export interface EmailInvitationsApi {
   revoke(id: string): Promise<void>;
   /** Pública: sin sesión ni actividad. */
   validate(token: string): Promise<ValidatedInvitationView>;
+  /** Alta con Google desde la invitacion: POST con el token en el cuerpo; devuelve la URL de autorizacion de Google (el estado del flujo queda en el servidor). Publica. */
+  startGoogleInvite(token: string): Promise<string>;
 }
 
 export function createEmailInvitationsApi(fetchImpl: typeof fetch = (...args) => fetch(...args)): EmailInvitationsApi {
@@ -99,6 +101,7 @@ export function createEmailInvitationsApi(fetchImpl: typeof fetch = (...args) =>
       await sendJson<void>(fetchImpl, 'DELETE', `/api/invitations/email/${encodeURIComponent(id)}`);
     },
     validate: (token) => sendJson<ValidatedInvitationView>(fetchImpl, 'POST', '/api/invitations/email/validate', { body: { token }, session: false }),
+    startGoogleInvite: async (token) => (await sendJson<{ authorizationUrl: string }>(fetchImpl, 'POST', '/api/auth/google/start-invite', { body: { inviteToken: token }, session: false })).authorizationUrl,
   };
 }
 

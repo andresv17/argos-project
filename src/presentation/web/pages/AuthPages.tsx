@@ -32,7 +32,7 @@ import { formValues, validateInput, type FieldErrors, type FormBody } from '../v
 import type { Schemas } from '../view-model.ts';
 
 /** Marco de autenticación (draft 2, 019, D-B de Neo). Con `titleId` el encabezado es enfocable por programa (`tabIndex=-1`): las pantallas que llegan por navegación del servidor llevan allí el foco. */
-export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeId, aside, back, tabs, googleLead, children }: { readonly aside?: ReactNode; /** «Volver» (REQ-VIS19-005): primer elemento del marco, arriba a la izquierda. */ readonly back?: { readonly to: string; readonly label: string }; /** Control segmentado del draft 2 (019): enlaza las rutas existentes `/login` y `/register`. */ readonly tabs?: 'login' | 'register'; /** Texto de ayuda bajo el título (draft 2). */ readonly subtitle?: string; /** Con valor, el pie del formulario ofrece «Acceso rápido» con Google (el texto va como ayuda oculta visualmente). */ readonly googleLead?: string; readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly notice?: ReactNode; readonly noticeId?: string; readonly children: ReactNode }): JSX.Element {
+export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeId, aside, back, tabs, googleLead, googleInviteToken, children }: { readonly googleInviteToken?: string | null; /* 023 F (4B): con una invitacion vigente, «Continuar con Google» inicia el alta con ese token (POST con el token en el cuerpo). */ readonly aside?: ReactNode; /** «Volver» (REQ-VIS19-005): primer elemento del marco, arriba a la izquierda. */ readonly back?: { readonly to: string; readonly label: string }; /** Control segmentado del draft 2 (019): enlaza las rutas existentes `/login` y `/register`. */ readonly tabs?: 'login' | 'register'; /** Texto de ayuda bajo el título (draft 2). */ readonly subtitle?: string; /** Con valor, el pie del formulario ofrece «Acceso rápido» con Google (el texto va como ayuda oculta visualmente). */ readonly googleLead?: string; readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly notice?: ReactNode; readonly noticeId?: string; readonly children: ReactNode }): JSX.Element {
   // Draft 2 (019, REQ-ACC19-001): tarjeta de dos mitades. La mitad oscura (solo desde 1024 px, como el draft) lleva la foto local de Neo (`/brand/tipi-login.jpg`, sin recursos externos por la CSP de 018),
   // el logo Tipi (imagen), la insignia, el titular y las cifras públicas. El orden del DOM es: mitad oscura, formulario.
   return (
@@ -107,7 +107,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
                   <span className="text-[10px] font-bold tracking-widest text-midnight/60">Acceso rápido</span>
                   <div className="h-px flex-1 bg-midnight/5" />
                 </div>
-                <GoogleAccess lead={googleLead} />
+                <GoogleAccess lead={googleLead} inviteToken={googleInviteToken ?? null} />
               </>
             )}
             {/* REQ-ACC19-001 y D-B: logo Tipi gris centrado debajo de Google (imagen; es el nombre accesible de la marca en móvil, donde la mitad oscura no se muestra). */}
@@ -144,12 +144,21 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
  * «Continuar con Google»: es una navegación (`startGoogleLogin` responde 302 a Google), por eso es un enlace con aspecto de botón y no un `button` con script. No guarda
  * nada en el cliente: el estado del flujo vive en el servidor (cookie `HttpOnly`). Botón h-14 centrado del draft 2; `lead` queda como texto de ayuda para lectores de pantalla.
  */
-function GoogleAccess({ lead }: { readonly lead: string }): JSX.Element {
+function GoogleAccess({ lead, inviteToken = null }: { readonly lead: string; readonly inviteToken?: string | null }): JSX.Element {
+  const [inviteFailed, setInviteFailed] = useState(false);
+  const startWithInvite = (): void => {
+    createEmailInvitationsApi()
+      .startGoogleInvite(inviteToken!)
+      .then((url) => window.location.assign(url))
+      .catch(() => setInviteFailed(true));
+  };
   return (
     <>
       <p className="sr-only">{lead}</p>
+      {inviteFailed ? <StatusBubble variant="warning">{INVITE_INVALID_MESSAGE}</StatusBubble> : null}
       <a
         href={GOOGLE_START_PATH}
+        {...(inviteToken === null ? {} : { href: '#google-invite', role: 'button', onClick: (event: { preventDefault(): void }) => { event.preventDefault(); startWithInvite(); } })}
         className="inline-flex h-14 items-center justify-center gap-3 rounded-2xl border border-midnight/10 bg-white px-8 text-sm font-semibold text-midnight shadow-sm transition hover:bg-clay focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
       >
         {/* Icono de Google local (SVG en línea, decorativo): sin CDN (DIF-19-25, CSP 018). */}
@@ -404,7 +413,7 @@ export function RegisterPage(): JSX.Element {
     void form.onSubmit(e);
   };
   return (
-    <AuthLayout tabs="register" title="Crear cuenta" subtitle="Comienza a trackear la salud de tus mascotas." googleLead="O crea tu cuenta con Google, sin contraseña.">
+    <AuthLayout tabs="register" googleInviteToken={invite.state === 'valid' ? inviteToken : null} title="Crear cuenta" subtitle="Comienza a trackear la salud de tus mascotas." googleLead="O crea tu cuenta con Google, sin contraseña.">
       {invite.state === 'valid' ? (
         <div className="mb-3 grid gap-1" role="status">
           <p className="font-semibold text-slate-900">

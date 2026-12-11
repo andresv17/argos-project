@@ -1375,6 +1375,7 @@ interface OAuthFlowRow {
   readonly created_at: string;
   readonly expires_at: string;
   readonly consumed_at: string | null;
+  readonly invitation_id: string | null;
 }
 
 /**
@@ -1383,8 +1384,8 @@ interface OAuthFlowRow {
  * @implements REQ-SSO8-004, REQ-SSO8-003, EDGE-008-007, NFR-008-004
  */
 function oauthFlowRepository(db: SqliteDatabase): OAuthFlowStateRepositoryPort {
-  const columns = 'token_hash, phase, intent, state, nonce, code_verifier, user_id, origin_session_hash, pending_subject, pending_email, created_at, expires_at, consumed_at';
-  const insert = db.prepare(`INSERT INTO oauth_flow_states (${columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const columns = 'token_hash, phase, intent, state, nonce, code_verifier, user_id, origin_session_hash, pending_subject, pending_email, created_at, expires_at, consumed_at, invitation_id';
+  const insert = db.prepare(`INSERT INTO oauth_flow_states (${columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const byHash = db.prepare<[string], OAuthFlowRow>(`SELECT ${columns} FROM oauth_flow_states WHERE token_hash = ?`);
   const consume = db.prepare('UPDATE oauth_flow_states SET consumed_at = ? WHERE token_hash = ? AND phase = ? AND consumed_at IS NULL AND expires_at > ?');
   const purge = db.prepare('DELETE FROM oauth_flow_states WHERE expires_at <= ?');
@@ -1408,10 +1409,11 @@ function oauthFlowRepository(db: SqliteDatabase): OAuthFlowStateRepositoryPort {
     createdAt: row.created_at,
     expiresAt: row.expires_at,
     consumedAt: row.consumed_at,
+    ...(row.invitation_id === null ? {} : { invitationId: row.invitation_id }),
   });
   return {
     async insert(r) {
-      insert.run(r.tokenHash, r.phase, r.intent, r.state, r.nonce, r.codeVerifier, r.userId, r.originSessionHash, r.pendingSubject, r.pendingEmail, r.createdAt, r.expiresAt, r.consumedAt);
+      insert.run(r.tokenHash, r.phase, r.intent, r.state, r.nonce, r.codeVerifier, r.userId, r.originSessionHash, r.pendingSubject, r.pendingEmail, r.createdAt, r.expiresAt, r.consumedAt, r.invitationId ?? null);
     },
     async findByTokenHash(tokenHash) {
       const row = byHash.get(tokenHash);

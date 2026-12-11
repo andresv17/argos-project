@@ -85,6 +85,7 @@ const PUBLIC_BY_DESIGN: ReadonlySet<string> = new Set([
   'POST /api/auth/logout',
   'GET /api/auth/google/start',
   'GET /api/auth/google/callback',
+  'POST /api/auth/google/start-invite', // 023 F (4B): inicio del alta con Google desde una invitacion; capacidad = token en el cuerpo, 404 uniforme
   'POST /api/auth/google/username', // sesion de flujo OAuth (cookie `argos_oauth`), no de usuario
   'GET /api/about',
   'GET /api/about/photo',

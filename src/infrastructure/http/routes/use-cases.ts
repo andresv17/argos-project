@@ -40,7 +40,7 @@ import { DeleteAccountWithGoogleUseCase, StartAccountDeletionReauthUseCase } fro
 import { DeleteAvatarUseCase, GetAvatarUseCase, PatchAvatarFocusUseCase, PutAvatarUseCase } from '../../../application/use-cases/avatar-use-cases.ts';
 import { AssignPetsToHouseholdUseCase, AssignPetToHouseholdUseCase, ListPetAssignmentsUseCase, UnassignPetFromHouseholdUseCase } from '../../../application/use-cases/assignment-use-cases.ts';
 import { AuthenticateRequestUseCase, GetCurrentSessionUseCase, LoginUseCase, LogoutUseCase, RegisterUserUseCase } from '../../../application/use-cases/auth-use-cases.ts';
-import { ChooseGoogleUsernameUseCase, CompleteGoogleLoginUseCase, StartGoogleLinkUseCase, StartGoogleLoginUseCase } from '../../../application/use-cases/google-auth-use-cases.ts';
+import { ChooseGoogleUsernameUseCase, CompleteGoogleLoginUseCase, StartGoogleInviteUseCase, StartGoogleLinkUseCase, StartGoogleLoginUseCase } from '../../../application/use-cases/google-auth-use-cases.ts';
 import { ExportBackupUseCase, ImportBackupUseCase, PreviewBackupImportUseCase } from '../../../application/use-cases/backup-use-cases.ts';
 import {
   CancelHouseholdInvitationUseCase,
@@ -172,6 +172,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     googleComplete: new CompleteGoogleLoginUseCase(deps),
     googleChooseUsername: new ChooseGoogleUsernameUseCase(deps),
     googleLink: new StartGoogleLinkUseCase(deps),
+    googleStartInvite: new StartGoogleInviteUseCase(deps),
     adminStart: new StartAdminGoogleLoginUseCase(deps),
     adminComplete: new CompleteAdminGoogleLoginUseCase(deps),
     adminAuthenticate: new AuthenticateAdminUseCase(deps),

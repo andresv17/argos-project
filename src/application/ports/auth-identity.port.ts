@@ -52,6 +52,8 @@ export interface OAuthFlowStateRecord {
   /** USERNAME: `sub` que espera la elección de usuario. DELETE (009): `sub` verificado por Google tras el retorno = MARCA de la prueba de titularidad (`null` mientras no se acredita). */
   readonly pendingSubject: string | null;
   readonly pendingEmail: string | null;
+  /** 023 F (T3633 4B): invitacion por correo (`email_invitations.id`) con la que se inicio un alta con Google; `null`/ausente = flujo normal. Solo un id opaco: ni correo ni token. */
+  readonly invitationId?: string | null;
   readonly createdAt: string;
   readonly expiresAt: string;
   readonly consumedAt: string | null;

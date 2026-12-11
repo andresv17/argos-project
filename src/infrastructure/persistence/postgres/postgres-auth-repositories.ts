@@ -54,7 +54,7 @@ export function authIdentityRepository(client: PoolClientLike): AuthIdentityRepo
   };
 }
 
-const FLOW_COLUMNS = 'token_hash, phase, intent, state, nonce, code_verifier, user_id, origin_session_hash, pending_subject, pending_email, created_at, expires_at, consumed_at';
+const FLOW_COLUMNS = 'token_hash, phase, intent, state, nonce, code_verifier, user_id, origin_session_hash, pending_subject, pending_email, created_at, expires_at, consumed_at, invitation_id';
 
 const toFlow = (row: Row): OAuthFlowStateRecord => ({
   tokenHash: String(row['token_hash']),
@@ -70,12 +70,13 @@ const toFlow = (row: Row): OAuthFlowStateRecord => ({
   createdAt: String(row['created_at']),
   expiresAt: String(row['expires_at']),
   consumedAt: nullable(row['consumed_at']),
+  ...(nullable(row['invitation_id']) === null ? {} : { invitationId: nullable(row['invitation_id']) }),
 });
 
 export function oauthFlowRepository(client: PoolClientLike): OAuthFlowStateRepositoryPort {
   return {
     async insert(r) {
-      await client.query(`INSERT INTO oauth_flow_states (${FLOW_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`, [
+      await client.query(`INSERT INTO oauth_flow_states (${FLOW_COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`, [
         r.tokenHash,
         r.phase,
         r.intent,
@@ -89,6 +90,7 @@ export function oauthFlowRepository(client: PoolClientLike): OAuthFlowStateRepos
         r.createdAt,
         r.expiresAt,
         r.consumedAt,
+        r.invitationId ?? null,
       ]);
     },
     async findByTokenHash(tokenHash) {

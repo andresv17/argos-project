@@ -33,3 +33,10 @@ export async function consumeInvitationAtSignup(deps: ApplicationDeps, r: Reposi
   if (!(await r.emailInvitations.consume(invitation.id, account.id, now))) throw new DomainErrorV45('ERR-INV23-NOT-FOUND');
   await linkInvitationContext(deps, r, invitation, account, now);
 }
+
+/** Variante por id (alta con Google: el id viaja en el estado del flujo OAuth, nunca el token): vigente y con el correo de Google igual al invitado, o el mismo 404 uniforme (EDGE-023-003). */
+export async function requireInvitationById(deps: ApplicationDeps, r: RepositorySet, invitationId: string, email: string, now: string): Promise<EmailInvitationRecord> {
+  const row = await r.emailInvitations.findById(invitationId);
+  if (row === null || row.status !== 'PENDING' || row.expiresAt <= now || row.emailHash !== hashInviteEmail(email, deps.auditHmacSecret)) throw new DomainErrorV45('ERR-INV23-NOT-FOUND');
+  return row;
+}
