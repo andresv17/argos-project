@@ -11,3 +11,7 @@ Archivo de ideas que Neo (Nivel 2) dejó FUERA de la 023. No son tareas ni compr
 ## BF-023-02 Correo por actividad de co-propietarios y del Tipi
 - El tema `ACTIVITY` del canal de correo (mapa de D23-26 d) no tiene tipos con correo en 023 (sin interruptor visible); `RECORD_CREATED`, `ALBUM_PHOTO_ADDED`, `SCENE_CHANGED` e `INVITE_ACCEPTED` quedan solo in-app.
 - Idea: habilitarlos con opt-in y agrupación (resumen) para no generar un correo por evento.
+
+## BF-023-03 Invitación por correo a cuidador de usuario existente
+- Hoy 016 no tiene tipo de ACTION_REQUIRED para invitar a un cuidador con cuenta (CARE_LINK es un enlace sin cuenta). En 023 no se envía correo por esa vía (decisión de Neo 270c).
+- Idea: ampliar 016 con un tipo propio y su plantilla en `email-transactional`, con preferencia ACTION_REQUIRED.
