@@ -604,15 +604,17 @@ export function PetsPage(): JSX.Element {
                             profile={dashboard.profile}
                             canAssign={dashboard.permissions.assignPetToHouseholds}
                             onSubmit={editPet}
+                            photoSlot={
+                              <AvatarEditor
+                                key={`avatar-${dashboard.profile.id}`}
+                                petId={dashboard.profile.id}
+                                petName={dashboard.profile.name}
+                                avatarVersion={avatarVersionOf(dashboard.profile)}
+                                avatarFocus={avatarFocusOf(dashboard.profile)}
+                                onChanged={refreshAll}
+                              />
+                            }
                             onCancel={() => setMode('VIEW')}
-                          />
-                          <AvatarEditor
-                            key={`avatar-${dashboard.profile.id}`}
-                            petId={dashboard.profile.id}
-                            petName={dashboard.profile.name}
-                            avatarVersion={avatarVersionOf(dashboard.profile)}
-                            avatarFocus={avatarFocusOf(dashboard.profile)}
-                            onChanged={refreshAll}
                           />
                           <PetReferenceNote hasAvatar={avatarVersionOf(dashboard.profile) !== null} />
                         </>

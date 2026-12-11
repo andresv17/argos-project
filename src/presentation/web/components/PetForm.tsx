@@ -6,7 +6,7 @@
  *
  * @implements REQ-BIO8-001, REQ-FAL7-003, REQ-UI-002, REQ-UI-004, REQ-UI-007, REQ-FRM-002, REQ-RAZ-001, REQ-RAZ-002, REQ-RAZ-003
  */
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button, FormError, SelectField, TextField } from './Field.tsx';
 import { PetAssignments } from './PetAssignments.tsx';
 import { BREEDS } from '../../../generated/catalogs/index.ts';
@@ -182,10 +182,12 @@ export function BiographyField({ id, value, onChange, errors }: {
   );
 }
 
-export function PetForm({ profile, households = [], canAssign = false, onSubmit, onCancel }: {
+export function PetForm({ profile, households = [], canAssign = false, photoSlot, onSubmit, onCancel }: {
   readonly profile: PetProfile | null;
   readonly households?: readonly HouseholdChoice[];
   readonly canAssign?: boolean;
+  /** 023 (decisión de Neo): en la edición, el editor de la foto de perfil va al INICIO del formulario, en la celda izquierda de «Foto de perfil» (como el selector del alta). */
+  readonly photoSlot?: ReactNode;
   /** 022 (#154): en el alta, `photo` es el recorte retenido (si lo hay); viaja aparte para no ensanchar `PetFormBody`. */
   readonly onSubmit: (body: PetFormBody, photo?: Blob) => Promise<void>;
   readonly onCancel: () => void;
@@ -257,6 +259,8 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
           <div className="min-w-0">
             <PetPhotoPicker idPrefix={`${prefix}-photo`} onPhoto={(blob) => { photo.current = blob; }} />
           </div>
+        ) : photoSlot !== undefined ? (
+          <div className="min-w-0">{photoSlot}</div>
         ) : null}
         {/* 021 (#148): campo, ayuda y enlace van en UNA celda de la rejilla; suelta, la ayuda caía bajo Microchip a >= 640 px. */}
         <div className="grid min-w-0 content-start gap-2">
