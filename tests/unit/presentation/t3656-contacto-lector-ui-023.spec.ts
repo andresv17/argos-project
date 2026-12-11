@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { FinderContactForm, validateFinderForm } from '../../../src/presentation/web/components/FinderContactForm.tsx';
 import { FinderContactsPanel } from '../../../src/presentation/web/components/FinderContactsPanel.tsx';
 import { createFinderContactsApi, FinderContactsApiError, sendFinderContact } from '../../../src/presentation/web/finder-contact-api.ts';
+import { LEGAL_DOCUMENTS } from '../../../src/domain/legal/legal-documents.ts';
 import { FINDER_NOTICE } from '../../../src/presentation/web/finder-contact-texts.ts';
 import { EmergencyPublicDocument } from '../../../src/presentation/web/pages/EmergencyPublicPage.tsx';
 import { PRIVACY_CONTENT } from '../../../src/presentation/web/content/legal/privacy-content.ts';
@@ -37,8 +38,11 @@ describe('T3656 formulario del lector (marcado)', () => {
       expect(text).toContain(detail.replace(/&/g, '&amp;'));
     }
     expect(text).toContain('45 días');
-    expect(text).toContain('contacto@tipi.pet');
+    expect(text).toContain(LEGAL_DOCUMENTS.privacy.contact); // B-3: el canal sale del mismo metadato que el marcador {contact} de la privacidad §13
+    expect(readFileSync('src/presentation/web/finder-contact-texts.ts', 'utf8')).not.toContain('contacto@tipi.pet');
     expect(text).toContain('otras empresas');
+    expect(text).toContain('3 envíos por hora');
+    expect(text).toContain('10 por día');
     expect(text).not.toMatch(/terceros/i);
   });
   it('[REQ-QRC23-001] la ficha publica pinta el formulario solo si la pagina aporta el token, y sin el no cambia', () => {
