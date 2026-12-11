@@ -11,6 +11,10 @@ export interface EmailMessage {
   readonly subject: string;
   readonly text: string;
   readonly html: string;
+  /** Clase del correo. `NOTIFICATION` y `LIST` DEBEN llevar `List-Unsubscribe` (R4, D-R4-04): el adaptador de Resend no los envia sin esa cabecera. Ausente = transaccional (sin baja). */
+  readonly category?: 'TRANSACTIONAL' | 'NOTIFICATION' | 'LIST';
+  /** Cabeceras RFC 8058 de las clases con baja (`List-Unsubscribe`, `List-Unsubscribe-Post`); los transaccionales no las llevan. */
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 export interface EmailSenderPort {
@@ -20,7 +24,7 @@ export interface EmailSenderPort {
 
 /** Fallo de envío sin datos personales: solo un motivo corto y, si existe, el estado HTTP del proveedor. */
 export class EmailSendError extends Error {
-  constructor(readonly reason: 'PROVIDER_REJECTED' | 'NETWORK' | 'TIMEOUT', readonly providerStatus: number | null = null) {
+  constructor(readonly reason: 'PROVIDER_REJECTED' | 'NETWORK' | 'TIMEOUT' | 'MISSING_UNSUBSCRIBE', readonly providerStatus: number | null = null) {
     super(`email_send_failed:${reason}${providerStatus === null ? '' : `:${providerStatus}`}`);
     this.name = 'EmailSendError';
   }

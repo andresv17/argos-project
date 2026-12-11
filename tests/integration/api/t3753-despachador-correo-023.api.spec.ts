@@ -37,7 +37,7 @@ async function boot(options: { verified?: boolean; suppression?: (address: strin
       sender,
       publicBaseUrl: 'https://tipi.pet',
       ...(options.suppression === undefined ? {} : { suppression: { isSuppressed: async (address: string) => options.suppression!(address) } }),
-      ...(options.unsubscribe === true ? { unsubscribe: { linkFor: (userId: string, topic: string) => `https://tipi.pet/baja-correo#token=${topic}.${userId}` } } : {}),
+      ...(options.unsubscribe === true ? { unsubscribe: { linkFor: (userId: string, topic: string) => ({ pageUrl: `https://tipi.pet/baja-correo#token=${topic}.${userId}`, oneClickUrl: `https://tipi.pet/api/email/unsubscribe?token=${topic}.${userId}` }) } } : {}),
     },
   });
   api = a;

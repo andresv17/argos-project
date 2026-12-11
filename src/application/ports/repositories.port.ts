@@ -33,7 +33,7 @@ import type { PromoVisitRepositoryPort } from './promo-visit.port.ts';
 import type { EmailInvitationRepositoryPort } from './email-invitation.port.ts';
 import type { EmailVerificationRepositoryPort } from './email-verification.port.ts';
 import type { PasswordResetRepositoryPort } from './password-reset.port.ts';
-import type { NotificationEmailRepositoryPort } from './notification-email.port.ts';
+import type { EmailSubscriptionRepositoryPort, EmailSuppressionRepositoryPort, NotificationEmailRepositoryPort } from './notification-email.port.ts';
 import type { NotificationRepositoryPort } from './notification.port.ts';
 import type { CareLinkAuditRepositoryPort, CareLinkRepositoryPort, CareLinkRoutineOptInRepositoryPort } from './care-link.port.ts';
 import type { EmergencyCardRepositoryPort, EmergencyConsentRepositoryPort } from './emergency.port.ts';
@@ -580,4 +580,8 @@ export interface RepositorySet {
   readonly passwordResets: PasswordResetRepositoryPort;
   /** Canal de correo de notificaciones (023, Bloque F, R3, T3752/T3753): `notification_email_preferences` (solo filas guardadas) y `notification_email_dispatch` (reserva de envio unico). */
   readonly notificationEmail: NotificationEmailRepositoryPort;
+  /** Lista Novedades (023, Bloque F, R4, T3761): `email_subscriptions`. */
+  readonly emailSubscriptions: EmailSubscriptionRepositoryPort;
+  /** Supresion de direcciones por rebote duro o queja (023, Bloque F, R4, T3761/T3763): `email_suppressions`, solo HMAC. */
+  readonly emailSuppressions: EmailSuppressionRepositoryPort;
 }

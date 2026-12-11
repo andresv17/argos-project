@@ -3,12 +3,13 @@
  * - SE SUSCRIBE al emisor de 016 sin cambiar su firma: `emitNotifications` anota un candidato por destinatario cuyo tipo tiene tema de correo (`collectEmailCandidate`, sin E/S) y `withNotificationEmail` (decorador de la
  *   unidad de trabajo) lo entrega DESPUES del commit, fuera de la ruta critica (`emitAfterResponse`, sin cola ni reintento). Si la UoW revierte, no sale nada.
  * - Por candidato, en este orden: tema encendido (defecto del dominio si no hay fila, recargado al entregar), cuenta ACTIVE, correo principal VERIFICADO, modo `ALL` (en `CRITICAL_ONLY` y `PAUSED` no sale una `NOTIFICATION`),
- *   direccion no suprimida (puerto; la tabla real llega en T3761), plantilla del catalogo cerrado, reserva `INSERT ... ON CONFLICT DO NOTHING` en `notification_email_dispatch` y SOLO si reservo, envio unico. Un fallo del envio
+ *   direccion no suprimida (puerto; rebote duro o queja), plantilla del catalogo cerrado, reserva `INSERT ... ON CONFLICT DO NOTHING` en `notification_email_dispatch` y SOLO si reservo, envio unico. Un fallo del envio
  *   se registra (tipo y motivo, sin correo) y se descarta: la notificacion in-app es el respaldo.
  * - Los tipos del mapa sin plantilla todavia (R5, T3767) no se envian ni reservan.
  *
  * @implements REQ-INV23-019, REQ-INV23-020, INV-023-011, INV-023-013, EDGE-023-026
  */
+import { listUnsubscribeHeaders } from '../../domain/email/list-email-footer.ts';
 import { buildNotificationEmail, isNotificationTemplateType, petLinkOf, type NotificationFields } from '../../domain/email/notification-templates.ts';
 import { effectiveEmailTopics, emailTopicOfType } from '../../domain/notifications/email-topics.ts';
 import { EmailSendError } from '../ports/email-sender.port.ts';
@@ -53,15 +54,18 @@ async function deliverOne(deps: ApplicationDeps, candidate: EmailCandidate): Pro
     return { to: target.address, username: account.username };
   });
   if (plan === null) return;
-  if (email.suppression !== undefined && (await email.suppression.isSuppressed(plan.to))) return;
+  if (email.suppression !== undefined && (await email.suppression.isSuppressed(plan.to, 'MARKETING'))) return; // rebote duro o queja
   const fields: Record<string, string> = { username: plan.username };
   if (candidate.petName !== null) fields['petName'] = candidate.petName;
   if (type === 'QR_CONTACT_LEFT' && candidate.petId !== null) fields['petLink'] = petLinkOf(email.publicBaseUrl, candidate.petId);
   if (type === 'QR_SCANNED' && candidate.occurredAt !== null) fields['occurredAt'] = candidate.occurredAt;
-  const content = buildNotificationEmail(type, email.publicBaseUrl, fields as NotificationFields, { unsubscribeUrl: email.unsubscribe?.linkFor(candidate.userId, topic) ?? null }); // falla cerrado antes de reservar
+  const links = email.unsubscribe?.linkFor(candidate.userId, topic) ?? null;
+  const headers = listUnsubscribeHeaders(links?.oneClickUrl ?? null); // solo URL https (D-R4-04)
+  if (email.requireUnsubscribe === true && (links === null || headers === null)) return; // R4: sin enlace de baja valido el correo NO sale (falla cerrado, antes de reservar)
+  const content = buildNotificationEmail(type, email.publicBaseUrl, fields as NotificationFields, { unsubscribeUrl: links?.pageUrl ?? null }); // falla cerrado antes de reservar
   const now = deps.clock.nowIsoTimestamp();
   if (!(await deps.uow.runInTransaction((r) => r.notificationEmail.reserveDispatch(candidate.userId, candidate.dedupeKey, now)))) return; // ya se envio (o se intento) una vez
-  await email.sender.send({ to: plan.to, ...content });
+  await email.sender.send({ to: plan.to, ...content, category: 'NOTIFICATION', ...(headers === null ? {} : { headers }) });
 }
 
 /** Entrega posterior a la respuesta, cada candidato por separado (el fallo de uno no frena a los demas); nunca lanza. */

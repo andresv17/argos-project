@@ -9,6 +9,7 @@
  */
 
 import type { AiAssistantPort } from '../ports/ai-assistant.port.ts';
+import type { EmailListsServices } from './email-lists.ts';
 import type { EmailSenderPort } from '../ports/email-sender.port.ts';
 import type { EmailSuppressionPort, NotificationUnsubscribePort } from '../ports/notification-email.port.ts';
 import type { EmbeddingPort } from '../ports/embedding.port.ts';
@@ -142,6 +143,8 @@ export interface EmailServices {
   readonly suppression?: EmailSuppressionPort;
   /** Enlace de baja en un clic de los correos de notificacion (R4, T3761/T3774). Ausente: el pie remite a Mi cuenta (023 R3, T3753). */
   readonly unsubscribe?: NotificationUnsubscribePort;
+  /** `true` en runtime (Resend): un correo de notificacion o de lista sin enlace de baja no sale (R4, D-R4-04). Ausente en pruebas: se mantiene el pie de R3. */
+  readonly requireUnsubscribe?: boolean;
 }
 
 export interface SceneServices {
@@ -291,6 +294,8 @@ export interface ApplicationDeps {
   readonly ai?: AiServices;
   /** Clave HMAC dedicada del correo de invitaciones y verificacion (023, Bloque F, C-4). Ausente (pruebas): cae a `auditHmacSecret`, version 1. */
   readonly inviteHmac?: { readonly secret: string; readonly version: number };
+  /** Claves de baja y supresion y verificador del webhook del proveedor (023, Bloque F, R4). Ausente (pruebas): claves fijas de desarrollo y webhook cerrado (401). */
+  readonly emailLists?: EmailListsServices;
   /** Correo transaccional (023, Bloque F). Ausente: el envio de invitaciones por correo responde 503. */
   readonly email?: EmailServices;
   /** Acceso con Google (feature 008, T1121). Ausente: las operaciones de Google fallan cerrado. */

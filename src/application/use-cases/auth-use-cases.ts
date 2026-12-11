@@ -19,6 +19,7 @@
 
 import { scheduleAdminPendingNotice } from './admin-pending-notice.ts';
 import { deliverEmailVerification, issueEmailVerification, type PendingVerification } from './email-verification-use-cases.ts';
+import { splitNewsletterOptIn } from './email-lists-signup.ts';
 import { consumeInvitationAtSignup, requireInvitationFor, splitInviteToken } from './email-invitation-signup.ts';
 import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
@@ -142,8 +143,10 @@ export class RegisterUserUseCase {
     const ai = splitAiConsentFields(input);
     // 023 F (T3628, REQ-INV23-006): `inviteToken` opcional del enlace `/register?invite=`; se separa antes del esquema cerrado (no cambia el orden de validacion) y solo se interpreta dentro de la transaccion.
     const invite = splitInviteToken(ai.rest);
+    // 023 F R4 (T3764, auth-registration 0.6.0): casilla opcional `newsletterOptIn` (NO premarcada); un valor no booleano es 422 uniforme y se separa antes del esquema cerrado.
+    const newsletter = splitNewsletterOptIn(invite.rest);
     // 023 E2 (D23-23, REQ-AUT23-003): el alta NO acepta fecha de nacimiento (solo adultDeclaration); si llega, 422 uniforme tras 18+ y Terminos y antes de toda consulta.
-    const checked = requireTermsAcceptance(requireAdultDeclaration(invite.rest));
+    const checked = requireTermsAcceptance(requireAdultDeclaration(newsletter.rest));
     rejectBirthDateAtSignup(checked);
     const valid = parseRegisterUserInput(checked);
     // 023 (REQ-AUT23-001, REQ-AUT23-002): correo obligatorio, de cualquier dominio y normalizado (recorte + minusculas).
@@ -181,6 +184,8 @@ export class RegisterUserUseCase {
       // 023 F (T3628, REQ-INV23-007/008): el token se consume en la MISMA transaccion del alta (un solo uso; la carrera pierde con 404); la cuenta ya nace PENDING y queda ligada a quien invita.
       if (invitation !== null) await consumeInvitationAtSignup(this.deps, repositories, invitation, account, this.deps.clock.nowIsoTimestamp()); // H-08 (/lock): instante fresco al consumir (el hash de contrasena tardo)
       if (ai.aiConsentAccepted) await grantUnifiedAiConsent(this.deps, repositories, account.id); // misma transaccion que la cuenta
+      // 023 F R4: alta explicita en Novedades con consent_at, en la MISMA transaccion (si falla el guardado, el registro falla como error interno, no como 422 del valor); no se audita la bandera (INV-023-013).
+      if (newsletter.optIn) await repositories.emailSubscriptions.set(account.id, 'NOVEDADES', true, 'REGISTRATION', now);
       // 023 F (T3810, D23-19): con `email.verification_required` activo el registro emite el token de verificacion (solo hash) y el correo sale despues de la respuesta; apagado, no escribe nada.
       verification = await issueEmailVerification(this.deps, repositories, account, now);
       return { accountStatus: INITIAL_ACCOUNT_STATUS };

@@ -61,6 +61,7 @@ export function deliverTransactional(deps: ApplicationDeps, pending: PendingTran
     for (const item of list) {
       try {
         if (!templateAllowedInMode(item.type, mode)) continue;
+        if (email.suppression !== undefined && (await email.suppression.isSuppressed(item.to, 'ALL'))) continue; // rebote duro: ningun correo; una queja no bloquea (H-R4-02)
         await email.sender.send({ to: item.to, ...buildTransactionalEmail(item.type, email.publicBaseUrl, item.fields) });
       } catch (error) {
         deps.structuredLog?.warn('transactional_email_send_failed', { type: item.type, reason: error instanceof EmailSendError ? error.reason : 'UNKNOWN', providerStatus: error instanceof EmailSendError ? error.providerStatus : null });

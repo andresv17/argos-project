@@ -133,6 +133,7 @@ export class EmailInvitationService {
       try {
         // H-07 (/lock): la pausa se reevalua al ENVIAR (el envio es diferido): si /admin la activo despues de aceptar la peticion, el correo no sale.
         if ((await this.deps.uow.runInTransaction((r) => readEmailInvitationParameters(r))).sendingPaused) return;
+        if (email.suppression !== undefined && (await email.suppression.isSuppressed(delivery.to, 'ALL'))) return; // rebote duro: no se escribe a esa direccion (H-R4-02)
         const content = buildInvitationEmail({ inviterDisplayName: delivery.inviterDisplayName, inviterUsername: delivery.inviterUsername, publicBaseUrl: email.publicBaseUrl, token: delivery.token, ttlDays: delivery.ttlDays });
         await email.sender.send({ to: delivery.to, ...content });
       } catch (error) {

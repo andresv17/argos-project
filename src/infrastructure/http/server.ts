@@ -51,6 +51,9 @@ import { registerMaintenanceRoute } from './routes/maintenance-routes.ts';
 import { registerSceneWorkerRoute } from './routes/scene-worker.routes.ts';
 import { loadAiConfig, loadLocalAiAccessToken } from '../config/ai-config.ts';
 import { loadEmailConfig } from '../config/email-config.ts';
+import { loadEmailListsConfig } from '../config/email-lists-config.ts';
+import { HmacUnsubscribeLinks, RepositoryEmailSuppression } from '../../application/use-cases/email-lists.ts';
+import { ResendWebhookVerifier } from '../adapters/resend-webhook-verifier.adapter.ts';
 import { loadInviteHmacConfig } from '../config/invite-hmac-config.ts';
 import { ResendEmailSender } from '../adapters/resend-email-sender.adapter.ts';
 import { composeAiServices } from './ai-composition.ts';
@@ -202,6 +205,9 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   const auditHmacSecret = config.auditHmacSecret ?? DEVELOPMENT_AUDIT_HMAC_SECRET;
   // 023 F (C-4): clave dedicada del correo de invitaciones; obligatoria con Resend, distinta de la de auditoria.
   const inviteHmac = loadInviteHmacConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret });
+  // 023 F R4 (T3761/T3763): claves PROPIAS de la baja en un clic y de la supresion (distintas entre si, de invitaciones y de auditoria) y secreto del webhook de Resend; solo por entorno.
+  const emailLists = loadEmailListsConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret, inviteSecret: inviteHmac.secret });
+  const publicBaseUrl = config.publicBaseUrl ?? `http://127.0.0.1:${config.port}`;
   const deps: ApplicationDeps = {
     // 023 F R3 (T3753): el despachador del correo de notificaciones se suscribe a la UoW (entrega tras el commit, fuera de la ruta crítica); sin `deps.email` no entrega nada.
     uow: withNotificationEmail(persistence.uow, () => deps),
@@ -216,6 +222,7 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     auditPseudonym: new HmacAuditPseudonymAdapter(),
     auditHmacSecret,
     inviteHmac,
+    emailLists: { unsubscribeKey: emailLists.unsubscribeKey, suppressionKey: emailLists.suppressionKey, webhook: new ResendWebhookVerifier(emailLists.webhookSecret) },
     // 017 (AD-17-30): clave de la cuota por correo con el secreto DEDICADO (arranque cerrado fuera de test; solo con NODE_ENV=test cae a la clave fija de pruebas).
     sceneQuotaKey: new HmacSceneQuotaKeyAdapter(config.scene.quotaHmacSecret ?? TEST_SCENE_QUOTA_HMAC_SECRET),
     auditIds: ids,
@@ -261,7 +268,7 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     // 006 (T862..T868): ganchos de privacidad de la escena en la transacción de la causa; sin escena no hay efecto (INV-ESC6-019).
     sceneHooks: new SceneLifecycleHooks(),
     // 022 (T3269): asistente de IA del dueno; `fake` por defecto y apagado (`ai.owner.enabled=false`) hasta que Neo lo encienda; el driver real no arranca sin el acta de T3275.
-    ...(emailConfig === null ? {} : { email: { sender: new ResendEmailSender({ apiKey: emailConfig.apiKey, from: emailConfig.from }), publicBaseUrl: config.publicBaseUrl ?? `http://127.0.0.1:${config.port}`, adminNoticeRecipients: config.adminEmails } }),
+    ...(emailConfig === null ? {} : { email: { sender: new ResendEmailSender({ apiKey: emailConfig.apiKey, from: emailConfig.from }), publicBaseUrl, adminNoticeRecipients: config.adminEmails, suppression: new RepositoryEmailSuppression(persistence.uow, () => emailLists.suppressionKey), unsubscribe: new HmacUnsubscribeLinks(publicBaseUrl, () => emailLists.unsubscribeKey), requireUnsubscribe: true } }),
     ai: composeAiServices(loadAiConfig(), persistence.parameters, () => Date.parse(clock.nowIsoTimestamp()), localAccessToken),
     ...(mediaStorage === null ? {} : { scene: composeSceneServices(config, { run: runScene, ...(localAccessToken === null ? {} : { getAccessToken: async (): Promise<string> => localAccessToken, localInProcessDispatch: true }), readPromptBlocks: createScenePromptBlocksReader({ repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) }), ...sceneProvider, selectionSource: { repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) } }) }),
     ...(shareSecret === null ? {} : { sharing: { tokens: new CryptoTokenGenerator(), ipHmacSecret: shareSecret, limiter: new SharedAccessLimiter(), petsCreateEnabled: config.sharePetsCreateEnabled } }),

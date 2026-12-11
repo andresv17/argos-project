@@ -144,6 +144,7 @@ import { ListEmailInvitationsUseCase, ResendEmailInvitationUseCase, RevokeEmailI
 import { ResendEmailVerificationUseCase, VerifyEmailUseCase } from '../../../application/use-cases/email-verification-use-cases.ts';
 import { ConfirmPasswordResetUseCase, RequestPasswordResetUseCase } from '../../../application/use-cases/password-reset-use-cases.ts';
 import { KeyedHourLimiter } from '../keyed-hour-limiter.ts';
+import { GetEmailSubscriptionsUseCase, PutEmailSubscriptionsUseCase, ReceiveEmailProviderEventUseCase, UnsubscribeUseCase, ValidateUnsubscribeTokenUseCase } from '../../../application/use-cases/email-lists.ts';
 import { EmailInvitationIpLimiter } from '../email-invitation-rate-limit.ts';
 import type { ApplicationDeps } from '../../../application/use-cases/use-case-support.ts';
 
@@ -173,6 +174,12 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     // 023 F R1 (T3738/T3739): restablecimiento de contrasena por correo; limitadores por IP y por correo (clave HMAC) con el reloj inyectado.
     requestPasswordReset: new RequestPasswordResetUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), new KeyedHourLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
     confirmPasswordReset: new ConfirmPasswordResetUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    // 023 F R4 (T3761..T3763): listas de correo, baja en un clic (limitador por IP propio por accion), supresion y webhook del proveedor.
+    getEmailSubscriptions: new GetEmailSubscriptionsUseCase(deps),
+    putEmailSubscriptions: new PutEmailSubscriptionsUseCase(deps, new KeyedHourLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    unsubscribeEmail: new UnsubscribeUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    validateUnsubscribeToken: new ValidateUnsubscribeTokenUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    receiveEmailProviderEvent: new ReceiveEmailProviderEventUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
     register: new RegisterUserUseCase(deps),
     login: new LoginUseCase(deps),
     logout: new LogoutUseCase(deps),

@@ -39,6 +39,7 @@ import { RotatePhoneHmacKeyUseCase, RunEmergencyMaintenanceUseCase } from './eme
 import { expireLapsedDisputes, purgeExpiredDisputeEvidence, sweepOrphanDisputeEvidence } from './chip-dispute-retention.ts';
 import { retentionCutoffs } from '../../domain/sharing/share-link.ts';
 import { EMAIL_DISPATCH_RETENTION_DAYS } from '../../domain/notifications/email-topics.ts';
+import { EMAIL_LISTS_RETENTION_DAYS } from '../../domain/email/unsubscribe-token.ts';
 import { monthlyAnniversary, parseIsoCalendarDate, shiftIsoTimestamp } from '../../domain/shared/date-utils.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { MaintenanceCounts, MaintenanceCutoffs } from '../ports/unit-of-work.port.ts';
@@ -533,6 +534,29 @@ export async function purgeNotificationEmailDispatch(deps: Pick<ApplicationDeps,
 }
 
 /**
+ * Retención de las listas de correo y la supresión (023, Bloque F, R4, T3761; D-R4-05, INV-023-013): borra por lotes las filas de BAJA de `email_subscriptions` con `updated_at` de más de 24 meses y las direcciones de
+ * `email_suppressions` sin nuevos eventos en 24 meses. Mismo patrón que `purgeNotificationEmailDispatch` (UoW con `lock_timeout` corto por lote, presupuesto de tiempo, idempotente, solo conteos, nunca lanza).
+ * @implements REQ-INV23-023, REQ-INV23-024, INV-023-013
+ */
+export async function purgeEmailLists(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<number> {
+  const startedAt = deps.clock.nowIsoTimestamp();
+  let purged = 0;
+  try {
+    const cutoff = shiftIsoTimestamp(startedAt, -EMAIL_LISTS_RETENTION_DAYS * DAY_MS);
+    for (const step of [(r: RepositorySet) => r.emailSubscriptions.purgeUnsubscribedBefore(cutoff, EMAIL_ROWS_PURGE_BATCH), (r: RepositorySet) => r.emailSuppressions.purgeBefore(cutoff, EMAIL_ROWS_PURGE_BATCH)]) {
+      for (;;) {
+        const batch = await deps.uow.runInTransaction(step, { lockTimeoutMs: EMAIL_ROWS_PURGE_LOCK_TIMEOUT_MS });
+        purged += batch;
+        if (batch < EMAIL_ROWS_PURGE_BATCH || Date.parse(deps.clock.nowIsoTimestamp()) - Date.parse(startedAt) >= EMAIL_ROWS_PURGE_STEP_BUDGET_MS) break;
+      }
+    }
+  } catch (error) {
+    reportMaintenanceFailure('purgeEmailLists', error); // sin identificadores; la siguiente pasada reanuda
+  }
+  return purged;
+}
+
+/**
  * Retención de los tokens de restablecimiento de contraseña (023, Bloque F, R1, T3738; REQ-INV23-013, INV-023-013): borra, por lotes, los consumidos o vencidos con `created_at <= ahora − 7 días`; un token vigente no
  * se toca. Mismo patrón que `purgeEmailInvitationRows` (UoW con `lock_timeout` corto por lote, presupuesto de tiempo, idempotente, solo un conteo, nunca lanza).
  * @implements REQ-INV23-013, INV-023-013
@@ -772,6 +796,7 @@ export async function runMaintenance(
   await purgeFinderContacts(deps); // 023 G (T3655, REQ-QRC23-004): contactos del lector del QR vencidos (45 días) y claves del limitador de más de 2 h; solo conteos
   await purgeEmailInvitationRows(deps); // 023 F: retención de email_invitations (plazo = invitations.email.ttl_days) y de email_verification_tokens; solo conteos
   await purgeNotificationEmailDispatch(deps); // 023 F R3: reservas de envío de correo de notificaciones con más de 45 días; solo un conteo
+  await purgeEmailLists(deps); // 023 F R4: bajas de Novedades y direcciones suprimidas con 24 meses sin eventos; solo conteos
   await purgePasswordResetTokens(deps); // 023 F R1: retención de password_reset_tokens (7 días); solo un conteo
   await purgeCareData(deps);
   await purgeCareLinkData(deps);

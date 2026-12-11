@@ -76,6 +76,7 @@ export function deliverEmailVerification(deps: ApplicationDeps, pending: Pending
     try {
       // H-04: `email.sending_paused` cubre tambien los correos de verificacion; se reevalua al enviar (envio diferido).
       if ((await deps.uow.runInTransaction((r) => readEmailInvitationParameters(r))).sendingPaused) return;
+      if (email.suppression !== undefined && (await email.suppression.isSuppressed(pending.to, 'ALL'))) return; // rebote duro bloquea; una queja no (H-R4-02)
       await email.sender.send({ to: pending.to, ...buildVerificationEmail({ publicBaseUrl: email.publicBaseUrl, token: pending.token, ttlHours: pending.ttlHours }) });
     } catch (error) {
       deps.structuredLog?.warn('email_verification_send_failed', { reason: error instanceof EmailSendError ? error.reason : 'UNKNOWN', providerStatus: error instanceof EmailSendError ? error.providerStatus : null });

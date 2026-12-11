@@ -31,6 +31,7 @@ import {
 import { postgresEmailVerificationRepository } from './postgres-email-verification-repository.ts';
 import { postgresPasswordResetRepository } from './postgres-password-reset-repository.ts';
 import { postgresNotificationEmailRepository } from './postgres-notification-email-repository.ts';
+import { postgresEmailSubscriptionRepository, postgresEmailSuppressionRepository } from './postgres-email-lists-repository.ts';
 import { postgresEmailInvitationRepository } from './postgres-email-invitation-repository.ts';
 import { validateUserPublicProfile } from '../../../generated/v31/index.ts';
 import { authIdentityRepository, oauthFlowRepository } from './postgres-auth-repositories.ts';
@@ -1022,5 +1023,7 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     emailVerifications: postgresEmailVerificationRepository(client),
     passwordResets: postgresPasswordResetRepository(client),
     notificationEmail: postgresNotificationEmailRepository(client),
+    emailSubscriptions: postgresEmailSubscriptionRepository(client),
+    emailSuppressions: postgresEmailSuppressionRepository(client),
   };
 }

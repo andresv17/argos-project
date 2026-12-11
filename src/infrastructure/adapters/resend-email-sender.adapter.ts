@@ -32,12 +32,14 @@ export class ResendEmailSender implements EmailSenderPort {
   }
 
   async send(message: EmailMessage): Promise<void> {
+    // R4 (D-R4-04, T3762): un correo de notificacion o de lista sin List-Unsubscribe NO sale (falla cerrado, antes de tocar la red); los transaccionales no llevan baja.
+    if ((message.category === 'NOTIFICATION' || message.category === 'LIST') && (message.headers?.['List-Unsubscribe'] === undefined || message.headers['List-Unsubscribe-Post'] === undefined)) throw new EmailSendError('MISSING_UNSUBSCRIBE');
     let response: Response;
     try {
       response = await this.doFetch(RESEND_ENDPOINT, {
         method: 'POST',
         headers: { authorization: `Bearer ${this.apiKey}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ from: this.from, to: [message.to], subject: message.subject, text: message.text, html: message.html }),
+        body: JSON.stringify({ from: this.from, to: [message.to], subject: message.subject, text: message.text, html: message.html, ...(message.headers === undefined ? {} : { headers: message.headers }) }),
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (error) {
