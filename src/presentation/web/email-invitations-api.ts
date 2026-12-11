@@ -5,7 +5,7 @@
  *
  * @implements REQ-INV23-002, REQ-INV23-005, REQ-INV23-006, REQ-INV23-010, INV-023-004
  */
-import type { operations } from '../../generated/v45/api/openapi-types.ts';
+import type { operations } from '../../generated/v46/api/openapi-types.ts';
 import { notifyActivity } from './activity.ts';
 
 export interface EmailInvitationRow {

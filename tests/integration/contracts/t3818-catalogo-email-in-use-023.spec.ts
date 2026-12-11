@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { PASSWORDS, canonicalState } from '../../fixtures/application-harness.ts';
 import { GOOGLE_CODE, SequentialEntropy, fakeGoogleOidc } from '../../fixtures/google-fixtures.ts';
-import { ERROR_CATALOG } from '../../../src/generated/v45/errors/error-codes.ts';
+import { ERROR_CATALOG } from '../../../src/generated/v46/errors/error-codes.ts';
 import { EMAIL_IN_USE_MESSAGE } from '../../../src/domain/auth/email-in-use.ts';
 import { EMAIL_IN_USE_MESSAGE as EMAIL_IN_USE_MESSAGE_WEB } from '../../../src/presentation/web/api.ts';
 import { createApi, createIdentityApi, type Api, type ApiResponse } from '../api/api-harness.ts';

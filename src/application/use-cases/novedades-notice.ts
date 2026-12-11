@@ -12,7 +12,7 @@
  * @implements REQ-INV23-028, REQ-INV23-022, INV-023-013, EDGE-023-026
  */
 import { DomainError } from '../../generated/v40/index.ts';
-import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
 import { listUnsubscribeHeaders } from '../../domain/email/list-email-footer.ts';
 import { buildNewsPublishedEmail, newsLinkOf, NEWS_HEADLINE_MAX, NEWS_VERSION } from '../../domain/email/news-template.ts';
 import { EmailSendError } from '../ports/email-sender.port.ts';
@@ -50,7 +50,7 @@ function parseBody(body: unknown): { readonly version: string; readonly headline
   const headline = record['headline'];
   if (typeof version !== 'string' || !NEWS_VERSION.test(version)) throw invalid('version', 'La version debe tener la forma MAYOR.MENOR.PARCHE.');
   if (typeof headline !== 'string' || headline.trim() === '' || headline.length > NEWS_HEADLINE_MAX) throw invalid('headline', 'El titulo es obligatorio y breve.');
-  if (record['confirm'] !== true) throw new DomainErrorV45('ERR-ADM23-CONFIRM-REQUIRED');
+  if (record['confirm'] !== true) throw new DomainErrorV46('ERR-ADM23-CONFIRM-REQUIRED');
   return { version, headline };
 }
 
@@ -63,9 +63,9 @@ export class SendNovedadesNoticeUseCase {
     const { version, headline } = parseBody(body);
     const { deps } = this;
     const email = deps.email;
-    if (email === undefined) throw new DomainErrorV45('ERR-INV23-SENDING-PAUSED');
+    if (email === undefined) throw new DomainErrorV46('ERR-INV23-SENDING-PAUSED');
     const gate = await deps.uow.runInTransaction(async (r) => ({ mode: await readEmailSendingMode(r), cap: await readNovedadesMaxRecipients(r) }));
-    if (gate.mode !== 'ALL') throw new DomainErrorV45('ERR-INV23-SENDING-PAUSED');
+    if (gate.mode !== 'ALL') throw new DomainErrorV46('ERR-INV23-SENDING-PAUSED');
     const { cap } = gate;
     const dedupeKey = `NEWS_PUBLISHED:${version}`;
     const maxScanned = Math.max(MAX_SCANNED_FLOOR, cap * MAX_SCANNED_FACTOR);
@@ -89,7 +89,7 @@ export class SendNovedadesNoticeUseCase {
           const stopAt = deps.clock.nowIsoTimestamp();
           await deps.uow.runInTransaction((r) => r.adminAudit.insert({ id: deps.auditIds.nextId(), adminId: actor.adminId, action: NEWS_NOTICE_AUDIT_ACTION, objectRef: `news:${version}`, occurredAt: stopAt }));
           deps.structuredLog?.warn('novedades_email_paused_mid_send', { sent, failed }); // los ya enviados quedan reservados (at-most-once)
-          throw new DomainErrorV45('ERR-INV23-SENDING-PAUSED');
+          throw new DomainErrorV46('ERR-INV23-SENDING-PAUSED');
         }
         scanned += 1;
         try {

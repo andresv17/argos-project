@@ -5,7 +5,7 @@
  *
  * @implements REQ-AUT23-014, INV-023-001
  */
-import type { components } from '../../generated/v45/api/openapi-types.ts';
+import type { components } from '../../generated/v46/api/openapi-types.ts';
 import { unwrap, type AccountApi } from './api.ts';
 
 type SelfEmailsDelta = components['schemas']['SelfEmailsDelta'];

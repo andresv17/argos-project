@@ -13,7 +13,7 @@
  * @implements REQ-INV23-012, REQ-INV23-013, INV-023-012, INV-023-013, EDGE-023-023, EDGE-023-024, EDGE-023-025
  */
 import { DomainError, validateChangePasswordInput, type ChangePasswordInput } from '../../generated/index.ts';
-import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
 import { normalizeInviteEmail, hashInviteToken, isInviteTokenShape } from '../../domain/invitations/email-invitation.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { normalizeLoginIdentifier } from '../../domain/auth/auth-policies.ts';
@@ -56,7 +56,7 @@ export async function readPasswordResetParameters(r: RepositorySet): Promise<Pas
 }
 
 const schemaError = (detail: string, field: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field);
-const tokenInvalid = (): DomainErrorV45 => new DomainErrorV45('ERR-AUTH23-RESET-TOKEN-INVALID');
+const tokenInvalid = (): DomainErrorV46 => new DomainErrorV46('ERR-AUTH23-RESET-TOKEN-INVALID');
 
 function parseBody(input: unknown, keys: readonly string[]): Record<string, unknown> {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) throw schemaError('El cuerpo debe ser un objeto.', keys[0] ?? 'body');

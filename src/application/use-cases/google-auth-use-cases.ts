@@ -47,7 +47,7 @@ import { mapUsernameViolation } from './username-violation.ts';
 import { EmailInUseError } from '../../domain/auth/email-in-use.ts';
 import { mapEmailViolation } from './email-violation.ts';
 import { assertMatchesSchema, type ApplicationDeps, type GoogleServices } from './use-case-support.ts';
-import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
 import { findLiveInvitation } from './email-invitation-use-cases.ts';
 import { consumeInvitationAtSignup, requireInvitationById, splitInviteToken } from './email-invitation-signup.ts';
 
@@ -191,7 +191,7 @@ export class StartGoogleInviteUseCase {
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction(async (repositories) => {
       const row = await findLiveInvitation(repositories, token, now);
-      if (row === null) throw new DomainErrorV45('ERR-INV23-NOT-FOUND');
+      if (row === null) throw new DomainErrorV46('ERR-INV23-NOT-FOUND');
       return beginAuthorization(google, repositories, now, 'LOGIN', null, null, undefined, row.id);
     });
   }

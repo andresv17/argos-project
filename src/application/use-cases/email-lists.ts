@@ -9,7 +9,7 @@
  * @implements REQ-INV23-021, REQ-INV23-023, REQ-INV23-024, INV-023-012, INV-023-013, EDGE-023-027, EDGE-023-028
  */
 import { DomainError } from '../../generated/v40/index.ts';
-import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
 import {
   DEVELOPMENT_SUPPRESSION_HMAC_SECRET,
   DEVELOPMENT_UNSUBSCRIBE_HMAC_SECRET,
@@ -50,7 +50,7 @@ export interface HourLimiter {
   consume(key: string, maxPerHour: number): void;
 }
 
-const unsubscribeInvalid = (): DomainErrorV45 => new DomainErrorV45('ERR-EML23-UNSUBSCRIBE-INVALID');
+const unsubscribeInvalid = (): DomainErrorV46 => new DomainErrorV46('ERR-EML23-UNSUBSCRIBE-INVALID');
 const schemaError = (field: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', undefined, field);
 
 /** Adaptador real del puerto de supresion: consulta `email_suppressions` por el HMAC de la direccion (clave y version vigentes). */

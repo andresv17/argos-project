@@ -11,7 +11,7 @@
  */
 import { generateTemporaryPassword } from '../../domain/admin/admin-credential.ts';
 import { DomainError as DomainErrorV37 } from '../../generated/v37/index.ts';
-import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
 import { DomainError } from '../../generated/index.ts';
 import { bogotaDayBounds } from '../../domain/suggestions/suggestion-quota.ts';
 import { usernameKeyOf } from '../../domain/account/user-existence-trace.ts';
@@ -76,7 +76,7 @@ const SCENE_UTC_OFFSET_MINUTES = -300;
 const REF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const invalid = (field: string, detail: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field);
-export const userNotFound = (): DomainErrorV45 => new DomainErrorV45('ERR-USR23-NOT-FOUND');
+export const userNotFound = (): DomainErrorV46 => new DomainErrorV46('ERR-USR23-NOT-FOUND');
 
 /** Solo SUPER_ADMIN; cualquier otro rol recibe el 403 de rol de la puerta única. */
 export function assertSuperAdmin(actor: AdminActor): void {
@@ -298,7 +298,7 @@ export class AdminResetUserPasswordUseCase {
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction(async (r) => {
       const account = await requireActiveAccount(r, ref);
-      if (!hasPassword(account.passwordHash)) throw new DomainErrorV45('ERR-USR23-GOOGLE-ONLY');
+      if (!hasPassword(account.passwordHash)) throw new DomainErrorV46('ERR-USR23-GOOGLE-ONLY');
       const temporaryPassword = generateTemporaryPassword(entropy);
       await r.users.update({ ...account, passwordHash: await this.deps.hasher.hash(temporaryPassword) });
       await r.users.setTemporaryPasswordState(account.id, now); // T3579: must_change_password = true y hora de emision (caducidad de 24 h)

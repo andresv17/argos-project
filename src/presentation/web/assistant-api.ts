@@ -5,7 +5,7 @@
  *
  * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-012, REQ-IAD22-013, INV-022-007, INV-AUTH-007
  */
-import type { components } from '../../generated/v45/api/openapi-types.ts';
+import type { components } from '../../generated/v46/api/openapi-types.ts';
 import { notifyActivity } from './activity.ts';
 
 /** 023 (T3534/T3824): forma de `GET /assistant/status` tomada de `ai-assistant` 0.5.3 compilado (v45); incluye monthlyQuota, monthlyRemaining, quota.period y globalCapWindow. `limits` se ensancha a `number` porque el contrato los fija como constantes (500/512/6) y el cliente solo los lee del servidor. */

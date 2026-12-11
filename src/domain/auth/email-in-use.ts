@@ -1,10 +1,10 @@
-import { ERROR_CATALOG } from '../../generated/v45/errors/error-codes.ts';
-import type { ProblemDetails } from '../../generated/v45/schemas/types.ts';
+import { ERROR_CATALOG } from '../../generated/v46/errors/error-codes.ts';
+import type { ProblemDetails } from '../../generated/v46/schemas/types.ts';
 
 /**
  * Correo ya en uso (Feature 023, Bloque A, enmienda E1, [GH:#169]; contrato `auth-registration` 0.2.0 y catalogo 0.2.0 APPROVED por Neo; REQ-AUT23-009, INV-023-010, EDGE-023-019, EDGE-023-020).
  * - Un correo normalizado tiene un solo titular entre `users.email` y `auth_identities.email`; quien lo pide estando en uso recibe 409 `ERR-AUTH23-EMAIL-IN-USE` con el mismo cuerpo siempre.
- * - `code`, `title`, `status`, `type`, `detail` e `invariantRef` salen del catalogo compilado `src/generated/v45/` (T3818; catalogo 0.2.1 APPROVED, T3823: texto con tilde e invariante INV-023-010).
+ * - `code`, `title`, `status`, `type`, `detail` e `invariantRef` salen del catalogo compilado `src/generated/v46/` (T3818; catalogo 0.2.1 APPROVED, T3823: texto con tilde e invariante INV-023-010).
  * - Sin revelar el titular: el mensaje es el del catalogo y el campo es `email`.
  *
  * @implements REQ-AUT23-009, INV-023-010, ERR-AUTH23-EMAIL-IN-USE

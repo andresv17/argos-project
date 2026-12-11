@@ -5405,3 +5405,4 @@
 - 2026-12-11 morpheus: oracle 4b75b3a/1c8965a PASS CON CONDICIONES (a4de5c6); despacho keymaker T3784.
 - 2026-12-11 keymaker T3784: compile-contracts --feature 023 -> src/generated/v46 (APPROVED completos, rc 0); gates 4/4 OK; imports v45 intactos; sin push/[x].
 - 2026-12-11 oracle: T3784 v46 (3ed47af) y T3776 R1..R6 PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA); claude/veredicto-oracle-T3784-T3776-3ed47af-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 keymaker T3784 2a mitad: imports v45->v46 migrados (21 archivos); retiro de declaraciones manuales pendiente; gates verdes; commit local.

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { components, operations } from '../../src/generated/v45/api/openapi-types.ts';
+import type { components, operations } from '../../src/generated/v46/api/openapi-types.ts';
 import { EMAIL_INVITATION_ADMIN_KEYS, EMAIL_VERIFICATION_ADMIN_KEYS } from '../../src/domain/platform/admin-parameter-catalog.ts';
 
 /** Contratos firmados del Bloque F compilados en v45 (email-invitations 0.1.1, admin-parameters 1.15.4) y el codigo alineado. REQ-INV23-005, REQ-INV23-009, REQ-ADM23-009. */

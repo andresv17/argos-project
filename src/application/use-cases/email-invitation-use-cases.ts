@@ -8,7 +8,7 @@
  * @implements REQ-INV23-002, REQ-INV23-003, REQ-INV23-005, REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, REQ-INV23-009, REQ-INV23-010, INV-023-003, INV-023-004
  */
 import { DomainError } from '../../generated/index.ts';
-import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
 import { buildInvitationEmail } from '../../domain/invitations/email-invitation-template.ts';
 import {
   EMAIL_INVITATION_CONTEXT_KINDS,
@@ -78,8 +78,8 @@ export async function readEmailInvitationParameters(r: RepositorySet): Promise<E
   };
 }
 
-const notFound = (): DomainErrorV45 => new DomainErrorV45('ERR-INV23-NOT-FOUND');
-const sendingPaused = (): DomainErrorV45 => new DomainErrorV45('ERR-INV23-SENDING-PAUSED');
+const notFound = (): DomainErrorV46 => new DomainErrorV46('ERR-INV23-NOT-FOUND');
+const sendingPaused = (): DomainErrorV46 => new DomainErrorV46('ERR-INV23-SENDING-PAUSED');
 const invalid = (detail: string, field: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field);
 
 /** Contexto que fijan las integraciones internas (Tipi, cuidador, co-propiedad); el endpoint público no lo acepta (se ignora). */
@@ -198,7 +198,7 @@ export class SendEmailInvitationUseCase {
       const params = await readEmailInvitationParameters(r);
       assertSendingAllowed(this.deps, params);
       this.ipLimiter.consume(clientIp, params.ipPerHour);
-      if ((await r.emailInvitations.countActiveByInviter(userId, now)) >= params.maxActive) throw new DomainErrorV45('ERR-INV23-LIMIT-REACHED');
+      if ((await r.emailInvitations.countActiveByInviter(userId, now)) >= params.maxActive) throw new DomainErrorV46('ERR-INV23-LIMIT-REACHED');
       // Ya hay una vigente del mismo invitador para el mismo correo: respuesta idéntica sin segunda fila ni segundo correo (solo ve lo suyo).
       if ((await r.emailInvitations.findActiveByInviterAndEmail(userId, this.service.emailHash(email), now)) !== null) return null;
       return this.service.issue(r, { inviterUserId: userId, email, context: null, params, now });
@@ -248,11 +248,11 @@ export class ResendEmailInvitationUseCase {
       // Ajena, inexistente, ya no pendiente, VENCIDA (H-01: reenviar no resucita una invitacion vencida) o con otro correo: el mismo 404 (no revela cuál).
       if (row === null || row.inviterUserId !== userId || row.status !== 'PENDING' || row.expiresAt <= now || !matchesEmailHash(this.deps, row, email)) throw notFound();
       // T-2: tope de reenvios por invitacion y enfriamiento de 60 s (frontera: a los 60 s exactos ya se puede; con 5 reenvios hechos, no).
-      if (row.resendCount >= RESEND_MAX_PER_INVITATION) throw new DomainErrorV45('ERR-INV23-LIMIT-REACHED');
+      if (row.resendCount >= RESEND_MAX_PER_INVITATION) throw new DomainErrorV46('ERR-INV23-LIMIT-REACHED');
       const waitMs = Date.parse(row.lastSentAt) + RESEND_COOLDOWN_SECONDS * 1000 - Date.parse(now);
       if (waitMs > 0) throw new ResendCooldownError(Math.ceil(waitMs / 1000));
       // H-01: el tope de activas rige tambien al reenviar. La fila reenviada ya cuenta como activa; si las DEMAS ya llenan el tope (p. ej. /admin lo bajo), no se reenvia.
-      if ((await r.emailInvitations.countActiveByInviter(userId, now)) - 1 >= params.maxActive) throw new DomainErrorV45('ERR-INV23-LIMIT-REACHED');
+      if ((await r.emailInvitations.countActiveByInviter(userId, now)) - 1 >= params.maxActive) throw new DomainErrorV46('ERR-INV23-LIMIT-REACHED');
       const token = this.deps.tokens.nextConfirmationToken();
       if (!(await r.emailInvitations.rotateToken(id, hashInviteToken(token), addDaysIso(now, params.ttlDays), now))) throw notFound();
       const inviter = await r.users.findById(userId);

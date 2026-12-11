@@ -8,7 +8,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ERROR_CATALOG } from '../../../src/generated/v45/errors/error-codes.ts';
+import { ERROR_CATALOG } from '../../../src/generated/v46/errors/error-codes.ts';
 
 const ROOT = join(__dirname, '..', '..', '..');
 const FORBIDDEN = /Bogot/i;

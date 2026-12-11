@@ -10,7 +10,7 @@
  *
  * @implements REQ-ADM23-010, REQ-ADM23-001, REQ-ADM23-002, INV-023-007
  */
-import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
 import { DomainError } from '../../generated/index.ts';
 import { SUPER_ADMIN } from '../../domain/admin/platform-role.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
@@ -51,7 +51,7 @@ async function superAdminIdentities(deps: ApplicationDeps, r: RepositorySet): Pr
 function parseConfirm(body: unknown): void {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'El cuerpo debe ser un objeto.', 'body');
   if (Object.keys(body).some((key) => key !== 'confirm')) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'El cuerpo contiene una propiedad no permitida.', 'body');
-  if ((body as { confirm?: unknown }).confirm !== true) throw new DomainErrorV45('ERR-ADM23-CONFIRM-REQUIRED');
+  if ((body as { confirm?: unknown }).confirm !== true) throw new DomainErrorV46('ERR-ADM23-CONFIRM-REQUIRED');
 }
 
 export class ResetAdministratorsQuotaUseCase {

@@ -16,7 +16,7 @@ import { monthOf, shiftIsoDate } from '../../domain/ai/ai-days.ts';
 import { hashToken } from '../../domain/sharing/share-token.ts';
 import { buildClinicalSummary } from '../../domain/summary/clinical-summary.ts';
 import { DomainError } from '../../generated/v44/index.ts';
-import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
+import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
 import type { AiUsageKey } from '../ports/ai-usage.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import { globalMonthlyKey, globalWindowKey, readAiParameters } from './ai-assistant-use-cases.ts';
@@ -39,7 +39,7 @@ export class VetQuotaExceededError extends DomainError {
 }
 
 /** 429 `ERR-VET-LINK-CAP-REACHED` (023, T3616; catalogo v45 0.2.3, REQ-ADM23-012): el enlace gasto sus consultas de toda la vida (`ai.vet.link_total_cap`); cuentan tambien las rechazadas por fuera de tema. */
-export class VetLinkCapReachedError extends DomainErrorV45 {
+export class VetLinkCapReachedError extends DomainErrorV46 {
   constructor() {
     super('ERR-VET-LINK-CAP-REACHED');
     this.name = 'VetLinkCapReachedError';

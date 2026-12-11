@@ -20,7 +20,7 @@ import { parseAssistantOutput } from '../../domain/ai/ai-output.ts';
 import { buildAssistantPrompt, buildPetContext } from '../../domain/ai/ai-prompt.ts';
 import { buildClinicalSummary } from '../../domain/summary/clinical-summary.ts';
 import { DomainError, type components } from '../../generated/v44/index.ts';
-import { DomainError as DomainErrorV45, ERROR_CATALOG, type components as componentsV45 } from '../../generated/v45/index.ts';
+import { DomainError as DomainErrorV46, ERROR_CATALOG, type components as componentsV46 } from '../../generated/v46/index.ts';
 import { hasUnifiedAiConsent, grantUnifiedAiConsent, withdrawUnifiedAiConsent } from './ai-consent-use-cases.ts';
 import { recordAiAudit } from './ai-audit.ts';
 import { purgeObjects } from './media-use-cases.ts';
@@ -30,7 +30,7 @@ import { requirePetAction, type AiServices, type ApplicationDeps } from './use-c
 
 export type AssistantAnswer = components['schemas']['AssistantAnswer'];
 // 023 (T3534/T3824): `ai-assistant` 0.5.1 (v45) reemplaza a `AssistantStatus` de 0.1.0 y agrega `monthlyQuota`/`monthlyRemaining`.
-export type AssistantStatus = componentsV45['schemas']['AssistantStatusDelta'];
+export type AssistantStatus = componentsV46['schemas']['AssistantStatusDelta'];
 export type AssistantConsent = components['schemas']['AssistantConsent'];
 export type AssistantStoredTurn = components['schemas']['AssistantStoredTurn'];
 export type AssistantHistory = components['schemas']['AssistantHistory'];
@@ -48,7 +48,7 @@ export class AiQuotaExceededError extends DomainError {
   }
 }
 /** 429 `ERR-AI-MONTHLY-QUOTA-EXCEEDED` (023, T3534; catalogo v45 0.2.1, REQ-CUP23-001): cupo mensual por persona agotado con el diario libre. */
-export class AiMonthlyQuotaExceededError extends DomainErrorV45 {
+export class AiMonthlyQuotaExceededError extends DomainErrorV46 {
   constructor() {
     super('ERR-AI-MONTHLY-QUOTA-EXCEEDED');
     this.name = 'AiMonthlyQuotaExceededError';
