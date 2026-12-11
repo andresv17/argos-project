@@ -74,14 +74,14 @@ export interface NotificationEmailPreferencesViewProps {
 function StatusNotice({ status }: { readonly status: EmailStatus }): JSX.Element | null {
   if (status === 'VERIFIED') return null;
   return (
-    <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
-      ⚠ {status === 'UNVERIFIED' ? EMAIL_PREF_UNVERIFIED : EMAIL_PREF_NO_EMAIL}{' '}
+    <StatusBubble variant="warning">
+      {status === 'UNVERIFIED' ? EMAIL_PREF_UNVERIFIED : EMAIL_PREF_NO_EMAIL}{' '}
       {status === 'NO_PRIMARY_EMAIL' ? (
         <a href="/cuenta?tab=datos" className="inline-flex min-h-11 items-center underline">
           Ir a Mi cuenta
         </a>
       ) : null}
-    </p>
+    </StatusBubble>
   );
 }
 
@@ -95,7 +95,7 @@ export function NotificationEmailPreferencesView({ preferences, loadFailed, stat
         Preferencias de correo
       </h2>
       <p className="max-w-prose text-sm text-slate-700">{EMAIL_PREF_INTRO}</p>
-      {loading ? <p role="status" className="text-sm text-slate-700">Cargando tus preferencias de correo…</p> : null}
+      {loading ? <p aria-live="polite" className="text-sm text-slate-700">Cargando tus preferencias de correo…</p> : null}
       {loadFailed ? (
         <div className="grid gap-2">
           <StatusBubble variant="error">{EMAIL_PREF_LOAD_ERROR}</StatusBubble>
@@ -106,14 +106,10 @@ export function NotificationEmailPreferencesView({ preferences, loadFailed, stat
       ) : null}
       {preferences === null ? null : <StatusNotice status={preferences.emailStatus} />}
       {failedTopic === null ? null : (
-        <p role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-800">
-          No pudimos guardar «{labelOf(failedTopic)}». Se mantiene como estaba.
-        </p>
+        <StatusBubble variant="error">No pudimos guardar «{labelOf(failedTopic)}». Se mantiene como estaba.</StatusBubble>
       )}
       {failedList ? (
-        <p role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-800">
-          No pudimos guardar «{NOVEDADES_LABEL}». Se mantiene como estaba.
-        </p>
+        <StatusBubble variant="error">No pudimos guardar «{NOVEDADES_LABEL}». Se mantiene como estaba.</StatusBubble>
       ) : null}
       {preferences === null || novedades === null ? null : (
         <>
@@ -123,7 +119,7 @@ export function NotificationEmailPreferencesView({ preferences, loadFailed, stat
               <div className="min-w-0 flex-1">
                 <span id="email-NOVEDADES-l" className="block text-base font-bold text-slate-900">{NOVEDADES_LABEL}</span>
                 <span id="email-NOVEDADES-d" className="mt-1 block text-sm text-slate-700">{NOVEDADES_COVERAGE}</span>
-                <span id="email-NOVEDADES-st" role="status" className={`mt-1.5 block min-h-5 text-xs font-semibold ${novedades.state === 'error' ? 'text-red-800' : 'text-emerald-900'}`}>
+                <span id="email-NOVEDADES-st" aria-live="polite" aria-atomic="true" className={`mt-1.5 block min-h-5 text-xs font-semibold ${novedades.state === 'error' ? 'text-red-800' : 'text-emerald-900'}`}>
                   {novedades.state === 'saving' ? 'Guardando…' : novedades.state === 'saved' ? '✓ Guardado' : novedades.state === 'error' ? '⚠ No se guardó. Reintenta.' : ''}
                 </span>
               </div>
@@ -148,7 +144,7 @@ export function NotificationEmailPreferencesView({ preferences, loadFailed, stat
                   <span id={`email-${topic}-l`} className="block text-base font-bold text-slate-900">{label}</span>
                   <span id={`email-${topic}-d`} className="mt-1 block text-sm text-slate-700">{coverage}</span>
                   {defaultOn ? <span className="mt-1.5 inline-block rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-bold text-slate-800">Activado por defecto</span> : null}
-                  <span id={`email-${topic}-st`} role="status" className={`mt-1.5 block min-h-5 text-xs font-semibold ${state === 'error' ? 'text-red-800' : 'text-emerald-900'}`}>{stateText}</span>
+                  <span id={`email-${topic}-st`} aria-live="polite" aria-atomic="true" className={`mt-1.5 block min-h-5 text-xs font-semibold ${state === 'error' ? 'text-red-800' : 'text-emerald-900'}`}>{stateText}</span>
                 </div>
                 <button
                   type="button"

@@ -13,6 +13,7 @@ import { downloadBlobAs } from '../emergency-view.ts';
 import { buildPetCardModel, PET_CARD_TEXTS, petCardInputFromProfile, type PetCardModel } from '../pet-card-view.ts';
 import { canSharePng, loadPetCardPhoto, renderPetCardPng, sharePetCard, type PetCardPhoto, type PetCardPng } from '../pet-card-render.ts';
 import { Button } from './Field.tsx';
+import { StatusBubble, type StatusVariant } from './StatusBubble.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
 
 export const PET_CARD_UI = {
@@ -37,6 +38,7 @@ export const PET_CARD_UI = {
   downloaded: (fileName: string): string => `Listo: guardamos «${fileName}» en tu dispositivo.`,
 } as const;
 
+const NOTICE_VARIANT: Readonly<Record<'ok' | 'info' | 'err', StatusVariant>> = { ok: 'success', info: 'guide', err: 'error' };
 type Notice = { readonly kind: 'ok' | 'info' | 'err'; readonly text: string } | null;
 
 export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false }: { readonly profile: PetProfile; readonly age: ComputedAge | null; readonly qrSvg?: string | null; /** M-02 (Neo): tarjeta de emergencia desactivada; avisa que los PNG ya descargados conservan un QR que ya no funciona. */ readonly qrCardOff?: boolean }): JSX.Element {
@@ -173,33 +175,25 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false 
               />
             )}
           </div>
-          {failed ? (
-            <p role="alert" className="rounded-xl border border-red-700 bg-red-50 p-3 text-sm font-semibold text-red-900">
-              {PET_CARD_UI.failed}
-            </p>
-          ) : null}
+          {failed ? <StatusBubble variant="error">{PET_CARD_UI.failed}</StatusBubble> : null}
           {photoFailed ? (
-            <div role="status" className="grid gap-2 rounded-xl border border-amber-700 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+            <StatusBubble variant="warning">
               <p>{PET_CARD_UI.photoFailed}</p>
-              <div>
+              <div className="mt-2">
                 <Button variant="secondary" onClick={() => setPhotoAttempt((n) => n + 1)}>
                   {PET_CARD_UI.retryPhoto}
                 </Button>
               </div>
-            </div>
+            </StatusBubble>
           ) : null}
           {preparing && photoReady ? (
-            <p role="status" className="text-sm text-slate-800">
+            <p aria-live="polite" className="text-sm text-slate-800">
               {PET_CARD_UI.preparingNote}
             </p>
           ) : null}
-          {notice === null ? null : (
-            <p role={notice.kind === 'err' ? 'alert' : 'status'} className={`rounded-xl border p-3 text-sm font-semibold ${notice.kind === 'err' ? 'border-red-700 bg-red-50 text-red-900' : notice.kind === 'ok' ? 'border-emerald-700 bg-emerald-50 text-emerald-900' : 'border-slate-400 bg-slate-50 text-slate-900'}`}>
-              {notice.text}
-            </p>
-          )}
+          {notice === null ? null : <StatusBubble variant={NOTICE_VARIANT[notice.kind]}>{notice.text}</StatusBubble>}
           {!canShare ? <p className="text-sm text-slate-800">{PET_CARD_UI.noShare}</p> : null}
-          {qrCardOff && !deceased ? <p role="status" className="text-sm text-slate-800">{PET_CARD_UI.cardOffNote}</p> : null}
+          {qrCardOff && !deceased ? <p aria-live="polite" className="text-sm text-slate-800">{PET_CARD_UI.cardOffNote}</p> : null}
           {deceased ? <p className="text-sm text-slate-800">{PET_CARD_UI.memorialNote}</p> : model.qr === null ? <p className="text-sm text-slate-800">{PET_CARD_TEXTS.noQrNote}</p> : null}
         </div>
       </div>

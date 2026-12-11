@@ -5432,3 +5432,4 @@
 - 2026-12-11 architect: T3692 care-action-photo 0.1.0 DRAFT ajustado (B1..B4: cliente reduce/servidor sanea, regla de fin cuenta, cuota 10/dia, listado care-photos en lugar de hasPhoto, multipart acotado); README y T3693 alineados; sin firma, sin [x], sin push.
 - 2026-12-11 keymaker: 3 ajustes UX (pestaña Carné ?tab=carne 0b8da9b, intro del carné retirada dd547e4, foto al inicio en edición ccb777b); gates etapa 1 verdes salvo 4 fallos preexistentes ajenos; sin push, sin [x]
 - 2026-12-11 oracle: tres ajustes UX (dd547e4, ccb777b, 0b8da9b) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 INFO; t2618/t3014 preexistentes confirmados en base limpia); claude/veredicto-oracle-UX-dd547e4-ccb777b-0b8da9b-2026-12-11.md; sin push, sin [x]
+2026-12-11 keymaker: deuda Bloque H cerrada (t2618, t3014 en verde; StatusBubble/aria-live en 3 vistas; cardCaps).

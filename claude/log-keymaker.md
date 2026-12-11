@@ -5597,3 +5597,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 ## 2026-12-11 — Tres ajustes UX ordenados por Neo (feature 023, Bloque H)
 - `dd547e4` texto introductorio del carné retirado (`PET_CARD_UI.intro` y su `<p>`); `ccb777b` edición: `PetForm` recibe `photoSlot` (AvatarEditor) en la celda izquierda de «Foto de perfil», junto a «URL del avatar»; `0b8da9b` pestaña «Carné» (`?tab=carne`) tras «QR»: `PetSection 'card'`, flag `showCard`, `PET_TABS`, `cardSlot` retirado del hero (una sola instancia), visibilidad intacta (QR-1, qrCardOff); prueba nueva t3692 y t3674 ajustada.
 - Gates etapa 1: tsc 0; 95 suites relacionadas (1474 pruebas): 4 fallos PREEXISTENTES ajenos (t2618 por pet-card-render/view; t3014 tope PetCardDownload 8, NotificationEmailPreferences 9, UnsubscribePage 1); oráculos 1237 CUMPLE; trazabilidad 023 CUMPLE. Sin push, sin [x], archivos de Neo intactos.
+
+## 2026-12-11 — Deuda Bloque H: t2618 y t3014 en verde
+- t2618: `cardCaps` (única conversión a mayúsculas del PNG, en pet-card-view.ts) usada por render y por la inicial; excepciones acotadas y documentadas en la suite (paleta hex del canvas solo en pet-card-render.ts; línea de `cardCaps`). PNG idéntico.
+- t3014: PetCardDownload, NotificationEmailPreferences y UnsubscribePage migran a `StatusBubble` (mensajes) o `aria-live="polite"` (estados/cargas); 0 estilos manuales. Cambia la apariencia de esos mensajes a la burbuja del catálogo.
+- Gates etapa 1: tsc 0; 10 suites dirigidas verdes (t2618 12, t3014 4, carné, t3692, t3754, t3764); oráculos y trazabilidad 023 CUMPLE. Sin push ni [x].

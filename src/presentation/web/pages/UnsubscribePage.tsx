@@ -53,7 +53,7 @@ export function UnsubscribeView({ view, onConfirm }: { readonly view: View; read
   useEffect(() => {
     if (view.kind === 'done' || view.kind === 'invalid') headingRef.current?.focus();
   }, [view.kind]);
-  if (view.kind === 'checking') return <p role="status" className="text-sm text-slate-800">{UNSUBSCRIBE_TEXT.loading}</p>;
+  if (view.kind === 'checking') return <p aria-live="polite" className="text-sm text-slate-800">{UNSUBSCRIBE_TEXT.loading}</p>;
   if (view.kind === 'done') {
     return (
       <div className="grid gap-4">

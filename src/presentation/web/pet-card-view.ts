@@ -13,6 +13,8 @@ import { SEX_LABEL, SPECIES_LABEL, type ComputedAge, type PetProfile } from './v
 
 export const PET_CARD_WIDTH = 1080;
 export const PET_CARD_HEIGHT = 1440;
+/** Mayúsculas del PNG del carné (rótulos e inicial); única conversión a mayúsculas del carné (t2618). */
+export const cardCaps = (text: string): string => text.toLocaleUpperCase('es');
 
 /** Entrada simple y plana: no depende de `PetProfile` ni de la página. */
 export interface PetCardInput {
@@ -151,7 +153,7 @@ export function buildPetCardModel(input: PetCardInput): PetCardModel {
     name,
     nameFontPx: nameFontPx(name),
     subtitle,
-    initial: ([...name][0] ?? '?').toLocaleUpperCase('es'),
+    initial: cardCaps([...name][0] ?? '?'),
     rows,
     memorial,
     kindLabel: memorial ? PET_CARD_TEXTS.memorial : PET_CARD_TEXTS.kind,

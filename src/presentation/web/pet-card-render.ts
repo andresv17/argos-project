@@ -8,7 +8,7 @@
  */
 import { coverSource, type AvatarFocusValue } from './avatar-framing.ts';
 import { pngDataUrlToBlob } from './emergency-view.ts';
-import { PET_CARD_HEIGHT, PET_CARD_WIDTH, type PetCardModel } from './pet-card-view.ts';
+import { cardCaps, PET_CARD_HEIGHT, PET_CARD_WIDTH, type PetCardModel } from './pet-card-view.ts';
 import { avatarImagePath } from './view-model.ts';
 
 const FOREST = '#1F3D36';
@@ -133,7 +133,7 @@ export function drawPetCard(ctx: CanvasRenderingContext2D, model: PetCardModel, 
   ctx.fillText('Tipi', symbolX + symbolSize + 2.5 * U, bandH / 2 + 2.3 * U);
   ctx.font = `600 ${3.6 * U}px ${BODY}`;
   ctx.textAlign = 'right';
-  ctx.fillText(model.kindLabel.toUpperCase(), W - 5.5 * U, bandH / 2 + 1.3 * U);
+  ctx.fillText(cardCaps(model.kindLabel), W - 5.5 * U, bandH / 2 + 1.3 * U);
   ctx.textAlign = 'left';
 
   // Héroe: foto o inicial, nombre por tramos y especie · raza.
@@ -209,7 +209,7 @@ export function drawPetCard(ctx: CanvasRenderingContext2D, model: PetCardModel, 
     ctx.fillRect(x, top, colW, 5);
     ctx.fillStyle = SOFT;
     ctx.font = `600 ${3.2 * U}px ${BODY}`;
-    ctx.fillText(row.label.toUpperCase(), x, top + 1.5 * U + 3.2 * U + 5);
+    ctx.fillText(cardCaps(row.label), x, top + 1.5 * U + 3.2 * U + 5);
     ctx.fillStyle = INK;
     const px = fitFont(ctx, row.value, 600, BODY, 4.4 * U, 2.6 * U, colW);
     ctx.fillText(row.value, x, top + 1.5 * U + 3.2 * U + 5 + 0.5 * U + px * 1.05);
