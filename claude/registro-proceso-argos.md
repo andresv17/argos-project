@@ -5423,3 +5423,5 @@
 - 2026-12-11 lock: T3676 auditoría carné digital Bloque H (CRIT 0, ALTA 0, MEDIA 4, BAJA 5, INFO 13); acta claude/informe-lock-T3676-bloque-h-2026-12-11.md; sin [x], sin push
 - 2026-12-11 keymaker: Bloque H lote de correcciones mifune/lock (un solo carne, foto con reintento, nombre sin solapar, guardas); M-02/M-04 sin tocar; gates etapa 1 verdes; sin push, sin [x]
 - 2026-12-11 oracle: T3677 Bloque H carné digital (587f247, 0332115) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 INFO; M-02 y M-04 de Neo); claude/veredicto-oracle-T3677-bloque-h-587f247-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: directiva Neo Bloque H cerrado; arranco M-02/M-04 y Bloque I (T3690, T3691).
+- 2026-12-11 sati: T3691 prototipo foto opcional del cuidador (claude/prototipos-023-foto-evidencia/, 3 capturas; axe 0); 7 decisiones pendientes de Neo; sin [x], sin push.
