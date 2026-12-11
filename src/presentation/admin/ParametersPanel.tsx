@@ -76,8 +76,8 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ readonly kind: 'ok' | 'error'; readonly scope: Scope; readonly text: string } | null>(null);
-  // 023 (T3618, REQ-ADM23-009): las seis tarjetas son contraíbles y nacen abiertas; «Expandir todas» y «Contraer todas» las gobiernan a la vez.
-  const [closedCards, setClosedCards] = useState<ReadonlySet<string>>(new Set());
+  // 023 (T3618, REQ-ADM23-009): las seis tarjetas son contraíbles y nacen CONTRAÍDAS (orden de Neo B.2); «Expandir todas» y «Contraer todas» las gobiernan a la vez.
+  const [openCards, setOpenCards] = useState<ReadonlySet<string>>(new Set());
   const albumInputRef = useRef<HTMLInputElement>(null);
   const limits = useSceneLimits(onSessionLost, preload?.limits);
 
@@ -194,9 +194,9 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
 
   const cards = ['scene-card-heading', 'ai-heading', 'suggestions-heading', 'vet-heading', 'accounts-card-heading', 'general-card-heading'];
   const layout = {
-    isOpen: (id: string): boolean => !closedCards.has(id),
+    isOpen: (id: string): boolean => openCards.has(id),
     toggle: (id: string): void =>
-      setClosedCards((prev) => {
+      setOpenCards((prev) => {
         const next = new Set(prev);
         if (next.has(id)) next.delete(id);
         else next.add(id);
@@ -223,10 +223,10 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
       </div>
       {state === 'ready' ? (
         <nav aria-label="Acciones de las tarjetas" className="flex flex-wrap items-center gap-2">
-          <button type="button" className={OUTLINE} onClick={() => setClosedCards(new Set())}>
+          <button type="button" className={OUTLINE} onClick={() => setOpenCards(new Set(cards))}>
             Expandir todas
           </button>
-          <button type="button" className={OUTLINE} onClick={() => setClosedCards(new Set(cards))}>
+          <button type="button" className={OUTLINE} onClick={() => setOpenCards(new Set())}>
             Contraer todas
           </button>
         </nav>
