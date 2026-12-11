@@ -7,6 +7,7 @@
  * @implements REQ-SUG22-003, REQ-SUG22-008, REQ-SUG22-009, INV-022-006, INV-022-008, EDGE-022-006, EDGE-022-007
  */
 import type { AiUsageKey } from '../ports/ai-usage.port.ts';
+import { nextPeriodStartDay } from '../../domain/ai/ai-days.ts';
 import { bogotaDayBounds, decideSuggestionQuota } from '../../domain/suggestions/suggestion-quota.ts';
 import { countPendingForUser, type GroupNode } from '../../domain/suggestions/suggestion-groups.ts';
 import { pickOperator } from '../../domain/suggestions/suggestion-operators.ts';
@@ -39,6 +40,9 @@ export interface SubmitSuggestionInput {
   readonly day: string;
   readonly dailyLimit: number;
   readonly pendingCap: number;
+  /** 023 (T3618, 1.15.2 (c5)(c6)): topes mensuales global y personal; ausentes = sin tope mensual (llamadores antiguos). */
+  readonly globalMonthlyMax?: number;
+  readonly userMonthlyLimit?: number;
   readonly newId: () => string;
   /** Aleatorio en [0, 1] inyectado para elegir el personaje. */
   readonly random: number;
@@ -74,6 +78,10 @@ export async function loadGroupClosure(r: RepositorySet, ids: readonly string[])
 
 /** Contador de envios del dia (`ai_usage` OWNER, clave `sug:<userId>`): cuenta lo ENVIADO y NO baja al borrar una sugerencia propia (orden de Neo 2026-12-09). Sin texto (INV-022-004). */
 export const suggestionDailyKey = (userId: string, day: string): AiUsageKey => ({ scope: 'OWNER', subjectKey: `sug:${userId}`, day, kind: 'CALL' });
+/** Contador GLOBAL de envios del mes civil (`ai_usage` GLOBAL, `m:sug`, dia 1 del mes; 023 T3618, 1.15.2 (c5)). Solo un entero. */
+export const suggestionGlobalMonthlyKey = (day: string): AiUsageKey => ({ scope: 'GLOBAL', subjectKey: 'm:sug', day: `${day.slice(0, 7)}-01`, kind: 'CALL' });
+/** Contador PERSONAL de envios del mes civil (`ai_usage` OWNER, `sm:<usuario>`, dia 1 del mes; 023 T3618, 1.15.2 (c6)). Lo cubre el reinicio por usuario y de SUPER_ADMIN. */
+export const suggestionUserMonthlyKey = (userId: string, day: string): AiUsageKey => ({ scope: 'OWNER', subjectKey: `sm:${userId}`, day: `${day.slice(0, 7)}-01`, kind: 'CALL' });
 const SUGGESTION_DAILY_COUNTER_MAX = 1_000_000;
 
 /**
@@ -91,6 +99,11 @@ export async function submitSuggestionCore(uow: UnitOfWorkPort, input: SubmitSug
     await r.suggestions.lockUser(input.userId);
     const operator = pickOperator(await r.suggestionOperators.list(), input.random);
     if (operator === null) throw new DomainError('ERR-SUG-INVALID', 'No hay un personaje de presentación activo.');
+    // 023 (T3618, 1.15.2 (d)): orden global mensual -> personal mensual -> diario -> pendientes. Un bloqueo posterior lanza dentro de la transaccion y revierte los contadores mensuales ya sumados
+    // (la unidad se devuelve si el envio no se guarda).
+    const monthResetsAt = `${nextPeriodStartDay('MONTH', input.day)}${RESET_SUFFIX}`;
+    if (input.globalMonthlyMax !== undefined && !(await r.aiUsage.consume(suggestionGlobalMonthlyKey(input.day), input.globalMonthlyMax))) throw new SuggestionQuotaError('DAILY', input.globalMonthlyMax, monthResetsAt);
+    if (input.userMonthlyLimit !== undefined && !(await r.aiUsage.consume(suggestionUserMonthlyKey(input.userId, input.day), input.userMonthlyLimit))) throw new SuggestionQuotaError('DAILY', input.userMonthlyLimit, monthResetsAt);
     const { fromIso, toIso } = bogotaDayBounds(input.day);
     const dailyUsed = await suggestionDailyUsed(r, input.userId, input.day, fromIso, toIso);
     const groupIds = await r.suggestions.groupIdsOfUser(input.userId);

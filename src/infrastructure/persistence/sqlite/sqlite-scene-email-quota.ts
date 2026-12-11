@@ -15,7 +15,7 @@ export function sqliteSceneEmailQuotaRepository(db: SqliteDatabase): SceneEmailQ
   const bump = db.prepare('UPDATE scene_email_quota_usage SET consumed_generations = consumed_generations + 1, updated_at = ? WHERE email_key = ? AND window_key = ? AND consumed_generations < ?');
   const remove = db.prepare('DELETE FROM scene_email_quota_usage WHERE email_key = ?');
   const purge = db.prepare(
-    'DELETE FROM scene_email_quota_usage WHERE (length(window_key) = 10 AND window_key < ?) OR (length(window_key) = 8 AND window_key < ?) OR (length(window_key) = 7 AND window_key < ?) OR length(window_key) NOT IN (7, 8, 10)',
+    "DELETE FROM scene_email_quota_usage WHERE (length(window_key) = 10 AND window_key < ?) OR (length(window_key) = 8 AND substr(window_key, 1, 1) <> 'M' AND window_key < ?) OR (length(window_key) = 7 AND window_key < ?) OR (length(window_key) = 8 AND substr(window_key, 1, 1) = 'M' AND window_key < ?) OR length(window_key) NOT IN (7, 8, 10)",
   );
   return {
     async used(emailKey, windowKey) {
@@ -30,7 +30,7 @@ export function sqliteSceneEmailQuotaRepository(db: SqliteDatabase): SceneEmailQ
       return remove.run(emailKey).changes;
     },
     async purgeExpired(current) {
-      return purge.run(current.DAY, current.WEEK, current.MONTH).changes;
+      return purge.run(current.DAY, current.WEEK, current.MONTH, `M${current.MONTH}`).changes;
     },
   };
 }

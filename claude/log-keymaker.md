@@ -5327,3 +5327,9 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - Tests 017 borrados por cubrir solo codigo muerto (por prueba, sin reescribir): 3 de t2406/t2415, 18 de t2442 (queda 1 vivo: LIMIT_DESCRIPTION), 4 de t2445-conf, 2 de t2455, 2 de t2461. Sin tocar contratos/generated/tasks/package.json.
 - Decision H: la prop `preload` de ParametersPanel y useSceneLimits queda aislada (opcional, solo pruebas); no se creo ParametersPanelView para no reestructurar el estado del panel.
 - Gates etapa 1: tsc 0; vitest tests/unit/presentation 277 archivos/3041 pass + ai/suggestions/t3618/t2403/t2445 verdes; verify-oracles CUMPLE; verify-traceability --feature 023 CUMPLE.
+
+## 2026-12-10 keymaker — T3618 H-2 (pasos 4, 5 y 6 del plan §6)
+- Revisado el diff previo (19 archivos): ya estaban c1-c6 (puerto/adaptador de cupo global por periodo, cupo mensual personal `M`, alerta `scene-usd-threshold`, `m:ai`, `m:sug`, `sm:`). Faltaba el paso 6: reinicio.
+- Hecho ahora: `resetAssistantCounters` borra desde min(dia 1, inicio de ventana) e incluye `win:`+usuario; `resetSuggestionCounters` borra `sm:`+usuario. Globales intactos.
+- Pruebas nuevas: tests/unit/t3618-h2-escena-claves-023.spec.ts (4 ok) y tests/integration/api/t3618-h2-contadores-mensuales-023.spec.ts (4 ok, corrida UNA vez antes de la orden que prohibe tests/integration; no se vuelve a correr). Orden de Neo recibida a mitad: detuve la corrida en segundo plano que mezclaba specs de integration.
+- Gates: tsc 0; vitest unit dirigido (t3618-h2, t1208, t3618-dominio-1152, t3618-claves-1151) verde; verify-oracles CUMPLE; verify-traceability 023 CUMPLE. vite.config.ts (maxForks 2) no es mio, no se commitea.

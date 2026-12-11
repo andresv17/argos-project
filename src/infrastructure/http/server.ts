@@ -43,7 +43,7 @@ import { installShutdownHandlers } from './graceful-shutdown.ts';
 import { createGoogleOidcPort } from './google-oidc-verify.ts';
 import { createRouteOidcVerifier, type OidcVerifierOptions } from './oidc-verify.ts';
 import { composeSceneServices, type SceneCompositionOptions } from './scene-composition.ts';
-import { createSceneGlobalQuotaMaxReader, createSceneProviderParametersReader, createScenePromptBlocksReader, loadSceneProviderParameters } from '../config/scene-provider-parameters.ts';
+import { createSceneGlobalQuotaMaxReader, createSceneGlobalPeriodQuotaMaxReader, createSceneProviderParametersReader, createScenePromptBlocksReader, loadSceneProviderParameters } from '../config/scene-provider-parameters.ts';
 import type { SceneGlobalQuotaPort } from '../../application/ports/scene-global-quota.port.ts';
 import type { SqlSceneGlobalQuotaDeps } from '../persistence/scene-global-quota.ts';
 import { registerMaintenanceRoute } from './routes/maintenance-routes.ts';
@@ -170,15 +170,17 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     // T1314 (D9-30 (7)): en local con `gemini-api` rige tambien el contador `scene.global_quota_max` (excepcion 006-bis); sin Vertex no hay lector de region.
     const providerParameters = await loadSceneProviderParameters(persistence.parameters, config.scene);
     const readMax = createSceneGlobalQuotaMaxReader(persistence.parameters, providerParameters.globalQuotaMax);
-    Object.assign(sceneProvider, { providerParameters, globalQuota: persistence.sceneGlobalQuota({ readMax, now: () => clock.nowIsoTimestamp() }), ...(options.sceneFetch === undefined ? {} : { fetch: options.sceneFetch }) });
+    const readPeriodMax = createSceneGlobalPeriodQuotaMaxReader(persistence.parameters);
+    Object.assign(sceneProvider, { providerParameters, globalQuota: persistence.sceneGlobalQuota({ readMax, readPeriodMax, now: () => clock.nowIsoTimestamp() }), ...(options.sceneFetch === undefined ? {} : { fetch: options.sceneFetch }) });
   }
   if (config.scene.driver === 'real' && mediaStorage !== null) {
     const providerParameters = await loadSceneProviderParameters(persistence.parameters, config.scene);
     const readMax = createSceneGlobalQuotaMaxReader(persistence.parameters, providerParameters.globalQuotaMax);
+    const readPeriodMax = createSceneGlobalPeriodQuotaMaxReader(persistence.parameters);
     Object.assign(sceneProvider, {
       providerParameters,
       readProviderParameters: createSceneProviderParametersReader({ repository: persistence.parameters, env: config.scene, now: () => Date.parse(clock.nowIsoTimestamp()) }),
-      globalQuota: persistence.sceneGlobalQuota({ readMax, now: () => clock.nowIsoTimestamp() }),
+      globalQuota: persistence.sceneGlobalQuota({ readMax, readPeriodMax, now: () => clock.nowIsoTimestamp() }),
       ...(options.sceneFetch === undefined ? {} : { fetch: options.sceneFetch }),
     });
   }

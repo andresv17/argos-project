@@ -122,6 +122,15 @@ function isoWeekOf(isoDate: string): { key: string; nextMonday: string } {
   return { key: `${year}-W${String(week).padStart(2, '0')}`, nextMonday: addDays(isoDate, 7 - weekday) };
 }
 
+/** Prefijo de la ventana del cupo PERSONAL mensual (023, T3618, admin-parameters 1.15.2 (c2)): `M`+YYYY-MM (8 caracteres; cabe en el CHECK 7..10 de `scene_email_quota_usage`). */
+export const USER_MONTHLY_WINDOW_PREFIX = 'M';
+
+/** Ventana del cupo personal mensual: mes civil local (`M2026-11`); se renueva el dia 1 del mes siguiente. Independiente de `scene.user_quota.period`. */
+export function userMonthlyWindow(today: string, utcOffsetMinutes: number): SceneUserQuotaWindow {
+  const month = userQuotaWindow('MONTH', today, utcOffsetMinutes);
+  return { windowKey: `${USER_MONTHLY_WINDOW_PREFIX}${month.windowKey}`, resetsAt: month.resetsAt };
+}
+
 /**
  * Ventana de la cuota propia: clave de periodo y renovacion al inicio del siguiente (00:00 local). `today` es la fecha local `YYYY-MM-DD` y `utcOffsetMinutes` el desfase de la zona
  * (-300 para America/Bogota), ambos aportados por la composicion. Cambiar el periodo cambia la clave: el contador efectivo parte de cero.

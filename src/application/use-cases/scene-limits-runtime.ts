@@ -33,6 +33,12 @@ export interface SceneLimitValues {
   readonly costs: Readonly<Record<string, number | null>>;
   readonly globalQuotaMax: number;
   readonly userQuotaMax: number;
+  /** 023 (T3618, 1.15.2 (c1)): tope GLOBAL de escenas por ventana del periodo `scene.user_quota.period`. */
+  readonly globalPeriodQuotaMax: number;
+  /** 023 (T3618, 1.15.2 (c2)): tope PERSONAL de escenas por mes civil (independiente del periodo). */
+  readonly userMonthlyQuotaMax: number;
+  /** 023 (T3618, 1.15.2 (c3)): porcentaje del techo mensual desde el que se emite la alerta `scene-usd-threshold` (no bloquea). */
+  readonly usdAlertThresholdPercent: number;
   readonly userQuotaPeriod: SceneUserQuotaPeriod;
   readonly failedPerUserSceneDay: number;
   readonly closedPerUserSceneDay: number;
@@ -66,7 +72,7 @@ async function rawSourceOf(r: RepositorySet, svc: SceneServices): Promise<RawSou
 }
 
 /**
- * Lee los limites vigentes (14 claves; los tres de 023 se guardan y leen, su aplicacion como contador no es de este cableado) de ESTA solicitud (sin congelar nada al arrancar, AD-17-18); `r` es el repositorio de la transaccion en curso.
+ * Lee los limites vigentes (14 claves; los tres de 023 -cupo global por periodo, cupo personal mensual y umbral de alerta- se aplican desde admin-parameters 1.15.2) de ESTA solicitud (sin congelar nada al arrancar, AD-17-18); `r` es el repositorio de la transaccion en curso.
  */
 export async function readSceneLimits(r: RepositorySet, svc: SceneServices): Promise<SceneLimitValues> {
   const source = await rawSourceOf(r, svc);
@@ -88,6 +94,9 @@ export async function readSceneLimits(r: RepositorySet, svc: SceneServices): Pro
     costs,
     globalQuotaMax: orSeed('scene.global_quota_max'),
     userQuotaMax: orSeed('scene.user_quota.max'),
+    globalPeriodQuotaMax: orSeed('scene.global_period_quota_max'),
+    userMonthlyQuotaMax: orSeed('scene.user_monthly_quota_max'),
+    usdAlertThresholdPercent: orSeed('scene.usd_alert_threshold'),
     userQuotaPeriod: (typeof period === 'string' ? period : (SCENE_LIMITS_SEED['scene.user_quota.period'] as string)) as SceneUserQuotaPeriod,
     failedPerUserSceneDay: orSeed('scene.limit.failed_per_user_scene_day'),
     closedPerUserSceneDay: orSeed('scene.limit.closed_without_call_per_user_scene_day'),
@@ -120,6 +129,17 @@ export async function activeSceneModel(svc: SceneServices): Promise<string> {
     /* sin lectura valida rige el modelo por defecto */
   }
   return SCENE_DEFAULT_MODEL;
+}
+
+/**
+ * Alerta operativa de gasto (023, T3618, admin-parameters 1.15.2 (c3), `scene.usd_alert_threshold`): si el gasto del mes alcanza el umbral porcentual del techo efectivo emite el registro estructurado
+ * `scene-usd-threshold` (solo el umbral, nunca gasto exacto, texto ni datos personales; igual que `ai-usd-threshold` del Asistente). NO bloquea: el bloqueo es el techo.
+ */
+export async function alertSceneSpendThreshold(deps: ApplicationDeps, r: RepositorySet, limits: SceneLimitValues): Promise<void> {
+  const cap = effectiveCapOf(limits);
+  if (cap === null) return;
+  const spent = await monthSpendOf(deps, r);
+  if (spent * 100 >= cap * limits.usdAlertThresholdPercent) deps.structuredLog?.warn('scene-usd-threshold', { thresholdPercent: limits.usdAlertThresholdPercent });
 }
 
 /** Techo vigente (valor de la fila, AD-17-39) o `null` si el techo es invalido. */

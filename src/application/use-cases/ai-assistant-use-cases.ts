@@ -83,6 +83,10 @@ export const ownerWindowKey = (userId: string, params: Pick<AiParameters, 'globa
   params.globalQuotaPeriod === 'DAY' ? ownerKey(userId, today, kind) : { scope: 'OWNER', subjectKey: `${OWNER_WINDOW_PREFIX}${userId}`, day: periodStartDay(params.globalQuotaPeriod, today), kind };
 /** Prefijo del `subjectKey` de la fila de ventana personal (WEEK/MONTH). Solo numeros; no lo cuenta `usedInMonth` (subject distinto del usuario). */
 export const OWNER_WINDOW_PREFIX = 'win:';
+/** Fila GLOBAL del tope mensual de la plataforma (023, T3618, 1.15.2 (c4)): `m:ai` del dia 1 del mes civil; compartida con el veterinario. */
+export const globalMonthlyKey = (today: string): AiUsageKey => ({ scope: 'GLOBAL', subjectKey: 'm:ai', day: `${monthOf(today)}-01`, kind: 'CALL' });
+/** Instante de renovacion del tope mensual: 00:00 local del dia 1 del mes siguiente. */
+export const globalMonthlyResetsAtOf = (today: string): string => `${nextPeriodStartDay('MONTH', today)}${BOGOTA_MIDNIGHT_UTC}`;
 const globalKey = (day: string): AiUsageKey => ({ scope: 'GLOBAL', subjectKey: '', day, kind: 'CALL' });
 /** Fila GLOBAL de la ventana vigente del tope por periodo (023, T3615): su `day` es el primer dia civil de la ventana (DAY/WEEK/MONTH); cambiar el periodo cambia la clave y el contador parte de cero. Compartida con el veterinario. */
 export const globalWindowKey = (params: Pick<AiParameters, 'globalQuotaPeriod'>, today: string): AiUsageKey => globalKey(periodStartDay(params.globalQuotaPeriod, today));
@@ -249,6 +253,8 @@ export class AskPetAssistantUseCase {
       if ((await r.aiUsage.used(ownerWindowKey(userId, params, today, 'REFUSAL'))) >= refusalCapFor(params.ownerPeriodQuota)) throw new AiQuotaExceededError('USER', ownerResetsAtOf(params, today));
       if (!(await this.usdAllows(r, params, today, ai))) throw new AiQuotaExceededError('GLOBAL', globalResetsAtOf(params, today));
       // 023 (T3534, REQ-CUP23-001, EDGE-023-014): orden funcion apagada, tope global, mensual, diario. El mensual se mide dentro de la transaccion de reserva (suma neta de los dias del mes civil de Bogota).
+      // 023 (T3618, 1.15.2 (c4)): orden global mensual -> global por periodo -> personal mensual -> personal del periodo; el primero que bloquea fija codigo y resetsAt.
+      if ((await r.aiUsage.used(globalMonthlyKey(today))) >= params.globalMonthlyQuotaMax) throw new AiQuotaExceededError('GLOBAL', globalMonthlyResetsAtOf(today));
       if ((await r.aiUsage.used(globalWindowKey(params, today))) >= params.globalQuotaMax) throw new AiQuotaExceededError('GLOBAL', globalResetsAtOf(params, today));
       if ((await r.aiUsage.usedInMonth(userId, monthOf(today))) >= params.monthlyQuota) return 'MONTHLY' as const;
       if (!(await r.aiUsage.consume(ownerWindowKey(userId, params, today), params.ownerPeriodQuota))) throw new AiQuotaExceededError('USER', ownerResetsAtOf(params, today));
@@ -257,7 +263,12 @@ export class AskPetAssistantUseCase {
         await r.aiUsage.release(ownerWindowKey(userId, params, today));
         return 'MONTHLY' as const;
       }
+      if (!(await r.aiUsage.consume(globalMonthlyKey(today), params.globalMonthlyQuotaMax))) {
+        await releaseOwnerUnit(r, userId, params, today);
+        return 'GLOBAL_MONTH' as const;
+      }
       if (!(await r.aiUsage.consume(globalWindowKey(params, today), params.globalQuotaMax))) {
+        await r.aiUsage.release(globalMonthlyKey(today));
         await releaseOwnerUnit(r, userId, params, today);
         // Tope global agotado: la unidad de usuario se devuelve y se confirma ANTES de responder 429 GLOBAL (lanzar dentro revertiria el release).
         return 'GLOBAL' as const;
@@ -265,6 +276,7 @@ export class AskPetAssistantUseCase {
       return 'OK' as const;
     }).then((outcome) => {
       if (outcome === 'GLOBAL') throw new AiQuotaExceededError('GLOBAL', globalResetsAtOf(params, today));
+      if (outcome === 'GLOBAL_MONTH') throw new AiQuotaExceededError('GLOBAL', globalMonthlyResetsAtOf(today));
       if (outcome === 'MONTHLY') throw new AiMonthlyQuotaExceededError();
     });
 
@@ -276,6 +288,7 @@ export class AskPetAssistantUseCase {
       await deps.uow.runInTransaction(async (r) => {
         await releaseOwnerUnit(r, userId, params, today);
         await r.aiUsage.release(globalWindowKey(params, today));
+        await r.aiUsage.release(globalMonthlyKey(today));
       });
       throw new DomainError('ERR-AI-UNAVAILABLE');
     }

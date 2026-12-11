@@ -30,8 +30,8 @@ export function postgresSceneEmailQuotaRepository(client: PoolClientLike): Scene
     },
     async purgeExpired(current) {
       const result = await client.query(
-        'DELETE FROM scene_email_quota_usage WHERE (char_length(window_key) = 10 AND window_key < $1) OR (char_length(window_key) = 8 AND window_key < $2) OR (char_length(window_key) = 7 AND window_key < $3) OR char_length(window_key) NOT IN (7, 8, 10)',
-        [current.DAY, current.WEEK, current.MONTH],
+        "DELETE FROM scene_email_quota_usage WHERE (char_length(window_key) = 10 AND window_key < $1) OR (char_length(window_key) = 8 AND substr(window_key, 1, 1) <> 'M' AND window_key < $2) OR (char_length(window_key) = 7 AND window_key < $3) OR (char_length(window_key) = 8 AND substr(window_key, 1, 1) = 'M' AND window_key < $4) OR char_length(window_key) NOT IN (7, 8, 10)",
+        [current.DAY, current.WEEK, current.MONTH, `M${current.MONTH}`],
       );
       return result.rowCount ?? 0;
     },

@@ -5187,3 +5187,13 @@
 - 2026-12-10 morpheus: architect 4a0460b admin-parameters 1.15.1 APPROVED por orden de Neo; keymaker cablea 7 claves, costos 0,039/0,067, migracion daily con respaldo, ocultar sin fila, borrar codigo muerto en commit aparte.
 - 2026-12-10 keymaker: T3618 commit 1 cableado admin-parameters 1.15.1 (7 claves, Escena 14, costos 0,039/0,067, ai.owner.period_quota_max con respaldo, 6 filas del prototipo); gates etapa 1 OK. Detalle en claude/log-keymaker.md
 - 2026-12-10 keymaker: T3618 commit 2 retiro de codigo muerto de bloques antiguos de Escena (LIMIT_BLOCKS, AI_GROUPS, LimitCard, etc.) y sus tests 017; gates etapa 1 OK
+- 2026-12-10 oracle: T3618 64b5b45+a78672e CUMPLE CON HALLAZGO (0 CRIT/ALTA, 2 MEDIA funcionalidad no entregada: ventana personal ai y 6 claves sin aplicacion; 1 BAJA, 2 INFO); gates etapa 1 verdes.
+- 2026-12-10 morpheus: orden Neo: T3618 sin deuda; implementar H-1/H-2; costos 39000/67000; default 74. architect primero.
+- 2026-12-10 architect: admin-parameters 1.15.2 DRAFT (default 74, Anexo A 39000/67000, contadores H-1/H-2, reinicio) + plan T3618 en bloque-d-replanificacion §6; pendiente firma Neo y D-1..D-4; sin commit.
+- 2026-12-10 morpheus: 1.15.2 firmada por Neo; D-2 migracion autorizada (/rama); D-4 architect redacta 0.5.2/0.2.4 DRAFT; keymaker arranca H-1/H-2.
+- 2026-12-10 [architect] D-4 T3618: DRAFT ai-assistant-0.5.2.openapi.yaml + error-catalog-0.2.4.json (textos por periodo DAY/WEEK/MONTH, quota.period, monthlyResetsAt). Sin firma, sin commit, src/ intacto; traceability 023 CUMPLE. Pendiente firma Neo.
+- 2026-12-10 morpheus: orden Neo detener test gate; procesos vitest detenidos; sin test:gate en curso.
+- 2026-12-10 Morpheus: Neo reportó pruebas no detenidas (laptop apagado a la fuerza). Verificado: sin procesos de test activos tras reinicio. Regla de parada inmediata registrada.
+- 2026-12-10 morpheus: T3618 H-2 en curso (base 54b91f1). Orden Neo: pruebas acotadas al bloque; despacho keymaker sobre pasos 4-6 del plan §6.
+- 2026-12-10 morpheus: regla de tope 2 workers y pruebas acotadas documentada en CLAUDE.md §7.1 y claude/entorno-y-lecciones.md (orden Neo).
+- 2026-12-10 keymaker: T3618 H-2 pasos 4-6 cerrados (reinicio win:/sm: + pruebas); tsc 0, unit dirigido y gates OK; commit local, sin push.

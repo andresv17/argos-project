@@ -19,7 +19,7 @@ import { DomainError } from '../../generated/v44/index.ts';
 import { DomainError as DomainErrorV45 } from '../../generated/v45/index.ts';
 import type { AiUsageKey } from '../ports/ai-usage.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
-import { globalWindowKey, readAiParameters } from './ai-assistant-use-cases.ts';
+import { globalMonthlyKey, globalWindowKey, readAiParameters } from './ai-assistant-use-cases.ts';
 import { PublicAccess, readSnapshot, resolveShare } from './shared-view-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
@@ -176,7 +176,10 @@ export class AskSharedAssistantUseCase {
       deps.uow.runInTransaction(async (r) => {
         if (units.token) await r.aiUsage.release(tokenKey(token, today));
         if (units.ip) await r.aiUsage.release(ipKey(access.ipHmac, today));
-        if (units.global) await r.aiUsage.release(globalWindowKey(params, today));
+        if (units.global) {
+          await r.aiUsage.release(globalWindowKey(params, today));
+          await r.aiUsage.release(globalMonthlyKey(today));
+        }
         if (units.link === true) await r.aiUsage.releaseLinkTotal(linkId);
       });
     /** Rechazo de dominio: devuelve la unidad de cuota y suma un rechazo por token e IP (tope `refusalCap`). */
@@ -199,7 +202,11 @@ export class AskSharedAssistantUseCase {
     // 8) Tope global y USD compartidos con el dueno: sin cupo = 503 (sin gastar cuota propia).
     const capacity = await deps.uow.runInTransaction(async (r) => {
       if (!(await usdAllows(r, params, today, ai.realDriver))) return false;
-      return r.aiUsage.consume(globalWindowKey(params, today), params.globalQuotaMax);
+      // 023 (T3618, 1.15.2 (c4)): el tope mensual de la plataforma lo comparten el dueno y el veterinario; se evalua antes del tope por periodo y se devuelve si este falla.
+      if (!(await r.aiUsage.consume(globalMonthlyKey(today), params.globalMonthlyQuotaMax))) return false;
+      if (await r.aiUsage.consume(globalWindowKey(params, today), params.globalQuotaMax)) return true;
+      await r.aiUsage.release(globalMonthlyKey(today));
+      return false;
     });
     if (!capacity) {
       await release({ token: true, ip: true, global: false, link: true });

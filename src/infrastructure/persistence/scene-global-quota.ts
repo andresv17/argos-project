@@ -11,24 +11,31 @@
  */
 
 import type { SceneGlobalQuotaPort } from '../../application/ports/scene-global-quota.port.ts';
-import { SCENE_GLOBAL_QUOTA_USED_PREFIX } from '../../domain/scene/provider-parameters.ts';
+import { SCENE_GLOBAL_PERIOD_USED_PREFIX, SCENE_GLOBAL_QUOTA_USED_PREFIX } from '../../domain/scene/provider-parameters.ts';
+import { SCENE_LIMITS_SEED } from '../../domain/scene/scene-limits.ts';
 import type { PoolClientLike } from './postgres/postgres-database.ts';
 import type { SqliteDatabase } from './sqlite/sqlite-database.ts';
 
 export interface SqlSceneGlobalQuotaDeps {
   /** Tope vigente (se lee en cada llamada, para que el portal admin lo cambie sin reiniciar). Puede lanzar: entonces falla cerrado. */
   readonly readMax: () => Promise<number>;
+  /** Tope vigente de `scene.global_period_quota_max` (admin-parameters 1.15.2 (c1)), tambien leido en cada llamada; puede lanzar: entonces falla cerrado. Ausente = defecto de la semilla (80). */
+  readonly readPeriodMax?: () => Promise<number>;
   /** Instante ISO para `updated_at`. */
   readonly now: () => string;
 }
 
 const WINDOW_PATTERN = /^[0-9]{4}-(?:0[1-9]|1[0-2])$/;
+/** Ventana del contador por periodo (`DAY` YYYY-MM-DD, `WEEK` YYYY-Www, `MONTH` YYYY-MM; 023 T3618, 1.15.2 (c1)). */
+const PERIOD_WINDOW_PATTERN = /^[0-9]{4}-(?:(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12][0-9]|3[01]))?|W(?:0[1-9]|[1-4][0-9]|5[0-3]))$/;
+const defaultPeriodMax = async (): Promise<number> => SCENE_LIMITS_SEED['scene.global_period_quota_max'] as number;
+const PERIOD_DESCRIPTION = 'Generaciones de escena consumidas en la ventana del periodo de la cuota (cuota global por periodo)';
 const DESCRIPTION = 'Generaciones de escena consumidas en la ventana mensual (cuota global)';
 
 export class SqlSceneGlobalQuota implements SceneGlobalQuotaPort {
   private constructor(
     private readonly deps: SqlSceneGlobalQuotaDeps,
-    private readonly ensureRow: (key: string, now: string) => Promise<void>,
+    private readonly ensureRow: (key: string, now: string, description: string) => Promise<void>,
     private readonly incrementBelow: (key: string, now: string, max: number) => Promise<number>,
     private readonly decrement: (key: string, now: string) => Promise<void>,
     private readonly readUsed: (key: string) => Promise<number>,
@@ -41,7 +48,7 @@ export class SqlSceneGlobalQuota implements SceneGlobalQuotaPort {
     const select = db.prepare<[string], { value: string }>('SELECT value FROM platform_parameters WHERE key = ?');
     return new SqlSceneGlobalQuota(
       deps,
-      async (key, now) => void insert.run(key, DESCRIPTION, now),
+      async (key, now, description) => void insert.run(key, description, now),
       async (key, now, max) => update.run(now, key, max).changes,
       async (key, now) => void refund.run(now, key),
       async (key) => Number(select.get(key)?.value ?? '0'),
@@ -51,8 +58,8 @@ export class SqlSceneGlobalQuota implements SceneGlobalQuotaPort {
   static forPostgres(client: Pick<PoolClientLike, 'query'>, deps: SqlSceneGlobalQuotaDeps): SqlSceneGlobalQuota {
     return new SqlSceneGlobalQuota(
       deps,
-      async (key, now) => {
-        await client.query("INSERT INTO platform_parameters (key, value, description, updated_at, updated_by_user_id) VALUES ($1, '0', $2, $3, NULL) ON CONFLICT (key) DO NOTHING", [key, DESCRIPTION, now]);
+      async (key, now, description) => {
+        await client.query("INSERT INTO platform_parameters (key, value, description, updated_at, updated_by_user_id) VALUES ($1, '0', $2, $3, NULL) ON CONFLICT (key) DO NOTHING", [key, description, now]);
       },
       async (key, now, max) => {
         const result = await client.query('UPDATE platform_parameters SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT), updated_at = $1 WHERE key = $2 AND CAST(value AS INTEGER) < $3', [now, key, max]);
@@ -97,10 +104,47 @@ export class SqlSceneGlobalQuota implements SceneGlobalQuotaPort {
       if (!Number.isInteger(max) || max < 1) return false;
       const key = `${SCENE_GLOBAL_QUOTA_USED_PREFIX}${window}`;
       const now = this.deps.now();
-      await this.ensureRow(key, now);
+      await this.ensureRow(key, now, DESCRIPTION);
       return (await this.incrementBelow(key, now, max)) === 1;
     } catch {
       return false; // falla cerrado: ni el mensaje ni la causa salen
+    }
+  }
+
+  /** Contador GLOBAL por ventana de periodo (1.15.2 (c1)): mismo descuento atomico y mismas reglas de falla cerrada que el mensual, con su propio tope. */
+  async tryConsumePeriod(window: string): Promise<boolean> {
+    if (!PERIOD_WINDOW_PATTERN.test(window)) return false;
+    try {
+      const max = await (this.deps.readPeriodMax ?? defaultPeriodMax)();
+      if (!Number.isInteger(max) || max < 1) return false;
+      const key = `${SCENE_GLOBAL_PERIOD_USED_PREFIX}${window}`;
+      const now = this.deps.now();
+      await this.ensureRow(key, now, PERIOD_DESCRIPTION);
+      return (await this.incrementBelow(key, now, max)) === 1;
+    } catch {
+      return false;
+    }
+  }
+
+  async refundPeriod(window: string): Promise<void> {
+    if (!PERIOD_WINDOW_PATTERN.test(window)) return;
+    try {
+      await this.decrement(`${SCENE_GLOBAL_PERIOD_USED_PREFIX}${window}`, this.deps.now());
+    } catch {
+      // falla cerrado: la unidad queda descontada (sobreconteo conservador, EDGE-009-042)
+    }
+  }
+
+  /** Solo lectura: `usado >= maximo` en la ventana del periodo; cualquier fallo = `false` (sin falsa alarma; el worker protege con `tryConsumePeriod`). */
+  async isPeriodExhausted(window: string): Promise<boolean> {
+    if (!PERIOD_WINDOW_PATTERN.test(window)) return false;
+    try {
+      const max = await (this.deps.readPeriodMax ?? defaultPeriodMax)();
+      if (!Number.isInteger(max) || max < 1) return false;
+      const used = await this.readUsed(`${SCENE_GLOBAL_PERIOD_USED_PREFIX}${window}`);
+      return Number.isInteger(used) && used >= max;
+    } catch {
+      return false;
     }
   }
 }

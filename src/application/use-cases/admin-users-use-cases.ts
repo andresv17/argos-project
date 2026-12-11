@@ -20,7 +20,8 @@ import { hasPassword } from '../../domain/auth/password-sentinel.ts';
 import { userQuotaWindow } from '../../domain/scene/scene-limits.ts';
 import type { DirectoryPosition, DirectoryRow } from '../ports/user-existence-trace.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
-import { readAiParameters } from './ai-assistant-use-cases.ts';
+import { periodStartDay } from '../../domain/ai/ai-days.ts';
+import { OWNER_WINDOW_PREFIX, readAiParameters } from './ai-assistant-use-cases.ts';
 import { sceneQuotaKeyOf } from './scene-email-quota-support.ts';
 import { readSceneLimits } from './scene-limits-runtime.ts';
 import { suggestionDailyKey, suggestionDailyUsed } from './suggestion-core.ts';
@@ -197,8 +198,13 @@ export function auditUserAction(deps: ApplicationDeps, r: RepositorySet, entry: 
 }
 
 /** Contadores del dia y del mes civil de la persona en el asistente (CALL y REFUSAL): solo numeros, nunca texto. Devuelve las filas borradas. Los usa tambien el reinicio de administradores (023, T3617). */
-export function resetAssistantCounters(r: RepositorySet, userId: string, today: string): Promise<number> {
-  return r.aiUsage.resetOwner(userId, `${today.slice(0, 7)}-01`);
+export async function resetAssistantCounters(r: RepositorySet, userId: string, today: string): Promise<number> {
+  // 023 (T3618, 1.15.2 (e)): se borra desde el menor entre el dia 1 del mes y el inicio de la ventana vigente (una semana puede haber empezado el mes anterior) e incluye la fila de ventana `win:`+usuario.
+  const params = await readAiParameters(r);
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const windowStart = periodStartDay(params.globalQuotaPeriod, today);
+  const from = windowStart < monthStart ? windowStart : monthStart;
+  return (await r.aiUsage.resetOwner(userId, from)) + (await r.aiUsage.resetOwner(`${OWNER_WINDOW_PREFIX}${userId}`, from));
 }
 
 /** Envios de sugerencias del dia: se borra el contador y se fija la linea base de las filas vivas (las ya enviadas dejan de contar; solo cuentan los envios posteriores). Devuelve las filas borradas. */
@@ -207,7 +213,8 @@ export async function resetSuggestionCounters(r: RepositorySet, userId: string, 
   const live = await r.suggestions.countCreatedBetween(userId, bounds.fromIso, bounds.toIso);
   const removed = await r.aiUsage.resetOwner(`sug:${userId}`, today);
   await r.aiUsage.setCount({ ...suggestionDailyKey(userId, today), kind: 'REFUSAL' }, live);
-  return removed;
+  // 023 (T3618, 1.15.2 (e)): tambien el contador personal mensual de envios (`sm:`+usuario, desde el dia 1 del mes).
+  return removed + (await r.aiUsage.resetOwner(`sm:${userId}`, `${today.slice(0, 7)}-01`));
 }
 
 /** `resetUserQuota`: cuerpo cerrado `{ feature, confirm: true }`. Solo SUPER_ADMIN. @implements REQ-USR23-007 */

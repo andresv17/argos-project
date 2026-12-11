@@ -19,7 +19,7 @@ import { buildInputsSnapshot, computeFingerprint, countPendingChanges, hasInputs
 import { SCENE_GEMINI_API_NOTICE_VERSION, SCENE_GEMINI_API_PROVIDER_ID, SCENE_GLOBAL_NOTICE_VERSION, SCENE_PROVIDER_ID } from '../../domain/scene/notice.ts';
 import { decideMode } from '../../domain/scene/decide-mode.ts';
 import { quotaWindowOf } from '../../domain/scene/quota-window.ts';
-import { evaluateUserAttemptLimits, isSpendCapReached, userQuotaWindow, type UserAttemptLimitsResult } from '../../domain/scene/scene-limits.ts';
+import { evaluateUserAttemptLimits, isSpendCapReached, userMonthlyWindow, userQuotaWindow, type UserAttemptLimitsResult } from '../../domain/scene/scene-limits.ts';
 import { canGenerateScene, canManageHouseholdPhoto, type SceneRole } from '../../domain/scene/scene-policy.ts';
 import { deriveStatus, type DerivedStatus } from '../../domain/scene/scene-state.ts';
 import { selectVisiblePets } from '../../domain/scene/select-visible-pets.ts';
@@ -191,13 +191,23 @@ async function evaluateLimits(deps: ApplicationDeps, r: RepositorySet, sceneId: 
   });
 }
 
-/** Cuota PROPIA del usuario (REQ-BUG17-008): ventana del periodo configurado y generaciones restantes = maximo - publicaciones exitosas del usuario en la ventana (un usuario nuevo parte completo). */
+/**
+ * Cuota PROPIA del usuario (REQ-BUG17-008): ventana del periodo configurado y generaciones restantes = maximo - publicaciones exitosas del usuario en la ventana (un usuario nuevo parte completo).
+ * 023 (T3618, admin-parameters 1.15.2 (c2)): ademas rige el cupo PERSONAL MENSUAL (`scene.user_monthly_quota_max`, ventana `M`+YYYY-MM); `remaining` es el menor de los dos y `resetsAt` el del que limita.
+ * `windowKey` sigue siendo el del periodo (es el que se fija en el intento).
+ */
 async function userQuotaOf(deps: ApplicationDeps, r: RepositorySet, userId: string, limits: SceneLimitValues): Promise<{ readonly windowKey: string; readonly resetsAt: string; readonly remaining: number }> {
   const svc = requireScene(deps);
   const quotaWindow = userQuotaWindow(limits.userQuotaPeriod, deps.clock.todayIsoDate(), svc.utcOffsetMinutes);
   // AD-17-30: el consumo es de la tabla por CORREO (`scene_email_quota_usage`), no de los intentos del hogar: borrar y recrear el hogar no lo reinicia (EDGE-017-020).
-  const used = await r.sceneEmailQuota.used(await sceneQuotaKeyOf(deps, r, userId), quotaWindow.windowKey);
-  return { windowKey: quotaWindow.windowKey, resetsAt: quotaWindow.resetsAt, remaining: Math.max(0, limits.userQuotaMax - used) };
+  const emailKey = await sceneQuotaKeyOf(deps, r, userId);
+  const used = await r.sceneEmailQuota.used(emailKey, quotaWindow.windowKey);
+  const periodRemaining = Math.max(0, limits.userQuotaMax - used);
+  const monthly = userMonthlyWindow(deps.clock.todayIsoDate(), svc.utcOffsetMinutes);
+  const monthlyRemaining = Math.max(0, limits.userMonthlyQuotaMax - (await r.sceneEmailQuota.used(emailKey, monthly.windowKey)));
+  return monthlyRemaining < periodRemaining
+    ? { windowKey: quotaWindow.windowKey, resetsAt: monthly.resetsAt, remaining: monthlyRemaining }
+    : { windowKey: quotaWindow.windowKey, resetsAt: quotaWindow.resetsAt, remaining: periodRemaining };
 }
 
 interface SceneReading {
@@ -253,6 +263,20 @@ async function isGlobalQuotaExhausted(deps: ApplicationDeps, window: string): Pr
   }
 }
 
+/**
+ * Cupo GLOBAL por periodo agotado (023, T3618, admin-parameters 1.15.2 (c1)): lectura SIN consumo; ventana = la del periodo de la cuota propia. Sin puerto, sin el metodo (dobles de prueba) o con una
+ * lectura que falla devuelve `false`; el worker protege con `tryConsumePeriod`, que falla cerrado.
+ */
+async function isGlobalPeriodQuotaExhausted(deps: ApplicationDeps, periodWindow: string): Promise<boolean> {
+  const port = requireScene(deps).globalQuota;
+  if (port?.isPeriodExhausted === undefined) return false;
+  try {
+    return await port.isPeriodExhausted(periodWindow);
+  } catch {
+    return false;
+  }
+}
+
 /** Vista de la escena (contrato `SceneView`): estado derivado, cambios pendientes, cuota, acciones habilitadas y consentimiento del usuario que consulta. */
 async function buildView(deps: ApplicationDeps, r: RepositorySet, userId: string, access: SceneAccess, reading: SceneReading): Promise<SceneView> {
   const svc = requireScene(deps);
@@ -267,7 +291,7 @@ async function buildView(deps: ApplicationDeps, r: RepositorySet, userId: string
   const limits = await evaluateLimits(deps, r, scene.id, userId, now, limitValues);
   const roleOk = canGenerateScene(access.role);
   const disabled = await isSceneDisabled(deps);
-  const globalExhausted = await isGlobalQuotaExhausted(deps, window);
+  const globalExhausted = (await isGlobalQuotaExhausted(deps, window)) || (await isGlobalPeriodQuotaExhausted(deps, own.windowKey));
   const hasChange = pending >= 1 || derived.status === 'failed' || (scene.image === null && hasInputs(live.snapshot));
   const statusOk = derived.status === 'outdated' || derived.status === 'failed';
   let blockedReason: SceneView['actions']['blockedReason'] = null;
@@ -551,6 +575,8 @@ export class RequestSceneGenerationUseCase {
       if (await isGlobalQuotaExhausted(deps, window)) throw new SceneBlockedError('ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED');
       // (3) Cuota PROPIA del usuario que genera (valor y periodo configurables; INV-BUG17-007: el consumo de otro usuario del hogar no cuenta).
       const own = await userQuotaOf(deps, r, userId, limitValues);
+      // 023 (T3618, 1.15.2 (c1)): cupo GLOBAL por periodo, despues del mensual y antes de la cuota personal (orden (d)).
+      if (await isGlobalPeriodQuotaExhausted(deps, own.windowKey)) throw new SceneBlockedError('ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED');
       if (own.remaining < 1) throw new SceneBlockedError('ERR-SCENE-QUOTA-EXCEEDED');
       if (derived.status === 'generating') return respond(false);
       const hasChange = countPendingChanges(last, live.snapshot) >= 1 || derived.status === 'failed' || (reading.scene.image === null && hasInputs(live.snapshot));
