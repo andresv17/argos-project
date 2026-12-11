@@ -13,10 +13,13 @@ const at = (needle: string): number => code.indexOf(needle);
 
 describe('T3637 deploy-argos.yml: HMAC de invitaciones obligatorio e independiente de Resend', () => {
   it('resuelve la versión del HMAC con latest_version (no opcional) y aborta si no es numérica', () => {
-    const line = code.match(/INVITE_HMAC_VERSION="\$\(latest_version argos-invite-hmac-secret\)"/);
-    expect(line).not.toBeNull();
-    const after = code.slice(at('INVITE_HMAC_VERSION="$(latest_version argos-invite-hmac-secret)"'));
-    expect(after.slice(0, 400)).toMatch(/grep -Eq '\^\[0-9\]\+\$'; then[\s\S]*?exit 1/);
+    const needle = 'INVITE_HMAC_VERSION="$(latest_version argos-invite-hmac-secret)"';
+    const idx = at(needle);
+    expect(idx).toBeGreaterThan(-1);
+    expect(code.indexOf(needle, idx + 1)).toBe(-1);
+    expect(code.slice(idx, idx + needle.length)).toBe(needle);
+    const after = code.slice(idx + needle.length, idx + needle.length + 400);
+    expect(after).toMatch(/^\s*if ! printf '%s' "\$INVITE_HMAC_VERSION" \| grep -Eq '\^\[0-9\]\+\$'; then\s*\n[\s\S]*?exit 1\s*\n\s*fi/);
     expect(code).not.toMatch(/optional_latest_version argos-invite-hmac-secret/);
   });
 
