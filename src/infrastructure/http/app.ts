@@ -50,6 +50,7 @@ import { CareLinkRateLimiter } from './care-link-rate-limit.ts';
 import { NotificationRateLimiter } from './notification-rate-limit.ts';
 import { notificationFrameworkErrors, registerNotificationRoutes } from './routes/notifications.routes.ts';
 import { registerCareRoutes } from './routes/care.routes.ts';
+import { registerCarePhotoRoutes } from './routes/care-photo.routes.ts';
 import { CareRateLimiter } from './care-rate-limit.ts';
 import { registerChipRoutes } from './routes/chip.routes.ts';
 import { registerAdminDisputeRoutes } from './routes/admin-disputes.routes.ts';
@@ -225,6 +226,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   // Ficha QR de emergencia (feature 012, Bloque D, T1675): solo con `deps.emergency`; `/api/emergency/*` y `/e/*` van antes de los estáticos y comparten un 404 uniforme.
   await registerEmergencyRoutes(app, context, deps, staticRoot === undefined ? {} : { staticRoot });
   registerCareRoutes(app, context, new CareRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
+  registerCarePhotoRoutes(app, context); // 023 Bloque I (T3694): foto opcional del cuidador con cuenta; el interruptor lo aplican los casos de uso
   // Enlace temporal de cuidador (feature 015, Bloque E, T2056): rutas del titular (con sesión) y rutas públicas por capacidad (token en el cuerpo); límites propios por instancia.
   const careLinkLimiter = new CareLinkRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
   registerCareLinkAdminRoutes(app, context, deps, careLinkLimiter);

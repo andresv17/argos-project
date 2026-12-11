@@ -292,6 +292,11 @@ export interface ApplicationDeps {
   readonly scene?: SceneServices;
   /** Asistente de IA del dueno (022, T3269). Ausente: sin rutas (404 uniforme). */
   readonly ai?: AiServices;
+  /**
+   * Foto opcional del cuidador (023, Bloque I, T3693, [GH:#112]): interruptor de disponibilidad, APAGADO por defecto (fail-closed). Solo `true` exacto activa los cuatro endpoints (`/care-actions/{id}/photo`, `/pets/{id}/care-photos`, `/care-links/photo`);
+   * apagado, todos responden el 404 uniforme de su espacio. Lo fija la composicion desde `ARGOS_CARE_PHOTO_ENABLED` (decision de Neo, Nivel 2: activarlo en produccion exige antes la decision sobre la Politica de Privacidad, H-RAMA-FOT-03).
+   */
+  readonly carePhotoEnabled?: boolean;
   /** Clave HMAC dedicada del correo de invitaciones y verificacion (023, Bloque F, C-4). Ausente (pruebas): cae a `auditHmacSecret`, version 1. */
   readonly inviteHmac?: { readonly secret: string; readonly version: number };
   /** Claves de baja y supresion y verificador del webhook del proveedor (023, Bloque F, R4). Ausente (pruebas): claves fijas de desarrollo y webhook cerrado (401). */

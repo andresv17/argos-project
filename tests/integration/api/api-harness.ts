@@ -61,7 +61,7 @@ export const username = (id: string) => USERS.find((u) => u.id === id)!.username
 
 export async function createApi(
   state: MemoryState = canonicalState(),
-  options: { readonly cookieSecure?: boolean; readonly rateLimits?: RateLimits; readonly media?: MediaServices; readonly platformParameters?: PlatformParameterPort; readonly scene?: SceneServices; readonly google?: GoogleServices; readonly admin?: AdminServices; readonly emergency?: EmergencyServices; readonly ai?: AiServices; readonly email?: EmailServices; readonly emailLists?: EmailListsServices; readonly staticRoot?: string; readonly wrapUow?: (uow: UnitOfWorkPort) => UnitOfWorkPort; readonly logger?: FastifyServerOptions['logger'] } = {},
+  options: { readonly cookieSecure?: boolean; readonly rateLimits?: RateLimits; readonly media?: MediaServices; readonly platformParameters?: PlatformParameterPort; readonly scene?: SceneServices; readonly google?: GoogleServices; readonly admin?: AdminServices; readonly emergency?: EmergencyServices; readonly ai?: AiServices; readonly email?: EmailServices; readonly emailLists?: EmailListsServices; readonly carePhotoEnabled?: boolean; readonly staticRoot?: string; readonly wrapUow?: (uow: UnitOfWorkPort) => UnitOfWorkPort; readonly logger?: FastifyServerOptions['logger'] } = {},
 ): Promise<Api> {
   const db = openSqliteDatabase(IN_MEMORY_DATABASE);
   const uow = new SqliteUnitOfWork(db);
@@ -84,6 +84,7 @@ export async function createApi(
     ...(options.ai === undefined ? {} : { ai: options.ai }),
     ...(options.email === undefined ? {} : { email: options.email }),
     ...(options.emailLists === undefined ? {} : { emailLists: options.emailLists }),
+    ...(options.carePhotoEnabled === undefined ? {} : { carePhotoEnabled: options.carePhotoEnabled }), // 023 I: foto del cuidador (apagada por defecto)
   };
   const app = await buildApp({ deps, cookieSecure: options.cookieSecure ?? false, ...(options.logger === undefined ? {} : { logger: options.logger }), ...(options.staticRoot === undefined ? {} : { staticRoot: options.staticRoot }) });
 

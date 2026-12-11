@@ -61,6 +61,7 @@ import {
 } from '../../../application/use-cases/household-use-cases.ts';
 import { GetNotificationEmailPreferencesUseCase, PutNotificationEmailPreferencesUseCase } from '../../../application/use-cases/notification-email-preferences.ts';
 import { GetNotificationPreferencesUseCase, GetNotificationSummaryUseCase, ListNotificationsUseCase, MarkAllNotificationsReadUseCase, MarkNotificationReadUseCase, PutNotificationPreferencesUseCase } from '../../../application/use-cases/notification-use-cases.ts';
+import { AttachCareActionPhotoUseCase, GetCareActionPhotoUseCase, ListCareActionPhotosUseCase } from '../../../application/use-cases/care-action-photo-use-cases.ts';
 import { DeleteUserAvatarUseCase, GetUserAvatarMetaUseCase, GetUserAvatarUseCase, PatchUserAvatarFocusUseCase, PutUserAvatarUseCase } from '../../../application/use-cases/user-avatar-use-cases.ts';
 import { DeleteMediaUseCase, GetAlbumLimitsUseCase, GetMediaAccessUseCase, ListMediaUseCase, UploadMediaUseCase } from '../../../application/use-cases/media-use-cases.ts';
 import { CreateAdminSuggestionOperatorUseCase, DeleteAdminSuggestionOperatorUseCase, GetAdminSuggestionsHeaderUseCase, ListAdminSuggestionOperatorsUseCase, PutAdminSuggestionOperatorPhotoUseCase, PutAdminSuggestionsHeaderPhotoUseCase, UpdateAdminSuggestionOperatorUseCase } from '../../../application/use-cases/admin-suggestion-operators-use-cases.ts';
@@ -387,6 +388,10 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     patchAvatarFocus: new PatchAvatarFocusUseCase(deps), // 021 Bloque N
     patchUserAvatarFocus: new PatchUserAvatarFocusUseCase(deps),
     putUserAvatar: new PutUserAvatarUseCase(deps),
+    // 023 Bloque I (T3694, [GH:#112]): foto opcional del cuidador como evidencia (cuenta); detras del interruptor `deps.carePhotoEnabled` (apagado por defecto).
+    attachCareActionPhoto: new AttachCareActionPhotoUseCase(deps),
+    getCareActionPhoto: new GetCareActionPhotoUseCase(deps),
+    listCareActionPhotos: new ListCareActionPhotosUseCase(deps),
     getUserAvatar: new GetUserAvatarUseCase(deps),
     getUserAvatarMeta: new GetUserAvatarMetaUseCase(deps),
     deleteUserAvatar: new DeleteUserAvatarUseCase(deps),

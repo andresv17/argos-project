@@ -50,6 +50,8 @@ export const PROBLEM_CONTENT_TYPE = 'application/problem+json; charset=utf-8';
 export const BACKUP_IMPORT_PATH = '/api/backup/import';
 /** `POST /api/pets/<id>/media`, `PUT /api/pets/<id>/avatar` y `PUT /api/households/<id>/photo` (006) `PUT /api/admin/about/photo` (010) y `PUT /api/account/avatar` (011, #78, Trinity H-1): rutas de cuerpo crudo de medios. */
 const MEDIA_UPLOAD_PATH = /^\/api\/(?:pets\/[^/]+\/(?:media|avatar)|households\/[^/]+\/photo|admin\/about\/photo|account\/avatar|chip-disputes)$/;
+/** `PUT /api/care-actions/<id>/photo` (023, Bloque I, T3693): foto opcional del cuidador con cuenta. */
+const CARE_PHOTO_UPLOAD_PATH = /^\/api\/care-actions\/[^/]+\/photo$/;
 /** `PUT /api/admin/about` (010, H-ARCH-ACE-413): el JSON de texto que supera el límite de lectura es `ERR-ACE10-BODY-TOO-LARGE` (413), solo en esta ruta. */
 const ABOUT_TEXT_PATH = '/api/admin/about';
 
@@ -70,6 +72,8 @@ export function toDomainError(error: unknown, request: FastifyRequest): DomainEr
   if (isFastifyRequestError(error)) {
     // Medios y avatar (REQ-ARC-001, REQ-AVA-001): el cuerpo que supera el tope de lectura es ERR-MEDIA-TOO-LARGE (413), no un fallo de esquema.
     if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE' && MEDIA_UPLOAD_PATH.test(requestPath(request))) return new DomainErrorV31('ERR-MEDIA-TOO-LARGE');
+    // 023 Bloque I (T3693): la foto del cuidador con cuenta (`PUT /api/care-actions/<id>/photo`) que supera el tope de lectura es ERR-FOT23-TOO-LARGE (413).
+    if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE' && CARE_PHOTO_UPLOAD_PATH.test(requestPath(request))) return new DomainErrorV46('ERR-FOT23-TOO-LARGE');
     if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE' && requestPath(request) === ABOUT_TEXT_PATH && request.method === 'PUT') return new DomainErrorV36('ERR-ACE10-BODY-TOO-LARGE');
     if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE' && (requestPath(request) === BACKUP_IMPORT_PATH || requestPath(request) === `${BACKUP_IMPORT_PATH}/preview`)) {
       return new DomainError('ERR-BACKUP-PAYLOAD-TOO-LARGE', `El archivo supera el máximo de ${MAX_IMPORT_BYTES} bytes (10 MB).`, null, 'ROLLED_BACK');
