@@ -18,6 +18,8 @@ export interface EmailInvitationRow {
 /** Respuesta de `validateInvitationToken` (email-invitations 0.1.1, compilado en v45): quien invita y el vencimiento; nunca correo. */
 export type ValidatedInvitationView = operations['validateInvitationToken']['responses'][200]['content']['application/json'];
 /** Cuerpo de `resendEmailInvitation` (0.1.1): el correo se reescribe y se compara con el HMAC guardado. */
+/** Respuesta de `startGoogleInvite` (email-invitations 0.1.2): URL de autorizacion de Google. */
+export type StartGoogleInviteView = operations['startGoogleInvite']['responses'][200]['content']['application/json'];
 export type ResendBody = operations['resendEmailInvitation']['requestBody']['content']['application/json'];
 
 export const EMAIL_INVITATION_UNEXPECTED_CODE = 'ERR-INTERNAL-UNEXPECTED';
@@ -115,7 +117,7 @@ export function createEmailInvitationsApi(fetchImpl: typeof fetch = (...args) =>
     resendVerification: async (identifier, password) => {
       await sendJson<void>(fetchImpl, 'POST', '/api/auth/email/verification/resend', { body: { identifier, password }, session: false });
     },
-    startGoogleInvite: async (token) => (await sendJson<{ authorizationUrl: string }>(fetchImpl, 'POST', '/api/auth/google/start-invite', { body: { inviteToken: token }, session: false })).authorizationUrl,
+    startGoogleInvite: async (token) => (await sendJson<StartGoogleInviteView>(fetchImpl, 'POST', '/api/auth/google/start-invite', { body: { inviteToken: token }, session: false })).authorizationUrl,
   };
 }
 
