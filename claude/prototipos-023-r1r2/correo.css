@@ -1,0 +1,26 @@
+/* Plantillas de correo de cuenta (R1/R2). Solo reglas nuevas; sobre base.css. */
+.mx-grid{display:grid;gap:2.5rem;min-width:0}
+.mx-sec{display:grid;gap:.75rem;min-width:0}
+.mx-sec h2{font-size:1.125rem;font-weight:600;color:#1F3D36;margin:0}
+.mx-sec>div>p{margin:.25rem 0 0;max-width:65ch;font-size:.875rem;color:#475569}
+.mx-frame{width:100%;max-width:40rem;min-width:0;margin-inline:auto;border:1px solid #cbd5e1;border-radius:.75rem;background:#f1f5f9;overflow:hidden}
+.mx-meta{margin:0;padding:.75rem 1rem;display:grid;gap:.25rem;font-size:.8125rem;color:#334155;border-bottom:1px solid #cbd5e1;background:#fff}
+.mx-meta div{display:flex;gap:.5rem;min-width:0}.mx-meta dt{flex:none;width:4.5rem;font-weight:600}.mx-meta dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.mx-body{padding:1rem}
+.mx-mail{background:#fff;border-radius:.75rem;padding:1.5rem;color:#1e293b;font-size:1rem;line-height:1.55;overflow-wrap:anywhere}
+.mx-brand{margin:0 0 1rem;font-weight:700;color:#1F3D36;font-size:1rem;letter-spacing:.02em}
+.mx-mail h3{margin:0 0 .75rem;font-size:1.25rem;line-height:1.25;color:#14231f;font-weight:700}
+.mx-mail p{margin:0 0 1rem}
+.mx-btn{display:inline-block;min-height:48px;padding:.75rem 1.5rem;border-radius:2rem;background:#1F3D36;color:#fff;font-weight:700;text-decoration:none;line-height:1.5}
+.mx-btn:focus-visible,.mx-mail a:focus-visible{outline:3px solid #1F3D36;outline-offset:2px}
+.mx-mail a:not(.mx-btn){color:#1F3D36;text-decoration:underline}
+.mx-small{font-size:.875rem;color:#334155}
+.mx-warn{margin:0 0 1rem;padding:.75rem;border-radius:.5rem;background:#f4efe8;border:1px solid #d9cfbf;font-size:.9375rem}
+.mx-foot{margin:1.25rem 0 0;padding-top:1rem;border-top:1px solid #e2e8f0;font-size:.8125rem;color:#475569}
+.mx-count{font-size:2rem;font-weight:700;color:#1F3D36;margin:0 0 .25rem}
+.mx-note{max-width:40rem;margin:.5rem auto 0;font-size:.8125rem;color:#334155}
+.mx-note code{background:#e2e8f0;padding:0 .25rem;border-radius:.25rem;overflow-wrap:anywhere}
+.mx-nav{display:flex;flex-wrap:wrap;gap:.5rem}
+.mx-nav a{display:inline-flex;align-items:center;min-height:48px;padding:0 1rem;border:2px solid #1F3D36;border-radius:2rem;background:#fff;color:#1F3D36;font-weight:700;font-size:.9375rem;text-decoration:none}
+.mx-nav a:focus-visible{outline:3px solid #1F3D36;outline-offset:2px}
+.mx-tag{display:inline-block;margin-bottom:.5rem;font-size:.75rem;font-weight:700;color:#1e293b;background:#e2e8f0;border-radius:9999px;padding:.125rem .625rem}

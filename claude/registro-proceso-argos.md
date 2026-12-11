@@ -5293,3 +5293,5 @@
 - 2026-12-11 morpheus: directiva Neo 253 (decisiones 1-8); despachados architect (0.2.1 DRAFT), keymaker (B-1..B-3) y sati (R1+R2 prototipos).
 - 2026-12-11 architect: emergency-finder-contact 0.2.1 DRAFT (tope diario = ERR-RATE-LIMITED, sin ERR-QRC23-DAILY-CAP-REACHED); pendiente de firma de Neo; commit local sin push
 - 2026-12-11 keymaker: lote BAJA Bloque G B-1/B-2/B-3 aplicado (purga en try independientes, aviso con 10/día, canal {contact}); gates verdes; commits locales sin push
+- 2026-12-11 morpheus: architect 0.2.1 DRAFT (6250d37) y keymaker B-1..B-3 (6e90b4b, 7d02d75) verificados; pendiente sati R1+R2.
+- 2026-12-11 sati: T3736 y T3743 prototipos R1/R2 en claude/prototipos-023-r1r2/ (320/1024/1280 sin desborde, axe 0); pendientes de aprobación de Neo; commit local sin push

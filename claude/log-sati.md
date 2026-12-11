@@ -667,3 +667,29 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 - 2026-12-10 Parametros/Sugerencias: cabecera y operadores unificados en UNA zona contraible «Cabecera y operadores» (nombre pendiente de confirmar por Neo) con «Agregar operador» y «Eliminar operador» por operador (2 de ejemplo); axe 0, overflow 0, objetivos >=48, teclado OK a 320/1024/1280, capturas regeneradas. Sin tocar src/tests/contratos; sin commit.
 - 2026-12-10 Parametros/Sugerencias: «Agregar operador» ahora crea tarjeta nueva (N+1, foco en su texto) y «Eliminar operador» la quita, renumera y mueve foco a la siguiente tarjeta o a «Agregar operador»; cabecera intacta; verificado 2→3→4→3→0 tarjetas, axe 0, overflow 0, objetivos >=48 a 320/1024/1280, capturas regeneradas. Sin tocar src/tests/contratos; sin commit.
 - 2026-12-10 sati: parametros.html sin etiqueta «Ajustable» (42 chips quitados, regla CSS .chip.adj eliminada); grep=0, axe 0, overflow 0 a 320/1024/1280; capturas regeneradas.
+
+## 2026-12-10 T3551 prototipos Bloque E (para aprobación de Neo)
+- Creada claude/prototipos-023-bloque-e/ (style.css + solicitudes, mascota-form, chat-asistente, escena-vacia, index) con tokens de tailwind.config.ts/styles.css; sin cifras de costo ni textos de prueba.
+- Banner de Solicitudes = PortalHero (igual que Perfil/Manadas). PetForm: foto primero, secciones Datos básicos/Salud/Hogar con separadores. Escena vacía: tipi y huellas en lugar del «?».
+- Chat: la 022 ya lo resolvió (assistant-chat-card / shared-assistant-chat); prototipo reproduce lo vigente, propuesta: mantener y cerrar T3554 por referencia.
+- Verificado con Playwright MCP a 320/1024/1280: scrollWidth = clientWidth en las 12 combinaciones, capturas PNG guardadas. Pendiente: aprobación de Neo; no se marcó [x] ni se hizo push.
+
+## 2026-12-10 T3562 auditoría de legibilidad, foco y contraste del Bloque E
+- Auditado dcc8c2c por lectura de código y cálculo de contraste con los tokens (sin render real, sin suites): banner Solicitudes 6,7:1 y 9,2:1, estado vacío 14,2:1, anillo terracota 4,48:1.
+- Hallazgos: 0 CRIT, 0 ALTA, 1 MEDIA (SceneEmptyState con role=img oculta su texto), 4 BAJA (pestaña larga nowrap, lista del medidor fuera de aria-live, doble «Foto de perfil», casilla de 16 px), 6 INFO.
+- Informe en claude/informe-sati-T3562-bloque-e-2026-12-10.md; sin tocar src/tests/contratos; commit local solo del informe, sin push ni [x].
+
+## 2026-12-10 · T3621 prototipos Bloque F (Invitar por correo)
+- Entrega en claude/prototipos-023-bloque-f/: index, invitar-por-correo, pendientes, correo-invitacion, registro-invite + style.css propio con tokens de marca.
+- Verificado con Playwright a 320/1024/1280: scrollWidth == clientWidth en las 5 páginas; 12 capturas PNG (4 piezas x 3 anchos).
+- Ruta del enlace NO decidida: se usa «/registro?invite=» con nota visible «pendiente de decisión de Neo». Segunda decisión: la lista muestra código corto, no el correo (REQ-INV23-010).
+- Commit local sin push; T3621 sigue [ ] hasta aprobación de Neo.
+
+## 2026-12-11 sati — T3651 [DESIGN] prototipos del contacto del lector QR (Bloque G, [GH:#141])
+- Creada claude/prototipos-023-bloque-g/ (index, lector, dueno, style.css, 9 capturas PNG): formulario público /e/:token con aviso de finalidad (qué, para qué, 45 días, quién lo ve, 3 envíos/hora), estados 422, éxito 202, 429, error de red y 404 uniforme; vista del dueño con campana, listado, leído, borrar con confirmación y vacíos.
+- Verificado con Playwright a 320/1024/1280: scrollWidth == clientWidth en las 3 páginas; controles >= 44 px; interacción (leído, borrar, contador) probada.
+- Pendiente de Neo: el contrato 0.1.0 no tiene endpoints de marcar leído ni borrar (pedirían 0.2.0); alcance del leído (compartido o personal) y quién borra; texto «no se comparte con terceros» a validar por /rama. Sin [x], sin push.
+
+## 2026-12-11 sati — T3736 (R1) y T3743 (R2) [DESIGN] prototipos de #76 ampliado
+- Creados en claude/prototipos-023-r1r2/: restablecer-clave.html (solicitar 202 neutro, enviada, 429, definir clave con política visible, 404 uniforme vencido/usado, éxito, error), correos-restablecer.html (enlace, solo-Google, aviso de cambio) y correos-cuenta.html (aprobación, rechazo, Google vinculado, cuenta eliminada, resumen a administradores). 9 capturas a 320/1024/1280.
+- axe wcag2a/2aa/21aa + best-practice 0 violaciones, sin desborde horizontal, objetivos >=44 px; mensajes con role=status/alert; foco movido al aviso. Hallazgo propio: `const top` choca con window.top (corregido a hdr). Pendiente aprobación de Neo; sin tocar src/tests/contratos/tasks.md; sin [x] ni firmas.
