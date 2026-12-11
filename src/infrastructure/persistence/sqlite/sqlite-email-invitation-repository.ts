@@ -89,6 +89,12 @@ export function sqliteEmailInvitationRepository(db: SqliteDatabase): EmailInvita
     async revokePendingByInviter(inviterUserId) {
       return Number(revokeAll.run(inviterUserId).changes);
     },
+    async listInvitersOfConsumers(userIds) {
+      if (userIds.length === 0) return [];
+      const marks = userIds.map(() => '?').join(', ');
+      const rows = db.prepare<string[], { consumed_by_user_id: string; inviter_user_id: string }>(`SELECT consumed_by_user_id, inviter_user_id FROM email_invitations WHERE status = 'CONSUMED' AND consumed_by_user_id IN (${marks})`).all(...userIds);
+      return rows.map((r) => ({ consumedByUserId: r.consumed_by_user_id, inviterUserId: r.inviter_user_id }));
+    },
     async purgeBefore(cutoff, limit) {
       return Number(purge.run(cutoff, cutoff, limit).changes);
     },

@@ -415,7 +415,7 @@ export function RegisterPage(): JSX.Element {
   return (
     <AuthLayout tabs="register" googleInviteToken={invite.state === 'valid' ? inviteToken : null} title="Crear cuenta" subtitle="Comienza a trackear la salud de tus mascotas." googleLead="O crea tu cuenta con Google, sin contraseña.">
       {invite.state === 'valid' ? (
-        <div className="mb-3 grid gap-1" role="status">
+        <div className="mb-3 grid gap-1">
           <p className="font-semibold text-slate-900">
             {invite.view.inviter.displayName} (@{invite.view.inviter.username}) te invitó a Tipi
           </p>
@@ -431,7 +431,7 @@ export function RegisterPage(): JSX.Element {
         </div>
       ) : null}
       {inviteMessage === null ? null : (
-        <div className="mb-3 grid gap-2" role="alert">
+        <div className="mb-3 grid gap-2">
           <StatusBubble variant="error">{inviteMessage}</StatusBubble>
           <button type="button" onClick={dropInvite} className="justify-self-start text-sm font-semibold text-primary underline">
             Crear cuenta sin invitación

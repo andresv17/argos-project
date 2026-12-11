@@ -43,6 +43,8 @@ export interface EmailInvitationRepositoryPort {
   consume(id: string, consumedByUserId: string, now: string): Promise<boolean>;
   /** Revoca todas las `PENDING` del invitador (cuenta eliminada, EDGE-023-007); devuelve cuántas. */
   revokePendingByInviter(inviterUserId: string): Promise<number>;
+  /** «Invitado por X» (REQ-INV23-008): para cada cuenta de `userIds` que consumio una invitacion, el invitador (solo ids; sin correo). */
+  listInvitersOfConsumers(userIds: readonly string[]): Promise<ReadonlyArray<{ readonly consumedByUserId: string; readonly inviterUserId: string }>>;
   /** Retención: borra las terminales (`CONSUMED`, `REVOKED`) y las `PENDING` vencidas con `createdAt <= cutoff`, como mucho `limit`; devuelve cuántas. */
   purgeBefore(cutoff: string, limit: number): Promise<number>;
 }

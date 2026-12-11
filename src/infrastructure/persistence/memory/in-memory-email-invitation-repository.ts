@@ -59,6 +59,11 @@ export function memoryEmailInvitationRepository(state: EmailInvitationMemoryStat
       state.emailInvitations = rows().map((r) => (hit.includes(r.id) ? { ...r, status: 'REVOKED' as const } : r));
       return hit.length;
     },
+    async listInvitersOfConsumers(userIds) {
+      return rows()
+        .filter((r) => r.status === 'CONSUMED' && r.consumedByUserId !== null && userIds.includes(r.consumedByUserId))
+        .map((r) => ({ consumedByUserId: r.consumedByUserId!, inviterUserId: r.inviterUserId }));
+    },
     async purgeBefore(cutoff, limit) {
       const doomed = rows()
         .filter((r) => r.createdAt <= cutoff && (r.status !== 'PENDING' || r.expiresAt <= cutoff))

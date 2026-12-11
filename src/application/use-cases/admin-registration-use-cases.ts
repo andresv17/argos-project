@@ -36,6 +36,8 @@ export interface RegistrationView {
   readonly username: string;
   readonly requestedAt: string;
   readonly method: RegistrationMethod;
+  /** 023 F (5B, REQ-INV23-008): usuario de quien invito a esta cuenta por correo; ausente si no vino de una invitacion. Nunca el correo. */
+  readonly invitedBy?: string;
 }
 export interface RegistrationPage {
   readonly items: readonly RegistrationView[];
@@ -67,10 +69,20 @@ export class ListPendingRegistrationsUseCase {
     const limit = parseLimit(input.limit);
     const after = input.cursor === undefined ? null : decodeCursor(parseCursor(input.cursor));
     const createdAfter = windowStart(this.deps.clock.nowIsoTimestamp());
-    const rows = await this.deps.uow.runInTransaction((repositories) => repositories.registrations.listPending(createdAfter, limit + 1, after));
+    const { rows, invitedBy } = await this.deps.uow.runInTransaction(async (repositories) => {
+      const found = await repositories.registrations.listPending(createdAfter, limit + 1, after);
+      // 023 F (5B): «Invitado por X» desde email_invitations (consumed_by_user_id e invitador); solo el usuario del invitador, nunca correos.
+      const links = await repositories.emailInvitations.listInvitersOfConsumers(found.slice(0, limit).map((row) => row.registrationId));
+      const names = new Map<string, string>();
+      for (const link of links) {
+        const inviter = await repositories.users.findById(link.inviterUserId);
+        if (inviter !== null) names.set(link.consumedByUserId, inviter.username);
+      }
+      return { rows: found, invitedBy: names };
+    });
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
-    const items = page.map(({ registrationId, username, requestedAt, method }) => ({ registrationId, username, requestedAt, method }));
+    const items = page.map(({ registrationId, username, requestedAt, method }): RegistrationView => ({ registrationId, username, requestedAt, method, ...(invitedBy.has(registrationId) ? { invitedBy: invitedBy.get(registrationId)! } : {}) }));
     return { items, nextCursor: rows.length > limit && last !== undefined ? encodeCursor({ requestedAt: last.requestedAt, registrationId: last.registrationId }) : null };
   }
 }

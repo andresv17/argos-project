@@ -65,6 +65,11 @@ export function postgresEmailInvitationRepository(client: PoolClientLike): Email
       const result = await client.query("UPDATE email_invitations SET status = 'REVOKED' WHERE inviter_user_id = $1 AND status = 'PENDING'", [inviterUserId]);
       return result.rowCount ?? 0;
     },
+    async listInvitersOfConsumers(userIds) {
+      if (userIds.length === 0) return [];
+      const { rows } = await client.query("SELECT consumed_by_user_id, inviter_user_id FROM email_invitations WHERE status = 'CONSUMED' AND consumed_by_user_id = ANY($1::text[])", [userIds]);
+      return rows.map((r: Record<string, unknown>) => ({ consumedByUserId: String(r['consumed_by_user_id']), inviterUserId: String(r['inviter_user_id']) }));
+    },
     async purgeBefore(cutoff, limit) {
       const result = await client.query("DELETE FROM email_invitations WHERE id IN (SELECT id FROM email_invitations WHERE created_at <= $1 AND (status <> 'PENDING' OR expires_at <= $1) ORDER BY created_at ASC, id ASC LIMIT $2)", [cutoff, limit]);
       return result.rowCount ?? 0;

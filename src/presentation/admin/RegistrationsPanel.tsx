@@ -206,6 +206,7 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
                   <p className="mt-1 text-sm text-text-muted">
                     Método: {METHOD_LABEL[item.method]} · Solicitada el <time dateTime={item.requestedAt}>{formatRequestedAt(item.requestedAt)}</time>
                   </p>
+                  {item.invitedBy === undefined ? null : <p className="mt-1 text-sm font-semibold text-midnight">Invitado por @{item.invitedBy}</p>}
                   </div>
                   {active === null ? (
                     <div className="grid shrink-0 gap-2 sm:flex sm:flex-wrap">
