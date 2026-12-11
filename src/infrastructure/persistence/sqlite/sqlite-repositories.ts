@@ -21,6 +21,7 @@
 
 import { sqliteEmailVerificationRepository } from './sqlite-email-verification-repository.ts';
 import { sqlitePasswordResetRepository } from './sqlite-password-reset-repository.ts';
+import { sqliteNotificationEmailRepository } from './sqlite-notification-email-repository.ts';
 import { sqliteEmailInvitationRepository } from './sqlite-email-invitation-repository.ts';
 import { createHash } from 'node:crypto';
 import {
@@ -1507,5 +1508,6 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     emailInvitations: sqliteEmailInvitationRepository(db),
     emailVerifications: sqliteEmailVerificationRepository(db),
     passwordResets: sqlitePasswordResetRepository(db),
+    notificationEmail: sqliteNotificationEmailRepository(db),
   };
 }

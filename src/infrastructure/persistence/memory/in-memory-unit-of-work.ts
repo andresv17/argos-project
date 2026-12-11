@@ -12,6 +12,7 @@
 import type { PetProfile } from '../../../domain/pet/pet-invariants.ts';
 import { memoryEmailVerificationRepository, type EmailVerificationMemoryState } from './in-memory-email-verification-repository.ts';
 import { memoryPasswordResetRepository, type PasswordResetMemoryState } from './in-memory-password-reset-repository.ts';
+import { memoryNotificationEmailRepository, type NotificationEmailMemoryState } from './in-memory-notification-email-repository.ts';
 import { memoryEmailInvitationRepository, type EmailInvitationMemoryState } from './in-memory-email-invitation-repository.ts';
 import { memorySuggestionGroupRepository, memorySuggestionOperatorRepository, memorySuggestionRepository, type SuggestionMemoryState } from './in-memory-suggestion-repositories.ts';
 import { memoryUserExistenceTraceRepository, type TraceMemoryState } from './in-memory-user-existence-trace.ts';
@@ -93,7 +94,7 @@ import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
-export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, AiMemoryState, TraceMemoryState, SuggestionMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState, EmailInvitationMemoryState, EmailVerificationMemoryState, PasswordResetMemoryState, FinderContactMemoryState {
+export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, AiMemoryState, TraceMemoryState, SuggestionMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState, EmailInvitationMemoryState, EmailVerificationMemoryState, PasswordResetMemoryState, FinderContactMemoryState, NotificationEmailMemoryState {
   users: UserAccount[];
   sessions: Record<string, SessionRecord>;
   loginFailures: Record<string, string[]>;
@@ -330,6 +331,8 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       // Notificaciones (016 #95): las del destinatario caen (CASCADE) y `actor_user_id` queda NULL (SET NULL, Q16-16 = B).
       if (state.notifications !== undefined) state.notifications = state.notifications.filter((n) => n.recipientUserId !== userId).map((n) => (n.actorUserId === userId ? { ...n, actorUserId: null } : n));
       if (state.notificationPreferences !== undefined) state.notificationPreferences = state.notificationPreferences.filter((p) => p.userId !== userId); // como ON DELETE CASCADE de notification_preferences (016 #96)
+      if (state.notificationEmailPreferences !== undefined) state.notificationEmailPreferences = state.notificationEmailPreferences.filter((p) => p.userId !== userId); // 023 R3: ON DELETE CASCADE
+      if (state.notificationEmailDispatch !== undefined) state.notificationEmailDispatch = state.notificationEmailDispatch.filter((d) => d.userId !== userId); // 023 R3: ON DELETE CASCADE
       if (state.coOwnerUnresolved !== undefined) state.coOwnerUnresolved = state.coOwnerUnresolved.filter((c) => c.inviterUserId !== userId); // como ON DELETE CASCADE
       if (state.suggestions !== undefined) state.suggestions = state.suggestions.filter((s) => s.userId !== userId); // 022 F: suggestions cae con la cuenta (ON DELETE CASCADE)
       if (state.aiConsents !== undefined) state.aiConsents = state.aiConsents.filter((c) => c.userId !== userId); // 022: ai_consents cae con la cuenta (ON DELETE CASCADE)
@@ -1630,6 +1633,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     emailInvitations: memoryEmailInvitationRepository(state),
     emailVerifications: memoryEmailVerificationRepository(state),
     passwordResets: memoryPasswordResetRepository(state),
+    notificationEmail: memoryNotificationEmailRepository(state),
   };
 }
 

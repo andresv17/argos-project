@@ -119,6 +119,17 @@ export function registerNotificationRoutes(app: FastifyInstance, { useCases }: R
     return useCases.putNotificationPreferences.execute(request.userId, jsonBody(request.body));
   });
 
+  // 023 F R3 (T3752; `notification-email-preferences` 0.1.0): canal de correo, mismos cubos y orden de comprobaciones que las preferencias in-app.
+  app.get('/api/notifications/email-preferences', options, async (request) => {
+    limiter.consume('READ', request.userId);
+    return useCases.getNotificationEmailPreferences.execute(request.userId);
+  });
+
+  app.put('/api/notifications/email-preferences', options, async (request) => {
+    limiter.consume('MUTATE', request.userId);
+    return useCases.putNotificationEmailPreferences.execute(request.userId, jsonBody(request.body));
+  });
+
   app.post('/api/notifications/read-all', options, async (request) => {
     limiter.consume('MUTATE', request.userId);
     return useCases.markAllNotificationsRead.execute(request.userId);
