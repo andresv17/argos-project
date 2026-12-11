@@ -12,7 +12,7 @@
  *
  * @implements REQ-IAD22-001, REQ-IAD22-002, REQ-IAD22-003, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-009, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, INV-022-002, INV-022-004, INV-022-005, INV-022-006, EDGE-022-016, EDGE-022-003, EDGE-022-013, SC-022-006
  */
-import { monthOf, nextPeriodStartDay, periodStartDay, shiftIsoDate, shiftIsoTimestampDays } from '../../domain/ai/ai-days.ts';
+import { monthOf, nextPeriodStartDay, periodStartDay, shiftIsoTimestampDays } from '../../domain/ai/ai-days.ts';
 import { localGuard } from '../../domain/ai/ai-guard.ts';
 import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_CONVERSATION_MAX_TURNS, AI_QUESTION_MAX_CHARS, refusalCapFor, validateQuestion, validateTurns } from '../../domain/ai/ai-limits.ts';
 import { AI_PARAMETER_KEYS, interpretAiParameters, type AiParameters } from '../../domain/ai/ai-parameters.ts';
@@ -61,8 +61,6 @@ const BOGOTA_MIDNIGHT_UTC = 'T05:00:00.000Z';
 const disabled = (): DomainError => new DomainError('ERR-AI-DISABLED');
 const invalidShape = (detail: string, field?: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field ?? null);
 
-const resetsAtOf = (today: string): string => `${shiftIsoDate(today, 1)}${BOGOTA_MIDNIGHT_UTC}`;
-
 /** Parametros vigentes leidos de las filas EN CADA peticion (sin cache: el efecto del interruptor es inmediato). */
 export async function readAiParameters(r: RepositorySet): Promise<AiParameters> {
   const rows = new Map<string, string | null>();
@@ -76,9 +74,25 @@ const requireAi = (deps: ApplicationDeps): AiServices => {
 };
 
 const ownerKey = (userId: string, day: string, kind: 'CALL' | 'REFUSAL' = 'CALL'): AiUsageKey => ({ scope: 'OWNER', subjectKey: userId, day, kind });
+/**
+ * 023 (T3618, admin-parameters 1.15.2 (a), H-1): ventana del contador PERSONAL de `ai.owner.period_quota_max`. Periodo = `ai.global_quota_period` (el mismo del tope global). En `DAY` la ventana ES la fila diaria
+ * (`subjectKey` = usuario); en `WEEK`/`MONTH` es una fila aparte (`win:`+usuario, `day` = primer dia de la ventana) y la fila diaria sigue sumando para el cupo mensual (`ai.owner.monthly_quota`). Cambiar el periodo
+ * cambia la clave: el conteo parte de cero.
+ */
+export const ownerWindowKey = (userId: string, params: Pick<AiParameters, 'globalQuotaPeriod'>, today: string, kind: 'CALL' | 'REFUSAL' = 'CALL'): AiUsageKey =>
+  params.globalQuotaPeriod === 'DAY' ? ownerKey(userId, today, kind) : { scope: 'OWNER', subjectKey: `${OWNER_WINDOW_PREFIX}${userId}`, day: periodStartDay(params.globalQuotaPeriod, today), kind };
+/** Prefijo del `subjectKey` de la fila de ventana personal (WEEK/MONTH). Solo numeros; no lo cuenta `usedInMonth` (subject distinto del usuario). */
+export const OWNER_WINDOW_PREFIX = 'win:';
 const globalKey = (day: string): AiUsageKey => ({ scope: 'GLOBAL', subjectKey: '', day, kind: 'CALL' });
 /** Fila GLOBAL de la ventana vigente del tope por periodo (023, T3615): su `day` es el primer dia civil de la ventana (DAY/WEEK/MONTH); cambiar el periodo cambia la clave y el contador parte de cero. Compartida con el veterinario. */
 export const globalWindowKey = (params: Pick<AiParameters, 'globalQuotaPeriod'>, today: string): AiUsageKey => globalKey(periodStartDay(params.globalQuotaPeriod, today));
+/** Instante de renovacion de la ventana personal (= la del tope global: mismo periodo). */
+export const ownerResetsAtOf = (params: Pick<AiParameters, 'globalQuotaPeriod'>, today: string): string => globalResetsAtOf(params, today);
+/** Devuelve la unidad personal en TODOS los contadores donde se sumo (ventana y, en WEEK/MONTH, tambien la fila diaria del cupo mensual). */
+async function releaseOwnerUnit(r: RepositorySet, userId: string, params: Pick<AiParameters, 'globalQuotaPeriod'>, today: string): Promise<void> {
+  await r.aiUsage.release(ownerWindowKey(userId, params, today));
+  if (params.globalQuotaPeriod !== 'DAY') await r.aiUsage.release(ownerKey(userId, today));
+}
 /** Instante de renovacion de la ventana global (00:00 local del primer dia de la ventana siguiente). */
 export const globalResetsAtOf = (params: Pick<AiParameters, 'globalQuotaPeriod'>, today: string): string => `${nextPeriodStartDay(params.globalQuotaPeriod, today)}${BOGOTA_MIDNIGHT_UTC}`;
 const COST_FN: AiCostFunction = 'ASSISTANT';
@@ -104,14 +118,14 @@ export class GetAssistantStatusUseCase {
       const noticeVersion = ai?.noticeVersion ?? '';
       const enabled = ai !== undefined && params.enabled;
       const consent = enabled && (await hasUnifiedAiConsent(r, userId)) ? true : null;
-      const used = await r.aiUsage.used(ownerKey(userId, today));
+      const used = await r.aiUsage.used(ownerWindowKey(userId, params, today));
       const globalUsed = await r.aiUsage.used(globalWindowKey(params, today));
       const monthUsed = await r.aiUsage.usedInMonth(userId, monthOf(today));
       return {
         enabled,
         consentRequired: enabled && consent === null,
         noticeVersion,
-        quota: { dailyLimit: params.ownerPeriodQuota, remaining: Math.max(params.ownerPeriodQuota - used, 0), resetsAt: resetsAtOf(today) },
+        quota: { dailyLimit: params.ownerPeriodQuota, remaining: Math.max(params.ownerPeriodQuota - used, 0), resetsAt: ownerResetsAtOf(params, today) },
         globalCapReached: globalUsed >= params.globalQuotaMax,
         monthlyQuota: params.monthlyQuota,
         monthlyRemaining: Math.max(params.monthlyQuota - monthUsed, 0),
@@ -202,7 +216,6 @@ export class AskPetAssistantUseCase {
     const ai = requireAi(deps);
     const today = deps.clock.todayIsoDate();
     const now = deps.clock.nowIsoTimestamp();
-    const resetsAt = resetsAtOf(today);
 
     // 1-5: apagado, acceso, forma, consentimiento y resumen (una transaccion de lectura; el resumen se arma en el servidor).
     const prepared = await deps.uow.runInTransaction(async (r): Promise<Prepared & { question: string; turns: { question: string; answer: string }[] }> => {
@@ -233,14 +246,19 @@ export class AskPetAssistantUseCase {
 
     // 6: reserva atomica de cuota (rechazos, usuario, global y USD) en su propia transaccion, ANTES de la llamada.
     await deps.uow.runInTransaction(async (r) => {
-      if ((await r.aiUsage.used(ownerKey(userId, today, 'REFUSAL'))) >= refusalCapFor(params.ownerPeriodQuota)) throw new AiQuotaExceededError('USER', resetsAt);
-      if (!(await this.usdAllows(r, params, today, ai))) throw new AiQuotaExceededError('GLOBAL', resetsAt);
+      if ((await r.aiUsage.used(ownerWindowKey(userId, params, today, 'REFUSAL'))) >= refusalCapFor(params.ownerPeriodQuota)) throw new AiQuotaExceededError('USER', ownerResetsAtOf(params, today));
+      if (!(await this.usdAllows(r, params, today, ai))) throw new AiQuotaExceededError('GLOBAL', globalResetsAtOf(params, today));
       // 023 (T3534, REQ-CUP23-001, EDGE-023-014): orden funcion apagada, tope global, mensual, diario. El mensual se mide dentro de la transaccion de reserva (suma neta de los dias del mes civil de Bogota).
       if ((await r.aiUsage.used(globalWindowKey(params, today))) >= params.globalQuotaMax) throw new AiQuotaExceededError('GLOBAL', globalResetsAtOf(params, today));
       if ((await r.aiUsage.usedInMonth(userId, monthOf(today))) >= params.monthlyQuota) return 'MONTHLY' as const;
-      if (!(await r.aiUsage.consume(ownerKey(userId, today), params.ownerPeriodQuota))) throw new AiQuotaExceededError('USER', resetsAt);
+      if (!(await r.aiUsage.consume(ownerWindowKey(userId, params, today), params.ownerPeriodQuota))) throw new AiQuotaExceededError('USER', ownerResetsAtOf(params, today));
+      // WEEK/MONTH: la fila diaria sigue sumando (la lee `usedInMonth`); su tope es el cupo mensual, que ya se verifico arriba.
+      if (params.globalQuotaPeriod !== 'DAY' && !(await r.aiUsage.consume(ownerKey(userId, today), params.monthlyQuota))) {
+        await r.aiUsage.release(ownerWindowKey(userId, params, today));
+        return 'MONTHLY' as const;
+      }
       if (!(await r.aiUsage.consume(globalWindowKey(params, today), params.globalQuotaMax))) {
-        await r.aiUsage.release(ownerKey(userId, today));
+        await releaseOwnerUnit(r, userId, params, today);
         // Tope global agotado: la unidad de usuario se devuelve y se confirma ANTES de responder 429 GLOBAL (lanzar dentro revertiria el release).
         return 'GLOBAL' as const;
       }
@@ -256,7 +274,7 @@ export class AskPetAssistantUseCase {
     const output = result.ok ? parseAssistantOutput(result.text, prompt.system, REFUSAL_TEXT) : null;
     if (!result.ok || output === null) {
       await deps.uow.runInTransaction(async (r) => {
-        await r.aiUsage.release(ownerKey(userId, today));
+        await releaseOwnerUnit(r, userId, params, today);
         await r.aiUsage.release(globalWindowKey(params, today));
       });
       throw new DomainError('ERR-AI-UNAVAILABLE');
@@ -266,10 +284,10 @@ export class AskPetAssistantUseCase {
     return deps.uow.runInTransaction(async (r) => {
       await r.aiUsage.addCost(COST_FN, today, result.costMicros);
       if (output.refused) {
-        await r.aiUsage.release(ownerKey(userId, today));
-        await r.aiUsage.consume(ownerKey(userId, today, 'REFUSAL'), refusalCapFor(params.ownerPeriodQuota));
+        await releaseOwnerUnit(r, userId, params, today);
+        await r.aiUsage.consume(ownerWindowKey(userId, params, today, 'REFUSAL'), refusalCapFor(params.ownerPeriodQuota));
       }
-      const used = await r.aiUsage.used(ownerKey(userId, today));
+      const used = await r.aiUsage.used(ownerWindowKey(userId, params, today));
       this.alertIfNeeded(await r.aiUsage.costOfMonth(monthOf(today)), params);
       // E1: guarda el turno (solo tras respuesta o rechazo correctos) en la misma transaccion que la contabilidad.
       const turn = await this.saveTurn(r, userId, petId, question, output.answer, output.refused);
@@ -297,7 +315,7 @@ export class AskPetAssistantUseCase {
   }
 
   private async remaining(userId: string, today: string, params: AiParameters): Promise<number> {
-    const used = await this.deps.uow.runInTransaction((r) => r.aiUsage.used(ownerKey(userId, today)));
+    const used = await this.deps.uow.runInTransaction((r) => r.aiUsage.used(ownerWindowKey(userId, params, today)));
     return Math.max(params.ownerPeriodQuota - used, 0);
   }
 
