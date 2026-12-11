@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Carné digital de la mascota (T3671)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="carne.css"></head>
+<body class="bg-clay font-sans text-text-primary antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:ring-2 focus:ring-primary">Saltar al contenido</a>
+<header class="border-b border-hairline bg-white px-4 py-4"><p class="text-sm font-semibold text-text-muted">Prototipo [DESIGN] T3671 · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1 class="font-display text-2xl text-primary">Carné digital de la mascota (#103, Bloque H)</h1>
+<p class="mt-1 max-w-prose text-sm text-text-muted">REQ-CAR23-001..005. El carné es una imagen PNG de 1080×1440 px (3:4) dibujada por canvas; aquí se simula con HTML/CSS. El QR de las maquetas es un patrón decorativo que no se puede escanear.</p></header>
+<main id="main" class="mx-auto cn-grid px-4 py-6" style="max-width:72rem">
+
+<section class="cn-sec" aria-labelledby="s1"><div><h2 id="s1">1. En la ficha de la mascota (interactivo)</h2><p>Bloque «Carné digital» dentro de la ficha. Cambia la mascota para ver las variantes; los controles punteados son solo del prototipo.</p></div>
+<div class="cn-panel two">
+ <div id="demo-card"></div>
+ <div class="cn-side">
+  <h3 class="cn-h">Carné digital</h3>
+  <p class="cn-p">Una imagen con los datos básicos de tu mascota para guardarla o enviarla. No incluye tu teléfono ni tus datos.</p>
+  <div class="cn-ctl"><label for="demo-who">Mascota de ejemplo
+   <select id="demo-who"><option value="luna">Luna (completo)</option><option value="sinfoto">Milo (sin foto)</option><option value="largo">Nombre largo</option><option value="sinqr">Nube (sin QR activo, sin microchip)</option><option value="minimo">Pepa (solo lo mínimo)</option></select></label>
+   <label><input type="checkbox" id="sim-noshare"> Simular navegador sin «Compartir»</label>
+   <label><input type="checkbox" id="sim-err"> Simular error al generar</label></div>
+  <div id="demo-actions"></div>
+  <details><summary class="cn-link" style="cursor:pointer">Ver los datos del carné como texto</summary>
+   <dl class="cn-dl" id="demo-data" style="margin-top:.5rem"></dl></details>
+ </div></div></section>
+
+<section class="cn-sec" aria-labelledby="s2"><div><h2 id="s2">2. Variantes del carné (EDGE-023-010)</h2><p>Un dato que falta no se rellena con «—» ni «sin dato»: la fila simplemente no se dibuja. Sin foto se usa un avatar con la inicial. El nombre baja de tamaño por tramos (hasta 14, 28 y más caracteres) y nunca se corta con puntos suspensivos.</p></div>
+<div class="cn-variants">
+ <div class="cn-var"><h3>Completo</h3><p>Foto, datos, microchip y QR de emergencia activo.</p><div data-card="luna"></div></div>
+ <div class="cn-var"><h3>Sin foto</h3><p>Avatar con la inicial del nombre sobre fondo crema.</p><div data-card="sinfoto"></div></div>
+ <div class="cn-var"><h3>Nombre largo</h3><p>Tamaño reducido, varias líneas, sin truncar.</p><div data-card="largo"></div></div>
+ <div class="cn-var"><h3>Sin QR ni microchip</h3><p>La ficha de emergencia está apagada: no hay QR ni espacio vacío (REQ-CAR23-003).</p><div data-card="sinqr"></div></div>
+ <div class="cn-var"><h3>Solo lo mínimo</h3><p>Sin foto, raza, fecha, sexo, microchip ni QR: queda nombre y especie.</p><div data-card="minimo"></div></div>
+</div></section>
+
+<section class="cn-sec" aria-labelledby="s3"><div><h2 id="s3">3. Estados de los botones</h2><p>Los avisos usan <code>role="status"</code> (éxito, cancelación) o <code>role="alert"</code> (error). El foco vuelve al botón que se pulsó. El texto nunca depende solo del color.</p></div>
+<div class="cn-variants">
+ <div class="cn-var"><h3>Reposo</h3><div class="cn-panel" data-state="idle"></div></div>
+ <div class="cn-var"><h3>Preparando</h3><div class="cn-panel" data-state="gen"></div></div>
+ <div class="cn-var"><h3>Descargado</h3><div class="cn-panel" data-state="ok"></div></div>
+ <div class="cn-var"><h3>Compartido</h3><div class="cn-panel" data-state="shared"></div></div>
+ <div class="cn-var"><h3>Envío cancelado</h3><div class="cn-panel" data-state="cancel"></div></div>
+ <div class="cn-var"><h3>Error al generar</h3><div class="cn-panel" data-state="err"></div></div>
+ <div class="cn-var"><h3>Sin «Compartir» en el navegador</h3><div class="cn-panel" data-state="idle" data-share="no"></div></div>
+</div></section>
+
+<section class="cn-sec" aria-labelledby="s4"><div><h2 id="s4">4. Especificación para la implementación</h2><p>Para /keymaker en T3672. Pendiente de aprobación de Neo.</p></div>
+<div class="cn-spec">
+ <div><b>Formato</b>PNG 1080×1440 px (3:4), fondo opaco #F6F1E4, sin transparencia.</div>
+ <div><b>Archivo</b><code>carne-{nombre}.png</code>, nombre saneado (minúsculas, sin tildes ni símbolos, máx. 40 caracteres).</div>
+ <div><b>Texto alternativo</b>La imagen en pantalla lleva <code>role="img"</code> y un <code>aria-label</code> con todos los datos; además hay una lista de datos en texto plegable.</div>
+ <div><b>Colores</b>Bosque #1F3D36 (banda y títulos), crema #F6F1E4 (fondo), tinta #14231F (texto). Contraste del texto sobre fondo: mayor a 12:1.</div>
+ <div><b>Tipografía</b>Tipi Display en nombre y marca; Inter en datos. Mínimo en el PNG: 34 px (3,2 % del ancho).</div>
+ <div><b>Marca</b>Símbolo Tipi crema sobre banda bosque y «tipi.pet» al pie. Sin datos del dueño.</div>
+</div></section>
+</main>
+<script src="carne.js"></script></body></html>

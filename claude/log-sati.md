@@ -714,3 +714,8 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 ## 2026-12-11 sati — T3758 R4: retirar variante «sin correo» de registro-novedades (directiva 268, decisión 1c)
 - Editado claude/prototipos-023-r4/registro-novedades.html: eliminada la sección «Sin correo escrito» (casilla deshabilitada) y su script; «Error» renumerada a 3. Estados restantes: sin marcar, marcada, error 422 (valor ilegible) y aviso «cuenta creada, suscripción no guardada». Correo obligatorio (REQ-AUT23-001).
 - grep «sin correo» = 0; axe 0 violaciones y sin desborde a 320/1024/1280; 3 capturas regeneradas. Sin [x], sin firmas, sin push.
+
+## 2026-12-11 sati — T3671 [DESIGN] prototipo del carné digital (Bloque H, [GH:#103])
+- Creada claude/prototipos-023-carne/ (carne.html, carne.css, carne.js, base.css, 3 capturas 320/1024/1280). Carné PNG 1080x1440 (3:4) con identidad Tipi; demo en la ficha (Descargar PNG, Compartir), 5 variantes (completo, sin foto, nombre largo, sin QR ni microchip, mínimo) y 7 estados de botones; especificación para T3672.
+- Dependencia: T3670 (diagnóstico en research.md) aún no existe; diseñé desde spec.md (REQ-CAR23-001..005, EDGE-023-010). Revisar contra T3670 cuando salga.
+- axe wcag2a/2aa/21aa + best-practice 0 violaciones a 320/1024/1280; sin desborde horizontal; botones >= 56 px. Hallazgo propio: desborde del QR en la tarjeta (corregido compactando). Sin tocar src/tests/contratos/tasks.md; sin [x], sin firmas, sin push.
