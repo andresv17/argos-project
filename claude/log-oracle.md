@@ -1873,3 +1873,7 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 
 ## 2026-12-11 — T3780 validación R3 (6a6e690, a77a609, 5e45760, 7af2234)
 - PASS (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO). Entrega tras commit con decorador withNotificationEmail/emitAfterResponse, orden de comprobaciones, reserva ON CONFLICT DO NOTHING, sin reintento, purga 45 d, GET sin escritura, PUT 422, correo mínimo sin datos del lector: conformes. Gates tsc/vitest dirigido 38+151/oracles/traceability 023 verdes. Falla preexistente ui-invitation-logs registrada fuera de R3. Acta: claude/veredicto-oracle-R3-T3780-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3781 validación R4 (5bb1bb3, ba5ca9d, 4bbf8ca, f04e0af, 8013ab4, f6f06ee)
+- PASS (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO). M-R4-01 (límite IP solo en fallo, 404 uniforme), B-R4-02 (bodyLimit 4096), B-R4-03 (aviso sin PII), webhook Svix, token con clave propia y _VERSION, exención CSRF mínima y supresión HMAC conformes. M-R4-02 condición de R5; H-R4-A/B y H-R4-C condiciones de rotación/despliegue.
+- Gates: tsc 0; vitest dirigido 6 archivos 69/69; oráculos CUMPLE; trazabilidad 023 CUMPLE. Sin contracts/generated tocados, sin claves. Acta: claude/veredicto-oracle-R4-T3781-2026-12-11.md. Sin [x], sin push.
