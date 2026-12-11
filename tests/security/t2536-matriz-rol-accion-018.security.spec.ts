@@ -92,6 +92,7 @@ const PUBLIC_BY_DESIGN: ReadonlySet<string> = new Set([
   'GET /api/version',
   'GET /api/public/stats',
   'POST /api/public/visits',
+  'POST /api/invitations/email/validate', // 023 (T3628): validacion publica del token de invitacion por correo; capacidad = token en el cuerpo, 404 uniforme
   'GET /api/shared/:token/summary', // capacidad: token de enlace veterinario
   'GET /api/shared/:token/files/:mediaId',
   'POST /api/shared/:token/assistant', // 022 (ai-assistant 0.3.0): asistente del veterinario por enlace; capacidad = token (token invalido = 404 uniforme, probado en asistente-veterinario-022)
@@ -161,7 +162,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 /** Archivos cuyas rutas `/api` son publicas por diseno o las protege una puerta propia (admin: `admin-gate.ts`; capacidad por token). */
-const STATIC_EXEMPT_FILES = ['auth.routes.ts', 'google-auth.routes.ts', 'about.routes.ts', 'suggestions-public.routes.ts', 'version.routes.ts', 'public-metrics.routes.ts', 'shared.routes.ts', 'care-links.routes.ts', 'emergency.routes.ts', 'admin.routes.ts', 'admin-disputes.routes.ts', 'admin-governance.routes.ts', 'scene-worker.routes.ts', 'maintenance-routes.ts', 'ops-routes.ts', 'admin-credential.routes.ts', 'admin-profile.routes.ts'];
+const STATIC_EXEMPT_FILES = ['auth.routes.ts', 'google-auth.routes.ts', 'about.routes.ts', 'suggestions-public.routes.ts', 'version.routes.ts', 'public-metrics.routes.ts', 'email-invitations-public.routes.ts', 'shared.routes.ts', 'care-links.routes.ts', 'emergency.routes.ts', 'admin.routes.ts', 'admin-disputes.routes.ts', 'admin-governance.routes.ts', 'scene-worker.routes.ts', 'maintenance-routes.ts', 'ops-routes.ts', 'admin-credential.routes.ts', 'admin-profile.routes.ts'];
 
 describe('T2536 [REQ-SEC18-001] cada declaracion `app.<verbo>("/api/...")` de `routes/` lleva su puerta de sesion `onRequest` (analisis estatico)', () => {
   it('ninguna ruta con literal `/api/**` fuera de los archivos publicos por diseno omite `onRequest`', () => {

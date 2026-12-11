@@ -139,6 +139,8 @@ import { ADMIN_DELEGATE_ACTIVE_LIMIT, ADMIN_DELEGATE_INVITATION_TTL_HOURS, ADMIN
 import { INVITEE_SEARCH_LIMITS } from '../../config/invitee-search-config.ts';
 import { InviteeSearchRateLimiter } from '../invitee-search-rate-limit.ts';
 import { CancelSentCoOwnerInvitationUseCase, ListSentCoOwnerInvitationsUseCase, ListSentHouseholdInvitationsUseCase, SearchPetCoOwnerInviteesUseCase } from '../../../application/use-cases/invitations-sent-use-cases.ts';
+import { ListEmailInvitationsUseCase, ResendEmailInvitationUseCase, RevokeEmailInvitationUseCase, SendEmailInvitationUseCase, ValidateInvitationTokenUseCase } from '../../../application/use-cases/email-invitation-use-cases.ts';
+import { EmailInvitationIpLimiter } from '../email-invitation-rate-limit.ts';
 import type { ApplicationDeps } from '../../../application/use-cases/use-case-support.ts';
 
 /** Cifras de los delegados de `/admin` (feature 011, INV-ARCH-006): viven solo en `app-config.ts` y la composición las inyecta a la capa de aplicación. */
@@ -152,7 +154,15 @@ export function createUseCases(baseDeps: ApplicationDeps) {
   // Composición del tope de hogares (REQ-HOG11-004, INV-HOG11-001): la cifra viene solo de `app-config.ts` y se inyecta a la capa de aplicación.
   // Se delega por prototipo (no se copia): las lecturas de `uow` y demás siguen siendo en vivo sobre `baseDeps`.
   const deps: ApplicationDeps = Object.create(baseDeps, { maxHouseholdsPerUser: { value: baseDeps.maxHouseholdsPerUser ?? MAX_HOUSEHOLDS_PER_USER, enumerable: true } }) as ApplicationDeps;
+  // 023 (Bloque F): un limitador por IP para enviar/reenviar (tope editable en /admin) y otro propio para validar tokens publicos.
+  const emailSendLimiter = new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
+  const emailValidateLimiter = new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
   return {
+    sendEmailInvitation: new SendEmailInvitationUseCase(deps, emailSendLimiter),
+    resendEmailInvitation: new ResendEmailInvitationUseCase(deps, emailSendLimiter),
+    listEmailInvitations: new ListEmailInvitationsUseCase(deps),
+    revokeEmailInvitation: new RevokeEmailInvitationUseCase(deps),
+    validateInvitationToken: new ValidateInvitationTokenUseCase(deps, emailValidateLimiter),
     register: new RegisterUserUseCase(deps),
     login: new LoginUseCase(deps),
     logout: new LogoutUseCase(deps),
