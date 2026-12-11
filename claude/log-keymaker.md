@@ -5456,3 +5456,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - S-R1-02: `ConfirmPasswordResetUseCase` borra en la misma transacción los fallos de login de la cuenta (`loginAttempts.deleteFailures` por usuario y por correo); respuesta y orden de comprobaciones intactos. Prueba nueva en t3738 api (6 fallos, 429, reset 204, `login_attempts` vacío, clave nueva 200).
 - C1: sección 12 de `privacy-content.ts` gana 5 ítems marcados BORRADOR (aviso visible + comentario): correo de restablecimiento, avisos de cuenta, resumen a administradores y retención 7 días de tokens. Pendiente de revisión de Neo (cierre de 023, antes de T3624/T3808). Fixture `privacy-baseline.html` regenerada y huella sha256 de t3519 actualizada; versión legal 0.2.0 sin cambio.
 - Gates: tsc 0, vitest dirigido verde, oracles CUMPLE, traceability 023 CUMPLE. Sin push, sin [x].
+
+## 2026-12-11 — Lote BAJA Política (directiva 260 de Neo, BAJA-1)
+- `privacy-content.ts`: el aviso «Borrador pendiente de revisión» añade que se retira en T3808 antes de activar el proveedor real (T3624); comentario de código alineado. Fixture `privacy-baseline.html` y huella sha256 de t3519 actualizadas (c21a1120...). Versión legal 0.2.0 sin cambio.
+- Gates: tsc 0, vitest t3519+t1810 verde, oracles CUMPLE, traceability 023 CUMPLE. Sin push, sin [x].

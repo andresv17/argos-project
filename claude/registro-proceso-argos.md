@@ -5312,3 +5312,13 @@
 - 2026-12-11 morpheus: directiva 258 de Neo; firmas commiteadas; despachados sati (prototipos Tipi) y keymaker (S-R1-02 + Política).
 - 2026-12-11 sati: prototipos de correo/restablecer de #76 con marca Tipi y tipi.pet; grep limpio; capturas regeneradas
 - 2026-12-11 keymaker: S-R1-02 (reset borra intentos de login) y borrador de Política §12 (C1) aplicados; texto pendiente de Neo; gates verdes; commits locales sin push, sin [x]
+- 2026-12-11 morpheus: S-R1-02 (c0f3687) y Política borrador (6405690..cd4d88e) verificados; oracle corto y R3 T3749 despachados.
+- 2026-12-11 oracle: revalidación S-R1-02 + Política §12 borrador PASS (0 CRIT/ALTA/MEDIA, 1 BAJA, 2 INFO); claude/veredicto-oracle-S-R1-02-politica-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: oracle corto S-R1-02 y Política PASS (0f18671); R3 T3749 en curso.
+- 2026-12-11 architect: T3749 diagnóstico R3 en research.md (f7aab42); H-R3-01 dedupe con in-app apagado, H-R3-02 defecto QR vs correo verificado; commit local sin push, sin [x]
+- 2026-12-11 morpheus: T3749 diagnóstico R3 (f7aab42); sati T3750 despachado; H-R3-01/02 a Neo en T3751.
+- 2026-12-11 sati: T3750 prototipo Preferencias de correo en claude/prototipos-023-r3/ (320/1024/1280 sin desborde, axe 0); pendiente de aprobación de Neo; commit local sin push
+- 2026-12-11 morpheus: sati T3750 (a3ce81d) listo; consolidado a Neo decisiones R3 (H-R3-01/02, dudas de diseño).
+- 2026-12-11 morpheus: directiva 260 de Neo (R3 decisiones); despachados architect, sati y keymaker.
+- 2026-12-11 sati: R3 T3750 prototipo Preferencias sin «Reenviar confirmación» (3b); axe 0, sin desborde; commit local en prototipos-023-r3.
+- 2026-12-11 keymaker: lote BAJA Política (directiva 260): aviso borrador con retiro en T3808 antes de T3624; huella y fixture actualizadas; gates verdes.
