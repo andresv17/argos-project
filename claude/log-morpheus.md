@@ -5678,3 +5678,7 @@ HEAD b48ce13, 283 sobre origin/main, sin push. Logos detenido. 43 entradas sin c
 ## 2026-12-11 — Directiva Neo Bloque I (Logos): decisiones 1-8
 - MEDIA-2 a) purgar al deshacer. ALTA-3 sí (texto Política para bump legal de cierre). Textos retención aprobados (quitar _PENDING). BAJA-1 415 aceptado. H-ORC-FOT-01 cerrar antes de activar. PG real vía CI o TEST_DATABASE_URL antes de activar. [x] T3693..T3700 marcados por Neo; commit tasks.md + registro en commit aparte. Activación apagada.
 - Orden: keymaker (MEDIA-2, _PENDING, H-ORC-FOT-01); rama+architect (texto Política); sati T3711; luego keymaker T3710 (Bloque J).
+
+## 2026-12-11 — Directiva Neo Bloque J (Logos): decisiones 1-11
+- Lista a) todas, tope 10, subruta por guion, fecha en letras, alta desde Mi cuenta, indicador MINOR/MAYOR, versión inexistente, encabezado 2-3 líneas, content/novedades.json, Morpheus redacta contenido (revisión final), B-1..B-3 incluidos.
+- Orden: rama revisa localStorage nota; sati ajusta subruta; keymaker implementa Bloque J completo (sin bump aún); auditorías; oracle.
