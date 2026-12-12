@@ -29,21 +29,17 @@ const baseProps: PendingInvitationsViewProps = { items: [], busyId: null, confir
 
 describe('T3631 pendientes (vista)', () => {
   it('sin pendientes dice que no hay', () => expect(renderToStaticMarkup(h(PendingInvitationsView, baseProps))).toContain(PENDING_EMPTY_MESSAGE));
-  it('cada fila lleva «Invitación por correo · código», estado, fechas, Reenviar y Revocar, y nunca un correo', () => {
-    const markup = renderToStaticMarkup(h(PendingInvitationsView, { ...baseProps, items: [{ id: 'a3f9c21b-0000', code: 'a3f9c21b', status: 'PENDING', createdAt: '2026-12-08T10:00:00.000Z', expiresAt: '2026-12-15T10:00:00.000Z' }, { id: 'x', code: '5c61e2a0', status: 'EXPIRED', createdAt: '2026-12-03T10:00:00.000Z', expiresAt: '2026-12-10T10:00:00.000Z' }] }));
-    expect(markup).toContain('Invitación por correo · código a3f9c21b');
-    expect(markup).toContain('Vencida');
+  it('0.2.0: cada fila lleva «Invitación por correo · <correo>», Pendiente, vencimiento, Reenviar y Revocar; sin codigo ni fecha de envio', () => {
+    const markup = renderToStaticMarkup(h(PendingInvitationsView, { ...baseProps, items: [{ id: 'a3f9c21b-0000', email: 'lucia@ejemplo.com', status: 'PENDING', expiresAt: '2026-12-15T10:00:00.000Z' }] }));
+    expect(markup).toContain('Invitación por correo · lucia@ejemplo.com');
+    expect(markup).toContain('Pendiente');
+    expect(markup).toContain('Vence:');
     expect(markup).toContain('Reenviar');
     expect(markup).toContain('Revocar');
-    expect(markup).not.toContain('@');
-  });
-  it('una invitacion vencida no ofrece Reenviar (H-01), solo Revocar', () => {
-    const markup = renderToStaticMarkup(h(PendingInvitationsView, { ...baseProps, items: [{ id: 'x', code: '5c61e2a0', status: 'EXPIRED', createdAt: '2026-12-03T10:00:00.000Z', expiresAt: '2026-12-10T10:00:00.000Z' }] }));
-    expect(markup).not.toContain('Reenviar');
-    expect(markup).toContain('Revocar');
+    expect(markup).not.toMatch(/código|Enviada|Vencida/);
   });
   it('revocar pide confirmacion y reenviar pide escribir otra vez el correo', () => {
-    const item = { id: 'a', code: 'a3f9c21b', status: 'PENDING' as const, createdAt: '2026-12-08T10:00:00.000Z', expiresAt: '2026-12-15T10:00:00.000Z' };
+    const item = { id: 'a', email: 'lucia@ejemplo.com', status: 'PENDING' as const, expiresAt: '2026-12-15T10:00:00.000Z' };
     expect(renderToStaticMarkup(h(PendingInvitationsView, { ...baseProps, items: [item], confirmingId: 'a' }))).toContain('¿Revocar esta invitación?');
     const resend = renderToStaticMarkup(h(PendingInvitationsView, { ...baseProps, items: [item], resendingId: 'a' }));
     expect(resend).toContain('Escribe otra vez el correo');

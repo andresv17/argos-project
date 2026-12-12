@@ -103,13 +103,11 @@ export function PendingInvitationsView(props: PendingInvitationsViewProps): JSX.
         {items.map((item) => (
           <li key={item.id} className="grid gap-2 rounded-2xl border border-slate-200 bg-white/70 p-3">
             <p className="text-sm font-semibold text-slate-900">
-              Invitación por correo · código {item.code} <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-800">{item.status === 'EXPIRED' ? 'Vencida' : 'Pendiente'}</span>
+              Invitación por correo · {item.email} <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-800">Pendiente</span>
             </p>
-            <p className="text-xs text-slate-700">
-              Enviada: {formatDay(item.createdAt)} · {item.status === 'EXPIRED' ? 'Venció' : 'Vence'}: {formatDay(item.expiresAt)}
-            </p>
+            <p className="text-xs text-slate-700">Vence: {formatDay(item.expiresAt)}</p>
             {confirmingId === item.id ? (
-              <div role="group" aria-label={`Revocar la invitación ${item.code}`} className="grid gap-2">
+              <div role="group" aria-label={`Revocar la invitación a ${item.email}`} className="grid gap-2">
                 <p className="text-sm text-slate-900">¿Revocar esta invitación? El enlace dejará de funcionar y la persona no podrá usarlo para registrarse.</p>
                 <div className="flex flex-wrap gap-3">
                   <Button type="button" disabled={busyId === item.id} onClick={() => props.onRevokeConfirm(item.id)}>
@@ -123,14 +121,14 @@ export function PendingInvitationsView(props: PendingInvitationsViewProps): JSX.
             ) : resendingId === item.id ? (
               <form
                 noValidate
-                aria-label={`Reenviar la invitación ${item.code}`}
+                aria-label={`Reenviar la invitación a ${item.email}`}
                 onSubmit={(event: FormEvent) => {
                   event.preventDefault();
                   props.onResendSubmit(item.id);
                 }}
                 className="grid gap-2"
               >
-                <TextField id={`resend-email-${item.id}`} label="Escribe otra vez el correo" hint="No lo guardamos, por eso hay que escribirlo de nuevo para reenviar." name="email" type="email" autoComplete="off" value={resendValue} onChange={(_name, next) => props.onResendChange(next)} errors={{}} />
+                <TextField id={`resend-email-${item.id}`} label="Escribe otra vez el correo" hint="Escríbelo otra vez para confirmar el reenvío." name="email" type="email" autoComplete="off" value={resendValue} onChange={(_name, next) => props.onResendChange(next)} errors={{}} />
                 <div className="flex flex-wrap gap-3">
                   <Button type="submit" disabled={busyId === item.id}>
                     Reenviar enlace
@@ -142,11 +140,9 @@ export function PendingInvitationsView(props: PendingInvitationsViewProps): JSX.
               </form>
             ) : (
               <div className="flex flex-wrap gap-3">
-                {item.status === 'EXPIRED' ? null : (
-                  <Button type="button" variant="secondary" disabled={busyId === item.id} onClick={() => props.onResendStart(item.id)}>
-                    Reenviar
-                  </Button>
-                )}
+                <Button type="button" variant="secondary" disabled={busyId === item.id} onClick={() => props.onResendStart(item.id)}>
+                  Reenviar
+                </Button>
                 <Button type="button" variant="secondary" disabled={busyId === item.id} onClick={() => props.onRevokeStart(item.id)}>
                   Revocar
                 </Button>

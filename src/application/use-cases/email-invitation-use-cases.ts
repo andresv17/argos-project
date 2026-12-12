@@ -1,9 +1,11 @@
 /**
- * Invitaciones por correo (feature 023, Bloque F, T3627..T3629, T3632; contrato `email-invitations` 0.1.0 APPROVED; REQ-INV23-002, REQ-INV23-003, REQ-INV23-005, REQ-INV23-006, REQ-INV23-007, REQ-INV23-008,
- * REQ-INV23-009, REQ-INV23-010, INV-023-003, INV-023-004, EDGE-023-001, EDGE-023-002, EDGE-023-007).
+ * Invitaciones por correo (feature 023, Bloque F, T3627..T3629, T3632; contrato `email-invitations` 0.2.0 APPROVED; REQ-INV23-002, REQ-INV23-003, REQ-INV23-005, REQ-INV23-006, REQ-INV23-007, REQ-INV23-008,
+ * REQ-INV23-009, REQ-INV23-010, INV-023-003, INV-023-004, EDGE-023-001, EDGE-023-002, EDGE-023-007, D23-27).
  * - Respuesta neutra `202 { received: true }` exista o no la cuenta: la fila se escribe SIEMPRE; solo el envío (después de la respuesta, sin latencia distinguible) depende de que el correo no tenga cuenta.
- * - Del token solo se guarda el hash; del correo, un HMAC. Ni el correo ni el token aparecen en auditoría, logs ni respuestas (la lista muestra un código corto).
- * - Reenviar rota el token y exige reescribir el correo (no se guarda en claro): se compara con el HMAC y cualquier desajuste es el mismo 404 `ERR-INV23-NOT-FOUND`.
+ * - Del token solo se guarda el hash; del correo, un HMAC (deduplicar, limitar, comparar) y, SOLO mientras la invitación está PENDING, el correo CIFRADO con AES-256-GCM (D23-27, clave en Secret Manager; nunca en la base).
+ *   La ÚNICA respuesta con el correo en claro es `GET /invitations/email`, hacia su titular emisor y solo PENDING y vigente (0.2.0). El token y el correo no aparecen en auditoría ni en logs.
+ * - Fallo cerrado (trinity): una fila que no descifra se omite sin hash ni enmascarado y deja un evento sin PII; sin clave global (cifrador ausente) crear falla y listar responde un 5xx genérico; ningún mensaje distingue la causa.
+ * - Reenviar rota el token y exige reescribir el correo: se compara con el HMAC (cualquier desajuste es el mismo 404 `ERR-INV23-NOT-FOUND`) y se vuelve a cifrar con nonce nuevo (cura la fila previa a 0.2.0 sin ciphertext).
  *
  * @implements REQ-INV23-002, REQ-INV23-003, REQ-INV23-005, REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, REQ-INV23-009, REQ-INV23-010, INV-023-003, INV-023-004, ERR-INV23-LIMIT-REACHED, REQ-INV23-029
  */
@@ -16,14 +18,13 @@ import {
   EMAIL_INVITATION_MAX_ACTIVE_DEFAULT,
   EMAIL_INVITATION_TTL_DAYS_DEFAULT,
   addDaysIso,
-  effectiveInvitationStatus,
   hashInviteToken,
-  invitationCode,
   isInviteTokenShape,
   normalizeInviteEmail,
   type EmailInvitationContextKind,
 } from '../../domain/invitations/email-invitation.ts';
 import type { EmailInvitationRecord } from '../ports/email-invitation.port.ts';
+import type { InviteEmailCipherPort } from '../ports/invite-email-cipher.port.ts';
 import { emailHashOf, inviteKeyOf, matchesEmailHash } from './invite-key.ts';
 import { EmailSendError } from '../ports/email-sender.port.ts';
 import { readEmailSendingMode } from './transactional-email.ts';
@@ -78,6 +79,21 @@ export async function readEmailInvitationParameters(r: RepositorySet): Promise<E
   };
 }
 
+/**
+ * Falla cerrada sin clave de cifrado en el proceso (global): 5xx generico (`ERR-INTERNAL-UNEXPECTED` por el manejador comun), sin correo, sin detalle y sin distinguir la causa hacia el cliente.
+ * Solo ocurre sin `ARGOS_INVITE_EMAIL_ENC_KEY` en desarrollo: en produccion y con Resend la app no arranca sin ella.
+ */
+class InviteEmailKeyUnavailableError extends Error {
+  constructor() {
+    super('invite email cipher unavailable');
+    this.name = 'InviteEmailKeyUnavailableError';
+  }
+}
+const requireCipher = (deps: Pick<ApplicationDeps, 'inviteEmailCipher'>): InviteEmailCipherPort => {
+  if (deps.inviteEmailCipher === undefined) throw new InviteEmailKeyUnavailableError();
+  return deps.inviteEmailCipher;
+};
+
 const notFound = (): DomainErrorV46 => new DomainErrorV46('ERR-INV23-NOT-FOUND');
 const sendingPaused = (): DomainErrorV46 => new DomainErrorV46('ERR-INV23-SENDING-PAUSED');
 const invalid = (detail: string, field: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field);
@@ -108,11 +124,13 @@ export class EmailInvitationService {
 
   /** Inserta la fila `PENDING` con un token nuevo. Devuelve lo necesario para entregar, o `null` si el correo ya tiene cuenta (la fila igual se escribió: neutralidad). */
   async issue(r: RepositorySet, input: { readonly inviterUserId: string; readonly email: string; readonly context: InvitationContext | null; readonly params: EmailInvitationParameters; readonly now: string }): Promise<PendingDelivery | null> {
+    const cipher = requireCipher(this.deps); // falla cerrado ANTES de escribir nada: nunca una invitacion sin ciphertext
     const token = this.deps.tokens.nextConfirmationToken();
     const inviter = await r.users.findById(input.inviterUserId);
     const inUse = await r.users.isEmailInUse(input.email, null);
+    const id = this.deps.ids.nextId();
     await r.emailInvitations.insert({
-      id: this.deps.ids.nextId(),
+      id,
       inviterUserId: input.inviterUserId,
       emailHash: this.emailHash(input.email),
       emailHashVersion: inviteKeyOf(this.deps).version,
@@ -127,7 +145,7 @@ export class EmailInvitationService {
       resendCount: 0,
       consumedAt: null,
       consumedByUserId: null,
-    });
+    }, cipher.seal(input.email, { id, inviterUserId: input.inviterUserId }));
     return inUse || inviter === null ? null : { to: input.email, token, inviterDisplayName: inviter.displayName, inviterUsername: inviter.username, ttlDays: input.params.ttlDays };
   }
 
@@ -208,24 +226,49 @@ export class SendEmailInvitationUseCase {
   }
 }
 
+/** Elemento de la lista (email-invitations 0.2.0): el correo COMPLETO, solo para su titular emisor; sin token, hashes ni codigo. */
 export interface EmailInvitationItem {
   readonly id: string;
-  readonly code: string;
-  readonly status: 'PENDING' | 'EXPIRED';
-  readonly createdAt: string;
+  readonly email: string;
+  readonly status: 'PENDING';
   readonly expiresAt: string;
 }
 
-/** @implements REQ-INV23-005, REQ-INV23-010 */
+/**
+ * `GET /invitations/email` (0.2.0, D23-27): el correo se descifra en el servidor SOLO para el titular de la sesion que envio la invitacion, y solo `PENDING` y vigente (el filtro es SQL en el metodo dedicado del repositorio, M-3).
+ * Una fila que no descifra se OMITE (sin hash ni enmascarado) y deja `invitation.email_decrypt_failed` con id y version de clave, sin correo ni blob; cifrador ausente = 5xx generico. Una fila abierta con la version anterior
+ * se re-cifra con la vigente en una transaccion aparte (si falla, no afecta la respuesta).
+ * @implements REQ-INV23-005, REQ-INV23-010, INV-023-004
+ */
 export class ListEmailInvitationsUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
   async execute(userId: string): Promise<{ readonly items: readonly EmailInvitationItem[] }> {
+    const cipher = requireCipher(this.deps);
     const now = this.deps.clock.nowIsoTimestamp();
-    const rows = await this.deps.uow.runInTransaction((r) => r.emailInvitations.listPendingByInviter(userId));
-    return {
-      items: rows.map((row) => ({ id: row.id, code: invitationCode(row.id), status: effectiveInvitationStatus(row.status, row.expiresAt, now) as 'PENDING' | 'EXPIRED', createdAt: row.createdAt, expiresAt: row.expiresAt })),
-    };
+    const rows = await this.deps.uow.runInTransaction((r) => r.emailInvitations.listPendingSealedByInviter(userId, now));
+    const items: EmailInvitationItem[] = [];
+    for (const row of rows) {
+      const context = { id: row.id, inviterUserId: row.inviterUserId };
+      const opened = cipher.open(row.sealed, context);
+      if (opened === null) {
+        this.deps.structuredLog?.warn('invitation.email_decrypt_failed', { invitationId: row.id, keyVersion: row.sealed.keyVersion });
+        continue;
+      }
+      items.push({ id: row.id, email: opened.email, status: 'PENDING', expiresAt: row.expiresAt });
+      if (opened.stale) await this.rewrite(cipher, context, opened.email, row.sealed.keyVersion);
+    }
+    return { items };
+  }
+
+  /** Re-cifrado perezoso (rotacion de clave): nonce nuevo y AAD nuevo con la version vigente; un fallo no bloquea la respuesta. */
+  private async rewrite(cipher: InviteEmailCipherPort, context: { readonly id: string; readonly inviterUserId: string }, email: string, fromKeyVersion: number): Promise<void> {
+    try {
+      const sealed = cipher.seal(email, context);
+      await this.deps.uow.runInTransaction((r) => r.emailInvitations.rewriteSealed(context.id, fromKeyVersion, sealed));
+    } catch {
+      this.deps.structuredLog?.warn('invitation.email_rewrap_failed', { invitationId: context.id });
+    }
   }
 }
 
@@ -254,7 +297,9 @@ export class ResendEmailInvitationUseCase {
       // H-01: el tope de activas rige tambien al reenviar. La fila reenviada ya cuenta como activa; si las DEMAS ya llenan el tope (p. ej. /admin lo bajo), no se reenvia.
       if ((await r.emailInvitations.countActiveByInviter(userId, now)) - 1 >= params.maxActive) throw new DomainErrorV46('ERR-INV23-LIMIT-REACHED');
       const token = this.deps.tokens.nextConfirmationToken();
-      if (!(await r.emailInvitations.rotateToken(id, hashInviteToken(token), addDaysIso(now, params.ttlDays), now))) throw notFound();
+      // Vuelve a cifrar con nonce nuevo y la version vigente (cura la fila previa a 0.2.0). Sin cifrador el reenvio sigue (el HMAC basta): la fila conserva lo que tenia.
+      const sealed = this.deps.inviteEmailCipher === undefined ? null : this.deps.inviteEmailCipher.seal(email, { id, inviterUserId: userId });
+      if (!(await r.emailInvitations.rotateToken(id, hashInviteToken(token), addDaysIso(now, params.ttlDays), now, sealed))) throw notFound();
       const inviter = await r.users.findById(userId);
       const inUse = await r.users.isEmailInUse(email, null);
       return inUse || inviter === null ? null : { to: email, token, inviterDisplayName: inviter.displayName, inviterUsername: inviter.username, ttlDays: params.ttlDays };

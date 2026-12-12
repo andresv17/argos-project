@@ -61,7 +61,7 @@ describe('4B alta con Google desde invitacion [REQ-INV23-006, EDGE-023-003]', ()
   it('token inexistente, revocado o mal formado al iniciar: 404 uniforme; sin token o con campos extra: 422', async () => {
     const { a, token } = await setup();
     expect(problemOf(await startInvite(a, 'x'.repeat(43)))).toEqual({ status: 404, code: 'ERR-INV23-NOT-FOUND' });
-    a.db.prepare("UPDATE email_invitations SET status = 'REVOKED'").run();
+    a.db.prepare("UPDATE email_invitations SET status = 'REVOKED', email_ciphertext = NULL, email_key_version = NULL").run();
     expect(problemOf(await startInvite(a, token))).toEqual({ status: 404, code: 'ERR-INV23-NOT-FOUND' });
     expect((await a.call('POST', '/api/auth/google/start-invite', { body: {}, contract: false })).status).toBe(422);
     expect((await a.call('POST', '/api/auth/google/start-invite', { body: { inviteToken: token, otro: 1 }, contract: false })).status).toBe(422);

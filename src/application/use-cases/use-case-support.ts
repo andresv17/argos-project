@@ -51,6 +51,7 @@ import type { SceneGlobalQuotaPort } from '../ports/scene-global-quota.port.ts';
 import type { SceneQuotaKeyPort } from '../ports/scene-quota-key.port.ts';
 import type { SceneImageGeneratorPort } from '../ports/scene-image-generator.port.ts';
 import type { SceneJobDispatcherPort } from '../ports/scene-job-dispatcher.port.ts';
+import type { InviteEmailCipherPort } from '../ports/invite-email-cipher.port.ts';
 import type { ScenePrivacyHooksPort } from '../ports/scene-privacy-hooks.port.ts';
 import type { SecureTokenPort } from '../ports/secure-token.port.ts';
 import type { ShareTokenGeneratorPort } from '../ports/share-link.port.ts';
@@ -304,6 +305,8 @@ export interface ApplicationDeps {
   readonly novedadesCatalog: ReadonlyArray<{ readonly version: string; readonly headline: string }> | null;
   /** Clave HMAC dedicada del correo de invitaciones y verificacion (023, Bloque F, C-4). Ausente (pruebas): cae a `auditHmacSecret`, version 1. */
   readonly inviteHmac?: { readonly secret: string; readonly version: number };
+  /** Cifrado del correo de invitaciones PENDIENTES (023, Bloque F, D23-27; email-invitations 0.2.0). Ausente (sin `ARGOS_INVITE_EMAIL_ENC_KEY` en desarrollo): crear una invitacion falla cerrado y la lista responde un 5xx generico. */
+  readonly inviteEmailCipher?: InviteEmailCipherPort;
   /** Claves de baja y supresion y verificador del webhook del proveedor (023, Bloque F, R4). Ausente (pruebas): claves fijas de desarrollo y webhook cerrado (401). */
   readonly emailLists?: EmailListsServices;
   /** Correo transaccional (023, Bloque F). Ausente: el envio de invitaciones por correo responde 503. */

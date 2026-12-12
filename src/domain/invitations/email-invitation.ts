@@ -1,6 +1,6 @@
 /**
- * Dominio de la invitación por correo (feature 023, Bloque F, T3626; REQ-INV23-003, REQ-INV23-010, INV-023-003). PURO: del token solo se guarda su hash SHA-256 y del correo solo un HMAC con clave
- * derivada y separada por dominio; ni el correo ni el token en claro llegan a la base. El token lo genera el puerto `SecureTokenPort` (32 bytes aleatorios en base64url).
+ * Dominio de la invitación por correo (feature 023, Bloque F, T3626; REQ-INV23-003, REQ-INV23-010, INV-023-003). PURO: del token solo se guarda su hash SHA-256 y del correo un HMAC con clave
+ * derivada y separada por dominio (el correo cifrado mientras la invitacion esta PENDING es otro modulo: `email-cipher.ts`); ni el correo ni el token en claro llegan a la base. El token lo genera el puerto `SecureTokenPort` (32 bytes aleatorios en base64url).
  *
  * @implements REQ-INV23-003, REQ-INV23-010, INV-023-003, INV-023-004
  */
@@ -40,11 +40,5 @@ export function hashInviteEmail(email: string, secret: string, version = 1): str
 
 /** Forma plausible de un token de invitación (base64url, 20..128): descarta basura antes de tocar la base. */
 export const isInviteTokenShape = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{20,128}$/.test(value);
-
-/** Código corto mostrado en la lista de pendientes en lugar del correo (REQ-INV23-010). */
-export const invitationCode = (id: string): string => id.replace(/-/g, '').slice(0, 8);
-
-/** `PENDING` vencida se muestra como `EXPIRED` sin escribir. */
-export const effectiveInvitationStatus = (status: EmailInvitationStatus, expiresAt: string, now: string): EmailInvitationStatus => (status === 'PENDING' && expiresAt <= now ? 'EXPIRED' : status);
 
 export const addDaysIso = (iso: string, days: number): string => addMillis(iso, days * 86_400_000);

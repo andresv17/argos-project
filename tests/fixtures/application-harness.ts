@@ -22,6 +22,7 @@ import {
   type InMemoryUnitOfWorkOptions,
   type MemoryState,
 } from '../../src/infrastructure/persistence/memory/in-memory-unit-of-work.ts';
+import { AesGcmInviteEmailCipher } from '../../src/infrastructure/adapters/aes-gcm-invite-email-cipher.adapter.ts';
 import { AUDIT_SECRET_HEX } from './audit-fixtures.ts';
 import { upgradePet } from './storage-upgrade.ts';
 import { DUMMY_PASSWORD_HASH, FAKE_HASH_PREFIX, SequentialTokenAdapter, SpyPasswordHasher } from './test-doubles.ts';
@@ -102,6 +103,8 @@ export function createDeps(uow: UnitOfWorkPort, clock: ClockPort, hasher: Passwo
     auditLog: new RepositoryAuditLogAdapter(),
     auditPseudonym: new HmacAuditPseudonymAdapter(),
     auditHmacSecret: AUDIT_SECRET_HEX,
+    // 023 F (email-invitations 0.2.0, D23-27): cifrador del correo de invitaciones con una clave de PRUEBA fija (nunca la de ningun entorno); sin cifrador crear una invitacion falla cerrado.
+    inviteEmailCipher: new AesGcmInviteEmailCipher({ key: new Uint8Array(32).fill(0x5a), version: 1 }),
     // 017 (AD-17-30): secreto de PRUEBA de la cuota por correo, distinto del de auditoria.
     sceneQuotaKey: new HmacSceneQuotaKeyAdapter('c3'.repeat(32)),
     auditIds: new DeterministicIdAdapter(AUDIT_ROW_IDS),

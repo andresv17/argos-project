@@ -1,5 +1,5 @@
 /**
- * Cliente HTTP de las invitaciones por correo (Feature 023, Bloque F, T3631; contrato `email-invitations` 0.1.0). `fetch` propio, como `notifications-api.ts`: el cliente tipado no declara estas rutas.
+ * Cliente HTTP de las invitaciones por correo (Feature 023, Bloque F, T3631; contrato `email-invitations` 0.2.0). `fetch` propio, como `notifications-api.ts`: el cliente tipado no declara estas rutas.
  * Toda petición lleva `X-Argos-Request`, usa rutas relativas y notifica la actividad si hay sesión; el correo y el token viajan SOLO en el cuerpo (nunca en la URL), sin almacenamiento ni registro.
  * El texto de un error sale de su código; el 202 de enviar es neutro y no se interpreta.
  *
@@ -8,11 +8,11 @@
 import type { operations } from '../../generated/v46/api/openapi-types.ts';
 import { notifyActivity } from './activity.ts';
 
+/** Elemento de `listEmailInvitations` (email-invitations 0.2.0): el correo completo, solo para su titular; sin token, hashes ni codigo. */
 export interface EmailInvitationRow {
   readonly id: string;
-  readonly code: string;
-  readonly status: 'PENDING' | 'EXPIRED';
-  readonly createdAt: string;
+  readonly email: string;
+  readonly status: 'PENDING';
   readonly expiresAt: string;
 }
 /** Respuesta de `validateInvitationToken` (email-invitations 0.1.1, compilado en v45): quien invita y el vencimiento; nunca correo. */

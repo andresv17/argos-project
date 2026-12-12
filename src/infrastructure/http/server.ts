@@ -55,6 +55,8 @@ import { loadEmailListsConfig } from '../config/email-lists-config.ts';
 import { HmacUnsubscribeLinks, RepositoryEmailSuppression } from '../../application/use-cases/email-lists.ts';
 import { ResendWebhookVerifier } from '../adapters/resend-webhook-verifier.adapter.ts';
 import { loadInviteHmacConfig } from '../config/invite-hmac-config.ts';
+import { loadInviteEmailEncConfig } from '../config/invite-email-enc-config.ts';
+import { AesGcmInviteEmailCipher } from '../adapters/aes-gcm-invite-email-cipher.adapter.ts';
 import { ResendEmailSender } from '../adapters/resend-email-sender.adapter.ts';
 import { composeAiServices } from './ai-composition.ts';
 import { NOVEDADES } from '../../domain/novedades/novedades-content.ts';
@@ -208,6 +210,12 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   const inviteHmac = loadInviteHmacConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret });
   // 023 F R4 (T3761/T3763): claves PROPIAS de la baja en un clic y de la supresion (distintas entre si, de invitaciones y de auditoria) y secreto del webhook de Resend; solo por entorno.
   const emailLists = loadEmailListsConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret, inviteSecret: inviteHmac.secret });
+  // 023 F (email-invitations 0.2.0, D23-27): clave de CIFRADO del correo de las invitaciones pendientes; secreto NUEVO, distinto de todas las claves HMAC. Obligatoria con Resend y en produccion (arranque cerrado); sin ella en desarrollo la creacion falla cerrado.
+  const inviteEmailEnc = loadInviteEmailEncConfig({
+    emailConnected: emailConfig !== null,
+    forbiddenSecrets: [auditHmacSecret, inviteHmac.secret, emailLists.unsubscribeKey.secret, emailLists.suppressionKey.secret, emailLists.previousUnsubscribeKey?.secret ?? '', emailLists.previousSuppressionKey?.secret ?? ''],
+  });
+  if (inviteEmailEnc === null) console.warn('[email] ARGOS_INVITE_EMAIL_ENC_KEY no definida: crear invitaciones por correo falla y la lista de pendientes no se muestra hasta definirla (openssl rand -hex 32).');
   const publicBaseUrl = config.publicBaseUrl ?? `http://127.0.0.1:${config.port}`;
   // B-R4-03: con Resend, una base no https hace que el correo de notificacion y de lista no salga (falla cerrado: sin List-Unsubscribe https); se avisa en voz alta, sin imprimir la URL.
   if (emailConfig !== null && !publicBaseUrl.startsWith('https://')) console.warn('[email] ARGOS_PUBLIC_BASE_URL no es https: los correos de notificacion y de lista (List-Unsubscribe https obligatorio) NO se enviaran hasta usar una base https.');
@@ -225,6 +233,7 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     auditPseudonym: new HmacAuditPseudonymAdapter(),
     auditHmacSecret,
     inviteHmac,
+    ...(inviteEmailEnc === null ? {} : { inviteEmailCipher: new AesGcmInviteEmailCipher(inviteEmailEnc.current, inviteEmailEnc.previous) }),
     emailLists: { unsubscribeKey: emailLists.unsubscribeKey, suppressionKey: emailLists.suppressionKey, previousUnsubscribeKey: emailLists.previousUnsubscribeKey, previousSuppressionKey: emailLists.previousSuppressionKey, webhook: new ResendWebhookVerifier(emailLists.webhookSecret) },
     // 017 (AD-17-30): clave de la cuota por correo con el secreto DEDICADO (arranque cerrado fuera de test; solo con NODE_ENV=test cae a la clave fija de pruebas).
     sceneQuotaKey: new HmacSceneQuotaKeyAdapter(config.scene.quotaHmacSecret ?? TEST_SCENE_QUOTA_HMAC_SECRET),

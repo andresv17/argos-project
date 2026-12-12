@@ -477,7 +477,7 @@ const EMAIL_VERIFICATION_RETENTION_DAYS = 30;
 
 /**
  * Retención de `email_invitations` (023, Bloque F; REQ-INV23-010, INV-023-003): borra, por lotes, las filas CONSUMED o REVOKED y las PENDING ya vencidas con `created_at <= ahora − invitations.email.ttl_days` (el plazo
- * de la clave del catálogo, 7 por defecto, leída en cada pasada; ilegible = defecto). Una PENDING vigente no se toca. Y de `email_verification_tokens` (consumidos o vencidos con más de 30 días). Una UoW con
+ * de la clave del catálogo, 7 por defecto, leída en cada pasada; ilegible = defecto). Una PENDING vigente no se toca; las PENDING VENCIDAS pasan a EXPIRED y pierden el correo cifrado (M-1). Y de `email_verification_tokens` (consumidos o vencidos con más de 30 días). Una UoW con
  * `lock_timeout` corto por lote, presupuesto de tiempo entre lotes, idempotente y reanudable; solo conteos, sin identificadores, correos ni hashes en logs. Nunca lanza.
  * @implements REQ-INV23-010, INV-023-003
  */
@@ -491,6 +491,8 @@ export async function purgeEmailInvitationRows(deps: Pick<ApplicationDeps, 'uow'
     await deps.uow.runInTransaction(async (r) => {
       await r.emailInvitations.retireOtherKeyVersions(version);
       await r.emailVerifications.retireOtherKeyVersions(version, startedAt);
+      // M-1 (trinity, D23-27): el vencimiento por reloj no genera un evento de estado; este barrido pasa a EXPIRED las PENDING vencidas y pone en NULL su correo cifrado (el CHECK de la base lo exige).
+      await r.emailInvitations.expireDue(startedAt);
     });
     const ttlDays = (await deps.uow.runInTransaction((r) => readEmailInvitationParameters(r))).ttlDays;
     const invitationCutoff = shiftIsoTimestamp(startedAt, -ttlDays * DAY_MS);

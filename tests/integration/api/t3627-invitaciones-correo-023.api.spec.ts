@@ -40,7 +40,7 @@ describe('T3627 enviar con 202 neutro [REQ-INV23-002, INV-023-004, EDGE-023-001]
     expect(sender.sent[0]!.text).toContain('https://tipi.pet/register#invite=');
   });
 
-  it('la base no guarda el correo ni el token en claro y la lista muestra un codigo, no el correo', async () => {
+  it('0.2.0: la base no guarda el correo ni el token en claro (solo cifrado) y la lista devuelve el correo completo al titular, sin codigo, token ni hashes', async () => {
     const { api: a, sender, cookie } = await setup();
     await send(a, cookie, 'lucia@ejemplo.com');
     await flush();
@@ -49,10 +49,10 @@ describe('T3627 enviar con 202 neutro [REQ-INV23-002, INV-023-004, EDGE-023-001]
     expect(dump).not.toContain(token);
     expect(dump).not.toContain('lucia');
     const list = await a.call('GET', '/api/invitations/email', { cookie, contract: false });
-    const items = (list.json as { items: { id: string; code: string; status: string }[] }).items;
+    const items = (list.json as { items: { id: string; email: string; status: string; expiresAt: string }[] }).items;
     expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({ status: 'PENDING', code: items[0]!.id.replace(/-/g, '').slice(0, 8) });
-    expect(list.text).not.toContain('lucia');
+    expect(items[0]).toEqual({ id: items[0]!.id, email: 'lucia@ejemplo.com', status: 'PENDING', expiresAt: items[0]!.expiresAt });
+    expect(list.text).not.toContain(token);
   });
 
   it('el mismo correo vigente del mismo invitador no duplica fila ni correo', async () => {

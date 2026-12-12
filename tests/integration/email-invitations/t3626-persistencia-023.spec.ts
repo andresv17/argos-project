@@ -44,7 +44,7 @@ describe('T3626 dominio [INV-023-003]', () => {
 describe.each(engines)('T3626 repositorio %s', (_name, make) => {
   it('inserta, busca por hash del token y cuenta vigentes', async () => {
     const repo = make();
-    await repo.insert(record());
+    await repo.insert(record(), null);
     expect((await repo.findByTokenHash(hashInviteToken(TOKEN)))?.id).toBe('inv-1');
     expect(await repo.findByTokenHash(hashInviteToken('otro'))).toBeNull();
     expect(await repo.countActiveByInviter('user-1', NOW)).toBe(1);
@@ -53,35 +53,35 @@ describe.each(engines)('T3626 repositorio %s', (_name, make) => {
   });
   it('el token es de un solo uso: el segundo consumo y el consumo vencido fallan', async () => {
     const repo = make();
-    await repo.insert(record());
+    await repo.insert(record(), null);
     expect(await repo.consume('inv-1', 'user-9', NOW)).toBe(true);
     expect(await repo.consume('inv-1', 'user-8', NOW)).toBe(false);
     expect(await repo.findById('inv-1')).toMatchObject({ status: 'CONSUMED', consumedByUserId: 'user-9', consumedAt: NOW });
-    await repo.insert(record({ id: 'inv-2', tokenHash: hashInviteToken('x2') }));
+    await repo.insert(record({ id: 'inv-2', tokenHash: hashInviteToken('x2') }), null);
     expect(await repo.consume('inv-2', 'user-9', addDaysIso(NOW, 8))).toBe(false);
   });
   it('reenviar rota el hash: el token anterior ya no se encuentra y el contador sube', async () => {
     const repo = make();
-    await repo.insert(record());
-    expect(await repo.rotateToken('inv-1', hashInviteToken('nuevo'), addDaysIso(NOW, 14), NOW)).toBe(true);
+    await repo.insert(record(), null);
+    expect(await repo.rotateToken('inv-1', hashInviteToken('nuevo'), addDaysIso(NOW, 14), NOW, null)).toBe(true);
     expect(await repo.findByTokenHash(hashInviteToken(TOKEN))).toBeNull();
     expect(await repo.findByTokenHash(hashInviteToken('nuevo'))).toMatchObject({ id: 'inv-1', resendCount: 1 });
   });
   it('revocar es idempotente y revokePendingByInviter solo toca las PENDING del invitador', async () => {
     const repo = make();
-    await repo.insert(record());
-    await repo.insert(record({ id: 'inv-2', tokenHash: hashInviteToken('b') }));
-    await repo.insert(record({ id: 'inv-3', inviterUserId: 'user-2', tokenHash: hashInviteToken('c') }));
+    await repo.insert(record(), null);
+    await repo.insert(record({ id: 'inv-2', tokenHash: hashInviteToken('b') }), null);
+    await repo.insert(record({ id: 'inv-3', inviterUserId: 'user-2', tokenHash: hashInviteToken('c') }), null);
     expect([await repo.revoke('inv-1'), await repo.revoke('inv-1')]).toEqual([true, false]);
     expect(await repo.revokePendingByInviter('user-1')).toBe(1);
     expect((await repo.findById('inv-2'))?.status).toBe('REVOKED');
     expect((await repo.findById('inv-3'))?.status).toBe('PENDING');
-    expect((await repo.listPendingByInviter('user-1')).length).toBe(0);
+    expect((await repo.listPendingSealedByInviter('user-1', NOW)).length).toBe(0);
   });
   it('purgeBefore (por expires_at) borra lo vencido y no lo vigente', async () => {
     const repo = make();
-    await repo.insert(record());
-    await repo.insert(record({ id: 'inv-2', tokenHash: hashInviteToken('b'), status: 'REVOKED', expiresAt: NOW }));
+    await repo.insert(record(), null);
+    await repo.insert(record({ id: 'inv-2', tokenHash: hashInviteToken('b'), status: 'REVOKED', expiresAt: NOW }), null);
     expect(await repo.purgeBefore(addDaysIso(NOW, 1), 10)).toBe(1); // H-03: el plazo corre desde expires_at, no desde created_at
     expect((await repo.findById('inv-1'))?.id).toBe('inv-1');
   });
@@ -90,7 +90,7 @@ describe.each(engines)('T3626 repositorio %s', (_name, make) => {
 describe('T3626 la base no contiene el token ni el correo en claro [REQ-INV23-010]', () => {
   it('volcado de la tabla SQLite', async () => {
     db = openSqliteDatabase(IN_MEMORY_DATABASE);
-    await sqliteEmailInvitationRepository(db).insert(record());
+    await sqliteEmailInvitationRepository(db).insert(record(), null);
     const dump = JSON.stringify(db.prepare('SELECT * FROM email_invitations').all());
     expect(dump).not.toContain(TOKEN);
     expect(dump).not.toContain(EMAIL);

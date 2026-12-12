@@ -97,6 +97,8 @@ const SENSITIVE_FIELDS: ReadonlySet<string> = new Set(['original_name', 'origina
   'birthdate', 'birth_date', 'identifier',
   // 023 (Bloque G, T3653, REQ-QRC23-004): datos de un TERCERO (el lector del QR): medio de contacto, nombre o apodo y nota nunca se registran.
   'contact', 'displayname', 'note',
+  // 023 (Bloque F, email-invitations 0.2.0, D23-27): el correo cifrado de una invitacion y su blob nunca se registran (el correo en claro ya cae por `email` y por forma).
+  'emailciphertext', 'email_ciphertext', 'ciphertext',
 ]);
 
 /** Elimina de `text` toda URL `postgres(ql)://` y, si se conoce, la `DATABASE_URL` configurada y sus partes, más las formas sensibles de los medios. */
