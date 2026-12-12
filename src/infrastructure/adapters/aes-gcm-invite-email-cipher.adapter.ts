@@ -5,7 +5,7 @@
  * @implements REQ-INV23-005, REQ-INV23-010, INV-023-003
  */
 import { randomBytes } from 'node:crypto';
-import { EMAIL_CIPHER_NONCE_BYTES, openInviteEmail, sealInviteEmail } from '../../domain/invitations/email-cipher.ts';
+import { EMAIL_CIPHER_NONCE_BYTES, openInviteEmail, sealInviteEmail } from './invite-email-cipher.ts';
 import type { InviteEmailBindingContext, InviteEmailCipherPort, SealedEmail } from '../../application/ports/invite-email-cipher.port.ts';
 
 export interface InviteEmailEncKey {

@@ -1,7 +1,7 @@
 import { pino } from 'pino';
 import { describe, expect, it } from 'vitest';
 import { cloudLoggerOptions } from '../../../src/infrastructure/http/cloud-logging.ts';
-import { EMAIL_CIPHER_NONCE_BYTES, EMAIL_CIPHER_TAG_BYTES, inviteEmailAad, openInviteEmail, sealInviteEmail } from '../../../src/domain/invitations/email-cipher.ts';
+import { EMAIL_CIPHER_NONCE_BYTES, EMAIL_CIPHER_TAG_BYTES, inviteEmailAad, openInviteEmail, sealInviteEmail } from '../../../src/infrastructure/adapters/invite-email-cipher.ts';
 import { AesGcmInviteEmailCipher } from '../../../src/infrastructure/adapters/aes-gcm-invite-email-cipher.adapter.ts';
 import { loadInviteEmailEncConfig } from '../../../src/infrastructure/config/invite-email-enc-config.ts';
 

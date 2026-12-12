@@ -8,7 +8,7 @@
  *
  * @implements REQ-INV23-005, REQ-INV23-010, INV-023-003, REQ-INV23-030
  */
-import { EMAIL_CIPHER_KEY_BYTES } from '../../domain/invitations/email-cipher.ts';
+import { EMAIL_CIPHER_KEY_BYTES } from '../adapters/invite-email-cipher.ts';
 import type { InviteEmailEncKey } from '../adapters/aes-gcm-invite-email-cipher.adapter.ts';
 
 export const INVITE_EMAIL_ENC_KEY_ENV = 'ARGOS_INVITE_EMAIL_ENC_KEY';

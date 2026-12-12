@@ -1,6 +1,6 @@
 /**
  * Dominio de la invitación por correo (feature 023, Bloque F, T3626; REQ-INV23-003, REQ-INV23-010, INV-023-003). PURO: del token solo se guarda su hash SHA-256 y del correo un HMAC con clave
- * derivada y separada por dominio (el correo cifrado mientras la invitacion esta PENDING es otro modulo: `email-cipher.ts`); ni el correo ni el token en claro llegan a la base. El token lo genera el puerto `SecureTokenPort` (32 bytes aleatorios en base64url).
+ * derivada y separada por dominio (el correo cifrado mientras la invitacion esta PENDING es otro modulo: `infrastructure/adapters/invite-email-cipher.ts`, fuera del dominio por usar node:crypto); ni el correo ni el token en claro llegan a la base. El token lo genera el puerto `SecureTokenPort` (32 bytes aleatorios en base64url).
  *
  * @implements REQ-INV23-003, REQ-INV23-010, INV-023-003, INV-023-004
  */
