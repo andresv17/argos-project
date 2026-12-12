@@ -1973,3 +1973,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO). INV-023-008 conforme (solo memoria; prueba estática real); aislamiento y época conformes; fallo de refresco no vacía lo pintado. EDGE-023-013 flash previo al 404 = BAJA (corrección mínima: AppShell descarta caché al ver 404; toca AppShell); invalidate(userId) borra Mascotas = INFO aceptable.
 - WIP de Neo intacto (5 archivos), stash sin entradas nuevas, contratos/generated/package.json/privacy sin diff. Gates: tsc 0; vitest dirigido 6 archivos 91 verdes; oráculos 1250 CUMPLE; trazabilidad 023 CUMPLE. ui-invitation-logs.security preexistente, no ejecutado.
 - Acta: claude/veredicto-oracle-T3734-bloque-k-d0bf1fd-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Revalidación corta cierre trazabilidad (4ed13e5, 12c601e, 4acc055, 4959f20)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA anclas débiles REQ-INV23-030 y SC-023-006/007/008, 2 INFO). Copia de visibilidad idéntica al texto de Neo, sin tocar retención; exclusión NFR-023-001..004 acotada a 023; src/ y tests/ solo comentarios/títulos.
+- Gates: tsc 0; vitest dirigido + muestreo 10/58 verdes (125); oráculos 1250 CUMPLE; trazabilidad 023 estricta y normal CUMPLE (201/201); 022 CUMPLE. contracts/generated/package.json/privacy sin diff; WIP de Neo fuera de commits.
+- Acta: claude/veredicto-oracle-cierre-trazabilidad-4ed13e5-2026-12-11.md. Sin [x], sin push.
