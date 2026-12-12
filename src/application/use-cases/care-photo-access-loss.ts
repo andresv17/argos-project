@@ -29,3 +29,16 @@ export async function capCaregiversOfHouseholdOnPet(repositories: RepositorySet,
 export async function capMemberOnHouseholdPets(repositories: RepositorySet, userId: string, petIds: readonly string[], now: string): Promise<void> {
   for (const petId of [...new Set(petIds)].sort()) await capPhotosIfCareAccessLost(repositories, userId, petId, now);
 }
+
+/**
+ * MEDIA-2 (Neo, 023 Bloque I): al DESHACER una accion se purga su foto. Dentro de la misma transaccion de la reversion borra la fila y encola la clave en `media_deletion_queue` (`DELETE`);
+ * devuelve las claves para que el llamador borre el objeto tras el COMMIT con `purgeObjects` (si falla, la cola lo reintenta). Sin foto devuelve `[]`.
+ * @implements REQ-FOT23-003, INV-023-006
+ */
+export async function purgePhotoOfRevertedAction(repositories: RepositorySet, actionId: string, now: string): Promise<string[]> {
+  const photo = await repositories.careActionPhotos.findByAction(actionId);
+  if (photo === null) return [];
+  await repositories.mediaQueue.enqueue(photo.objectKey, 'DELETE', now);
+  await repositories.careActionPhotos.deleteByIds([photo.id]);
+  return [photo.objectKey];
+}

@@ -29,6 +29,8 @@ import { hashCareLinkToken, presentCareLink, recordRevoked } from './care-link-s
 import { isUniqueViolationOf } from './unique-violation.ts';
 import { lockPet, type ApplicationDeps } from './use-case-support.ts';
 import { notifyCareDone, notifyCareLinkFirstUse, notifyCareReverted } from './care-notifications.ts';
+import { purgePhotoOfRevertedAction } from './care-photo-access-loss.ts';
+import { purgeObjects } from './media-use-cases.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -341,7 +343,8 @@ export class RevertViaCareLinkUseCase {
 
   async execute(token: unknown, rawInput: unknown, afterToken?: AfterToken): Promise<void> {
     await precheckToken(this.deps, token);
-    return this.deps.uow.runInTransaction(async (repositories) => {
+    const photoKeys: string[] = [];
+    await this.deps.uow.runInTransaction(async (repositories) => {
       const now = this.deps.clock.nowIsoTimestamp();
       const { link, tokenHash, petId } = await resolveLocked(repositories, token, now);
       afterToken?.(tokenHash);
@@ -357,7 +360,9 @@ export class RevertViaCareLinkUseCase {
       const routine = await repositories.careRoutines.findById(petId, entry.routineId);
       assertLinkRevertMedication({ linkId: link.id, entry: { kind: routine?.kind ?? 'OTHER' }, now, confirmNotGiven: confirmNotGiven === true });
       await repositories.careLog.update({ ...entry, revertedAt: now, revertedByUserId: null, revertReason: null, revertedByLinkId: link.id });
+      photoKeys.push(...(await purgePhotoOfRevertedAction(repositories, entry.id, now))); // 023 I (MEDIA-2): deshacer purga la foto (fila + cola) en esta misma transaccion
       await notifyCareReverted(this.deps, repositories, { petId, entry, actor: { userId: null }, now }); // 016 REQ-EMI16-003
     });
+    if (photoKeys.length > 0) await purgeObjects(this.deps, photoKeys);
   }
 }
