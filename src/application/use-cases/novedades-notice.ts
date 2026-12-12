@@ -52,8 +52,13 @@ export class SendNovedadesNoticeUseCase {
 
   async execute(actor: AdminActor, body: unknown): Promise<NovedadesNoticeResult> {
     assertSuperAdmin(actor);
-    const { version, headline } = parseBody(body);
+    const parsed = parseBody(body);
     const { deps } = this;
+    // B-1/B-2 (023, Bloque J): con catalogo inyectado, la version debe existir en `content/novedades.json` y el titular es el de la pagina (nunca difiere del que ve el dueno). Misma respuesta 422 de esquema del contrato 0.1.0.
+    const published = deps.novedadesCatalog?.find((candidate) => candidate.version === parsed.version);
+    if (deps.novedadesCatalog !== undefined && published === undefined) throw invalid('version', 'La version no esta publicada en las Novedades.');
+    const version = parsed.version;
+    const headline = published?.headline ?? parsed.headline;
     const email = deps.email;
     if (email === undefined) throw new DomainErrorV46('ERR-INV23-SENDING-PAUSED');
     const gate = await deps.uow.runInTransaction(async (r) => ({ mode: await readEmailSendingMode(r), cap: await readNovedadesMaxRecipients(r) }));

@@ -297,6 +297,11 @@ export interface ApplicationDeps {
    * apagado, todos responden el 404 uniforme de su espacio. Lo fija la composicion desde `ARGOS_CARE_PHOTO_ENABLED` (decision de Neo, Nivel 2: activarlo en produccion exige antes la decision sobre la Politica de Privacidad, H-RAMA-FOT-03).
    */
   readonly carePhotoEnabled?: boolean;
+  /**
+   * Catalogo de Novedades publicadas (023, Bloque J, T3712, B-1/B-2; `content/novedades.json`): la composicion lo inyecta y el aviso por correo (`POST /api/admin/email/novedades-notice`) solo envia una version que EXISTE en el catalogo
+   * y usa el titular de la pagina (no el tecleado). Ausente (pruebas ajenas): sin esa validacion y el titular del cuerpo manda, como en el contrato 0.1.0.
+   */
+  readonly novedadesCatalog?: ReadonlyArray<{ readonly version: string; readonly headline: string }>;
   /** Clave HMAC dedicada del correo de invitaciones y verificacion (023, Bloque F, C-4). Ausente (pruebas): cae a `auditHmacSecret`, version 1. */
   readonly inviteHmac?: { readonly secret: string; readonly version: number };
   /** Claves de baja y supresion y verificador del webhook del proveedor (023, Bloque F, R4). Ausente (pruebas): claves fijas de desarrollo y webhook cerrado (401). */

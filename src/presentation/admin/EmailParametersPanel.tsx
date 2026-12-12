@@ -5,6 +5,7 @@
  * @implements REQ-INV23-029, EDGE-023-030
  */
 import { useEffect, useRef, useState } from 'react';
+import { NovedadesNoticeBlock } from './NovedadesNoticeBlock.tsx';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
 import { Disclosure, resetText } from './param-ui.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
@@ -29,10 +30,12 @@ interface CardProps {
   readonly onSaved: (view: ParameterView) => void;
   readonly onPrecondition: () => void;
   readonly onSessionLost: () => void;
+  /** 023 (Bloque J, B-3): muestra el aviso de Novedades por correo; solo para el rol que el servidor autoriza (`SUPER_ADMIN`). Ausente = sin el bloque. */
+  readonly showNoticeBlock?: boolean;
 }
 type Message = { readonly kind: 'ok' | 'error'; readonly text: string } | null;
 
-function EmailField({ param, onSaved, onPrecondition, onSessionLost }: Omit<CardProps, 'params'> & { readonly param: ParameterView }): JSX.Element {
+function EmailField({ param, onSaved, onPrecondition, onSessionLost }: Omit<CardProps, 'params' | 'showNoticeBlock'> & { readonly param: ParameterView }): JSX.Element {
   const key = param.key as EmailOpsKey;
   const text = EMAIL_FIELD[key];
   const [draft, setDraft] = useState(param.value);
@@ -95,7 +98,7 @@ function EmailField({ param, onSaved, onPrecondition, onSessionLost }: Omit<Card
   );
 }
 
-export function EmailParametersCard({ params, onSaved, onPrecondition, onSessionLost }: CardProps): JSX.Element {
+export function EmailParametersCard({ params, onSaved, onPrecondition, onSessionLost, showNoticeBlock = false }: CardProps): JSX.Element {
   const paused = params.find((p) => p.key === ('email.sending_paused' as const))?.value === 'true';
   return (
     <Disclosure idBase="email-ops" title={EMAIL_BLOCK_TITLE} testId="email-parameters">
@@ -111,6 +114,7 @@ export function EmailParametersCard({ params, onSaved, onPrecondition, onSession
         const param = params.find((p) => p.key === key);
         return param === undefined || !param.writable ? null : <EmailField key={key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />;
       })}
+      {showNoticeBlock ? <NovedadesNoticeBlock onSessionLost={onSessionLost} /> : null}
     </Disclosure>
   );
 }
