@@ -2,15 +2,15 @@
  * Textos y reglas puras de la foto opcional del cuidador como evidencia (023, Bloque I, T3696, [GH:#112]; contrato `care-action-photo` 0.1.0 APPROVED; prototipo `claude/prototipos-023-foto-evidencia/`; B4 de Neo).
  * Se llama «foto», nunca «evidencia». Sin foto el flujo de siempre no cambia (REQ-FOT23-005): nada de esto se pinta si la funcionalidad esta apagada.
  *
- * INTERRUPTOR: `CARE_PHOTO_UI_ENABLED` esta APAGADO por defecto. Mientras este en `false`, ninguna pantalla crea el cliente de fotos ni pinta controles de foto (solo un `carePhotoApi` inyectado, p. ej. en pruebas, las
- * activa). Encenderlo en produccion es decision de Neo (Nivel 2) y exige antes resolver la Politica de Privacidad (H-RAMA-FOT-03) (los textos de retencion ya estan aprobados por Neo); ademas el servidor
- * responde 404 mientras `ARGOS_CARE_PHOTO_ENABLED` no sea `true`.
+ * INTERRUPTOR: `CARE_PHOTO_UI_ENABLED` esta ACTIVADO (`true`, orden de Neo, Nivel 2, 2026-12-11): las pantallas crean el cliente de fotos y pintan los controles de foto. Un `carePhotoApi` inyectado (p. ej. en pruebas) sigue
+ * mandando sobre el interruptor. Queda pendiente la Politica de Privacidad (H-RAMA-FOT-03) (los textos de retencion ya estan aprobados por Neo); el servidor sigue fail-closed: responde 404 mientras
+ * `ARGOS_CARE_PHOTO_ENABLED` no sea exactamente `true` (el despliegue la fija en `true`).
  *
  * @implements REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-005, NFR-023-004
  */
 
-/** Interruptor de la interfaz (apagado por defecto; fail-closed). */
-export const CARE_PHOTO_UI_ENABLED = false;
+/** Interruptor de la interfaz (activado por orden de Neo, 2026-12-11; el servidor sigue fail-closed por `ARGOS_CARE_PHOTO_ENABLED`). */
+export const CARE_PHOTO_UI_ENABLED = true;
 
 /** Tipos que el selector ofrece (el servidor decide por la firma de los bytes). */
 export const CARE_PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp';

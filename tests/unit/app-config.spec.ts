@@ -14,11 +14,17 @@ function configError(env: Record<string, string | undefined>): readonly string[]
 }
 
 describe('configuración (src/infrastructure/config/app-config.ts)', () => {
+  it('[REQ-FOT23-005] ARGOS_CARE_PHOTO_ENABLED es fail-closed: sin definir o con cualquier valor distinto de la cadena exacta true queda apagada; solo true la enciende', () => {
+    const flag = (v: string | undefined): boolean => loadAppConfig({ NODE_ENV: 'test', ...(v === undefined ? {} : { ARGOS_CARE_PHOTO_ENABLED: v }) }).carePhotoEnabled;
+    expect([undefined, 'false', 'TRUE', ' true', 'true ', '1', ''].map(flag)).toEqual([false, false, false, false, false, false, false]);
+    expect(flag('true')).toBe(true);
+  });
+
   it('[INV-ARCH-006] sin variables se usan los valores por defecto, que coinciden con .env.example', () => {
     const example = Object.fromEntries(
       readFileSync('.env.example', 'utf8')
         .split('\n')
-        .filter((l) => /^[A-Z_]+=/.test(l))
+        .filter((l) => /^[A-Z_]+=/.test(l) && !l.startsWith('ARGOS_CARE_PHOTO_ENABLED=')) // valor de despliegue (true, 023), no el defecto de app-config (OFF)
         .map((l) => l.split('=') as [string, string]),
     );
     expect([loadAppConfig({ NODE_ENV: 'test' }), example]).toEqual([
@@ -26,6 +32,7 @@ describe('configuración (src/infrastructure/config/app-config.ts)', () => {
         port: 3100,
         adminEmails: [],
         sharePetsCreateEnabled: false, // 012 Bloque E (ENM-005-E §8.2.2): defecto OFF, fail-closed
+        carePhotoEnabled: false, // 023 Bloque I: defecto OFF, fail-closed (el despliegue la fija en true)
         host: '127.0.0.1',
         databasePath: './data/argos.sqlite',
         appTimezone: 'America/Bogota',

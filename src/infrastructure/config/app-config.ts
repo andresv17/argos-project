@@ -100,7 +100,7 @@ export interface AppConfig {
   readonly adminEmails: readonly string[];
   /** Fase 2 del despliegue de `ENM-005-E` (feature 012, Bloque E): `ARGOS_SHARE_PETS_CREATE_ENABLED`. Solo la cadena exacta `true` (sin `trim`, sensible a mayúsculas) enciende la creación del alcance `PETS`; defecto OFF; fijada al arrancar. */
   readonly sharePetsCreateEnabled: boolean;
-  /** Foto opcional del cuidador (023, Bloque I, [GH:#112]): `ARGOS_CARE_PHOTO_ENABLED`. Solo la cadena exacta `true` la enciende; defecto OFF (fail-closed); fijada al arrancar. Encenderla en produccion es decision de Neo (Nivel 2; antes, la Politica de Privacidad, H-RAMA-FOT-03). */
+  /** Foto opcional del cuidador (023, Bloque I, [GH:#112]): `ARGOS_CARE_PHOTO_ENABLED`. Solo la cadena exacta `true` la enciende; defecto OFF (fail-closed); fijada al arrancar. Activada en el despliegue por orden de Neo (Nivel 2, 2026-12-11: `deploy-argos.yml` la fija en `true`); pendiente la Politica de Privacidad (H-RAMA-FOT-03). */
   readonly carePhotoEnabled: boolean;
   /** Secreto compartido con Cloudflare (`ARGOS_ORIGIN_VERIFY_SECRET`): obligatorio en production/staging (fail-closed, T2515), opcional en development/test; presente = exige cabecera `X-Origin-Verify` en rutas públicas/API. Propiedad NO enumerable. */
   readonly originVerifySecret: string | null;

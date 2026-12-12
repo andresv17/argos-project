@@ -46,9 +46,9 @@ function fakeFetch(status: number, body: unknown, calls: Call[] = []): typeof fe
   }) as unknown as typeof fetch;
 }
 
-describe('interruptor: la interfaz esta APAGADA por defecto (fail-closed)', () => {
-  it('CARE_PHOTO_UI_ENABLED es false y ninguna pantalla crea el cliente real sin el', () => {
-    expect(CARE_PHOTO_UI_ENABLED).toBe(false);
+describe('interruptor: la interfaz esta ACTIVADA por orden de Neo (2026-12-11); el servidor sigue fail-closed', () => {
+  it('CARE_PHOTO_UI_ENABLED es true y las pantallas crean el cliente real solo a traves de el (un carePhotoApi inyectado manda)', () => {
+    expect(CARE_PHOTO_UI_ENABLED).toBe(true);
     expect(read('src/presentation/web/components/CarePhoto.tsx')).toMatch(/injected !== undefined \? injected : CARE_PHOTO_UI_ENABLED \?/);
     expect(read('src/presentation/web/pages/CareLinkPage.tsx')).toMatch(/api !== undefined \? api\.attachPhoto !== undefined : CARE_PHOTO_UI_ENABLED/);
   });
