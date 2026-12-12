@@ -397,7 +397,17 @@ const EXCLUDED_BY_DECISION = new Map(
                           'EXCLUIDO por decision de Neo (Nivel 2, 2026-12-03): ID de proceso/medicion sin ancla en src/; verificado por mediciones (claude/evidencia-020-cierre/), actas y compuertas de cierre.',
                         ]),
                       ]
-                    : [],
+                    : feature === '023'
+                      ? [
+                          // Cierre 023 (orden de Neo, Nivel 2, 2026-12-11): lista cerrada de 4 IDs de proceso [GOV]/[HUM] sin ancla en src/ (pruebas locales
+                          // antes de gates, test:gate una sola vez, dependencias con veredicto y firma, prototipos aprobados por Neo). Exclusion acotada a --feature 023;
+                          // todos los IDs de producto y codigo llevan @implements en src/ y titulo de prueba.
+                          ...['NFR-023-001', 'NFR-023-002', 'NFR-023-003', 'NFR-023-004'].map((id) => [
+                            id,
+                            'EXCLUIDO por decision de Neo (Nivel 2, 2026-12-11): ID de proceso [GOV]/[HUM] sin ancla en src/; verificado por actas, gates de etapa y firma de Neo.',
+                          ]),
+                        ]
+                      : [],
 );
 const current = new Set([...candidates].filter((id) => !retired.has(id) && !superseded.has(id) && !EXCLUDED_BY_DECISION.has(id)).sort());
 
