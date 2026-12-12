@@ -16,6 +16,7 @@ import { TEMPORARY_PASSWORD_ROUTE } from './temporary-password.ts';
 import { ChangeTemporaryPasswordPage } from './pages/ChangeTemporaryPasswordPage.tsx';
 import { AccountStatusPage } from './pages/AccountStatusPage.tsx';
 import { AboutBySession } from './pages/AboutRoute.tsx';
+import { NovedadesBySession } from './pages/NovedadesRoute.tsx';
 import { AlbumPage } from './pages/AlbumPage.tsx';
 import { CareLinkPage } from './pages/CareLinkPage.tsx';
 import { EmergencyPublicPage } from './pages/EmergencyPublicPage.tsx';
@@ -111,6 +112,9 @@ export function App({ api }: { readonly api: ApiClient }): JSX.Element {
         {/* 023 (T3559): el marco `AppShell` es el layout COMPARTIDO de `/acerca-de` y del portal: ir y volver no lo remonta ni reinicia su estado (entrada «Deja tu sugerencia», avatar, contador). */}
         <Route element={<PortalLayout />}>
           <Route path="/acerca-de" element={<AboutBySession />} />
+          {/* 023 (T3713, Bloque J, REQ-NOV23-001): `/novedades` y `/novedades/v1-4-0` publicas, sin `Guard`; con sesion viva van dentro del marco como `/acerca-de`. */}
+          <Route path="/novedades" element={<NovedadesBySession />} />
+          <Route path="/novedades/:slug" element={<NovedadesBySession />} />
           <Route path="*" element={<AppRoutes />} />
         </Route>
       </Route>
@@ -127,7 +131,7 @@ function SessionLayout({ api }: { readonly api: ApiClient }): JSX.Element {
 }
 
 /** Rutas del portal que se muestran dentro del marco `AppShell` (las mismas que antes envolvía cada ruta de `AppRoutes`, más `/acerca-de`). */
-const PORTAL_PATHS: readonly string[] = ['/', '/mascotas/:petId/album', '/mascotas/:petId/resumen', '/households/:householdId/resumen', '/households', '/solicitudes', '/backup', '/sugerencias', '/cuenta', '/acerca-de'];
+const PORTAL_PATHS: readonly string[] = ['/', '/mascotas/:petId/album', '/mascotas/:petId/resumen', '/households/:householdId/resumen', '/households', '/solicitudes', '/backup', '/sugerencias', '/cuenta', '/acerca-de', '/novedades', '/novedades/:slug'];
 
 /** Layout del portal (T3559): UNA instancia de `AppShell` con sesión viva en una ruta del portal; sin sesión (o con clave temporal pendiente) solo pasa el contenido, como antes de la `Guard`. */
 export function PortalLayout(): JSX.Element {
