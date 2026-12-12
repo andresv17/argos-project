@@ -643,3 +643,10 @@
 - Hallazgos MEDIA: objeto care/ no encolado en la baja de mascota/cuenta/respaldo (postgres-repositories:623-634; conciliación 15 min); foto de acción deshecha visible hasta 90 días (use-case:204, :241); REQ-FOT23-003 solo nombra enlace.
 - Texto propuesto: no aprobar el de cuenta ni el de enlace tal cual hasta corregir ALTA-1 y ALTA-2.
 - Informe: claude/informe-rama-T3699-retencion-bloque-i-2026-12-11.md. Sin cambios en src/, tests/, contracts/ ni tasks.md.
+
+## 2026-12-11 · Feature 023 · ALTA-3 · borrador de texto de Política para la foto del cuidador · solo documentación · sin [x]
+- CC-RAMA-ALTA3-01: redactado `claude/borrador-politica-foto-cuidador-2026-12-11.md`: §3 tres elementos nuevos (datos y base, quién la ve, plazo y derechos), §6 línea 166 corregida (la foto del cuidador no la ven los miembros del hogar), §10 opcional.
+- H-RAMA-ALTA3-01: el deshacer no purga la foto (MEDIA-2 T3699); la frase «si deshaces» depende de implementarlo o se quita. Bloqueante para esa frase.
+- H-RAMA-ALTA3-02: borrado al eliminar cuenta depende de encolar care/ (MEDIA-1); §10 opcional hasta corregir.
+- Verificado: la foto del cuidador no entra en rutas de IA (grep) y la sanitización conserva solo orientación EXIF (user-avatar-image.ts:93). Pendiente de Neo y abogado; no es dictamen jurídico.
+- Sin edición de privacy-content.ts ni legal-documents.ts; sin push, sin [x].
