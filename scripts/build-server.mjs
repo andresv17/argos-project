@@ -37,6 +37,8 @@ await build({
   banner: { js: "import { createRequire as __argosCreateRequire } from 'node:module'; const require = __argosCreateRequire(import.meta.url);" },
   // REQ-PUB15-001 (T2092): la versión (única fuente: package.json) se incrusta en el bundle; la imagen final no lleva package.json.
   define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(`${root}/package.json`, 'utf8')).version) },
+  minifyWhitespace: true,
+  minifySyntax: true,
   legalComments: 'none',
   logLevel: 'warning',
 });
