@@ -8,6 +8,8 @@
  */
 import { coverSource, type AvatarFocusValue } from './avatar-framing.ts';
 import { pngDataUrlToBlob } from './emergency-view.ts';
+import { browserScheduler } from './browser-scheduler.ts';
+import { fetchImageBlob } from './media-api.ts';
 import { cardCaps, PET_CARD_HEIGHT, PET_CARD_WIDTH, type PetCardModel } from './pet-card-view.ts';
 import { avatarImagePath } from './view-model.ts';
 
@@ -318,14 +320,14 @@ export function drawPetCard(ctx: CanvasRenderingContext2D, model: PetCardModel, 
 async function loadBrandFonts(timeoutMs = PET_CARD_FONT_TIMEOUT_MS): Promise<void> {
   const fonts = typeof document === 'undefined' ? undefined : document.fonts;
   if (fonts === undefined || typeof fonts.load !== 'function') return;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancelTimer: (() => void) | undefined;
   try {
     const loading = Promise.all([fonts.load('800 48px "Tipi Display"'), fonts.load('400 24px Inter'), fonts.load('600 24px Inter')]);
-    await Promise.race([loading, new Promise<void>((resolve) => { timer = setTimeout(resolve, timeoutMs); })]);
+    await Promise.race([loading, new Promise<void>((resolve) => { cancelTimer = browserScheduler.after(resolve, timeoutMs); })]);
   } catch {
     /* se pinta con la fuente de reserva */
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
+    cancelTimer?.();
   }
 }
 
@@ -361,22 +363,23 @@ export async function loadPetCardPhoto(
   petId: string,
   avatarVersion: number | null,
   focus: AvatarFocusValue | null,
-  fetcher: typeof fetch = fetch,
+  fetcher?: Parameters<typeof fetchImageBlob>[1],
   timeoutMs = PET_CARD_PHOTO_TIMEOUT_MS,
 ): Promise<PetCardPhotoResult> {
   const path = avatarImagePath(petId, avatarVersion);
   if (path === null || typeof createImageBitmap !== 'function') return { kind: 'none' };
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const cancelTimer = browserScheduler.after(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetcher(path, { credentials: 'same-origin', signal: controller.signal });
-    if (!response.ok) return { kind: 'failed' };
-    const bitmap = await createImageBitmap(await response.blob(), { imageOrientation: 'from-image' });
+    // La E/S pasa por el cliente de medios (`media-api.ts`, lista blanca de red); aquí solo se decodifica.
+    const blob = await fetchImageBlob(path, fetcher, controller.signal);
+    if (blob === null) return { kind: 'failed' };
+    const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
     return { kind: 'ok', photo: { bitmap, width: bitmap.width, height: bitmap.height, focus } };
   } catch {
     return { kind: 'failed' };
   } finally {
-    clearTimeout(timer);
+    cancelTimer();
   }
 }
 
