@@ -21,6 +21,7 @@ import { isVetKey } from './vet-parameters-view.ts';
 import { isPromptKey } from './prompt-parameters-view.ts';
 import { isEmailOpsKey } from './email-parameters-view.ts';
 import { EmailParametersCard } from './EmailParametersPanel.tsx';
+import { NovedadesNoticeBlock } from './NovedadesNoticeBlock.tsx';
 import { VetParametersCard } from './VetParametersPanel.tsx';
 import { SceneLimitRow, useSceneLimits } from './SceneLimitsPanel.tsx';
 import { LIM_LOADING, LIM_LOAD_ERROR, type LimitKey } from './scene-limits-view.ts';
@@ -353,7 +354,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
                 />
               ) : null}
               {/* 023 (T3772, admin 1.16.0): subbloque «Correo de Tipi» dentro de la tarjeta (el prototipo aprobado tiene seis tarjetas). */}
-              {params.some((p) => isEmailOpsKey(p.key)) ? <EmailParametersCard params={params} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost} showNoticeBlock={showAdminReset} /> : null}
+              {params.some((p) => isEmailOpsKey(p.key)) ? <EmailParametersCard params={params} onSaved={(view) => replace(view)} onPrecondition={() => void load(false)} onSessionLost={onSessionLost}>{canSeeAdministrators(self) ? <NovedadesNoticeBlock onSessionLost={onSessionLost} /> : null}</EmailParametersCard> : null}
               {others.map((param) => (
                 <div key={param.key} data-testid={`param-${param.key}`} className={ROW}>
                   <h5 className={ROW_TITLE}>{KEY_LABEL[param.key]}</h5>

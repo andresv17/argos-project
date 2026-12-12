@@ -4,12 +4,9 @@
  *
  * @implements REQ-INV23-028
  */
-export interface NoticeResult {
-  readonly sent: number;
-  readonly cap: number;
-  readonly capReached: boolean;
-  readonly failed: number;
-}
+import type { components } from '../../generated/v46/api/openapi-types.ts';
+
+export type NoticeResult = components['schemas']['NovedadesNoticeResult'];
 export type NoticeOutcome =
   | { readonly kind: 'OK'; readonly value: NoticeResult }
   | { readonly kind: 'SESSION_LOST' }

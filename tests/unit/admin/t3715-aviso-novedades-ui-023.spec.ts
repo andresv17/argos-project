@@ -87,12 +87,11 @@ describe('T3715 B-3 cliente del endpoint (contrato 0.1.0 intacto)', () => {
 });
 
 describe('T3715 B-3 cableado: solo SUPER_ADMIN y dentro de «Correo de Tipi»', () => {
-  it('ParametersPanel pasa showNoticeBlock con canSeeAdministrators y la tarjeta lo monta al final del subbloque', () => {
+  it('ParametersPanel monta el bloque con canSeeAdministrators como hijo de la tarjeta, al final del subbloque', () => {
     const panel = readFileSync('src/presentation/admin/ParametersPanel.tsx', 'utf8');
-    expect(panel).toMatch(/<EmailParametersCard [\s\S]*?showNoticeBlock=\{showAdminReset\}/);
-    expect(panel).toMatch(/const showAdminReset = canSeeAdministrators\(self\)/);
+    expect(panel).toMatch(/<EmailParametersCard [\s\S]*?>\{canSeeAdministrators\(self\) \? <NovedadesNoticeBlock onSessionLost=\{onSessionLost\} \/> : null\}<\/EmailParametersCard>/);
     const card = readFileSync('src/presentation/admin/EmailParametersPanel.tsx', 'utf8');
-    expect(card).toMatch(/showNoticeBlock \? <NovedadesNoticeBlock onSessionLost=\{onSessionLost\} \/> : null/);
+    expect(card).toMatch(/\{children\}\s*<\/Disclosure>/);
   });
   it('el bloque no importa nada del portal web ni lee almacenamiento', () => {
     const src = readFileSync('src/presentation/admin/NovedadesNoticeBlock.tsx', 'utf8') + readFileSync('src/presentation/admin/novedades-notice-api.ts', 'utf8');
