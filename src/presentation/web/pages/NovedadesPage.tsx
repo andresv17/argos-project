@@ -1,7 +1,7 @@
 /**
  * Pagina publica `/novedades` y `/novedades/v1-4-0` (feature 023, Bloque J, T3713, [GH:#113]; prototipo `claude/prototipos-023-novedades/`; REQ-NOV23-001, REQ-NOV23-004, D23-15, EDGE-023-012).
  * Sin sesion: no llama a la API ni envia credenciales; el contenido sale de `content/novedades.json` empaquetado (las 10 mas recientes). Con sesion viva se pinta dentro de `AppShell` via `PortalLayout`, igual que `/acerca-de`.
- * Vistas: lista (la ultima resaltada), version abierta (anterior, siguiente y todas), estado vacio y «No encontramos esa version». Sin formulario de correo: el alta y la baja de la lista NOVEDADES viven en Mi cuenta y en el correo (D23-26).
+ * Vistas: lista (la ultima resaltada), version abierta (anterior, siguiente y todas), estado vacio y «No encontramos esa version». Sin formulario ni bloque de suscripcion: el alta de la lista NOVEDADES vive solo en Mi cuenta (preferencias de correo) y en el registro; la baja, en el correo (D23-26).
  * Texto plano: nada se inyecta como HTML. Abrir la lista (o una version) marca la version como vista (`novedades-seen.ts`).
  *
  * @implements REQ-NOV23-001, REQ-NOV23-004, EDGE-023-012
@@ -28,11 +28,6 @@ export const NOVEDADES_TEXT = {
   all: 'Ver todas las novedades',
   older: 'Versión anterior',
   newer: 'Versión siguiente',
-  subscribeTitle: '¿Quieres enterarte cuando haya algo nuevo?',
-  subscribe: 'Puedes recibir un correo cuando publiquemos una versión. Es opcional y está apagado hasta que lo actives.',
-  subscribeAccount: 'Gestionar mi suscripción en Mi cuenta',
-  subscribeLogin: 'Inicia sesión para gestionarlo',
-  unsubscribe: 'Para dejar de recibirlas, usa «Darte de baja» al pie de cualquier correo de novedades. Abres el enlace y confirmas con «Confirmar baja».',
 } as const;
 
 const LINK = 'inline-flex min-h-11 items-center rounded-sm font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
@@ -62,29 +57,8 @@ function VersionMeta({ entry, latest }: { readonly entry: NovedadEntry; readonly
   );
 }
 
-function SubscribeBlock({ authenticated }: { readonly authenticated: boolean }): JSX.Element {
-  return (
-    <section aria-labelledby="novedades-subscribe" className="grid gap-2 rounded-2xl border border-hairline bg-clay p-4">
-      <h2 id="novedades-subscribe" className="text-base font-bold text-primary">
-        {NOVEDADES_TEXT.subscribeTitle}
-      </h2>
-      <p className="text-base text-text-primary">{NOVEDADES_TEXT.subscribe}</p>
-      {authenticated ? (
-        <Link to="/cuenta?tab=preferencias" className={LINK}>
-          {NOVEDADES_TEXT.subscribeAccount}
-        </Link>
-      ) : (
-        <Link to="/login" className={LINK}>
-          {NOVEDADES_TEXT.subscribeLogin}
-        </Link>
-      )}
-      <p className="text-sm text-text-muted">{NOVEDADES_TEXT.unsubscribe}</p>
-    </section>
-  );
-}
-
 /** Contenido de la pagina (puro: se puede pintar sin efectos). El `h1` recibe el foco al cambiar de vista desde `NovedadesPage`. */
-export function NovedadesView({ entries, route, authenticated, headingRef }: { readonly entries: readonly NovedadEntry[]; readonly route: NovedadesRoute; readonly authenticated: boolean; readonly headingRef?: React.Ref<HTMLHeadingElement> }): JSX.Element {
+export function NovedadesView({ entries, route, headingRef }: { readonly entries: readonly NovedadEntry[]; readonly route: NovedadesRoute; readonly headingRef?: React.Ref<HTMLHeadingElement> }): JSX.Element {
   const shown = visibleNovedades(entries);
   const h1 = 'font-display text-3xl tracking-tight text-primary outline-none sm:text-4xl';
   if (route.kind === 'not-found') {
@@ -140,7 +114,6 @@ export function NovedadesView({ entries, route, authenticated, headingRef }: { r
             {NOVEDADES_TEXT.all}
           </Link>
         </nav>
-        <SubscribeBlock authenticated={authenticated} />
       </article>
     );
   }
@@ -172,7 +145,6 @@ export function NovedadesView({ entries, route, authenticated, headingRef }: { r
           </ul>
         </>
       )}
-      <SubscribeBlock authenticated={authenticated} />
     </div>
   );
 }
@@ -202,7 +174,7 @@ export function NovedadesPage({ entries = NOVEDADES }: { readonly entries?: read
     // `routeKey` identifica la vista; `route` y `entries` se derivan de el y de props estables.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
-  const view = <NovedadesView entries={entries} route={route} authenticated={portal} headingRef={headingRef} />;
+  const view = <NovedadesView entries={entries} route={route} headingRef={headingRef} />;
   const back = portal ? <BackLink to="/">Volver a Mascotas</BackLink> : <BackLink to="/login">Volver a Tipi</BackLink>;
   return (
     <div lang="es" className={portal ? 'grid min-w-0 gap-4' : 'min-h-screen'}>

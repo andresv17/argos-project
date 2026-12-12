@@ -21,8 +21,8 @@ const at = (path: string, status: 'ANONYMOUS' | 'AUTHENTICATED' = 'ANONYMOUS'): 
   renderToStaticMarkup(
     h(MemoryRouter, { initialEntries: [path] }, h(SessionContext.Provider, { value: state(status) }, h(Routes, null, h(Route, { path: '/novedades', element: h(NovedadesPage) }), h(Route, { path: '/novedades/:slug', element: h(NovedadesPage) })))),
   );
-const view = (slug: string | undefined, entries: readonly NovedadEntry[] = MANY, authenticated = false): string =>
-  renderToStaticMarkup(h(MemoryRouter, null, h(NovedadesView, { entries, route: resolveNovedadesRoute(entries, slug), authenticated })));
+const view = (slug: string | undefined, entries: readonly NovedadEntry[] = MANY): string =>
+  renderToStaticMarkup(h(MemoryRouter, null, h(NovedadesView, { entries, route: resolveNovedadesRoute(entries, slug) })));
 
 describe('T3713 resolucion de la ruta (decision 3: subruta con guion; decision 7: version inexistente)', () => {
   it('sin parametro es la lista; v1-12-0 resuelve con su vecina anterior y sin siguiente', () => {
@@ -61,12 +61,11 @@ describe('T3713 vistas (REQ-NOV23-001, REQ-NOV23-004)', () => {
     expect(html).toContain('9 de diciembre de 2026');
     expect(html).toContain(`Versión ${NOVEDADES[0]!.version}`);
   });
-  it('sin formulario ni campo de correo en la pagina publica (D23-26): el alta va a Mi cuenta (sesion) o a iniciar sesion', () => {
-    const anon = view(undefined);
-    expect(anon).not.toMatch(/<form|<input|<textarea|<button/);
-    expect(anon).toContain('href="/login"');
-    expect(anon).not.toContain('/cuenta?tab=preferencias');
-    expect(view(undefined, MANY, true)).toContain('href="/cuenta?tab=preferencias"');
+  it('sin formulario, campo de correo ni bloque «Suscribete» en la pagina publica (D23-26, B-10): el alta vive solo en Mi cuenta y en el registro', () => {
+    for (const html of [view(undefined), view('v1-8-0'), view(undefined, []), at('/novedades', 'AUTHENTICATED')]) {
+      expect(html).not.toMatch(/<form|<input|<textarea|<button|novedades-subscribe/i);
+      expect(html).not.toMatch(/suscrip|suscrib|Darte de baja|cuenta\?tab=preferencias/i);
+    }
   });
   it('version abierta: titular como h1, secciones (lista o parrafo), anterior, siguiente y «ver todas»', () => {
     const html = view('v1-8-0');
@@ -108,16 +107,15 @@ describe('T3713 rutas (REQ-NOV23-001): publicas, sin sesion', () => {
   it('sin sesion /novedades y /novedades/v1-3-0 pintan la pagina publica con su cabecera y sin pedir login', () => {
     const list = at('/novedades');
     expect(list).toContain(NOVEDADES_TEXT.title);
-    expect(list).toContain('href="/login"');
+    expect(list).not.toContain('novedades-subscribe');
     const one = at(`/novedades/v${NOVEDADES[0]!.version.replace(/\./g, '-')}`);
     expect(one).toContain(NOVEDADES[0]!.headline.slice(0, 20));
     expect(one).toContain('id="main-content"');
     expect(at('/novedades/v9-9-9')).toContain('No encontramos esa versión');
   });
-  it('con sesion viva se pinta la variante del portal (sin segunda cabecera publica) y el alta apunta a Mi cuenta', () => {
+  it('con sesion viva se pinta la variante del portal (sin segunda cabecera publica) y sin bloque de suscripcion', () => {
     const html = at('/novedades', 'AUTHENTICATED');
     expect(html).toContain('Volver a Mascotas');
-    expect(html).toContain('href="/cuenta?tab=preferencias"');
     expect(html).not.toContain('id="main-content"');
   });
   it('App.tsx declara las rutas junto a /acerca-de dentro de PortalLayout, sin Guard, y las suma a PORTAL_PATHS', () => {
