@@ -1949,3 +1949,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 BAJA, 3 INFO). Orden de guardas del enlace, 404 uniforme apagado, purgeAfter min(90 d, fin de acceso) con recalculo, cuota 10 sin consumo en 409/413/415, saneo sin recompresion, clave care/ y paridad 0074/0078 conformes. BAJA: 415 por dimensiones (contrato mudo), sin prueba de limite por token/IP, PG real no corrido.
 - Gates: tsc 0; vitest dirigido 9 archivos 178 verdes (2 omitidos PG); oraculos 1241 CUMPLE; trazabilidad 023 CUMPLE. contracts/generated/privacy-content sin diff. ui-invitation-logs.security preexistente (Bloque H), no ejecutado.
 - Acta: claude/veredicto-oracle-T3693-T3697-bloque-i-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3700 cierre Bloque I foto del cuidador (d79c4b1..7e7c9e0, 44be073)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA H-ORC-FOT-01). ALTA-1, ALTA-2, MEDIA-1, B-3, B-4/BAJA-2 conformes; VIEW_ONLY purga también para el titular: intencional y coherente con x-sdd-derived (b) y REQ-FOT23-003. H-ORC-FOT-01: cascada de baja de hogar (cuenta y DeleteHouseholdUseCase) no acota fotos de cuidadores; BAJA, no bloquea, cerrar o aceptar antes de activar.
+- Abiertas de Neo: MEDIA-2, ALTA-3, textos _PENDING, BAJA-1. Flags apagadas. Condición de activación: PG real (0074, bumpDay, listObjectKeysByUser, enqueueObjectsOfPet).
+- Gates: tsc 0; vitest dirigido 16 archivos 301 verdes/9 omitidos; oráculos 1242 CUMPLE; trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-T3700-bloque-i-cierre-2026-12-11.md. Sin [x], sin push.
