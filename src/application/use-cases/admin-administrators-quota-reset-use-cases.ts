@@ -8,7 +8,7 @@
  * Cuentas alcanzadas: las cuentas de USUARIO vinculadas a esos administradores por el `sub` de Google (`auth_identities`) o por un correo verificado igual; una cuenta de administración con contraseña
  * (021, Bloque O) no tiene cuenta de usuario y no consume cuota.
  *
- * @implements REQ-ADM23-010, REQ-ADM23-001, REQ-ADM23-002, INV-023-007
+ * @implements REQ-ADM23-010, REQ-ADM23-001, REQ-ADM23-002, INV-023-007, ERR-ADM23-CONFIRM-REQUIRED
  */
 import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
 import { DomainError } from '../../generated/index.ts';

@@ -4,7 +4,7 @@
  * - Vista del titular: `GET /pets/{petId}/finder-contacts` (envoltorio `{contacts}`), `POST .../{contactId}/read` (idempotente) y `DELETE .../{contactId}` (definitivo). Sesion y `X-Argos-Request`.
  * Nada del contenido del lector se registra ni se refleja en los errores.
  *
- * @implements REQ-QRC23-001, REQ-QRC23-002, REQ-QRC23-005, INV-023-005
+ * @implements REQ-QRC23-001, REQ-QRC23-002, REQ-QRC23-005, INV-023-005, SC-023-007
  */
 import { notifyActivity } from './activity.ts';
 

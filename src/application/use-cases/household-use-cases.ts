@@ -15,7 +15,7 @@
  * - SearchInviteesUseCase (008, #24) autocompleta por prefijo de username: gestor, prefijo válido (>= 3, sin consultar si no), límite de tasa por usuario e IP, y SIEMPRE
  *   la misma secuencia de lecturas (candidatos, miembros, invitaciones) con o sin coincidencias; sin auditoría ni escritura.
  *
- * @implements REQ-HOUSE-001, REQ-HOUSE2-001, REQ-HOUSE2-002, REQ-HOUSE2-003, REQ-HOUSE-003, REQ-HOUSE-004, REQ-HOUSE-005, INV-HOUSE2-001, INV-ARCH-001, INV-ARCH-002, REQ-INV8-001, REQ-INV8-003, REQ-INV8-004, INV-INV8-001
+ * @implements REQ-HOUSE-001, REQ-HOUSE2-001, REQ-HOUSE2-002, REQ-HOUSE2-003, REQ-HOUSE-003, REQ-HOUSE-004, REQ-HOUSE-005, INV-HOUSE2-001, INV-ARCH-001, INV-ARCH-002, REQ-INV8-001, REQ-INV8-003, REQ-INV8-004, INV-INV8-001, REQ-INV23-002
  */
 
 import { purgeAssistantHistoryOnAccessLoss } from './ai-history-access.ts';

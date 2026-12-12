@@ -5,7 +5,7 @@
  * cambiar de cuenta y la época descarta toda lectura en vuelo anterior. El borrador de la caja NO se guarda aquí: vive en el estado del componente y se descarta al salir.
  * Con la función apagada (404 uniforme) se descarta lo del usuario y no se pinta nada desde la caché.
  *
- * @implements REQ-SUG23-001, REQ-SUG23-002, REQ-SUG23-003, REQ-SUG23-004, REQ-SUG23-005, INV-023-008, EDGE-023-013, EDGE-023-016
+ * @implements REQ-SUG23-001, REQ-SUG23-002, REQ-SUG23-003, REQ-SUG23-004, REQ-SUG23-005, INV-023-008, EDGE-023-013, EDGE-023-016, SC-023-011
  */
 import { SuggestionsApiError, SUGGESTIONS_DISABLED_CODE } from './suggestions-api.ts';
 import type { MySuggestionData, RoadmapItemData, SuggestionsApi, SuggestionsConfigData } from './suggestions-api.ts';

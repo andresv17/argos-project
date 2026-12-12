@@ -4,7 +4,7 @@
  * Biografía (008, #21): solo en la edición (el alta no la admite, `CreatePetInput`), 0 a 280 caracteres en una sola línea con contador; texto plano. La edita quien edita los datos
  * básicos; el formulario ya solo se ofrece a ese rol (REQ-BIO8-001, REQ-RBAC-001).
  *
- * @implements REQ-BIO8-001, REQ-FAL7-003, REQ-UI-002, REQ-UI-004, REQ-UI-007, REQ-FRM-002, REQ-RAZ-001, REQ-RAZ-002, REQ-RAZ-003
+ * @implements REQ-BIO8-001, REQ-FAL7-003, REQ-UI-002, REQ-UI-004, REQ-UI-007, REQ-FRM-002, REQ-RAZ-001, REQ-RAZ-002, REQ-RAZ-003, REQ-UXP23-002
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button, FormError, SelectField, TextField } from './Field.tsx';

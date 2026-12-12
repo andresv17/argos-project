@@ -2,7 +2,7 @@
  * Raíz de la SPA: sesión, rutas y guardia. Las rutas protegidas redirigen a `/login` sin sesión, y las
  * públicas a `/` con sesión. Navegación sin recarga (react-router-dom).
  *
- * @implements REQ-SOL16-001, REQ-SES15-004, REQ-UI-001, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-004, REQ-SSO8-003, REQ-LEG10-001, INV-ARCH-004
+ * @implements REQ-SOL16-001, REQ-SES15-004, REQ-UI-001, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-004, REQ-SSO8-003, REQ-LEG10-001, INV-ARCH-004, REQ-UXP23-001, REQ-UXP23-005, SC-023-005
  */
 import type { ReactNode } from 'react';
 import { VerifyEmailPage } from './pages/VerifyEmailPage.tsx';

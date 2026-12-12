@@ -3,7 +3,7 @@
  * originales SIN autor ni correo, edicion de estado/prioridad/categoria/titulo publico, fusion con destino y mover un texto a otro grupo (clasificacion manual de las «Sin clasificar»; no hay
  * boton «Reclasificar»). Todo texto del usuario se pinta como TEXTO. Los mensajes usan `StatusBubble`; el foco vuelve al control que origino la accion.
  *
- * @implements REQ-SUG22-006, REQ-SUG22-007, REQ-SUG22-012, REQ-SUG22-013
+ * @implements REQ-SUG22-006, REQ-SUG22-007, REQ-SUG22-012, REQ-SUG22-013, REQ-ADM23-008, REQ-ADM23-013
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBubble } from './StatusBubble.tsx';

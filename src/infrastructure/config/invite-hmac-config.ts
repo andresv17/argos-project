@@ -4,7 +4,7 @@
  * - `ARGOS_INVITE_HMAC_VERSION`: entero 1..9999 (defecto 1). Rotar = cambiar clave Y subir la version: las filas firmadas con otra version no coinciden nunca y el mantenimiento las retira (el correo no se guarda, no se recalcula).
  * Los mensajes de error nombran solo la variable, nunca su valor.
  *
- * @implements REQ-INV23-010, INV-023-003
+ * @implements REQ-INV23-010, INV-023-003, REQ-INV23-030
  */
 export const INVITE_HMAC_SECRET_ENV = 'ARGOS_INVITE_HMAC_SECRET';
 export const INVITE_HMAC_VERSION_ENV = 'ARGOS_INVITE_HMAC_VERSION';

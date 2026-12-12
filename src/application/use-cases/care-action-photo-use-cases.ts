@@ -8,7 +8,7 @@
  * - RETENCION: `purgeAfter` = lo menor entre creacion + 90 dias y el fin del acceso que autorizo la subida; al revocar el enlace o el acceso de cuenta se recalcula; el barrido borra fila y objeto juntos.
  * - Interruptor `deps.carePhotoEnabled` (APAGADO por defecto): apagado, 404 uniforme y nada se escribe.
  *
- * @implements REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-004, REQ-FOT23-005, INV-023-006, EDGE-023-011, INV-ARC-001, INV-GCS-002
+ * @implements REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-004, REQ-FOT23-005, INV-023-006, EDGE-023-011, INV-ARC-001, INV-GCS-002, ERR-FOT23-ALREADY-ATTACHED, ERR-FOT23-DAILY-LIMIT, ERR-FOT23-TOO-LARGE, ERR-FOT23-UNSUPPORTED-TYPE, SC-023-009
  */
 import { DomainError } from '../../generated/v46/index.ts';
 import { carePhotoPurgeAfter, carePhotoScope, careUntilEndsAt, isWithinAttachWindow, sanitizeCareActionPhoto } from '../../domain/care/care-action-photo.ts';

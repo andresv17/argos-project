@@ -2,7 +2,7 @@
  * Contenido de los Términos de uso públicos (`/terminos`). Texto movido sin cambios desde `TermsPage.tsx` (INV-LEG13-002); los literales de responsable, jurisdicción y
  * contacto son los tokens `{owner}`, `{jurisdiction}` y `{contact}` (metadatos en `src/domain/legal/legal-documents.ts`).
  *
- * @implements REQ-LEG13-001, REQ-LEG13-003, INV-LEG13-002, REQ-LEG13-006, REQ-TIP13-003
+ * @implements REQ-LEG13-001, REQ-LEG13-003, INV-LEG13-002, REQ-LEG13-006, REQ-TIP13-003, REQ-AUT23-004
  */
 import type { LegalDocumentContent } from './legal-segments.ts';
 import { HOUSEHOLD_PHRASE as HP } from '../../terms.ts';

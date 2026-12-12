@@ -6,7 +6,7 @@
  * H-08 CERRADO (Neo, 2026-12-08, §3.2 de `ai-notice-retention.md`): copias de respaldo 14 días, registros 30 días, historial de recuperación de Neon 6 horas; la versión del aviso sigue `assistant-1`.
  * `pendingNoticeMarkers()` sigue reportando cualquier marcador `[X-nn PENDIENTE…]` futuro para que ninguna publicación lo pase por alto. N-5 también está cerrado (Neon `aws-us-east-2`, Ohio, EE. UU.).
  *
- * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-007
+ * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-007, REQ-CUP23-003, REQ-CUP23-004
  */
 import { MONTH_NAMES } from './date-calendar.ts';
 

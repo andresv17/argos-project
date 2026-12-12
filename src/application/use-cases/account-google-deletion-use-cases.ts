@@ -7,7 +7,7 @@
  *   miembros ACTIVE o mascotas compartidas, y aplica la cascada de REQ-ACC-002 compartida con la vía por contraseña). Un fallo de B revierte todo, incluido el consumo de la prueba.
  * - Toda ausencia, vencimiento, reutilización, ajenidad o cuenta con contraseña es el MISMO `ERR-ACCOUNT-DELETE-REAUTH-REQUIRED` (403): no revela el `sub` ni el correo.
  *
- * @implements REQ-DEL9-001, INV-DEL9-001, REQ-ACC-002, EDGE-009-031, EDGE-009-032, EDGE-009-049, ERR-ACCOUNT-DELETE-REAUTH-REQUIRED, ERR-ACCOUNT-DELETE-HOUSEHOLDS-ACTIVE, INV-ARCH-001, INV-ARCH-005
+ * @implements REQ-DEL9-001, INV-DEL9-001, REQ-ACC-002, EDGE-009-031, EDGE-009-032, EDGE-009-049, ERR-ACCOUNT-DELETE-REAUTH-REQUIRED, ERR-ACCOUNT-DELETE-HOUSEHOLDS-ACTIVE, INV-ARCH-001, INV-ARCH-005, EDGE-023-017, REQ-AUT23-013
  */
 
 import { isConfirmationTokenShape } from '../../domain/account/account-deletion-guards.ts';

@@ -7,7 +7,7 @@ import type { ProblemDetails } from '../../generated/v46/schemas/types.ts';
  * - `code`, `title`, `status`, `type`, `detail` e `invariantRef` salen del catalogo compilado `src/generated/v46/` (T3818; catalogo 0.2.1 APPROVED, T3823: texto con tilde e invariante INV-023-010).
  * - Sin revelar el titular: el mensaje es el del catalogo y el campo es `email`.
  *
- * @implements REQ-AUT23-009, INV-023-010, ERR-AUTH23-EMAIL-IN-USE
+ * @implements REQ-AUT23-009, INV-023-010, ERR-AUTH23-EMAIL-IN-USE, EDGE-023-019
  */
 const ENTRY = ERROR_CATALOG['ERR-AUTH23-EMAIL-IN-USE'];
 

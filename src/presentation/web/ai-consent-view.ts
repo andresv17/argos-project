@@ -3,7 +3,7 @@
  * §1 cuerpo del aviso, §2 dónde se muestra y confirmación de retiro; los tres párrafos de proveedor son los de `ai-notice-retention.md` §2.A). NO PUBLICADO en producción: queda «pendiente de revisión jurídica» (J1–J5, T3453, D22-21).
  * Los textos marcados `PENDIENTE /sati` NO están en el documento aprobado: son adaptaciones mínimas de sus frases para que la interfaz funcione y esperan copia de `/sati`. Sin DOM, sin red, sin reloj.
  *
- * @implements REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-020, REQ-IAD22-021, REQ-IAD22-022, REQ-IAD22-023, EDGE-022-020, EDGE-022-021, SC-022-012
+ * @implements REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-020, REQ-IAD22-021, REQ-IAD22-022, REQ-IAD22-023, EDGE-022-020, EDGE-022-021, SC-022-012, REQ-UXP23-009
  */
 
 /** Versión vigente del aviso unificado (`ai-consent` 0.1.0); el servidor responde 400 `ERR-AI-NOTICE-OUTDATED` con otra. */

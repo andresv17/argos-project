@@ -10,7 +10,7 @@
  * - Ni el correo ni el token ni la contrasena aparecen en logs, auditoria ni respuestas. Los parametros `auth.password_reset.*` de `admin-parameters` 1.16.0 (DRAFT hasta T3771) se leen de sus filas en cada
  *   peticion; mientras la clave no exista en el catalogo de `/admin` rigen los defectos del contrato (30 min, 10 por IP y hora, 3 por correo y hora).
  *
- * @implements REQ-INV23-012, REQ-INV23-013, INV-023-012, INV-023-013, EDGE-023-023, EDGE-023-024, EDGE-023-025
+ * @implements REQ-INV23-012, REQ-INV23-013, INV-023-012, INV-023-013, EDGE-023-023, EDGE-023-024, EDGE-023-025, SC-023-013
  */
 import { DomainError, validateChangePasswordInput, type ChangePasswordInput } from '../../generated/index.ts';
 import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';

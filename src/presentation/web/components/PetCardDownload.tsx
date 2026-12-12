@@ -5,7 +5,7 @@
  * El PNG se genera por adelantado (no en el clic) para que Web Share conserve el gesto del usuario. QR-1: con `qrSvg` (solo justo tras activar o regenerar la tarjeta de emergencia, cuando el cliente conoce el SVG) el
  * carné incluye el QR; sin él sale sin QR y con una nota breve. Mascota fallecida: «En memoria» y nunca QR. Sin teléfono ni datos del dueño. Quién lo monta decide el acceso (permisos existentes de la ficha).
  *
- * @implements REQ-CAR23-001, REQ-CAR23-002, REQ-CAR23-005, EDGE-023-010
+ * @implements REQ-CAR23-001, REQ-CAR23-002, REQ-CAR23-005, EDGE-023-010, SC-023-008
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { avatarFocusOf, avatarVersionOf, isDeceased, type ComputedAge, type PetProfile } from '../view-model.ts';

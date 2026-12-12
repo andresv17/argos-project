@@ -7,7 +7,7 @@
  * - Auditoría (`admin_audit_entries`): acción cerrada, `objectRef` = seudónimo HMAC de la cuenta (nunca username ni id), metadata solo con códigos (función); sin datos personales.
  * - TODO(T3575 compile): el compilador de la 023 no genera tipos de `admin-users` 0.1.0 (solo auth-registration, ai-assistant y admin-parameters); las formas están tipadas a mano según el contrato.
  *
- * @implements REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-006, REQ-USR23-007, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, INV-023-001, INV-023-002
+ * @implements REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-006, REQ-USR23-007, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, INV-023-001, INV-023-002, ERR-USR23-GOOGLE-ONLY, ERR-USR23-NOT-FOUND, SC-023-003
  */
 import { generateTemporaryPassword } from '../../domain/admin/admin-credential.ts';
 import { DomainError as DomainErrorV37 } from '../../generated/v37/index.ts';

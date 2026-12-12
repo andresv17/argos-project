@@ -8,7 +8,7 @@
  * - Lista paginada por cursor opaco (orden fijo `requestedAt` ascendente y `registrationId`) y contador, ambos sobre las `PENDING` de menos de 30 dias; son lecturas (no auditan).
  * La sesion de administracion la resuelve quien llama (`AuthenticateAdminUseCase`); aqui solo llega el `adminId` ya autenticado.
  *
- * @implements REQ-APR9-003, REQ-APR9-005, REQ-ADM9-004, EDGE-009-002, EDGE-009-003, EDGE-009-039, EDGE-009-040, NFR-009-004, STATE-ACCT9-001, ERR-ADMIN-REGISTRATION-NOT-FOUND, INV-ARCH-001, INV-ARCH-002
+ * @implements REQ-APR9-003, REQ-APR9-005, REQ-ADM9-004, EDGE-009-002, EDGE-009-003, EDGE-009-039, EDGE-009-040, NFR-009-004, STATE-ACCT9-001, ERR-ADMIN-REGISTRATION-NOT-FOUND, INV-ARCH-001, INV-ARCH-002, ERR-AUTH23-EMAIL-NOT-VERIFIED, REQ-INV23-015
  */
 
 import { deliverTransactional, pendingForPrimaryEmail, type PendingTransactional } from './transactional-email.ts';

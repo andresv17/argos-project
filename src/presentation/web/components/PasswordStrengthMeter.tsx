@@ -2,7 +2,7 @@
  * Medidor de fortaleza de la contraseña (021, T3076; REQ-REG21-004, INV-021-006). Región `aria-live="polite"` con el nivel en texto (no solo color) y la lista de requisitos con su estado
  * pendiente («Falta: …»; solo lo que falta y solo al escribir). Recibe el valor solo para evaluarlo en el render: no lo guarda, no lo envía, no lo registra y no lo pinta.
  *
- * @implements REQ-REG21-004, INV-021-006
+ * @implements REQ-REG21-004, INV-021-006, REQ-UXP23-006
  */
 import { PASSWORD_LEVEL_TEXT, PASSWORD_RULE_LABEL, passwordStrength, type PasswordRuleId } from '../password-strength.ts';
 

@@ -9,7 +9,7 @@
  * - Cabecera RFC 8058 y pie de baja de la lista (`linkForList`); con `requireUnsubscribe` un correo sin enlace de baja https no sale. Sin datos del usuario salvo el nombre de usuario (saludo).
  * - Auditoria sin datos personales: accion `ADMIN_NEWS_NOTICE_SENT`, objeto `news:<version>`.
  *
- * @implements REQ-INV23-028, REQ-INV23-022, INV-023-013, EDGE-023-026
+ * @implements REQ-INV23-028, REQ-INV23-022, INV-023-013, EDGE-023-026, ERR-INV23-SENDING-PAUSED, SC-023-010
  */
 import { DomainError } from '../../generated/v40/index.ts';
 import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';

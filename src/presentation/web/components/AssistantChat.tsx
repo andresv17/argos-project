@@ -4,7 +4,7 @@
  * (consentimiento ÚNICO de IA `ai-1`; sin él no hay llamada al proveedor y la pantalla solo explica que falta activar la IA y abre el aviso único; NO tiene aviso ni retiro propios), pregunta sobre UNA mascota (`POST /api/pets/{petId}/assistant`) y
  * muestra el historial GUARDADO EN EL SERVIDOR de la mascota elegida (`GET`/`DELETE …/assistant/history`; «Borrar mi historial»). Sin texto en el almacenamiento del navegador: el historial vive en el servidor; el texto de la respuesta se pinta únicamente como texto; nada va a ningún almacén del navegador. Interruptor apagado = estado en gris igual que «Escena».
  *
- * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-007
+ * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-007, REQ-UXP23-003
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createAssistantApi, type AssistantApi, type AssistantStatusData } from '../assistant-api.ts';

@@ -6,7 +6,7 @@
  * - `resend`: credenciales como el login; 202 con cuerpo idéntico exista o no la cuenta, esté o no verificada o sean válidas o no las credenciales (sin enumeración).
  * - Un token por cuenta: emitir uno nuevo deja consumidos los anteriores. Ni el correo ni el token aparecen en logs, auditoría ni respuestas.
  *
- * @implements REQ-AUT23-010, EDGE-023-021, INV-023-003, INV-023-004
+ * @implements REQ-AUT23-010, EDGE-023-021, INV-023-003, INV-023-004, SC-023-012
  */
 import { DomainError } from '../../generated/index.ts';
 import { buildVerificationEmail } from '../../domain/invitations/email-invitation-template.ts';

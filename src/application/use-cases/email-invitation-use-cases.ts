@@ -5,7 +5,7 @@
  * - Del token solo se guarda el hash; del correo, un HMAC. Ni el correo ni el token aparecen en auditoría, logs ni respuestas (la lista muestra un código corto).
  * - Reenviar rota el token y exige reescribir el correo (no se guarda en claro): se compara con el HMAC y cualquier desajuste es el mismo 404 `ERR-INV23-NOT-FOUND`.
  *
- * @implements REQ-INV23-002, REQ-INV23-003, REQ-INV23-005, REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, REQ-INV23-009, REQ-INV23-010, INV-023-003, INV-023-004
+ * @implements REQ-INV23-002, REQ-INV23-003, REQ-INV23-005, REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, REQ-INV23-009, REQ-INV23-010, INV-023-003, INV-023-004, ERR-INV23-LIMIT-REACHED, REQ-INV23-029
  */
 import { DomainError } from '../../generated/index.ts';
 import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';

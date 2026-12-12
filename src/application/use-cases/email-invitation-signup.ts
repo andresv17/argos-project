@@ -2,7 +2,7 @@
  * Registro con invitación por correo (feature 023, Bloque F, T3628/T3629; REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, EDGE-023-002, EDGE-023-003). El enlace `/register?invite=<token>` lleva el token; la persona escribe su
  * correo (sin precarga) y el servidor lo compara con el HMAC guardado. Todo fallo es el mismo 404 `ERR-INV23-NOT-FOUND`. El consumo ocurre en la transacción del alta.
  *
- * @implements REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, EDGE-023-002
+ * @implements REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, EDGE-023-002, EDGE-023-003, ERR-INV23-NOT-FOUND, SC-023-006
  */
 import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
 import { DomainError } from '../../generated/index.ts';

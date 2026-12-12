@@ -10,7 +10,7 @@
  * - Deduplicacion (EDGE-023-029): la clave de 016 (usuario + tipo + objeto + ventana) y, en los cuatro recordatorios, ademas (usuario, tipo, mascota, DIA CIVIL de vencimiento en Bogota; M-02): dos objetos del mismo dia no duplican el correo.
  *   `CARE_LINK_EXPIRING` de un enlace ya revocado, vencido o inexistente al entregar NO sale.
  *
- * @implements REQ-INV23-019, REQ-INV23-020, REQ-INV23-025, REQ-INV23-026, REQ-INV23-027, INV-023-011, INV-023-013, EDGE-023-026, EDGE-023-029
+ * @implements REQ-INV23-019, REQ-INV23-020, REQ-INV23-025, REQ-INV23-026, REQ-INV23-027, INV-023-011, INV-023-013, EDGE-023-026, EDGE-023-029, SC-023-014
  */
 import { bogotaCivilDate } from '../../domain/care/care-time.ts';
 import { listUnsubscribeHeaders } from '../../domain/email/list-email-footer.ts';

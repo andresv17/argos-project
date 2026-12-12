@@ -7,7 +7,7 @@
  * Todo texto del usuario, del personaje y de los títulos públicos se pinta SOLO como texto (sin inyección de HTML; REQ-SUG22-013). Nada va a ningún almacén del navegador: ni el texto
  * escrito ni las URLs firmadas de las fotos (vencen). Foco: error de vacío -> caja; confirmación -> nombre del personaje; «Enviar otra» -> caja.
  *
- * @implements REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-005, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-010, REQ-SUG22-013, INV-022-003, INV-022-005
+ * @implements REQ-SUG22-001, REQ-SUG22-002, REQ-SUG22-003, REQ-SUG22-005, REQ-SUG22-007, REQ-SUG22-008, REQ-SUG22-010, REQ-SUG22-013, INV-022-003, INV-022-005, REQ-UXP23-007
  */
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
 import {
