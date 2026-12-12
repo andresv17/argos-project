@@ -62,6 +62,9 @@ import {
   type QuotaState,
   type SendFailure,
 } from '../suggestions-view.ts';
+import { useSession } from '../session.tsx';
+import { discardSuggestionsCache, loadSuggestionsScreen, readSuggestionsSnapshot, refreshMine } from '../suggestions-cache.ts';
+import { sessionCache, type SwrCache } from '../swr-cache.ts';
 import { AI_ACTIVATE, SUGGESTIONS_AI_REQUIRED_REASON } from '../ai-consent-view.ts';
 import { AiNoticePanel } from './AiNoticePanel.tsx';
 import { NoticeLegalLine } from './NoticeLegalLine.tsx';
@@ -355,25 +358,37 @@ export interface SuggestionsScreenProps {
   readonly api?: SuggestionsApi;
   /** La función está apagada (404 uniforme): quien monta la pantalla la oculta (redirige a Mascotas). */
   readonly onDisabled?: () => void;
+  /** Caché de sesión (pruebas); por defecto la única de la SPA. */
+  readonly cache?: SwrCache;
+  /** Usuario de la clave de caché (pruebas); por defecto el de la sesión. */
+  readonly userId?: string | null;
 }
 
-/** Contenedor: carga la configuración (cupos y cabecera), el consentimiento, las propias y la zona pública; envía, concede y retira. Sin almacenamiento del navegador. */
-export function SuggestionsScreen({ idPrefix, api: injected, onDisabled }: SuggestionsScreenProps): JSX.Element {
+/**
+ * Contenedor: carga la configuración (cupos y cabecera), el consentimiento, las propias y la zona pública; envía, concede y retira. Sin almacenamiento del navegador (INV-023-008).
+ * 023 (T3732): al montar pinta al instante lo último conocido de la caché de sesión (`suggestions-cache.ts`) y refresca en segundo plano; un fallo del refresco no vacía lo pintado.
+ */
+export function SuggestionsScreen({ idPrefix, api: injected, onDisabled, cache: injectedCache, userId: injectedUserId }: SuggestionsScreenProps): JSX.Element {
   const reactId = useId();
   const id = idPrefix ?? `sug-${reactId.replace(/:/g, '')}`;
   const api = useMemo(() => injected ?? createSuggestionsApi(), [injected]);
-  const [phase, setPhase] = useState<SuggestionsPhase>('LOADING');
-  const [config, setConfig] = useState<SuggestionsConfigData | null>(null);
-  const [granted, setGranted] = useState(false);
-  const [noticeOutdated, setNoticeOutdated] = useState(false);
-  const [mine, setMine] = useState<readonly MySuggestionData[]>([]);
-  const [roadmap, setRoadmap] = useState<readonly RoadmapItemData[]>([]);
+  const session = useSession();
+  const cache = injectedCache ?? sessionCache;
+  const userId = injectedUserId !== undefined ? injectedUserId : (session.user?.id ?? null);
+  // Último estado conocido de este usuario (vacío en la primera visita): se pinta ya en el primer render, sin «Cargando…».
+  const [initial] = useState(() => readSuggestionsSnapshot(cache, userId));
+  const [phase, setPhase] = useState<SuggestionsPhase>(initial.config === undefined ? 'LOADING' : 'READY');
+  const [config, setConfig] = useState<SuggestionsConfigData | null>(initial.config ?? null);
+  const [granted, setGranted] = useState(initial.granted ?? false);
+  const [noticeOutdated, setNoticeOutdated] = useState(initial.config !== undefined && initial.config.noticeVersion !== SUGGESTIONS_NOTICE_VERSION);
+  const [mine, setMine] = useState<readonly MySuggestionData[]>(initial.mine ?? []);
+  const [roadmap, setRoadmap] = useState<readonly RoadmapItemData[]>(initial.roadmap ?? []);
   const [text, setText] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [failure, setFailure] = useState<SendFailure | null>(null);
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState<SuggestionSentData | null>(null);
-  const [remaining, setRemaining] = useState<{ daily: number; pending: number } | null>(null);
+  const [remaining, setRemaining] = useState<{ daily: number; pending: number } | null>(initial.config === undefined ? null : { daily: initial.config.dailyRemaining, pending: initial.config.pendingRemaining });
   const [consentBusy, setConsentBusy] = useState(false);
   const [consentError, setConsentError] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -386,38 +401,43 @@ export function SuggestionsScreen({ idPrefix, api: injected, onDisabled }: Sugge
 
   const handleDisabled = (error: unknown): boolean => {
     if (error instanceof SuggestionsApiError && error.code === SUGGESTIONS_DISABLED_CODE) {
+      discardSuggestionsCache(cache, userId); // función apagada: nada se pinta desde la caché (EDGE-023-013)
       onDisabled?.();
       return true;
     }
     return false;
   };
 
+  const painted = useRef(initial.config !== undefined);
   useEffect(() => {
     let cancelled = false;
-    setPhase('LOADING');
-    void (async () => {
-      try {
-        const c = await api.config();
-        if (cancelled) return;
+    // Recargar a mano (Reintentar) sin nada pintado vuelve a «Cargando…»; con algo pintado el refresco es silencioso.
+    if (!painted.current) setPhase('LOADING');
+    void loadSuggestionsScreen({
+      api,
+      cache,
+      userId,
+      isCancelled: () => cancelled,
+      onConfig: (c) => {
+        painted.current = true;
         setConfig(c);
         setRemaining({ daily: c.dailyRemaining, pending: c.pendingRemaining });
         setNoticeOutdated(c.noticeVersion !== SUGGESTIONS_NOTICE_VERSION);
         setPhase('READY');
-        // El resto es complementario: un fallo no tumba la pantalla (la zona pública y «Tus sugerencias» simplemente no aparecen).
-        const [consent, own, road] = await Promise.allSettled([api.getConsent(), api.mine(), api.roadmap()]);
-        if (cancelled) return;
-        if (consent.status === 'fulfilled') setGranted(consent.value.granted);
-        if (own.status === 'fulfilled') setMine(own.value);
-        if (road.status === 'fulfilled') setRoadmap(road.value);
-      } catch (error) {
-        if (cancelled || handleDisabled(error)) return;
-        setPhase('LOAD_ERROR');
-      }
-    })();
+      },
+      onConsent: setGranted,
+      onMine: setMine,
+      onRoadmap: setRoadmap,
+    }).then((result) => {
+      if (cancelled || result.ok) return;
+      if (handleDisabled(result.error)) return;
+      // Un fallo del refresco no vacía ni oculta lo ya pintado (REQ-SUG23-002); solo sin nada pintado se muestra el error.
+      if (!painted.current) setPhase('LOAD_ERROR');
+    });
     return () => {
       cancelled = true;
     };
-    // handleDisabled solo usa onDisabled; recargar = nueva lectura.
+    // handleDisabled solo usa onDisabled; recargar = nueva lectura; cache y userId son estables por montaje.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, reloads]);
 
@@ -450,17 +470,16 @@ export function SuggestionsScreen({ idPrefix, api: injected, onDisabled }: Sugge
       setSent(result);
       setRemaining({ daily: result.dailyRemaining, pending: result.pendingRemaining });
       setText('');
-      // La lista propia se refresca sin bloquear la confirmación.
-      void api
-        .mine()
-        .then(setMine)
-        .catch(() => undefined);
+      // Lo guardado deja de ser válido (cupos y lista); la lista propia se refresca sin bloquear la confirmación.
+      discardSuggestionsCache(cache, userId);
+      void refreshMine({ api, cache, userId, onMine: setMine });
     } catch (error) {
       const view = sendFailureView(error, config);
       if (view.kind === 'CONSENT') {
         setGranted(false); // el servidor es la autoridad: vuelve a bloquear la caja y mostrar la razón
         setFailure(view);
       } else if (view.kind === 'DISABLED') {
+        discardSuggestionsCache(cache, userId);
         onDisabled?.();
       } else if (view.kind === 'QUOTA') {
         setRemaining(view.state === 'DAILY' ? { daily: 0, pending: remaining?.pending ?? 0 } : { daily: remaining?.daily ?? 0, pending: 0 });
@@ -483,7 +502,10 @@ export function SuggestionsScreen({ idPrefix, api: injected, onDisabled }: Sugge
       setConsentError(null);
       api
         .grantConsent(SUGGESTIONS_NOTICE_VERSION)
-        .then((c) => setGranted(c.granted))
+        .then((c) => {
+          discardSuggestionsCache(cache, userId);
+          setGranted(c.granted);
+        })
         .catch((error: unknown) => {
           if (error instanceof SuggestionsApiError && error.code === 'ERR-SUG-NOTICE-OUTDATED') setNoticeOutdated(true);
           else if (!handleDisabled(error)) setConsentError(SUGGESTIONS_CONSENT_FAILED);
@@ -508,13 +530,15 @@ export function SuggestionsScreen({ idPrefix, api: injected, onDisabled }: Sugge
         .deleteMine(deleteId)
         .then(async () => {
           setDeleteId(null);
+          discardSuggestionsCache(cache, userId);
           setMine(await api.mine().catch(() => mine.filter((m) => m.id !== deleteId)));
         })
         .catch((error: unknown) => {
           // 404 uniforme = ya no existe: se refresca la lista; otro fallo = mensaje.
           if (error instanceof SuggestionsApiError && error.status === 404) {
             setDeleteId(null);
-            void api.mine().then(setMine).catch(() => undefined);
+            discardSuggestionsCache(cache, userId);
+            void refreshMine({ api, cache, userId, onMine: setMine });
           } else setDeleteError(SUGGESTION_DELETE_FAILED);
         })
         .finally(() => setDeleteBusy(false));
