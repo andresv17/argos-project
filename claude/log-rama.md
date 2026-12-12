@@ -656,3 +656,11 @@
 - H-RAMA-NOV-01 MEDIA: §8 Cookies de privacy-content.ts dice «solo cookies técnicas» y no menciona el almacenamiento local; recomendada una frase nueva. Si no es «estrictamente necesario», el abogado puede exigir consentimiento previo.
 - Texto propuesto en la nota, para el bump legal único de cierre (no editado: privacy-content.ts y legal-documents.ts intactos).
 - Nota: claude/nota-rama-localstorage-novedades-2026-12-11.md. Sin src/, tests/, contracts/, push.
+
+## 2026-12-11 · Feature 023 · T3808 · borrador consolidado único de Términos y Política (bump de cierre) · solo documentación · sin [x]
+- CC-RAMA-T3808-01: redactado `claude/borrador-terminos-politica-consolidado-2026-12-11.md` con cuatro apartados: (a) foto del cuidador (Política §3 tres elementos, §10 opcional, Términos §5), (b) lector QR y teléfono de la ficha pública (§3 y §13 ítem 6), (c) correo, invitaciones y RFC 8058 (sin cambio de texto; retirar aviso de borrador §12 líneas 309-310), (d) localStorage `tipi.novedades.visto` (§8). Sin editar privacy-content.ts, terms-content.ts, legal-documents.ts ni TERMS_VERSION.
+- H-CONS-01 ALTA: la frase aprobada de UI «solo la ven quienes tienen acceso» no coincide con el código (titular ALL; cuenta cuidadora con BASIC_LOG solo las suyas; resto ninguna) (care-action-photo-use-cases.ts:188-191, :236-241).
+- H-CONS-02 MEDIA: corrijo mi borrador anterior: §6 línea 166 habla de la imagen de la escena, no de la foto del cuidador; no se cambia.
+- H-CONS-03 ALTA: el teléfono de la cuenta sale en la ficha pública (emergency-support.ts:110-122, MAX 2) y no aparece en la Política (ni §3 ni §13). Dato del titular, distinto del contacto del lector (que solo ve el dueño).
+- Veredicto de texto: pendiente de Neo (versión, seis puntos de borrador, teléfono, base de la foto) y del abogado (bases de consentimiento, cookies/localStorage, plazos marcados como sujetos a revisión, referencias geográficas ya vigentes, que no se repiten aquí).
+- Commit local solo del borrador y de esta bitácora; sin push, sin [x], sin firmas, sin tocar src/ ni tests/. Registro de bus no comiteado.
