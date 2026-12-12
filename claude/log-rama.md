@@ -664,3 +664,8 @@
 - H-CONS-03 ALTA: el teléfono de la cuenta sale en la ficha pública (emergency-support.ts:110-122, MAX 2) y no aparece en la Política (ni §3 ni §13). Dato del titular, distinto del contacto del lector (que solo ve el dueño).
 - Veredicto de texto: pendiente de Neo (versión, seis puntos de borrador, teléfono, base de la foto) y del abogado (bases de consentimiento, cookies/localStorage, plazos marcados como sujetos a revisión, referencias geográficas ya vigentes, que no se repiten aquí).
 - Commit local solo del borrador y de esta bitácora; sin push, sin [x], sin firmas, sin tocar src/ ni tests/. Registro de bus no comiteado.
+
+## 2026-12-11 · Feature 023 · T3808 · actualización del borrador consolidado con decisiones de Neo · solo documentación · sin [x]
+- CC-RAMA-T3808-02: reescrito `claude/borrador-terminos-politica-consolidado-2026-12-11.md`: frase de «quién la ve» igual a la UI (H-CONS-01 resuelto); retención de cuenta igual a `5c9bb3d`; teléfono de la ficha en §3 y §13 con base de consentimiento; C3 ya coincide con §12:315; localStorage en §8 sin cambio de texto.
+- H-CONS-12 ALTA: `legal-documents.ts` ya está en 0.2.0; el bump a 0.2.0 no cambia la versión ni fuerza nueva aceptación. Neo confirma 0.2.0 u otra antes de tocar src/.
+- Lista final «para abogado» (A1–A10) con bases de consentimiento, excepción localStorage, plazos y jurisdicción. Sin lugares geográficos. Sin editar privacy-content.ts, terms-content.ts, legal-documents.ts, src/, tests/ ni contracts/.
