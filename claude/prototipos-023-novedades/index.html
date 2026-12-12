@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Novedades de Tipi (T3711)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="styles.css"></head>
+<body class="bg-clay font-sans text-text-primary antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:ring-2 focus:ring-primary">Saltar al contenido</a>
+<header class="border-b border-hairline bg-white px-4 py-4"><p class="text-sm font-semibold text-text-muted">Prototipo [DESIGN] T3711 · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1 class="font-display text-2xl text-primary">Página pública /novedades (Bloque J, GH #113)</h1>
+<p class="mt-1 max-w-prose text-sm text-text-muted">REQ-NOV23-001..005. Pública, sin sesión. Contenido de ejemplo: las versiones y los textos son inventados para el diseño; en producción salen de <code>content/novedades.json</code>. Piezas: 1 listado, 2 estado vacío, 3 lectura de una versión, 4 enlace de lista y pie con indicador.</p></header>
+<main id="main" class="mx-auto nv-grid px-4 py-6" style="max-width:72rem">
+
+<section class="nv-sec" aria-labelledby="s1"><div><h2 id="s1">1. Listado de versiones (/novedades)</h2><p>La más nueva arriba, resaltada y con la etiqueta «Última versión». Cada tarjeta: versión, fecha, titular, cuerpo corto (2 o 3 líneas) y «Leer más». Orden de lectura = orden visual. Fechas escritas con el mes en letras.</p></div>
+<div class="nv-page">
+<div class="nv-top"><p class="nv-brand">Tipi</p><a class="nv-toplink" href="#s1">Volver al inicio</a></div>
+<div class="nv-body">
+<h3 class="nv-h1">Novedades de Tipi</h3>
+<p class="nv-lead">Lo nuevo que hicimos para cuidar mejor a tu mascota. Sin tecnicismos.</p>
+<ul class="nv-list" aria-label="Versiones publicadas">
+<li class="nv-item cur"><p class="nv-meta"><span class="nv-ver">Versión 1.4.0</span><span class="nv-tag">Última versión</span><time datetime="2026-12-18">18 de diciembre de 2026</time></p>
+<h4 class="nv-t">Invitaciones por correo y carné para compartir</h4>
+<p class="nv-p">Ahora puedes invitar a tu familia por correo y descargar el carné de tu mascota como imagen para guardarlo o compartirlo.</p>
+<a class="nv-more" href="#s3">Leer más<span class="sr-only"> sobre la versión 1.4.0</span></a></li>
+<li class="nv-item"><p class="nv-meta"><span class="nv-ver">Versión 1.3.0</span><time datetime="2026-11-20">20 de noviembre de 2026</time></p>
+<h4 class="nv-t">Pasa el relevo a quien cuida de tu mascota</h4>
+<p class="nv-p">Comparte un enlace temporal con el cuidador y mira qué hizo hoy: comida, paseo, medicinas.</p>
+<a class="nv-more" href="#s3">Leer más<span class="sr-only"> sobre la versión 1.3.0</span></a></li>
+<li class="nv-item"><p class="nv-meta"><span class="nv-ver">Versión 1.2.0</span><time datetime="2026-10-09">9 de octubre de 2026</time></p>
+<h4 class="nv-t">Recordatorios de vacunas más claros</h4>
+<p class="nv-p">Te avisamos con tiempo cuando se acerca una vacuna o un antiparasitario, y ves todo en una sola lista.</p>
+<a class="nv-more" href="#s3">Leer más<span class="sr-only"> sobre la versión 1.2.0</span></a></li>
+</ul>
+<div class="nv-sub"><h2>¿Quieres enterarte cuando haya algo nuevo?</h2>
+<p>Puedes recibir un correo cuando publiquemos una versión. Es opcional y está apagado hasta que lo actives.</p>
+<a class="nv-link" href="#s4">Gestionar mi suscripción en Mi cuenta</a></div>
+</div>
+<div class="nv-foot"><span>© Tipi</span><a href="#s1">Términos</a><a href="#s1">Privacidad</a></div>
+</div></section>
+
+<section class="nv-sec" aria-labelledby="s2"><div><h2 id="s2">2. Estado vacío</h2><p>Solo ocurre si el contenido aún no tiene entradas (EDGE-023-012 lo vuelve improbable: la prueba exige que la versión de <code>package.json</code> tenga entrada). Mensaje amable, sin culpa y sin callejón: ofrece volver.</p></div>
+<div class="nv-page">
+<div class="nv-top"><p class="nv-brand">Tipi</p><a class="nv-toplink" href="#s2">Volver al inicio</a></div>
+<div class="nv-body"><h3 class="nv-h1">Novedades de Tipi</h3>
+<div class="nv-empty" role="status"><p class="ic" aria-hidden="true">🐾</p><h4 style="margin:0 0 .375rem;font-size:1.125rem;font-weight:700;color:#14231f">Todavía no hay novedades</h4><p>Cuando publiquemos algo nuevo, lo vas a ver aquí. Vuelve pronto.</p></div>
+<div class="nv-nav"><a class="nv-btn pri" href="#s2">Volver al inicio</a></div></div>
+<div class="nv-foot"><span>© Tipi</span><a href="#s2">Términos</a><a href="#s2">Privacidad</a></div>
+</div></section>
+
+<section class="nv-sec" aria-labelledby="s3"><div><h2 id="s3">3. Lectura de una versión (/novedades#1.4.0 o /novedades/1.4.0)</h2><p>Misma página, una versión abierta con su texto completo en bloques cortos (qué hay de nuevo, por qué te sirve). Enlaces a la versión anterior y a la siguiente (siguiente se omite en la última). El enlace es compartible. El nombre de ruta (hash o subruta) lo decide /keymaker en T3710.</p></div>
+<div class="nv-page">
+<div class="nv-top"><p class="nv-brand">Tipi</p><a class="nv-toplink" href="#s1">Todas las novedades</a></div>
+<div class="nv-body nv-art">
+<p class="nv-meta"><span class="nv-ver">Versión 1.4.0</span><span class="nv-tag">Última versión</span><time datetime="2026-12-18">18 de diciembre de 2026</time></p>
+<h3 class="nv-h1">Invitaciones por correo y carné para compartir</h3>
+<p class="nv-lead">Cuidar en familia es más fácil cuando todos están en el mismo lugar.</p>
+<h2>Qué hay de nuevo</h2>
+<ul><li>Invita a tu familia o a quien te ayuda con un correo. Aceptan con un toque y ven a tu mascota.</li>
+<li>Descarga el carné de tu mascota como imagen, con su foto y sus datos básicos.</li>
+<li>Elige qué correos quieres recibir desde Mi cuenta.</li></ul>
+<h2>Por qué te sirve</h2>
+<p class="nv-p">Ya no hace falta pasar contraseñas ni mandar capturas. Cada quien entra con su cuenta y tú decides qué ve.</p>
+<div class="nv-nav"><a class="nv-btn" href="#s3" rel="prev">← Versión 1.3.0</a><a class="nv-btn pri" href="#s1">Ver todas las novedades</a></div>
+<div class="nv-sub"><h2>¿Te gustó? Entérate de lo próximo</h2>
+<p>Recibe un correo cuando salga una versión nueva. Puedes darte de baja cuando quieras con un clic desde el propio correo.</p>
+<a class="nv-link" href="#s4">Gestionar mi suscripción en Mi cuenta</a></div>
+</div>
+<div class="nv-foot"><span>© Tipi</span><a href="#s3">Términos</a><a href="#s3">Privacidad</a></div>
+</div>
+<p class="nv-note">Versión inexistente en la URL: muestra «No encontramos esa versión» con enlace «Ver todas las novedades» (mismo estilo del estado vacío), sin revelar nada más.</p>
+</section>
+
+<section class="nv-sec" aria-labelledby="s4"><div><h2 id="s4">4. Lista NOVEDADES: alta y baja, y pie con indicador</h2><p>La página no pide correo (sin formulario público, D23-26): el alta y la baja viven en Mi cuenta → Preferencias de correo (R4, ya prototipada) y la baja en un clic en cada correo. Si no hay sesión, el enlace lleva a iniciar sesión y vuelve a Preferencias. Abajo, el pie del portal con enlace discreto «Novedades» y el indicador (punto + texto, no solo color) solo cuando hay una versión MINOR o MAYOR que aún no viste.</p></div>
+<div class="nv-page">
+<div class="nv-body"><div class="nv-sub" style="margin-top:0"><h2>Recibir novedades por correo</h2>
+<p>Con sesión: «Mi cuenta → Preferencias de correo → Novedades de Tipi» (casilla apagada por defecto).</p>
+<p>Sin sesión: <a class="nv-link" href="#s4">Inicia sesión para gestionarlo</a></p>
+<p class="nv-small">Para dejar de recibirlas, usa «Darte de baja» al pie de cualquier correo de novedades. Un clic y listo.</p></div></div>
+<div class="nv-foot" aria-label="Pie del portal, con indicador"><span>© Tipi</span><a href="#s4">Términos</a><a href="#s4">Privacidad</a><a href="#s1"><span class="nv-dot"><i aria-hidden="true"></i>Novedades<span class="sr-only">: hay una versión nueva</span><span aria-hidden="true"> · Nuevo</span></span></a></div>
+<div class="nv-foot" aria-label="Pie del portal, sin indicador"><span>© Tipi</span><a href="#s4">Términos</a><a href="#s4">Privacidad</a><a href="#s1">Novedades</a></div>
+</div></section>
+</main>
+</body></html>
