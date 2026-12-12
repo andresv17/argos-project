@@ -25,7 +25,7 @@ describe('T3712 content/novedades.json: fuente y forma (REQ-NOV23-002)', () => {
     for (const entry of FILE) {
       expect(Object.keys(entry).sort(), entry.version).toEqual(['date', 'headline', 'sections', 'summary', 'version']);
       expect(isSemver(entry.version), entry.version).toBe(true);
-      expect(formatCivilDate(entry.date), entry.version).not.toBeNull();
+      expect(formatCivilDate(entry.date), entry.version).toMatch(/^\d{1,2} de [a-z]+ de \d{4}$/);
       expect(entry.headline.trim().length, entry.version).toBeGreaterThan(0);
       expect(entry.headline.length, entry.version).toBeLessThanOrEqual(NOVEDADES_HEADLINE_MAX);
       expect(entry.summary.trim().length, entry.version).toBeGreaterThan(0);

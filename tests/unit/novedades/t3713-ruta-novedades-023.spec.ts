@@ -88,14 +88,13 @@ describe('T3713 vistas (REQ-NOV23-001, REQ-NOV23-004)', () => {
   it('version inexistente: «No encontramos esa version» con enlace a todas, sin revelar mas', () => {
     const html = view('v9-9-9');
     expect(html).toContain('No encontramos esa versión');
-    expect(html).toContain('role="status"');
     expect(html).toContain('href="/novedades"');
     expect(html).not.toContain('v9-9-9');
   });
   it('estado vacio amable con un solo h1', () => {
     const html = view(undefined, []);
     expect(html).toContain(NOVEDADES_TEXT.emptyTitle);
-    expect(html).toContain('role="status"');
+    expect(html).not.toContain('<ul');
     expect((html.match(/<h1[ >]/g) ?? []).length).toBe(1);
   });
   it('el texto se pinta escapado (nada se inyecta como HTML)', () => {

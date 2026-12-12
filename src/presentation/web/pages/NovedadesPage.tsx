@@ -90,7 +90,7 @@ export function NovedadesView({ entries, route, authenticated, headingRef }: { r
   if (route.kind === 'not-found') {
     return (
       <div className="grid gap-4">
-        <div role="status" className="grid gap-2 rounded-2xl border border-dashed border-slate-500 bg-white p-6 text-center">
+        <div className="grid gap-2 rounded-2xl border border-dashed border-slate-500 bg-white p-6 text-center">
           <h1 ref={headingRef} tabIndex={-1} className={h1}>
             {NOVEDADES_TEXT.notFoundTitle}
           </h1>
@@ -150,7 +150,7 @@ export function NovedadesView({ entries, route, authenticated, headingRef }: { r
         {NOVEDADES_TEXT.title}
       </h1>
       {shown.length === 0 ? (
-        <div role="status" className="grid gap-2 rounded-2xl border border-dashed border-slate-500 bg-white p-6 text-center">
+        <div className="grid gap-2 rounded-2xl border border-dashed border-slate-500 bg-white p-6 text-center">
           <h2 className="text-lg font-bold text-text-primary">{NOVEDADES_TEXT.emptyTitle}</h2>
           <p className="text-base text-text-primary">{NOVEDADES_TEXT.empty}</p>
         </div>

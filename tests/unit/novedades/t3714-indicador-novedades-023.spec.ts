@@ -94,10 +94,10 @@ describe('T3714 version vista en localStorage (D23-15)', () => {
   });
   it('si el almacenamiento falla (modo privado, cuota) o no existe, no lanza y no hay indicador', () => {
     fakeWindow({ throwing: true });
-    expect(() => markVersionSeen('1.4.0')).not.toThrow();
+    expect(markVersionSeen('1.4.0')).toBeUndefined(); // no lanza
     expect(readSeenVersion()).toBeNull();
     delete (globalThis as { window?: unknown }).window;
-    expect(() => markVersionSeen('1.4.0')).not.toThrow();
+    expect(markVersionSeen('1.4.0')).toBeUndefined(); // no lanza
     expect(readSeenVersion()).toBeNull();
   });
   it('simular una version nueva y descartarla: se enciende con 1.4.0 sobre 1.3.0 y se apaga al abrir /novedades', () => {
