@@ -5689,3 +5689,10 @@ HEAD b48ce13, 283 sobre origin/main, sin push. Logos detenido. 43 entradas sin c
 
 ## 2026-12-11 — Directiva Neo Bloque K cierre (Logos)
 - K aceptado H-ORC-K-01 como BAJA. [x] T3730..T3734 por Neo. Commit docs (tasks, bus, bitácora). /rama borrador consolidado T3808 (sin bump TERMS_VERSION). T3791 gates rápidos; lista final [HUM] para Neo. NO test:gate, NO bump 1.4.0, NO push.
+
+## 2026-12-11 — Directiva Neo cierre (Logos, iter 298/300): decisiones 1-5
+- Trazabilidad estricta: exclusión acotada IDs proceso; anotar resto (keymaker). H-CONS-01: copia «La ven el titular o co-propietario de la mascota y quien la subió». H-CONS-03 sí en Política. Marcas 4a-4f aprobadas (borrador abogado). TERMS/PRIVACY un bump consolidado (preparar 0.2.0 en borrador).
+- Quedan 2 iteraciones de Logos: próximo informe debe ser final.
+
+## 2026-12-11 — CIERRE DE SESIÓN (orden de Neo)
+HEAD ab7dce6, 392 sobre origin/main, sin push. Logos PAUSE_NEO 300/300 (no tocado). WIP de Neo sin commitear (5 archivos). Bloques H, I (apagado), J, K cerrados; trazabilidad estricta CUMPLE 201/201. Pendiente: decisiones 1..4 de Neo, [HUM], bump 1.4.0 y test:gate solo tras su orden. Handover actualizado.
