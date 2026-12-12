@@ -1963,3 +1963,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA, 1 MEDIA contenido 1.3.0: asistente y sugerencias nacen apagados; 3 BAJA, 3 INFO). Decisiones de Neo conformes; clave tipi.novedades.visto sin envío al servidor; 422 con código del contrato; contrato 0.1.0, pines, legal y generated sin diff; WIP de Neo fuera. Sin acta de /mifune T3716 en claude/.
 - Gates: tsc 0; vitest dirigido 21 archivos 214 verdes; oráculos 1249 CUMPLE; trazabilidad 023 CUMPLE.
 - Acta: claude/veredicto-oracle-T3717-bloque-j-2646ea2-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Revalidación corta lote de limpieza Bloque J (7051a6b, 21cf4a6, 873bfc2, 44b0751, 520c820)
+- PASS (0 CRIT/ALTA/MEDIA, 1 BAJA historial: 7051a6b no compila aislado, 1 INFO landmark nav). B-1..B-9 y H-ORC-NOV-04 conformes; server.ts sigue con NOVEDADES, null explícito en 5 harnesses, bloque admin solo con canSeeAdministrators; contrato/generated/privacy/package sin diff; WIP de Neo fuera.
+- Gates: tsc 0; vitest dirigido 26 archivos 244 verdes/4 omitidos; oráculos 1249 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-T3717-limpieza-7051a6b-520c820-2026-12-11.md. Sin [x], sin push.
