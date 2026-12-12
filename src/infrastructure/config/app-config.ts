@@ -100,7 +100,7 @@ export interface AppConfig {
   readonly adminEmails: readonly string[];
   /** Fase 2 del despliegue de `ENM-005-E` (feature 012, Bloque E): `ARGOS_SHARE_PETS_CREATE_ENABLED`. Solo la cadena exacta `true` (sin `trim`, sensible a mayúsculas) enciende la creación del alcance `PETS`; defecto OFF; fijada al arrancar. */
   readonly sharePetsCreateEnabled: boolean;
-  /** Foto opcional del cuidador (023, Bloque I, [GH:#112]): `ARGOS_CARE_PHOTO_ENABLED`. Solo la cadena exacta `true` la enciende; defecto OFF (fail-closed); fijada al arrancar. Activada en el despliegue por orden de Neo (Nivel 2, 2026-12-11: `deploy-argos.yml` la fija en `true`); pendiente la Politica de Privacidad (H-RAMA-FOT-03). */
+  /** Foto opcional del cuidador (023, Bloque I, [GH:#112]): `ARGOS_CARE_PHOTO_ENABLED`. Defecto ON por orden de Neo (Nivel 2, 2026-12-11): encendida si no esta definida o vale exactamente `true`; solo la cadena exacta `false` la apaga (cualquier otro valor tambien la deja apagada); fijada al arrancar. `deploy-argos.yml` ademas la fija en `true`; pendiente la Politica de Privacidad (H-RAMA-FOT-03). */
   readonly carePhotoEnabled: boolean;
   /** Secreto compartido con Cloudflare (`ARGOS_ORIGIN_VERIFY_SECRET`): obligatorio en production/staging (fail-closed, T2515), opcional en development/test; presente = exige cabecera `X-Origin-Verify` en rutas públicas/API. Propiedad NO enumerable. */
   readonly originVerifySecret: string | null;
@@ -645,7 +645,7 @@ export function loadAppConfig(env: EnvironmentSource = process.env, options: Loa
     mediaMaxConcurrentUploads: Number(raw.ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS),
     scene,
     sharePetsCreateEnabled: env['ARGOS_SHARE_PETS_CREATE_ENABLED'] === 'true',
-    carePhotoEnabled: env['ARGOS_CARE_PHOTO_ENABLED'] === 'true',
+    carePhotoEnabled: env['ARGOS_CARE_PHOTO_ENABLED'] === undefined || env['ARGOS_CARE_PHOTO_ENABLED'] === 'true', // defecto ON (orden de Neo); solo la cadena exacta `false` la apaga, cualquier otro valor raro la deja apagada
     adminEmails: adminParsed.ok ? adminParsed.emails : [],
     ...(googleId === undefined || googleSecret === undefined || googleRedirect === undefined
       ? {}
