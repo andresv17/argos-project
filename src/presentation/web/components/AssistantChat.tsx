@@ -137,11 +137,11 @@ function TurnView({ turn, petName, period }: { readonly turn: Turn; readonly pet
     <>
       <div className="ml-auto grid max-w-[85%] gap-1">
         <span className="text-xs font-semibold text-text-muted">{YOU_LABEL}</span>
-        <p className="whitespace-pre-wrap rounded-block rounded-tr-md bg-primary px-4 py-3 text-sm text-cream [overflow-wrap:anywhere]">{turn.question}</p>
+        <p className="whitespace-pre-wrap rounded-block rounded-tr-md bg-midnight px-4 py-3 text-sm text-white [overflow-wrap:anywhere]">{turn.question}</p>
       </div>
       <div className="mr-auto grid max-w-[90%] gap-1">
         <span className="text-xs font-semibold text-text-muted">{ASSISTANT_NAME_LABEL}</span>
-        <div className="rounded-block rounded-tl-md border border-hairline bg-accent-soft px-4 py-3 text-sm text-slate-800">
+        <div className="rounded-block rounded-tl-md border border-hairline bg-white px-4 py-3 text-sm text-text-primary shadow-sm">
           <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{refusal === null ? turn.answer : refusal.answer}</p>
           {refusal === null ? null : <p className="mt-2 text-xs text-text-muted">{refusal.note}</p>}
         </div>
@@ -281,7 +281,7 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
       ) : null}
 
       {/* Orden de Neo (2026-12-08): la conversacion (burbujas, estados y caja de pregunta) vive en su propia tarjeta, aislada de avisos y encabezados. */}
-      <div data-testid="assistant-chat-card" className="grid min-w-0 gap-3 rounded-block border border-hairline bg-cream/60 p-3 sm:p-4">
+      <div data-testid="assistant-chat-card" className="grid min-w-0 gap-3 rounded-block border border-hairline bg-slate-50 p-3 sm:p-4">
         <div id={`${id}-log`} role="log" aria-live="polite" aria-relevant="additions" aria-label={ASSISTANT_LOG_LABEL} className="grid min-h-[3rem] gap-3">
           {logLine === null ? null : <p className="text-sm text-slate-800">{logLine}</p>}
           {turns.map((turn, index) => (
