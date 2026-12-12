@@ -5682,3 +5682,7 @@ HEAD b48ce13, 283 sobre origin/main, sin push. Logos detenido. 43 entradas sin c
 ## 2026-12-11 — Directiva Neo Bloque J (Logos): decisiones 1-11
 - Lista a) todas, tope 10, subruta por guion, fecha en letras, alta desde Mi cuenta, indicador MINOR/MAYOR, versión inexistente, encabezado 2-3 líneas, content/novedades.json, Morpheus redacta contenido (revisión final), B-1..B-3 incluidos.
 - Orden: rama revisa localStorage nota; sati ajusta subruta; keymaker implementa Bloque J completo (sin bump aún); auditorías; oracle.
+
+## 2026-12-11 — Directiva Neo Bloque J cierre (Logos): decisiones 1-5
+- H-ORC-NOV-01 reformular copy 1.3.0 condicional. H-ORC-NOV-02 mantener localStorage (nota rama). B-10 quitar Suscríbete. M-1 nota architect en 0.1.0 (sin cambio funcional). 7051a6b aceptado. [x] T3712..T3717 por Neo.
+- Orden: ajuste menor J (keymaker), M-1 (architect), nota rama; luego Bloque K T3730..T3734. NO bump 1.4.0 ni test:gate hasta cerrar K.

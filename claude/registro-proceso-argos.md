@@ -5453,3 +5453,4 @@
 - 2026-12-11 oracle: T3717 Bloque J Novedades (efec0ee..301282a) PASS CON CONDICIONES (0 CRIT/ALTA, 1 MEDIA contenido 1.3.0 asistente/sugerencias apagados, 3 BAJA, 3 INFO); claude/veredicto-oracle-T3717-bloque-j-2646ea2-2026-12-11.md; sin push, sin [x]
 2026-12-11 mifune: T3716 auditoría KISS Bloque J (efec0ee..2646ea2): APTO CON AJUSTES MENORES (0 CRIT/ALTA, 1 MEDIA M-1 titular del cuerpo descartado con catálogo); informe claude/informe-mifune-T3716-bloque-j-2026-12-11.md; sin [x], sin push, sin código.
 - 2026-12-11 oracle: T3717 revalidación limpieza Bloque J (7051a6b..520c820) PASS (0 CRIT/ALTA/MEDIA, 1 BAJA historial, 1 INFO); claude/veredicto-oracle-T3717-limpieza-7051a6b-520c820-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: directiva Neo cierre Bloque J; ajuste menor J y arranque Bloque K (T3730..T3734) pendientes.
