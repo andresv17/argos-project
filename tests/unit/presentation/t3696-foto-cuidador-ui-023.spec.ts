@@ -18,6 +18,7 @@ import {
   CARE_PHOTO_RETENTION_ACCOUNT,
   CARE_PHOTO_RETENTION_LINK,
   CARE_PHOTO_RETENTION_OWNER,
+  CARE_PHOTO_VISIBILITY,
   CARE_PHOTO_TEXTS,
   CARE_PHOTO_UI_ENABLED,
   isAcceptedPhotoType,
@@ -61,6 +62,7 @@ describe('interruptor: la interfaz esta APAGADA por defecto (fail-closed)', () =
     expect(CARE_PHOTO_RETENTION_LINK).toBe('Se borra sola cuando termine tu enlace o en 90 días.');
     expect(CARE_PHOTO_RETENTION_OWNER).toContain('90 días');
     expect(CARE_PHOTO_OWNER_NOTICE('10 de marzo de 2027')).toContain('10 de marzo de 2027');
+    expect(CARE_PHOTO_VISIBILITY).toBe('La ven el titular o co-propietario de la mascota y quien la subió.');
     expect(read('src/presentation/web/content/legal/privacy-content.ts')).not.toMatch(/foto del cuidador|care-action-photo/i);
   });
 
@@ -92,6 +94,7 @@ describe('selector del cuidador: camara directa y galeria, opcional, retencion v
     expect(html).toContain('plato-luna.jpg · 1,4 MB');
     expect(html).toContain('aria-label="Quitar foto plato-luna.jpg"');
     expect(html).toContain(CARE_PHOTO_RETENTION_LINK);
+    expect(html).toContain(CARE_PHOTO_VISIBILITY); // H-CONS-01: quien la ve, junto al aviso de retencion
     expect(html).not.toContain('blob:');
     expect(html).not.toMatch(/role="alert"|role="status"/); // los avisos solo salen por StatusBubble (T3014) y aqui no hay ninguno
   });
@@ -176,6 +179,7 @@ describe('vista del dueno: miniatura de 80 px con aviso de retencion pendiente',
     const html = renderToStaticMarkup(h(CarePhotoThumb, { api, meta: { actionId: ACTION, uploadedBy: 'LINK', createdAt: '2026-11-29T15:00:00.000Z', purgeAfter: '2027-02-27T15:00:00.000Z' }, title: '29/11 18:00' }));
     expect(html).toContain(`aria-label="${CARE_PHOTO_TEXTS.ownerOpen}: 29/11 18:00"`);
     expect(html).toContain(CARE_PHOTO_OWNER_NOTICE(purgeDateText('2027-02-27T15:00:00.000Z')));
+    expect(html).toContain(CARE_PHOTO_VISIBILITY);
     expect(html).not.toMatch(/Camilo|María|enlace temporal/); // rotulo generico, sin nombres (INV-ENL15-009)
   });
 });

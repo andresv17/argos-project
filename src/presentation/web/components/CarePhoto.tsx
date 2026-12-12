@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createCarePhotoApi, type CarePhotoApi, type CarePhotoMeta } from '../care-api.ts';
 import { prepareCarePhoto } from '../care-photo-reduce.ts';
-import { CARE_PHOTO_ACCEPT, CARE_PHOTO_UI_ENABLED, CARE_PHOTO_OWNER_NOTICE, CARE_PHOTO_TEXTS, isAcceptedPhotoType, photoSizeText, purgeDateText } from '../care-photo-view.ts';
+import { CARE_PHOTO_ACCEPT, CARE_PHOTO_UI_ENABLED, CARE_PHOTO_OWNER_NOTICE, CARE_PHOTO_TEXTS, CARE_PHOTO_VISIBILITY, isAcceptedPhotoType, photoSizeText, purgeDateText } from '../care-photo-view.ts';
 import { Button } from './Field.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
@@ -93,7 +93,7 @@ export function CarePhotoPicker({ idPrefix, file, onFile, retention, disabled = 
           <div>
             <Button variant="secondary" ariaLabel={`${CARE_PHOTO_TEXTS.remove} ${file.name}`} onClick={() => { setError(null); onFile(null); }}>{CARE_PHOTO_TEXTS.remove}</Button>
           </div>
-          <p className="text-sm text-slate-800">{retention}</p>
+          <p className="text-sm text-slate-800">{CARE_PHOTO_VISIBILITY} {retention}</p>
         </div>
       )}
       <StatusBubble variant="error">{error}</StatusBubble>
@@ -166,7 +166,7 @@ export function CarePhotoThumb({ api, meta, title }: { readonly api: CarePhotoAp
           )}
         />
       )}
-      {date === '' ? null : <p className="min-w-0 break-words text-sm text-slate-800">{CARE_PHOTO_OWNER_NOTICE(date)}</p>}
+      {date === '' ? null : <p className="min-w-0 break-words text-sm text-slate-800">{CARE_PHOTO_OWNER_NOTICE(date)} {CARE_PHOTO_VISIBILITY}</p>}
     </div>
   );
 }

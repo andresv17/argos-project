@@ -22,6 +22,8 @@ export const CARE_PHOTO_RETENTION_ACCOUNT = 'Se borra sola cuando termine tu acc
 export const CARE_PHOTO_RETENTION_OWNER = 'Se borra sola en 90 días.';
 /** Aviso de retencion para el cuidador con ENLACE: texto del contrato (h) (APPROVED). La variante con «lo que pase primero» de /rama no entra en esta orden de Neo. */
 export const CARE_PHOTO_RETENTION_LINK = 'Se borra sola cuando termine tu enlace o en 90 días.';
+/** Quien ve la foto (orden de Neo, H-CONS-01): coincide con la regla del servidor (`care-action-photo-use-cases.ts`: titular o co-propietario, y quien la subio). Texto EXACTO, no se parafrasea. */
+export const CARE_PHOTO_VISIBILITY = 'La ven el titular o co-propietario de la mascota y quien la subió.';
 /** Aviso APROBADO por Neo junto a la foto en la vista del dueno; `{fecha}` = `purgeAfter` en dia civil. */
 export const CARE_PHOTO_OWNER_NOTICE = (date: string): string => `Foto del cuidador. Se borra sola el ${date} o antes, si se revoca su acceso.`;
 
