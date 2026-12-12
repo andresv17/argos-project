@@ -1968,3 +1968,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS (0 CRIT/ALTA/MEDIA, 1 BAJA historial: 7051a6b no compila aislado, 1 INFO landmark nav). B-1..B-9 y H-ORC-NOV-04 conformes; server.ts sigue con NOVEDADES, null explícito en 5 harnesses, bloque admin solo con canSeeAdministrators; contrato/generated/privacy/package sin diff; WIP de Neo fuera.
 - Gates: tsc 0; vitest dirigido 26 archivos 244 verdes/4 omitidos; oráculos 1249 CUMPLE; trazabilidad 023 CUMPLE.
 - Acta: claude/veredicto-oracle-T3717-limpieza-7051a6b-520c820-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3734 Bloque K caché de «Deja tu sugerencia» (c01a269, 2858b0b, 62dcfbc, d0bf1fd)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO). INV-023-008 conforme (solo memoria; prueba estática real); aislamiento y época conformes; fallo de refresco no vacía lo pintado. EDGE-023-013 flash previo al 404 = BAJA (corrección mínima: AppShell descarta caché al ver 404; toca AppShell); invalidate(userId) borra Mascotas = INFO aceptable.
+- WIP de Neo intacto (5 archivos), stash sin entradas nuevas, contratos/generated/package.json/privacy sin diff. Gates: tsc 0; vitest dirigido 6 archivos 91 verdes; oráculos 1250 CUMPLE; trazabilidad 023 CUMPLE. ui-invitation-logs.security preexistente, no ejecutado.
+- Acta: claude/veredicto-oracle-T3734-bloque-k-d0bf1fd-2026-12-11.md. Sin [x], sin push.
