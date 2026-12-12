@@ -39,6 +39,7 @@ import { sessionStateAt } from '../../domain/auth/session-policy.ts';
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import { recordAudit } from './audit-support.ts';
 import { purgeObjects, reinforcePrefix, reinforceUserPrefix } from './media-use-cases.ts';
+import { capCaregiverPetPairs, listCaregiverPetsOfHousehold } from './care-photo-access-loss.ts';
 import { chooseSuccessor } from '../../domain/pet/co-ownership.ts';
 import { CARE_AUTHOR_DELETED_LABEL } from '../../domain/care/care-actor.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
@@ -376,12 +377,15 @@ export async function eraseAccountInTransaction(
   // 023 F (T3632, REQ-INV23-005, EDGE-023-007): las invitaciones por correo PENDIENTES del invitador quedan REVOKED (el enlace deja de servir); la fila solo guarda hashes y no referencia a la cuenta borrada por clave foranea.
   await repositories.emailInvitations.anonymizeForUser(userId, pseudonym); // C-5: las PENDING quedan REVOKED y la fila deja de enlazar a la persona y a su correo (inviter -> seudonimo, consumed_by -> NULL, email_hash -> ceros)
   await repositories.invitations.deleteForUser(userId);
+  const caregiverPairs: Array<{ userId: string; petId: string }> = []; // 023 I (H-ORC-FOT-01): cuidadores y mascotas del hogar, leidos ANTES de borrar membresias y asignaciones
+  for (const householdId of plan.cascadeHouseholdIds) caregiverPairs.push(...(await listCaregiverPetsOfHousehold(repositories, householdId)));
   for (const householdId of plan.cascadeHouseholdIds) {
     await repositories.invitations.deleteForHousehold(householdId);
     await repositories.assignments.deleteForHousehold(householdId);
   }
   await repositories.households.deleteMembershipsOfUser(userId);
   for (const householdId of plan.cascadeHouseholdIds) await repositories.households.deleteWithMemberships(householdId);
+  await capCaregiverPetPairs(repositories, caregiverPairs.filter((pair) => pair.userId !== userId), now); // 023 I (H-ORC-FOT-01, REQ-FOT23-003): las fotos de los cuidadores del hogar caen a ahora si ya no tienen acceso efectivo por otra via
   await repositories.sessions.deleteByUser(userId);
   await repositories.confirmationTokens.deleteForUser(userId);
   await repositories.rateLimits.deleteForUser(userId);

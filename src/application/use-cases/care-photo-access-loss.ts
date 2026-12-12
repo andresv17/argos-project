@@ -42,3 +42,15 @@ export async function purgePhotoOfRevertedAction(repositories: RepositorySet, ac
   await repositories.careActionPhotos.deleteByIds([photo.id]);
   return [photo.objectKey];
 }
+
+/** Pares (cuenta cuidadora, mascota) de un hogar ANTES de borrarlo: tras el borrado ya no hay membresias ni asignaciones que leer (H-ORC-FOT-01). */
+export async function listCaregiverPetsOfHousehold(repositories: RepositorySet, householdId: string): Promise<Array<{ userId: string; petId: string }>> {
+  const caregivers = [...new Set((await repositories.households.listMemberships(householdId)).filter((m) => m.role === 'CAREGIVER' && m.status === 'ACTIVE').map((m) => m.userId))].sort();
+  const petIds = [...new Set((await repositories.assignments.listByHousehold(householdId)).map((a) => a.petId))].sort();
+  return caregivers.flatMap((userId) => petIds.map((petId) => ({ userId, petId })));
+}
+
+/** H-ORC-FOT-01: tras borrar el hogar (membresias y asignaciones), acota las fotos de sus cuidadores que ya no tienen acceso efectivo por otra via. */
+export async function capCaregiverPetPairs(repositories: RepositorySet, pairs: ReadonlyArray<{ userId: string; petId: string }>, now: string): Promise<void> {
+  for (const { userId, petId } of pairs) await capPhotosIfCareAccessLost(repositories, userId, petId, now);
+}

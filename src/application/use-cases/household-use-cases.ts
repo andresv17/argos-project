@@ -63,7 +63,7 @@ import { assignOwnedPetToHousehold, authorizePetsToAssign } from './assignment-u
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { notifyHouseholdMemberLeft, notifyInviteAccepted } from './activity-notifications.ts';
 import { anonymizeActorNotices, dropNoticesWithoutAccess } from './notification-retention.ts';
-import { capCaregiversOfHouseholdOnPet, capMemberOnHouseholdPets } from './care-photo-access-loss.ts';
+import { capCaregiverPetPairs, capCaregiversOfHouseholdOnPet, capMemberOnHouseholdPets, listCaregiverPetsOfHousehold } from './care-photo-access-loss.ts';
 import { recordAssignmentRemoved, recordAudit } from './audit-support.ts';
 import { runOwnershipTransaction } from './co-ownership-support.ts';
 import { notifyHouseholdInvited } from './ownership-notifications.ts';
@@ -538,7 +538,9 @@ export class DeleteHouseholdUseCase {
       const household = (await repositories.households.findById(householdId))!;
       // 006 (T865, REQ-ESC6-029, EDGE-ESC6-022/033): ANTES del DELETE la escena encola sus objetos y la foto del hogar y arrastra la cuota; misma transacción.
       await this.deps.sceneHooks?.onHouseholdDeleting(repositories, { householdId, now: this.deps.clock.nowIsoTimestamp() });
+      const caregiverPairs = await listCaregiverPetsOfHousehold(repositories, householdId); // 023 I (H-ORC-FOT-01): ANTES de borrar membresias y asignaciones
       await repositories.households.deleteWithMemberships(householdId);
+      await capCaregiverPetPairs(repositories, caregiverPairs, this.deps.clock.nowIsoTimestamp()); // REQ-FOT23-003: las fotos de los cuidadores del hogar caen a ahora si ya no tienen acceso efectivo por otra via
       await dropNoticesWithoutAccess(repositories, { recipientUserIds: members.filter((m) => m.status === 'ACTIVE').map((m) => m.userId) }); // 016 REQ-RET16-003: los avisos con `household_id` caen por la FK; aquí, los de las mascotas que veían por el hogar
       await purgeAssistantHistoryOnAccessLoss(this.deps, repositories, { executorUserId: userId, cause: 'HOUSEHOLD_DELETED', userIds: members.filter((m) => m.status === 'ACTIVE').map((m) => m.userId) }); // 022 E1 (D22-20)
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'DELETE', entityType: 'HOUSEHOLD', entityId: householdId, previous: household, next: null });
