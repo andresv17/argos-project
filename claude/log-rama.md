@@ -650,3 +650,9 @@
 - H-RAMA-ALTA3-02: borrado al eliminar cuenta depende de encolar care/ (MEDIA-1); §10 opcional hasta corregir.
 - Verificado: la foto del cuidador no entra en rutas de IA (grep) y la sanitización conserva solo orientación EXIF (user-avatar-image.ts:93). Pendiente de Neo y abogado; no es dictamen jurídico.
 - Sin edición de privacy-content.ts ni legal-documents.ts; sin push, sin [x].
+
+## 2026-12-11 · Feature 023 · Bloque J · nota de localStorage del indicador de Novedades · solo documentación · sin [x]
+- CC-RAMA-NOV-01: clave `tipi.novedades.visto` (solo MAYOR.MENOR.PARCHE vista) no es dato personal por sí mismo; sin identificador ni envío al servidor según diseño de T3710 §4 (verificar en T3714).
+- H-RAMA-NOV-01 MEDIA: §8 Cookies de privacy-content.ts dice «solo cookies técnicas» y no menciona el almacenamiento local; recomendada una frase nueva. Si no es «estrictamente necesario», el abogado puede exigir consentimiento previo.
+- Texto propuesto en la nota, para el bump legal único de cierre (no editado: privacy-content.ts y legal-documents.ts intactos).
+- Nota: claude/nota-rama-localstorage-novedades-2026-12-11.md. Sin src/, tests/, contracts/, push.
