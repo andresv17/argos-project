@@ -1,0 +1,25 @@
+[
+  {
+    "version": "1.3.0",
+    "date": "2026-12-09",
+    "headline": "Un asistente para tus dudas y la foto de tu mascota desde el primer día",
+    "summary": "Ahora puedes preguntarle al asistente sobre el cuidado de tu mascota y dejar tus sugerencias para mejorar Tipi. También puedes poner la foto de tu mascota al crearla.",
+    "sections": [
+      {
+        "heading": "Qué hay de nuevo",
+        "items": [
+          "Pregúntale al asistente lo que quieras saber sobre tu mascota y recibe una respuesta en lenguaje sencillo.",
+          "Deja tus sugerencias desde la aplicación: las leemos y las ordenamos para mejorar Tipi.",
+          "Elige la foto de tu mascota en el mismo momento en que la creas.",
+          "Comparte con el veterinario un enlace para que vea el resumen de tu mascota."
+        ]
+      },
+      {
+        "heading": "Por qué te sirve",
+        "items": [
+          "Tienes a mano una ayuda para resolver dudas del día a día, y tus ideas llegan directo a quienes hacen Tipi."
+        ]
+      }
+    ]
+  }
+]
