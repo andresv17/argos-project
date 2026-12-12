@@ -159,7 +159,7 @@ function DefineView({ token }: { readonly token: string }): JSX.Element {
       <div className="grid gap-4">
         <h2 className="text-xl font-bold text-forest">{RESET_TEXT.goneTitle}</h2>
         <StatusBubble variant="warning">{RESET_TEXT.gone}</StatusBubble>
-        <Link to="/restablecer-clave" className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 font-semibold text-white">
+        <Link to="/restablecer-clave" className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 font-semibold text-cream">
           Pedir un enlace nuevo
         </Link>
         <Link to="/login" className="inline-flex min-h-12 items-center font-semibold text-primary underline">

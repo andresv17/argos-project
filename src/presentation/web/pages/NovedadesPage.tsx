@@ -97,7 +97,7 @@ export function NovedadesView({ entries, route, headingRef }: { readonly entries
             {section.items.length === 1 ? (
               <p className="text-base leading-relaxed text-text-primary">{section.items[0]}</p>
             ) : (
-              <ul className="list-disc space-y-1.5 pl-6 text-base leading-relaxed text-text-primary marker:text-terracota">
+              <ul className="list-disc space-y-1.5 pl-6 text-base leading-relaxed text-text-primary marker:text-primary">
                 {section.items.map((item) => (
                   <li key={item}>{item}</li>
                 ))}

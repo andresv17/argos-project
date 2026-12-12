@@ -124,7 +124,7 @@ export function NotificationEmailPreferencesView({ preferences, loadFailed, stat
                 </span>
               </div>
               <button type="button" role="switch" aria-checked={novedades.on} aria-labelledby="email-NOVEDADES-l" aria-describedby="email-NOVEDADES-d email-NOVEDADES-st" disabled={blocked} onClick={() => onToggleList?.(!novedades.on)} className={switchClass(novedades.on, blocked)}>
-                <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-full text-white ${blocked ? 'bg-slate-500' : novedades.on ? 'bg-primary' : 'bg-slate-600'}`}>{novedades.on ? '✓' : '✕'}</span>
+                <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-full text-cream ${blocked ? 'bg-slate-500' : novedades.on ? 'bg-primary' : 'bg-slate-600'}`}>{novedades.on ? '✓' : '✕'}</span>
                 <span className="px-1">{novedades.on ? 'Sí' : 'No'}</span>
               </button>
             </li>
@@ -156,7 +156,7 @@ export function NotificationEmailPreferencesView({ preferences, loadFailed, stat
                   onClick={() => onToggle(topic, !on)}
                   className={switchClass(on, blocked)}
                 >
-                  <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-full text-white ${blocked ? 'bg-slate-500' : on ? 'bg-primary' : 'bg-slate-600'}`}>{on ? '✓' : '✕'}</span>
+                  <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-full text-cream ${blocked ? 'bg-slate-500' : on ? 'bg-primary' : 'bg-slate-600'}`}>{on ? '✓' : '✕'}</span>
                   <span className="px-1">{on ? 'Sí' : 'No'}</span>
                 </button>
               </li>
