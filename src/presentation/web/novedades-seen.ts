@@ -11,18 +11,10 @@ import { compareVersions, hasNewMinorOrMajor, isSemver } from '../../domain/nove
 export const NOVEDADES_SEEN_KEY = 'tipi.novedades.visto';
 export const NOVEDADES_SEEN_EVENT = 'tipi:novedades-visto';
 
-function storage(): Storage | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 /** Version vista guardada; `null` si no hay, no es una version o el almacenamiento no esta disponible. */
 export function readSeenVersion(): string | null {
   try {
-    const value = storage()?.getItem(NOVEDADES_SEEN_KEY) ?? null;
+    const value = typeof window === 'undefined' ? null : window.localStorage.getItem(NOVEDADES_SEEN_KEY);
     return value !== null && isSemver(value) ? value : null;
   } catch {
     return null;
@@ -31,13 +23,11 @@ export function readSeenVersion(): string | null {
 
 /** Marca `version` como vista si es mayor que la guardada (abrir una version vieja no apaga lo nuevo). Silencioso si no se puede escribir. */
 export function markVersionSeen(version: string): void {
-  if (!isSemver(version)) return;
+  if (!isSemver(version) || typeof window === 'undefined') return;
   try {
-    const store = storage();
-    if (store === null) return;
     const current = readSeenVersion();
     if (current !== null && compareVersions(current, version) >= 0) return;
-    store.setItem(NOVEDADES_SEEN_KEY, version);
+    window.localStorage.setItem(NOVEDADES_SEEN_KEY, version);
     window.dispatchEvent(new Event(NOVEDADES_SEEN_EVENT));
   } catch {
     // sin almacenamiento: sin indicador, sin error
