@@ -727,3 +727,7 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 ## 2026-12-11 sati — T3711 [DESIGN] prototipo de la página pública /novedades (Bloque J, [GH:#113])
 - Creada claude/prototipos-023-novedades/ (index.html, styles.css, base.css, 3 capturas 320/1024/1280): listado (última resaltada, titular, cuerpo corto, fecha), estado vacío, lectura de una versión (anterior / ver todas), enlace a la lista NOVEDADES (alta en Mi cuenta, baja en un clic del correo) y pie con indicador (punto + texto). Contenido de ejemplo inventado; T3710 (research.md) aún no existe.
 - axe wcag2a/2aa/21aa + best-practice 0 violaciones a 320/1024/1280; sin desborde; objetivos >= 44 px; grep argos = 0. Sin tocar src/tests/contratos/tasks.md; sin [x], sin firmas, sin push. Decisiones para Neo en el sobre de entrega.
+
+## 2026-12-11 sati — T3711 ajuste: subruta /novedades/v1-4-0 (decisión de Neo)
+- Editado claude/prototipos-023-novedades/index.html: título y texto de la sección 3 pasan de «/novedades#1.4.0 o /novedades/1.4.0» a «/novedades/v1-4-0» (guion en lugar de punto); retirada la frase «lo decide /keymaker». Resto del diseño intacto (los «Versión 1.4.0» visibles son SemVer, no URL).
+- 3 capturas regeneradas a 320/1024/1280; axe wcag2a/2aa/21aa + best-practice 0 violaciones; scrollWidth == clientWidth. Sin [x], firmas ni push.
