@@ -216,7 +216,7 @@ describe('COV23 despachador de correo: campos, deduplicacion y fallos', () => {
     expect(r.sent).toHaveLength(1);
     const noLog = rig({ scheduler: false, sendError: new EmailSendError('NETWORK') });
     const { structuredLog, ...bare } = noLog.deps;
-    expect(structuredLog).toBeDefined();
+    expect(typeof structuredLog?.warn).toBe('function'); // el arnes lo traia: se quita para ejercer la rama sin registro
     deliverNotificationEmails(bare as ApplicationDeps, [candidate()]);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(noLog.sent).toEqual([]);
