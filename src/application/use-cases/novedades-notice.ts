@@ -56,7 +56,7 @@ export class SendNovedadesNoticeUseCase {
     const { deps } = this;
     // B-1/B-2 (023, Bloque J): con catalogo inyectado, la version debe existir en `content/novedades.json` y el titular es el de la pagina (nunca difiere del que ve el dueno). Misma respuesta 422 de esquema del contrato 0.1.0.
     const published = deps.novedadesCatalog?.find((candidate) => candidate.version === parsed.version);
-    if (deps.novedadesCatalog !== undefined && published === undefined) throw invalid('version', 'La version no esta publicada en las Novedades.');
+    if (deps.novedadesCatalog !== null && published === undefined) throw invalid('version', 'La version no esta publicada en las Novedades.');
     const version = parsed.version;
     const headline = published?.headline ?? parsed.headline;
     const email = deps.email;

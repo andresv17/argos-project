@@ -91,6 +91,7 @@ export function createDeps(uow: UnitOfWorkPort, clock: ClockPort, hasher: Passwo
   const tokens = new SequentialTokenAdapter();
   return {
     uow,
+    novedadesCatalog: null, // 023: pruebas ajenas, sin validacion de Novedades (explicito)
     clock,
     ids: new DeterministicIdAdapter(GENERATED_IDS),
     tokens,

@@ -299,9 +299,9 @@ export interface ApplicationDeps {
   readonly carePhotoEnabled?: boolean;
   /**
    * Catalogo de Novedades publicadas (023, Bloque J, T3712, B-1/B-2; `content/novedades.json`): la composicion lo inyecta y el aviso por correo (`POST /api/admin/email/novedades-notice`) solo envia una version que EXISTE en el catalogo
-   * y usa el titular de la pagina (no el tecleado). Ausente (pruebas ajenas): sin esa validacion y el titular del cuerpo manda, como en el contrato 0.1.0.
+   * y usa el titular de la pagina (no el tecleado). Obligatorio: la composicion de produccion no puede omitirlo (omitirlo no compila; nunca hay validacion silenciosa); `null` es la opcion EXPLICITA de las pruebas ajenas (sin validacion; el titular del cuerpo manda, como en 0.1.0).
    */
-  readonly novedadesCatalog?: ReadonlyArray<{ readonly version: string; readonly headline: string }>;
+  readonly novedadesCatalog: ReadonlyArray<{ readonly version: string; readonly headline: string }> | null;
   /** Clave HMAC dedicada del correo de invitaciones y verificacion (023, Bloque F, C-4). Ausente (pruebas): cae a `auditHmacSecret`, version 1. */
   readonly inviteHmac?: { readonly secret: string; readonly version: number };
   /** Claves de baja y supresion y verificador del webhook del proveedor (023, Bloque F, R4). Ausente (pruebas): claves fijas de desarrollo y webhook cerrado (401). */
