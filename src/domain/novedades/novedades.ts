@@ -19,9 +19,7 @@ export interface NovedadEntry {
 }
 
 /** Tope de versiones que muestra la pagina (decision de Neo: las 10 mas recientes). */
-export const NOVEDADES_PAGE_MAX = 10;
-/** Titular maximo: el mismo tope de la plantilla de correo `NEWS_PUBLISHED` (`NEWS_HEADLINE_MAX`). */
-export const NOVEDADES_HEADLINE_MAX = 120;
+const NOVEDADES_PAGE_MAX = 10;
 
 const SEMVER = /^(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$/;
 const SLUG = /^v([0-9]+)-([0-9]+)-([0-9]+)$/;
@@ -41,7 +39,7 @@ export function slugToVersion(slug: string): string | null {
 }
 
 /** `2026-12-18` -> `18 de diciembre de 2026`; `null` si no es una fecha civil valida. */
-export function formatCivilDate(date: string): string | null {
+export function formatCivilDateLong(date: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (match === null) return null;
   const month = Number(match[2]);

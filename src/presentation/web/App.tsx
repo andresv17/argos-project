@@ -16,7 +16,7 @@ import { TEMPORARY_PASSWORD_ROUTE } from './temporary-password.ts';
 import { ChangeTemporaryPasswordPage } from './pages/ChangeTemporaryPasswordPage.tsx';
 import { AccountStatusPage } from './pages/AccountStatusPage.tsx';
 import { AboutBySession } from './pages/AboutRoute.tsx';
-import { NovedadesBySession } from './pages/NovedadesRoute.tsx';
+import { NovedadesPage } from './pages/NovedadesPage.tsx';
 import { AlbumPage } from './pages/AlbumPage.tsx';
 import { CareLinkPage } from './pages/CareLinkPage.tsx';
 import { EmergencyPublicPage } from './pages/EmergencyPublicPage.tsx';
@@ -113,8 +113,8 @@ export function App({ api }: { readonly api: ApiClient }): JSX.Element {
         <Route element={<PortalLayout />}>
           <Route path="/acerca-de" element={<AboutBySession />} />
           {/* 023 (T3713, Bloque J, REQ-NOV23-001): `/novedades` y `/novedades/v1-4-0` publicas, sin `Guard`; con sesion viva van dentro del marco como `/acerca-de`. */}
-          <Route path="/novedades" element={<NovedadesBySession />} />
-          <Route path="/novedades/:slug" element={<NovedadesBySession />} />
+          <Route path="/novedades" element={<NovedadesPage />} />
+          <Route path="/novedades/:slug" element={<NovedadesPage />} />
           <Route path="*" element={<AppRoutes />} />
         </Route>
       </Route>

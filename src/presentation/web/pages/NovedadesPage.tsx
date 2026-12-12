@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { formatCivilDate, slugToVersion, versionToSlug, visibleNovedades, type NovedadEntry } from '../../../domain/novedades/novedades.ts';
+import { formatCivilDateLong, slugToVersion, versionToSlug, visibleNovedades, type NovedadEntry } from '../../../domain/novedades/novedades.ts';
 import { NOVEDADES } from '../../../domain/novedades/novedades-content.ts';
 import { BackLink } from '../components/BackNav.tsx';
 import { PublicHeader } from '../components/PublicHeader.tsx';
@@ -32,7 +32,7 @@ export const NOVEDADES_TEXT = {
   subscribe: 'Puedes recibir un correo cuando publiquemos una versión. Es opcional y está apagado hasta que lo actives.',
   subscribeAccount: 'Gestionar mi suscripción en Mi cuenta',
   subscribeLogin: 'Inicia sesión para gestionarlo',
-  unsubscribe: 'Para dejar de recibirlas, usa «Darte de baja» al pie de cualquier correo de novedades. Un clic y listo.',
+  unsubscribe: 'Para dejar de recibirlas, usa «Darte de baja» al pie de cualquier correo de novedades. Abres el enlace y confirmas con «Confirmar baja».',
 } as const;
 
 const LINK = 'inline-flex min-h-11 items-center rounded-sm font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
@@ -52,7 +52,7 @@ export function resolveNovedadesRoute(entries: readonly NovedadEntry[], slug: st
 }
 
 function VersionMeta({ entry, latest }: { readonly entry: NovedadEntry; readonly latest: boolean }): JSX.Element {
-  const date = formatCivilDate(entry.date);
+  const date = formatCivilDateLong(entry.date);
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
       <span className="inline-flex min-h-7 items-center rounded-full bg-primary px-3 text-sm font-bold text-white">Versión {entry.version}</span>
@@ -177,13 +177,13 @@ export function NovedadesView({ entries, route, authenticated, headingRef }: { r
   );
 }
 
-/** `variant="public"`: pagina sin sesion con `PublicHeader`; `"portal"`: dentro de `AppShell` (ya trae encabezado y `<main id="main-content">`). */
-export function NovedadesPage({ variant = 'public', entries = NOVEDADES }: { readonly variant?: 'public' | 'portal'; readonly entries?: readonly NovedadEntry[] } = {}): JSX.Element {
+/** Sin sesion: pagina publica con `PublicHeader`; con sesion viva: dentro de `AppShell` (ya trae encabezado y `<main id="main-content">`). */
+export function NovedadesPage({ entries = NOVEDADES }: { readonly entries?: readonly NovedadEntry[] } = {}): JSX.Element {
   const { slug } = useParams<{ slug?: string }>();
   const { status } = useSession();
   const route = resolveNovedadesRoute(entries, slug);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const portal = variant === 'portal';
+  const portal = status === 'AUTHENTICATED';
   const routeKey = route.kind === 'version' ? route.entry.version : route.kind;
   useEffect(() => {
     const previous = document.title;
@@ -202,7 +202,7 @@ export function NovedadesPage({ variant = 'public', entries = NOVEDADES }: { rea
     // `routeKey` identifica la vista; `route` y `entries` se derivan de el y de props estables.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
-  const view = <NovedadesView entries={entries} route={route} authenticated={status === 'AUTHENTICATED'} headingRef={headingRef} />;
+  const view = <NovedadesView entries={entries} route={route} authenticated={portal} headingRef={headingRef} />;
   const back = portal ? <BackLink to="/">Volver a Mascotas</BackLink> : <BackLink to="/login">Volver a Tipi</BackLink>;
   return (
     <div lang="es" className={portal ? 'grid min-w-0 gap-4' : 'min-h-screen'}>

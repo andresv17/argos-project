@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { compareVersions, formatCivilDate, hasNewMinorOrMajor, isSemver, NOVEDADES_HEADLINE_MAX, slugToVersion, versionToSlug, visibleNovedades, type NovedadEntry } from '../../../src/domain/novedades/novedades.ts';
+import { NEWS_HEADLINE_MAX } from '../../../src/domain/email/news-template.ts';
+import { compareVersions, formatCivilDateLong, hasNewMinorOrMajor, isSemver, slugToVersion, versionToSlug, visibleNovedades, type NovedadEntry } from '../../../src/domain/novedades/novedades.ts';
 import { LATEST_NOVEDAD_VERSION, NOVEDADES } from '../../../src/domain/novedades/novedades-content.ts';
 
 const ROOT = process.cwd();
@@ -25,9 +26,9 @@ describe('T3712 content/novedades.json: fuente y forma (REQ-NOV23-002)', () => {
     for (const entry of FILE) {
       expect(Object.keys(entry).sort(), entry.version).toEqual(['date', 'headline', 'sections', 'summary', 'version']);
       expect(isSemver(entry.version), entry.version).toBe(true);
-      expect(formatCivilDate(entry.date), entry.version).toMatch(/^\d{1,2} de [a-z]+ de \d{4}$/);
+      expect(formatCivilDateLong(entry.date), entry.version).toMatch(/^\d{1,2} de [a-z]+ de \d{4}$/);
       expect(entry.headline.trim().length, entry.version).toBeGreaterThan(0);
-      expect(entry.headline.length, entry.version).toBeLessThanOrEqual(NOVEDADES_HEADLINE_MAX);
+      expect(entry.headline.length, entry.version).toBeLessThanOrEqual(NEWS_HEADLINE_MAX);
       expect(entry.summary.trim().length, entry.version).toBeGreaterThan(0);
       expect(entry.summary.length, entry.version).toBeLessThanOrEqual(400);
       expect(entry.sections.length, entry.version).toBeGreaterThanOrEqual(1);
@@ -73,10 +74,10 @@ describe('T3712 reglas puras de novedades', () => {
     for (const bad of ['1-4-0', 'v1.4.0', 'v1-4', 'v1-4-0-1', 'vx-y-z', '', 'v01-4-0', 'v1-4-0%2e']) expect(slugToVersion(bad), bad).toBeNull();
   });
   it('la fecha se escribe con el mes en letras y sin zona horaria', () => {
-    expect(formatCivilDate('2026-12-18')).toBe('18 de diciembre de 2026');
-    expect(formatCivilDate('2026-01-05')).toBe('5 de enero de 2026');
-    expect(formatCivilDate('2026-13-01')).toBeNull();
-    expect(formatCivilDate('18/12/2026')).toBeNull();
+    expect(formatCivilDateLong('2026-12-18')).toBe('18 de diciembre de 2026');
+    expect(formatCivilDateLong('2026-01-05')).toBe('5 de enero de 2026');
+    expect(formatCivilDateLong('2026-13-01')).toBeNull();
+    expect(formatCivilDateLong('18/12/2026')).toBeNull();
   });
   it('el tope muestra las 10 mas recientes', () => {
     const many = Array.from({ length: 14 }, (_, i) => ({ ...FILE[0]!, version: `1.${14 - i}.0` }));

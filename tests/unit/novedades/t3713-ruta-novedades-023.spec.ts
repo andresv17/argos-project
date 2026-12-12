@@ -10,8 +10,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { NovedadEntry } from '../../../src/domain/novedades/novedades.ts';
 import { NOVEDADES } from '../../../src/domain/novedades/novedades-content.ts';
-import { NovedadesBySession } from '../../../src/presentation/web/pages/NovedadesRoute.tsx';
-import { NovedadesView, NOVEDADES_TEXT, resolveNovedadesRoute } from '../../../src/presentation/web/pages/NovedadesPage.tsx';
+import { NovedadesPage, NovedadesView, NOVEDADES_TEXT, resolveNovedadesRoute } from '../../../src/presentation/web/pages/NovedadesPage.tsx';
 import { SessionContext, type SessionState } from '../../../src/presentation/web/session.tsx';
 
 const read = (path: string): string => readFileSync(join(process.cwd(), path), 'utf8');
@@ -20,7 +19,7 @@ const MANY: readonly NovedadEntry[] = Array.from({ length: 12 }, (_, i) => entry
 const state = (status: 'ANONYMOUS' | 'AUTHENTICATED'): SessionState => ({ status, user: null, idleExpiresAt: null, lastActivityAt: null, api: {} as never, setUser: () => undefined, dropSession: () => undefined, register: async () => null, login: async () => null, chooseGoogleUsername: async () => null, logout: async () => undefined }) as unknown as SessionState;
 const at = (path: string, status: 'ANONYMOUS' | 'AUTHENTICATED' = 'ANONYMOUS'): string =>
   renderToStaticMarkup(
-    h(MemoryRouter, { initialEntries: [path] }, h(SessionContext.Provider, { value: state(status) }, h(Routes, null, h(Route, { path: '/novedades', element: h(NovedadesBySession) }), h(Route, { path: '/novedades/:slug', element: h(NovedadesBySession) })))),
+    h(MemoryRouter, { initialEntries: [path] }, h(SessionContext.Provider, { value: state(status) }, h(Routes, null, h(Route, { path: '/novedades', element: h(NovedadesPage) }), h(Route, { path: '/novedades/:slug', element: h(NovedadesPage) })))),
   );
 const view = (slug: string | undefined, entries: readonly NovedadEntry[] = MANY, authenticated = false): string =>
   renderToStaticMarkup(h(MemoryRouter, null, h(NovedadesView, { entries, route: resolveNovedadesRoute(entries, slug), authenticated })));
@@ -124,12 +123,12 @@ describe('T3713 rutas (REQ-NOV23-001): publicas, sin sesion', () => {
   it('App.tsx declara las rutas junto a /acerca-de dentro de PortalLayout, sin Guard, y las suma a PORTAL_PATHS', () => {
     const app = read('src/presentation/web/App.tsx');
     const body = app.slice(app.indexOf('export function App(')).split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
-    expect(body).toMatch(/<Route element=\{<PortalLayout \/>\}>[\s\S]*path="\/acerca-de"[\s\S]*path="\/novedades" element=\{<NovedadesBySession \/>\}[\s\S]*path="\/novedades\/:slug"[\s\S]*<Route path="\*"/);
+    expect(body).toMatch(/<Route element=\{<PortalLayout \/>\}>[\s\S]*path="\/acerca-de"[\s\S]*path="\/novedades" element=\{<NovedadesPage \/>\}[\s\S]*path="\/novedades\/:slug"[\s\S]*<Route path="\*"/);
     expect(app).toMatch(/PORTAL_PATHS[^\n]*'\/novedades', '\/novedades\/:slug'\]/);
-    expect(app).not.toMatch(/<Guard[^>]*>\s*<NovedadesBySession/);
+    expect(app).not.toMatch(/<Guard[^>]*>\s*<NovedadesPage/);
   });
   it('la pagina no llama a la API ni lee cookies: sin fetch, sin credenciales (solo contenido empaquetado)', () => {
-    const src = read('src/presentation/web/pages/NovedadesPage.tsx') + read('src/presentation/web/pages/NovedadesRoute.tsx');
+    const src = read('src/presentation/web/pages/NovedadesPage.tsx');
     expect(src).not.toMatch(/fetch\(|XMLHttpRequest|credentials|dangerouslySetInnerHTML|document\.cookie|\/api\//);
   });
   it('el Dockerfile copia content/ antes del build (la imagen compila el JSON)', () => {
