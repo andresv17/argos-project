@@ -1,6 +1,6 @@
 /**
  * T3696/T3697 (023, Bloque I, [GH:#112]; `care-action-photo` 0.1.0 APPROVED; prototipo T3691; B4 de Neo): UI opcional de la foto del cuidador. Sin jsdom (`renderToStaticMarkup`): selector (camara directa y galeria),
- * aviso de retencion junto a la foto (textos PENDIENTES marcados), panel de fallo (Reintentar, Marcar sin foto, Cancelar), tarjeta de la ficha y del enlace SIN foto igual que antes, clientes HTTP (token en el cuerpo,
+ * aviso de retencion junto a la foto (textos de retencion aprobados por Neo), panel de fallo (Reintentar, Marcar sin foto, Cancelar), tarjeta de la ficha y del enlace SIN foto igual que antes, clientes HTTP (token en el cuerpo,
  * multipart sin Content-Type propio, sin cookies), reduccion en el cliente a 2 MiB y el interruptor APAGADO por defecto.
  *
  * @implements REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-004, REQ-FOT23-005, NFR-023-004
@@ -14,10 +14,10 @@ import { createCareLinkPublicApi, type CareLinkPublicView } from '../../../src/p
 import * as v from '../../../src/presentation/web/care-link-public-view.ts';
 import { CarePhotoPrepareError, prepareCarePhoto, type CarePhotoDecoder } from '../../../src/presentation/web/care-photo-reduce.ts';
 import {
-  CARE_PHOTO_OWNER_NOTICE_PENDING,
-  CARE_PHOTO_RETENTION_ACCOUNT_PENDING,
+  CARE_PHOTO_OWNER_NOTICE,
+  CARE_PHOTO_RETENTION_ACCOUNT,
   CARE_PHOTO_RETENTION_LINK,
-  CARE_PHOTO_RETENTION_OWNER_PENDING,
+  CARE_PHOTO_RETENTION_OWNER,
   CARE_PHOTO_TEXTS,
   CARE_PHOTO_UI_ENABLED,
   isAcceptedPhotoType,
@@ -52,16 +52,15 @@ describe('interruptor: la interfaz esta APAGADA por defecto (fail-closed)', () =
     expect(read('src/presentation/web/pages/CareLinkPage.tsx')).toMatch(/api !== undefined \? api\.attachPhoto !== undefined : CARE_PHOTO_UI_ENABLED/);
   });
 
-  it('los textos de retencion sin aprobar estan marcados PENDIENTE DE APROBACION DE NEO y la Politica de Privacidad no se toco', () => {
+  it('los textos de retencion aprobados por Neo ya no llevan marcador PENDIENTE y la Politica de Privacidad no se toco', () => {
     const view = read('src/presentation/web/care-photo-view.ts');
-    for (const name of ['CARE_PHOTO_RETENTION_ACCOUNT_PENDING', 'CARE_PHOTO_RETENTION_OWNER_PENDING', 'CARE_PHOTO_OWNER_NOTICE_PENDING']) {
-      const at = view.indexOf(`export const ${name}`);
-      expect(view.slice(Math.max(0, at - 420), at), name).toContain('PENDIENTE DE APROBACION DE NEO');
-    }
-    expect(CARE_PHOTO_RETENTION_ACCOUNT_PENDING).toContain('lo que pase primero');
+    expect(view).not.toMatch(/PENDIENTE DE APROBACION DE NEO|_PENDING/);
+    for (const name of ['CARE_PHOTO_RETENTION_ACCOUNT', 'CARE_PHOTO_RETENTION_OWNER', 'CARE_PHOTO_OWNER_NOTICE']) expect(view, name).toContain(`export const ${name} `);
+    expect(CARE_PHOTO_RETENTION_ACCOUNT).toBe('Se borra sola cuando termine tu acceso de cuidador a esta mascota o en 90 días, lo que pase primero.');
+    expect(CARE_PHOTO_RETENTION_ACCOUNT).toContain('lo que pase primero');
     expect(CARE_PHOTO_RETENTION_LINK).toBe('Se borra sola cuando termine tu enlace o en 90 días.');
-    expect(CARE_PHOTO_RETENTION_OWNER_PENDING).toContain('90 días');
-    expect(CARE_PHOTO_OWNER_NOTICE_PENDING('10 de marzo de 2027')).toContain('10 de marzo de 2027');
+    expect(CARE_PHOTO_RETENTION_OWNER).toContain('90 días');
+    expect(CARE_PHOTO_OWNER_NOTICE('10 de marzo de 2027')).toContain('10 de marzo de 2027');
     expect(read('src/presentation/web/content/legal/privacy-content.ts')).not.toMatch(/foto del cuidador|care-action-photo/i);
   });
 
@@ -176,7 +175,7 @@ describe('vista del dueno: miniatura de 80 px con aviso de retencion pendiente',
     const api = createCarePhotoApi(fakeFetch(200, {}));
     const html = renderToStaticMarkup(h(CarePhotoThumb, { api, meta: { actionId: ACTION, uploadedBy: 'LINK', createdAt: '2026-11-29T15:00:00.000Z', purgeAfter: '2027-02-27T15:00:00.000Z' }, title: '29/11 18:00' }));
     expect(html).toContain(`aria-label="${CARE_PHOTO_TEXTS.ownerOpen}: 29/11 18:00"`);
-    expect(html).toContain(CARE_PHOTO_OWNER_NOTICE_PENDING(purgeDateText('2027-02-27T15:00:00.000Z')));
+    expect(html).toContain(CARE_PHOTO_OWNER_NOTICE(purgeDateText('2027-02-27T15:00:00.000Z')));
     expect(html).not.toMatch(/Camilo|María|enlace temporal/); // rotulo generico, sin nombres (INV-ENL15-009)
   });
 });

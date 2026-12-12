@@ -7,7 +7,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CareApiError, careProblemMessage, type CareApi, type CarePhotoApi, type CareOccurrenceView, type MyCareAccessView } from '../care-api.ts';
 import { CarePhotoPrepareError } from '../care-photo-reduce.ts';
-import { CARE_PHOTO_RETENTION_ACCOUNT_PENDING, CARE_PHOTO_RETENTION_OWNER_PENDING, CARE_PHOTO_TEXTS } from '../care-photo-view.ts';
+import { CARE_PHOTO_RETENTION_ACCOUNT, CARE_PHOTO_RETENTION_OWNER, CARE_PHOTO_TEXTS } from '../care-photo-view.ts';
 import { DOUBLE_DOSE_WARNING, KIND_LABEL, REVERT_FORBIDDEN_TEXT, STATE_LABEL, canOfferRevert, conflictText, doseText } from '../care-view.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
 import { CarePhotoFailure, CarePhotoPicker } from './CarePhoto.tsx';
@@ -111,7 +111,7 @@ export function OccurrenceCard({ occ, access, busy, pending, onPending, onLog, o
           {entry.note === '' ? '' : `. Nota: ${entry.note}`}
         </p>
       )}
-      {canAct && photo !== undefined ? <CarePhotoPicker idPrefix={cardId} file={photoFile} onFile={setPhotoFile} disabled={busy} retention={access.canManageRoutines ? CARE_PHOTO_RETENTION_OWNER_PENDING : CARE_PHOTO_RETENTION_ACCOUNT_PENDING} /> : null}
+      {canAct && photo !== undefined ? <CarePhotoPicker idPrefix={cardId} file={photoFile} onFile={setPhotoFile} disabled={busy} retention={access.canManageRoutines ? CARE_PHOTO_RETENTION_OWNER : CARE_PHOTO_RETENTION_ACCOUNT} /> : null}
       {photo?.failure != null && photo.failure.key === key ? (
         <CarePhotoFailure idPrefix={cardId} text={photo.failure.text} busy={photo.busy} canCancel={canRevert} onRetry={photo.onRetry} onSkip={photo.onSkip} onCancel={photo.onCancel} />
       ) : null}

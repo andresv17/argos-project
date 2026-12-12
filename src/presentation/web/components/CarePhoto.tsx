@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createCarePhotoApi, type CarePhotoApi, type CarePhotoMeta } from '../care-api.ts';
 import { prepareCarePhoto } from '../care-photo-reduce.ts';
-import { CARE_PHOTO_ACCEPT, CARE_PHOTO_UI_ENABLED, CARE_PHOTO_OWNER_NOTICE_PENDING, CARE_PHOTO_TEXTS, isAcceptedPhotoType, photoSizeText, purgeDateText } from '../care-photo-view.ts';
+import { CARE_PHOTO_ACCEPT, CARE_PHOTO_UI_ENABLED, CARE_PHOTO_OWNER_NOTICE, CARE_PHOTO_TEXTS, isAcceptedPhotoType, photoSizeText, purgeDateText } from '../care-photo-view.ts';
 import { Button } from './Field.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
@@ -158,7 +158,7 @@ export function CarePhotoThumb({ api, meta, title }: { readonly api: CarePhotoAp
           alt={`${CARE_PHOTO_TEXTS.ownerAlt}: ${title}`}
           src={url}
           resolve={() => api.readUrl(meta.actionId)}
-          caption={date === '' ? '' : CARE_PHOTO_OWNER_NOTICE_PENDING(date)}
+          caption={date === '' ? '' : CARE_PHOTO_OWNER_NOTICE(date)}
           renderTrigger={({ ref, open }) => (
             <button ref={ref} type="button" onClick={open} aria-label={`${CARE_PHOTO_TEXTS.ownerOpen}: ${title}`} className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border-strong bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
               {url === null ? null : <img src={url} alt="" width={80} height={80} className="h-20 w-20 object-cover" />}
@@ -166,7 +166,7 @@ export function CarePhotoThumb({ api, meta, title }: { readonly api: CarePhotoAp
           )}
         />
       )}
-      {date === '' ? null : <p className="min-w-0 break-words text-sm text-slate-800">{CARE_PHOTO_OWNER_NOTICE_PENDING(date)}</p>}
+      {date === '' ? null : <p className="min-w-0 break-words text-sm text-slate-800">{CARE_PHOTO_OWNER_NOTICE(date)}</p>}
     </div>
   );
 }
