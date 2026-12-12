@@ -23,7 +23,8 @@ function fakeCtx(measure: (text: string, font: string) => number = (text) => tex
   };
   const target = {
     measureText: (text: string) => ({ width: measure(text, String(state.font)) }),
-    ...Object.fromEntries(['fillRect', 'fillText', 'beginPath', 'moveTo', 'arcTo', 'closePath', 'fill', 'stroke', 'clip', 'save', 'restore', 'translate', 'scale', 'drawImage'].map((n) => [n, record(n)])),
+    createLinearGradient: () => ({ addColorStop: () => undefined }),
+    ...Object.fromEntries(['fillRect', 'fillText', 'beginPath', 'moveTo', 'arcTo', 'closePath', 'fill', 'stroke', 'clip', 'save', 'restore', 'translate', 'scale', 'drawImage', 'arc'].map((n) => [n, record(n)])),
   };
   const ctx = new Proxy(target, { get: (t, k: string) => (k in t ? (t as Record<string, unknown>)[k] : state[k]), set: (_t, k: string, v) => { state[k] = v; return true; } }) as unknown as CanvasRenderingContext2D;
   return { ctx, calls };
@@ -40,7 +41,7 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     const model = buildPetCardModel({ ...input, qrSvg: SVG });
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, model);
-    const dark = calls.filter((c) => c.fn === 'fillRect' && c.fill === '#000000');
+    const dark = calls.filter((c) => c.fn === 'fillRect' && c.fill === '#121623');
     expect(dark.length).toBe(model.qr?.modules.length);
     expect(calls.some((c) => c.fn === 'drawImage')).toBe(false);
     expect(texts(calls)).toContain('Ficha de emergencia');
@@ -49,7 +50,7 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
   it('sin QR no hay modulos ni texto del QR; microchip y datos si se dibujan', () => {
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, buildPetCardModel(input));
-    expect(calls.some((c) => c.fill === '#000000')).toBe(false);
+    expect(calls.some((c) => c.fn === 'fillRect' && c.fill === '#121623')).toBe(false);
     const all = texts(calls);
     expect(all).not.toContain('Ficha de emergencia');
     expect(all).toEqual(expect.arrayContaining(['Luna', 'Perro · Criollo', 'EDAD', '3 años y 4 meses', 'MICROCHIP', '985 112 004 558 213', 'tipi.pet', 'Carné digital']));
@@ -71,15 +72,16 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     expect(texts(calls).join('')).not.toContain('…');
   });
   it('[M-03] nombre en el limite del contrato (50) y mucho mas largo (170): el heroe no pasa de la foto y las filas no tocan el QR', () => {
-    const photoBottom = 15 * (PET_CARD_WIDTH / 100) + 5 * (PET_CARD_WIDTH / 100) + 30 * (PET_CARD_WIDTH / 100);
     const U = PET_CARD_WIDTH / 100;
-    const qrTop = PET_CARD_HEIGHT - 5 * U - 3.4 * U - 3 * U - (24 * U + 6 * U);
+    // Tema B: cabecera 4U + 14U, tarjeta a 3U, relleno 3U; la foto mide 27U. El QR (22U + 2 x 3U) se ancla sobre el pie (3.6U + 3.3U + 2.4U).
+    const photoBottom = 4 * U + 14 * U + 3 * U + 3 * U + 27 * U;
+    const qrTop = PET_CARD_HEIGHT - 3.6 * U - 3.3 * U - 2.4 * U - (22 * U + 6 * U);
     for (const name of ['W'.repeat(50), `${'Wolfgang '.repeat(6)}Wolfgang`.slice(0, 50), 'Wolfgang Amadeus '.repeat(10).trim().slice(0, 170), 'W'.repeat(170)]) {
       const model = buildPetCardModel({ ...input, name, breed: 'Perro de agua portugues de pelo largo y rizado muy muy largo', qrSvg: SVG });
       const { ctx, calls } = fakeCtx(fontAware);
       drawPetCard(ctx, model);
       const yOf = (text: string): number[] => calls.filter((c) => c.fn === 'fillText' && c.args[0] === text).map((c) => Number(c.args[2]));
-      const nameLines = calls.filter((c) => c.fn === 'fillText' && c.args[1] === 5 * U + 30 * U + 4.5 * U && String(c.args[0]).trim() !== '' && name.includes(String(c.args[0])));
+      const nameLines = calls.filter((c) => c.fn === 'fillText' && c.args[1] === 4 * U + 3 * U + 27 * U + 3.5 * U && String(c.args[0]).trim() !== '' && name.includes(String(c.args[0])));
       expect(nameLines.map((c) => String(c.args[0])).join('').replace(/\s/g, '')).toBe(name.replace(/\s/g, ''));
       expect(Math.max(...nameLines.map((c) => Number(c.args[2])))).toBeLessThanOrEqual(photoBottom);
       const rowTexts = model.rows.flatMap((r) => [r.label.toUpperCase(), r.value]);
@@ -117,7 +119,7 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, buildPetCardModel({ ...input, deceased: true, qrSvg: SVG }));
     expect(texts(calls)).toContain('EN MEMORIA');
-    expect(calls.some((c) => c.fill === '#000000')).toBe(false);
+    expect(calls.some((c) => c.fn === 'fillRect' && c.fill === '#121623')).toBe(false);
   });
 });
 

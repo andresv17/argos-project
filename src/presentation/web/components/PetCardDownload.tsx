@@ -122,31 +122,33 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false 
   };
 
   return (
-    <section aria-labelledby={`pet-card-title-${profile.id}`} data-testid="pet-card-download" className="grid min-w-0 gap-4 rounded-block border border-white bg-white p-5 shadow-glass">
-      <h3 id={`pet-card-title-${profile.id}`} ref={titleRef} tabIndex={-1} className="text-lg font-semibold focus:outline-none">
+    <section aria-labelledby={`pet-card-title-${profile.id}`} data-testid="pet-card-download" className="grid min-w-0 gap-4 rounded-panel border border-hairline bg-white p-card shadow-glass">
+      <h3 id={`pet-card-title-${profile.id}`} ref={titleRef} tabIndex={-1} className="font-display text-2xl tracking-tight text-midnight focus:outline-none">
         {PET_CARD_UI.title}
       </h3>
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
         <div className="mx-auto w-full max-w-sm min-w-0">
           {png === null ? (
-            <div role="img" aria-label={model.altText} className="grid aspect-[3/4] w-full place-items-center rounded-2xl border border-slate-300 bg-slate-100 p-4 text-center text-sm text-slate-800">
+            <div role="img" aria-label={model.altText} className="grid aspect-[3/4] w-full place-items-center rounded-block border border-hairline bg-slate-50 p-4 text-center text-sm text-text-muted">
               {failed ? null : PET_CARD_UI.preparing}
             </div>
           ) : (
-            <img src={png.dataUrl} alt={model.altText} width={1080} height={1440} data-testid="pet-card-preview" className="aspect-[3/4] w-full rounded-2xl border border-slate-300 object-contain" />
+            <img src={png.dataUrl} alt={model.altText} width={1080} height={1440} data-testid="pet-card-preview" className="aspect-[3/4] w-full rounded-block border border-hairline bg-slate-50 object-contain shadow-admin" />
           )}
         </div>
         <div className="grid min-w-0 gap-3">
-          {hasChip ? (
-            <label className="flex min-h-11 items-center gap-3 text-sm text-slate-900">
-              <input type="checkbox" className="h-5 w-5 accent-forest" checked={includeChip} onChange={(e) => { setNotice(null); setIncludeChip(e.target.checked); }} />
-              {PET_CARD_UI.includeMicrochip}
+          <div className="grid gap-1 rounded-block border border-hairline bg-slate-50 p-4">
+            {hasChip ? (
+              <label className="flex min-h-11 items-center gap-3 text-sm text-text-primary">
+                <input type="checkbox" className="h-5 w-5 accent-forest" checked={includeChip} onChange={(e) => { setNotice(null); setIncludeChip(e.target.checked); }} />
+                {PET_CARD_UI.includeMicrochip}
+              </label>
+            ) : null}
+            <label className="flex min-h-11 items-center gap-3 text-sm text-text-primary">
+              <input type="checkbox" className="h-5 w-5 accent-forest" checked={includeBirth} onChange={(e) => { setNotice(null); setIncludeBirth(e.target.checked); }} />
+              {PET_CARD_UI.includeBirthDate}
             </label>
-          ) : null}
-          <label className="flex min-h-11 items-center gap-3 text-sm text-slate-900">
-            <input type="checkbox" className="h-5 w-5 accent-forest" checked={includeBirth} onChange={(e) => { setNotice(null); setIncludeBirth(e.target.checked); }} />
-            {PET_CARD_UI.includeBirthDate}
-          </label>
+          </div>
           <div className="flex flex-wrap gap-3">
             {failed ? (
               <Button onClick={() => setAttempt((n) => n + 1)}>{PET_CARD_UI.retry}</Button>
@@ -168,9 +170,9 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false 
                 src={png.dataUrl}
                 fallbackRef={titleRef}
                 renderTrigger={({ ref, open }) => (
-                  <button type="button" ref={ref} onClick={open} className="min-h-12 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
+                  <Button ref={ref} variant="secondary" onClick={open}>
                     {PET_CARD_UI.fullSize}
-                  </button>
+                  </Button>
                 )}
               />
             )}
@@ -187,14 +189,14 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false 
             </StatusBubble>
           ) : null}
           {preparing && photoReady ? (
-            <p aria-live="polite" className="text-sm text-slate-800">
+            <p aria-live="polite" className="text-sm text-text-muted">
               {PET_CARD_UI.preparingNote}
             </p>
           ) : null}
           {notice === null ? null : <StatusBubble variant={NOTICE_VARIANT[notice.kind]}>{notice.text}</StatusBubble>}
-          {!canShare ? <p className="text-sm text-slate-800">{PET_CARD_UI.noShare}</p> : null}
-          {qrCardOff && !deceased ? <p aria-live="polite" className="text-sm text-slate-800">{PET_CARD_UI.cardOffNote}</p> : null}
-          {deceased ? <p className="text-sm text-slate-800">{PET_CARD_UI.memorialNote}</p> : model.qr === null ? <p className="text-sm text-slate-800">{PET_CARD_TEXTS.noQrNote}</p> : null}
+          {!canShare ? <p className="text-sm text-text-muted">{PET_CARD_UI.noShare}</p> : null}
+          {qrCardOff && !deceased ? <p aria-live="polite" className="text-sm text-text-muted">{PET_CARD_UI.cardOffNote}</p> : null}
+          {deceased ? <p className="text-sm text-text-muted">{PET_CARD_UI.memorialNote}</p> : model.qr === null ? <p className="text-sm text-text-muted">{PET_CARD_TEXTS.noQrNote}</p> : null}
         </div>
       </div>
     </section>

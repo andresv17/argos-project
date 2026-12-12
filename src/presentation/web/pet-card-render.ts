@@ -11,12 +11,18 @@ import { pngDataUrlToBlob } from './emergency-view.ts';
 import { cardCaps, PET_CARD_HEIGHT, PET_CARD_WIDTH, type PetCardModel } from './pet-card-view.ts';
 import { avatarImagePath } from './view-model.ts';
 
-const FOREST = '#1F3D36';
-const CREAM = '#F6F1E4';
-const SAND = '#EFE8D8';
-const INK = '#14231F';
-const SOFT = '#3b4a45';
-const BAND = '#F4EFE8';
+/** Colores del carné: cada uno es un token de `tailwind.config.ts` (alternativa B aprobada por Neo, 2026-12-11; familia forest con acento lime, sin crema ni clay). */
+const MIDNIGHT = '#121623'; // colors.midnight
+const FOREST = '#1F3D36'; // colors.forest
+const LIME = '#C5F35A'; // colors.lime
+const HAIRLINE = '#E2E8F0'; // colors.hairline
+const TEXT = '#14231F'; // colors['text-primary']
+const MUTED = '#475569'; // colors['text-muted']
+const WHITE = '#ffffff'; // colors['surface-solid']
+const SLATE_50 = '#F8FAFC'; // ADN: fondo frío (slate-50)
+/** Sombras del ADN: `shadow-hero` y `shadow-glass`. */
+const SHADOW_HERO = 'rgba(18, 22, 35, 0.2)';
+const SHADOW_GLASS = 'rgba(15, 23, 42, 0.1)';
 const DISPLAY = '"Tipi Display", Inter, sans-serif';
 const BODY = 'Inter, ui-sans-serif, system-ui, sans-serif';
 /** 1 % del ancho (equivale a 1 cqw del prototipo). */
@@ -92,85 +98,116 @@ function fitFont(ctx: CanvasRenderingContext2D, text: string, weight: number, fa
   return px;
 }
 
-/** Pinta el carné completo en `ctx` (canvas 1080x1440). Pura respecto a su entrada: sin DOM salvo `Path2D` (opcional). */
+/** Pinta el carné completo en `ctx` (canvas 1080x1440). Pura respecto a su entrada: sin DOM salvo `Path2D` (opcional). Tema B: cabecera con degradado midnight → forest, pastilla lime, tarjetas blancas con borde hairline sobre slate-50. */
 export function drawPetCard(ctx: CanvasRenderingContext2D, model: PetCardModel, assets: PetCardAssets = {}): void {
   const W = PET_CARD_WIDTH;
   const H = PET_CARD_HEIGHT;
-  const pad = 5 * U;
+  const pad = 4 * U;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
 
-  // Fondo opaco y marco.
-  ctx.fillStyle = CREAM;
+  // Fondo frío opaco, sin marco ni barras.
+  ctx.fillStyle = SLATE_50;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = FOREST;
-  ctx.fillRect(0, 0, W, 4);
-  ctx.fillRect(0, H - 4, W, 4);
-  ctx.fillRect(0, 0, 4, H);
-  ctx.fillRect(W - 4, 0, 4, H);
 
-  // Banda superior con símbolo Tipi, marca y tipo de carné.
-  const bandH = 15 * U;
-  ctx.fillStyle = FOREST;
-  ctx.fillRect(0, 0, W, bandH);
-  const symbolSize = 9 * U;
-  const symbolX = 5.5 * U;
-  const symbolY = (bandH - symbolSize) / 2;
+  // Cabecera: panel hero con degradado midnight -> forest a 135 grados y sombra hero.
+  const hx = pad;
+  const hy = pad;
+  const hw = W - 2 * pad;
+  const hh = 14 * U;
+  ctx.save();
+  ctx.shadowColor = SHADOW_HERO;
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 20;
+  const gradient = ctx.createLinearGradient(hx, hy, hx + hw, hy + hh);
+  gradient.addColorStop(0, MIDNIGHT);
+  gradient.addColorStop(1, FOREST);
+  roundedRect(ctx, hx, hy, hw, hh, 4 * U);
+  ctx.fillStyle = gradient;
+  ctx.fill();
+  ctx.restore();
+  const symbolSize = 8 * U;
+  const symbolX = hx + 3.5 * U;
+  const symbolY = hy + (hh - symbolSize) / 2;
   if (typeof Path2D === 'function') {
     ctx.save();
     ctx.translate(symbolX, symbolY);
     ctx.scale(symbolSize / 120, symbolSize / 120);
-    ctx.fillStyle = SAND;
+    ctx.fillStyle = WHITE;
     ctx.fill(new Path2D(SYMBOL_FILL), 'evenodd');
-    ctx.strokeStyle = SAND;
+    ctx.strokeStyle = WHITE;
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';
     ctx.stroke(new Path2D('M50 6 L61 30 M70 6 L59 30'));
     ctx.restore();
   }
-  ctx.fillStyle = BAND;
-  ctx.font = `800 ${6.5 * U}px ${DISPLAY}`;
-  ctx.fillText('Tipi', symbolX + symbolSize + 2.5 * U, bandH / 2 + 2.3 * U);
-  ctx.font = `600 ${3.6 * U}px ${BODY}`;
-  ctx.textAlign = 'right';
-  ctx.fillText(cardCaps(model.kindLabel), W - 5.5 * U, bandH / 2 + 1.3 * U);
+  ctx.fillStyle = WHITE;
+  ctx.font = `800 ${6.6 * U}px ${DISPLAY}`;
+  ctx.fillText('Tipi', symbolX + symbolSize + 2.4 * U, hy + hh / 2 + 2.3 * U);
+  // Pastilla del tipo de carné: lime (vivo) o blanca (en memoria).
+  ctx.font = `600 ${3.2 * U}px ${BODY}`;
+  const kind = cardCaps(model.kindLabel);
+  const pillW = ctx.measureText(kind).width + 4.4 * U;
+  const pillH = 6.4 * U;
+  const pillX = hx + hw - 3.5 * U - pillW;
+  const pillY = hy + (hh - pillH) / 2;
+  roundedRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+  ctx.fillStyle = model.memorial ? WHITE : LIME;
+  ctx.fill();
+  ctx.fillStyle = model.memorial ? MIDNIGHT : FOREST;
+  ctx.textAlign = 'center';
+  ctx.fillText(kind, pillX + pillW / 2, pillY + pillH / 2 + 1.15 * U);
   ctx.textAlign = 'left';
 
-  // Héroe: foto o inicial, nombre por tramos y especie · raza.
-  const photoSize = 30 * U;
-  const photoX = pad;
-  const photoY = bandH + pad;
-  roundedRect(ctx, photoX, photoY, photoSize, photoSize, 5 * U);
-  ctx.fillStyle = SAND;
+  // Tarjeta de identidad (blanca, borde hairline, sombra glass): foto o inicial, nombre por tramos y especie · raza.
+  const photoSize = 27 * U;
+  const cardPad = 3 * U;
+  const cardY = hy + hh + 3 * U;
+  const cardH = photoSize + 2 * cardPad;
+  ctx.save();
+  ctx.shadowColor = SHADOW_GLASS;
+  ctx.shadowBlur = 32;
+  ctx.shadowOffsetY = 8;
+  roundedRect(ctx, pad, cardY, W - 2 * pad, cardH, 4 * U);
+  ctx.fillStyle = WHITE;
   ctx.fill();
+  ctx.restore();
+  roundedRect(ctx, pad, cardY, W - 2 * pad, cardH, 4 * U);
+  ctx.strokeStyle = HAIRLINE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  const photoX = pad + cardPad;
+  const photoY = cardY + cardPad;
+  ctx.save();
+  roundedRect(ctx, photoX, photoY, photoSize, photoSize, 3 * U);
+  ctx.clip();
   const photo = assets.photo ?? null;
   if (photo !== null) {
-    ctx.save();
-    roundedRect(ctx, photoX, photoY, photoSize, photoSize, 5 * U);
-    ctx.clip();
     const { sx, sy, side } = coverSource({ width: photo.width, height: photo.height }, photo.focus);
     ctx.drawImage(photo.bitmap, sx, sy, side, side, photoX, photoY, photoSize, photoSize);
-    ctx.restore();
   } else {
+    ctx.fillStyle = HAIRLINE;
+    ctx.fillRect(photoX, photoY, photoSize, photoSize);
     ctx.fillStyle = FOREST;
-    ctx.font = `800 ${17 * U}px ${DISPLAY}`;
+    ctx.font = `800 ${16 * U}px ${DISPLAY}`;
     ctx.textAlign = 'center';
-    ctx.fillText(model.initial, photoX + photoSize / 2, photoY + photoSize / 2 + 6 * U);
+    ctx.fillText(model.initial, photoX + photoSize / 2, photoY + photoSize / 2 + 5.6 * U);
     ctx.textAlign = 'left';
   }
-  roundedRect(ctx, photoX, photoY, photoSize, photoSize, 5 * U);
-  ctx.strokeStyle = FOREST;
-  ctx.lineWidth = 5;
+  ctx.restore();
+  roundedRect(ctx, photoX, photoY, photoSize, photoSize, 3 * U);
+  ctx.strokeStyle = HAIRLINE;
+  ctx.lineWidth = 2;
   ctx.stroke();
 
-  const textX = photoX + photoSize + 4.5 * U;
-  const textW = W - pad - textX;
-  // Subtítulo (especie · raza) primero: su altura se descuenta del bloque del nombre para que el héroe nunca crezca más que la foto.
-  const subLead = 4.2 * U * 1.3;
-  ctx.font = `600 ${4.2 * U}px ${BODY}`;
+  const textX = photoX + photoSize + 3.5 * U;
+  const textW = W - pad - cardPad - textX;
+  // Subtítulo (especie · raza) primero: su altura se descuenta del bloque del nombre para que la tarjeta nunca crezca más que la foto.
+  const subLead = 4.1 * U * 1.3;
+  ctx.font = `600 ${4.1 * U}px ${BODY}`;
   const subtitleLines = model.subtitle === '' ? [] : wrapText(ctx, model.subtitle, textW);
-  // El nombre baja de letra (paso de 2 px, mínimo NAME_MIN_PX) hasta caber entre el borde superior de la foto y su borde inferior; así las filas y el QR no se solapan (M-03; el contrato limita el nombre a 50).
-  const nameBudget = photoSize - 1.5 * U - subtitleLines.length * subLead;
+  // El nombre baja de letra (paso de 2 px, mínimo NAME_MIN_PX) hasta caber junto a la foto; así las filas y el QR no se solapan (M-03; el contrato limita el nombre a 50).
+  const nameBudget = photoSize - 4 * U - subtitleLines.length * subLead;
   let namePx = model.nameFontPx;
   let nameLines: string[];
   for (;;) {
@@ -180,82 +217,98 @@ export function drawPetCard(ctx: CanvasRenderingContext2D, model: PetCardModel, 
     namePx -= 2;
   }
   let y = photoY;
-  ctx.fillStyle = FOREST;
+  ctx.fillStyle = MIDNIGHT;
   const nameLead = namePx * 1.1;
   for (const line of nameLines) {
     y += nameLead;
     ctx.fillText(line, textX, y - namePx * 0.15);
   }
-  y += 1.5 * U;
+  y += 1.2 * U;
   if (subtitleLines.length > 0) {
-    ctx.fillStyle = INK;
-    ctx.font = `600 ${4.2 * U}px ${BODY}`;
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 ${4.1 * U}px ${BODY}`;
     for (const line of subtitleLines) {
       y += subLead;
-      ctx.fillText(line, textX, y - 4.2 * U * 0.2);
+      ctx.fillText(line, textX, y - 4.1 * U * 0.2);
     }
   }
-  let cursor = Math.max(photoY + photoSize, y) + 4 * U;
+  // Acento forest: pastilla redondeada bajo el subtítulo.
+  roundedRect(ctx, textX, y + 2.2 * U, 6 * U, 1.1 * U, 0.55 * U);
+  ctx.fillStyle = FOREST;
+  ctx.fill();
+  const cursor = cardY + cardH + 3 * U;
 
-  // Filas de datos en dos columnas; solo existen las que tienen dato.
-  const gapX = 4 * U;
-  const colW = (W - 2 * pad - gapX) / 2;
-  const rowH = 12 * U;
+  // Mosaicos de datos en dos columnas (blancos, borde hairline); solo existen los que tienen dato.
+  const gap = 2.6 * U;
+  const colW = (W - 2 * pad - gap) / 2;
+  const tileH = 13 * U;
   model.rows.forEach((row, index) => {
-    const col = index % 2;
-    const x = pad + col * (colW + gapX);
-    const top = cursor + Math.floor(index / 2) * (rowH + 3 * U);
-    ctx.fillStyle = FOREST;
-    ctx.fillRect(x, top, colW, 5);
-    ctx.fillStyle = SOFT;
-    ctx.font = `600 ${3.2 * U}px ${BODY}`;
-    ctx.fillText(cardCaps(row.label), x, top + 1.5 * U + 3.2 * U + 5);
-    ctx.fillStyle = INK;
-    const px = fitFont(ctx, row.value, 600, BODY, 4.4 * U, 2.6 * U, colW);
-    ctx.fillText(row.value, x, top + 1.5 * U + 3.2 * U + 5 + 0.5 * U + px * 1.05);
+    const x = pad + (index % 2) * (colW + gap);
+    const top = cursor + Math.floor(index / 2) * (tileH + gap);
+    roundedRect(ctx, x, top, colW, tileH, 3 * U);
+    ctx.fillStyle = WHITE;
+    ctx.fill();
+    ctx.strokeStyle = HAIRLINE;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 ${2.9 * U}px ${BODY}`;
+    ctx.fillText(cardCaps(row.label), x + 2.6 * U, top + 5.6 * U);
+    ctx.fillStyle = MIDNIGHT;
+    fitFont(ctx, row.value, 600, BODY, 4.3 * U, 2.6 * U, colW - 5.2 * U);
+    ctx.fillText(row.value, x + 2.6 * U, top + tileH - 3 * U);
   });
-  if (model.rows.length > 0) cursor += Math.ceil(model.rows.length / 2) * (rowH + 3 * U);
 
   // Pie.
-  const footY = H - pad;
-  ctx.fillStyle = SOFT;
-  ctx.font = `600 ${3.4 * U}px ${BODY}`;
+  const footY = H - 3.6 * U;
+  ctx.fillStyle = MUTED;
+  ctx.font = `600 ${3.3 * U}px ${BODY}`;
   ctx.fillText(model.footLeft, pad, footY);
   ctx.textAlign = 'right';
   ctx.fillText(model.footRight, W - pad, footY);
   ctx.textAlign = 'left';
 
-  // QR de emergencia (solo con módulos reales): caja blanca anclada sobre el pie.
+  // QR de emergencia (solo con módulos reales): tarjeta blanca anclada sobre el pie; módulos midnight sobre blanco.
   if (model.qr !== null) {
-    const qrSize = 24 * U;
+    const qrSize = 22 * U;
     const boxPad = 3 * U;
     const boxH = qrSize + 2 * boxPad;
-    const boxY = footY - 3.4 * U - 3 * U - boxH;
+    const boxY = footY - 3.3 * U - 2.4 * U - boxH;
+    ctx.save();
+    ctx.shadowColor = SHADOW_GLASS;
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 8;
     roundedRect(ctx, pad, boxY, W - 2 * pad, boxH, 4 * U);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = WHITE;
     ctx.fill();
-    ctx.strokeStyle = FOREST;
-    ctx.lineWidth = 5;
+    ctx.restore();
+    roundedRect(ctx, pad, boxY, W - 2 * pad, boxH, 4 * U);
+    ctx.strokeStyle = HAIRLINE;
+    ctx.lineWidth = 2;
     ctx.stroke();
     const scale = Math.max(1, Math.floor(qrSize / model.qr.dim));
     const drawn = scale * model.qr.dim;
     const qx = pad + boxPad + (qrSize - drawn) / 2;
     const qy = boxY + boxPad + (qrSize - drawn) / 2;
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = WHITE;
     ctx.fillRect(qx, qy, drawn, drawn);
-    ctx.fillStyle = '#000000';
+    ctx.fillStyle = MIDNIGHT;
     for (const [mx, my] of model.qr.modules) ctx.fillRect(qx + mx * scale, qy + my * scale, scale, scale);
-    const tx = pad + boxPad + qrSize + 4.5 * U;
+    const tx = pad + boxPad + qrSize + 4 * U;
     const tw = W - pad - boxPad - tx;
-    let ty = boxY + boxPad + 2 * U;
+    let ty = boxY + boxPad + 3.5 * U;
     ctx.fillStyle = FOREST;
-    ctx.font = `600 ${4.6 * U}px ${BODY}`;
-    ty += 4.6 * U;
-    ctx.fillText(model.qr.title, tx, ty);
-    ctx.fillStyle = INK;
-    ctx.font = `400 ${3.9 * U}px ${BODY}`;
+    ctx.beginPath();
+    ctx.arc(tx + 0.9 * U, ty + 0.2 * U, 0.9 * U, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = FOREST;
+    ctx.font = `800 ${4.4 * U}px ${DISPLAY}`;
+    ty += 2.2 * U;
+    ctx.fillText(model.qr.title, tx + 2.8 * U, ty + 0.6 * U);
+    ctx.fillStyle = TEXT;
+    ctx.font = `400 ${3.8 * U}px ${BODY}`;
     for (const line of wrapText(ctx, model.qr.text, tw)) {
-      ty += 3.9 * U * 1.35;
+      ty += 3.8 * U * 1.4;
       ctx.fillText(line, tx, ty);
     }
   }

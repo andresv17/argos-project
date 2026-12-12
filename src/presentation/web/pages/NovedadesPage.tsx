@@ -17,7 +17,6 @@ import { useSession } from '../session.tsx';
 
 export const NOVEDADES_TEXT = {
   title: 'Novedades de Tipi',
-  lead: 'Lo nuevo que hicimos para cuidar mejor a tu mascota. Sin tecnicismos.',
   listLabel: 'Versiones publicadas',
   latestTag: 'Última versión',
   more: 'Leer más',
@@ -30,9 +29,11 @@ export const NOVEDADES_TEXT = {
   newer: 'Versión siguiente',
 } as const;
 
-const LINK = 'inline-flex min-h-11 items-center rounded-sm font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON = 'inline-flex min-h-12 items-center justify-center rounded-full border-2 border-primary px-5 py-2 text-center text-base font-bold text-primary hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON_PRIMARY = 'inline-flex min-h-12 items-center justify-center rounded-full border-2 border-midnight bg-midnight px-5 py-2 text-center text-base font-bold text-white hover:bg-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const LINK = 'inline-flex min-h-11 w-fit items-center rounded-block font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const BUTTON = 'inline-flex min-h-12 items-center justify-center rounded-panel border border-primary bg-white px-5 py-2 text-center text-base font-semibold text-primary shadow-sm hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const BUTTON_PRIMARY = 'inline-flex min-h-12 items-center justify-center rounded-panel bg-midnight px-5 py-2 text-center text-base font-semibold text-white shadow-lg shadow-midnight/10 hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const HERO = 'relative isolate grid gap-3 overflow-hidden rounded-hero bg-hero-gradient p-card text-white shadow-hero md:p-12';
+const PANEL = 'grid min-w-0 gap-3 rounded-panel border border-hairline bg-white p-card text-text-primary shadow-glass';
 
 export type NovedadesRoute = { readonly kind: 'list' } | { readonly kind: 'version'; readonly entry: NovedadEntry; readonly older: NovedadEntry | null; readonly newer: NovedadEntry | null } | { readonly kind: 'not-found' };
 
@@ -46,12 +47,12 @@ export function resolveNovedadesRoute(entries: readonly NovedadEntry[], slug: st
   return { kind: 'version', entry: shown[index]!, newer: index > 0 ? shown[index - 1]! : null, older: shown[index + 1] ?? null };
 }
 
-function VersionMeta({ entry, latest }: { readonly entry: NovedadEntry; readonly latest: boolean }): JSX.Element {
+function VersionMeta({ entry, latest, onHero = false }: { readonly entry: NovedadEntry; readonly latest: boolean; readonly onHero?: boolean }): JSX.Element {
   const date = formatCivilDateLong(entry.date);
   return (
-    <p className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
-      <span className="inline-flex min-h-7 items-center rounded-full bg-primary px-3 text-sm font-bold text-white">Versión {entry.version}</span>
-      {latest ? <span className="inline-flex min-h-7 items-center rounded-full border border-primary bg-white px-3 text-sm font-bold text-primary">{NOVEDADES_TEXT.latestTag}</span> : null}
+    <p className={`flex flex-wrap items-center gap-2 text-sm ${onHero ? 'text-white/80' : 'text-text-muted'}`}>
+      <span className={`inline-flex min-h-7 items-center rounded-full px-3 text-sm font-semibold ${onHero ? 'bg-white text-midnight' : 'bg-midnight text-white'}`}>Versión {entry.version}</span>
+      {latest ? <span className="inline-flex min-h-7 items-center rounded-full bg-lime px-3 text-sm font-semibold text-forest">{NOVEDADES_TEXT.latestTag}</span> : null}
       {date === null ? null : <time dateTime={entry.date}>{date}</time>}
     </p>
   );
@@ -60,38 +61,43 @@ function VersionMeta({ entry, latest }: { readonly entry: NovedadEntry; readonly
 /** Contenido de la pagina (puro: se puede pintar sin efectos). El `h1` recibe el foco al cambiar de vista desde `NovedadesPage`. */
 export function NovedadesView({ entries, route, headingRef }: { readonly entries: readonly NovedadEntry[]; readonly route: NovedadesRoute; readonly headingRef?: React.Ref<HTMLHeadingElement> }): JSX.Element {
   const shown = visibleNovedades(entries);
-  const h1 = 'font-display text-3xl tracking-tight text-primary outline-none sm:text-4xl';
+  const h1 = 'font-display text-3xl tracking-tight text-white outline-none sm:text-4xl [overflow-wrap:anywhere]';
   if (route.kind === 'not-found') {
     return (
       <div className="grid gap-4">
-        <div className="grid gap-2 rounded-2xl border border-dashed border-slate-500 bg-white p-6 text-center">
+        <section className={HERO}>
           <h1 ref={headingRef} tabIndex={-1} className={h1}>
             {NOVEDADES_TEXT.notFoundTitle}
           </h1>
+        </section>
+        <div className={`${PANEL} text-center`}>
           <p className="text-base text-text-primary">{NOVEDADES_TEXT.notFound}</p>
+          <Link to="/novedades" className={`${BUTTON_PRIMARY} w-full sm:mx-auto sm:w-auto`}>
+            {NOVEDADES_TEXT.all}
+          </Link>
         </div>
-        <Link to="/novedades" className={BUTTON_PRIMARY}>
-          {NOVEDADES_TEXT.all}
-        </Link>
       </div>
     );
   }
   if (route.kind === 'version') {
     const { entry, older, newer } = route;
     return (
-      <article className="grid gap-4" aria-labelledby="novedades-version-title">
-        <VersionMeta entry={entry} latest={shown[0]?.version === entry.version} />
-        <h1 id="novedades-version-title" ref={headingRef} tabIndex={-1} className={h1}>
-          {entry.headline}
-        </h1>
+      <div className="grid gap-4">
+        <section className={HERO}>
+          <VersionMeta entry={entry} latest={shown[0]?.version === entry.version} onHero />
+          <h1 id="novedades-version-title" ref={headingRef} tabIndex={-1} className={h1}>
+            {entry.headline}
+          </h1>
+        </section>
+        <article className={`${PANEL} gap-5`} aria-labelledby="novedades-version-title">
         <p className="text-base leading-relaxed text-text-primary">{entry.summary}</p>
         {entry.sections.map((section) => (
-          <section key={section.heading} className="grid gap-2">
-            <h2 className="text-lg font-bold text-primary">{section.heading}</h2>
+          <section key={section.heading} className="grid gap-2 rounded-block border border-hairline bg-slate-50 p-4">
+            <h2 className="font-display text-xl tracking-tight text-midnight">{section.heading}</h2>
             {section.items.length === 1 ? (
               <p className="text-base leading-relaxed text-text-primary">{section.items[0]}</p>
             ) : (
-              <ul className="list-disc space-y-1.5 pl-6 text-base leading-relaxed text-text-primary">
+              <ul className="list-disc space-y-1.5 pl-6 text-base leading-relaxed text-text-primary marker:text-terracota">
                 {section.items.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
@@ -99,7 +105,7 @@ export function NovedadesView({ entries, route, headingRef }: { readonly entries
             )}
           </section>
         ))}
-        <nav aria-label="Otras versiones" className="grid gap-2 sm:grid-cols-2">
+        <nav aria-label="Otras versiones" className="grid gap-3 sm:grid-cols-2">
           {older === null ? null : (
             <Link to={`/novedades/${versionToSlug(older.version)}`} rel="prev" className={BUTTON}>
               ← {NOVEDADES_TEXT.older} {older.version}
@@ -114,27 +120,29 @@ export function NovedadesView({ entries, route, headingRef }: { readonly entries
             {NOVEDADES_TEXT.all}
           </Link>
         </nav>
-      </article>
+        </article>
+      </div>
     );
   }
   return (
     <div className="grid gap-4">
-      <h1 ref={headingRef} tabIndex={-1} className={h1}>
-        {NOVEDADES_TEXT.title}
-      </h1>
+      <section data-testid="novedades-hero" className={HERO}>
+        <h1 ref={headingRef} tabIndex={-1} className={h1}>
+          {NOVEDADES_TEXT.title}
+        </h1>
+      </section>
       {shown.length === 0 ? (
-        <div className="grid gap-2 rounded-2xl border border-dashed border-slate-500 bg-white p-6 text-center">
-          <h2 className="text-lg font-bold text-text-primary">{NOVEDADES_TEXT.emptyTitle}</h2>
+        <div className={`${PANEL} gap-2 text-center`}>
+          <h2 className="font-display text-xl tracking-tight text-midnight">{NOVEDADES_TEXT.emptyTitle}</h2>
           <p className="text-base text-text-primary">{NOVEDADES_TEXT.empty}</p>
         </div>
       ) : (
         <>
-          <p className="text-base text-text-primary">{NOVEDADES_TEXT.lead}</p>
           <ul aria-label={NOVEDADES_TEXT.listLabel} className="grid gap-4">
             {shown.map((entry, index) => (
-              <li key={entry.version} className={`grid min-w-0 gap-2 rounded-2xl p-4 ${index === 0 ? 'border-2 border-primary bg-accent-soft' : 'border border-hairline bg-white'}`}>
+              <li key={entry.version} className={`${PANEL}${index === 0 ? ' ring-2 ring-lime' : ''}`}>
                 <VersionMeta entry={entry} latest={index === 0} />
-                <h2 className="text-lg font-bold leading-snug text-midnight [overflow-wrap:anywhere]">{entry.headline}</h2>
+                <h2 className="font-display text-2xl leading-tight tracking-tight text-midnight [overflow-wrap:anywhere]">{entry.headline}</h2>
                 <p className="text-base leading-relaxed text-text-primary">{entry.summary}</p>
                 <Link to={`/novedades/${versionToSlug(entry.version)}`} className={LINK}>
                   {NOVEDADES_TEXT.more}
@@ -177,14 +185,14 @@ export function NovedadesPage({ entries = NOVEDADES }: { readonly entries?: read
   const view = <NovedadesView entries={entries} route={route} headingRef={headingRef} />;
   const back = portal ? <BackLink to="/">Volver a Mascotas</BackLink> : <BackLink to="/login">Volver a Tipi</BackLink>;
   return (
-    <div lang="es" className={portal ? 'grid min-w-0 gap-4' : 'min-h-screen'}>
+    <div lang="es" className={portal ? 'grid min-w-0 gap-4' : 'min-h-screen bg-slate-50 [background-image:none]'}>
       {portal ? back : <PublicHeader width="max-w-4xl" />}
       <div className={portal ? 'mx-auto w-full max-w-3xl' : 'mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10'}>
         {portal ? null : <div className="mb-4">{back}</div>}
         {portal ? (
-          <div className="break-words rounded-[2.5rem] border border-white bg-white p-6 text-text-primary shadow-glass sm:p-8">{view}</div>
+          <div className="break-words text-text-primary">{view}</div>
         ) : (
-          <main id="main-content" className="break-words rounded-[2.5rem] border border-white bg-white p-6 text-text-primary shadow-glass sm:p-8">
+          <main id="main-content" className="break-words text-text-primary">
             {view}
           </main>
         )}

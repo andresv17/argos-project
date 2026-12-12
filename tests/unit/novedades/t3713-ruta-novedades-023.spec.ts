@@ -52,7 +52,7 @@ describe('T3713 vistas (REQ-NOV23-001, REQ-NOV23-004)', () => {
     expect(html).toContain('href="/novedades/v1-3-0"');
     expect(html).not.toContain('v1-2-0');
     expect((html.match(new RegExp(NOVEDADES_TEXT.latestTag, 'g')) ?? []).length).toBe(1);
-    expect(html).toContain('border-2 border-primary');
+    expect(html).toContain('ring-2 ring-lime');
     expect(html).toContain(`aria-label="${NOVEDADES_TEXT.listLabel}"`);
     expect(html).toContain('<time dateTime="');
   });
