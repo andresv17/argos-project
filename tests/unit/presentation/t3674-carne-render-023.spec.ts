@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', () => {
-  it('con QR dibuja cada modulo con fillRect (sin Image ni drawImage del SVG)', () => {
+  it('REQ-CAR23-001, REQ-CAR23-003, SC-023-008: con QR dibuja cada modulo con fillRect (sin Image ni drawImage del SVG)', () => {
     vi.stubGlobal('Image', () => { throw new Error('new Image() prohibido (leccion 2026-11-28)'); });
     const model = buildPetCardModel({ ...input, qrSvg: SVG });
     const { ctx, calls } = fakeCtx();

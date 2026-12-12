@@ -9,7 +9,7 @@ import { DomainError } from '../../src/generated/index.ts';
 const TODAY = '2026-12-10';
 
 describe('T3515 parseCivilDate: solo calendario real YYYY-MM-DD [EDGE-023-004]', () => {
-  it('acepta fechas reales y el 29 de febrero solo en anio bisiesto', () => {
+  it('EDGE-023-004: acepta fechas reales y el 29 de febrero solo en anio bisiesto', () => {
     expect(parseCivilDate('2000-02-29')).toEqual({ year: 2000, month: 2, day: 29 });
     expect(parseCivilDate('2024-02-29')).toEqual({ year: 2024, month: 2, day: 29 });
     expect(parseCivilDate('1900-02-29')).toBeNull(); // 1900 no es bisiesto
@@ -47,7 +47,7 @@ describe('T3515 ageInYears: años cumplidos en el dia civil [EDGE-023-004]', () 
 });
 
 describe('T3515 isAdultBirthDate: >= 18 y <= 120 [REQ-AUT23-003, EDGE-023-004]', () => {
-  it('exactamente 18 hoy es valido; 17 anios y 364 dias no', () => {
+  it('REQ-AUT23-003: exactamente 18 hoy es valido; 17 anios y 364 dias no', () => {
     expect(isAdultBirthDate('2008-12-10', TODAY)).toBe(true);
     expect(isAdultBirthDate('2008-12-11', TODAY)).toBe(false);
   });

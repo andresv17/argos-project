@@ -56,7 +56,7 @@ const photoKeys = (storage: ControlledStorage): Promise<string[]> => storage.key
 const photoRows = (): Promise<number> => api.deps.uow.runInTransaction(async (r) => (await r.careActionPhotos.listDue('9999-01-01T00:00:00.000Z', 1000)).length);
 
 describe('interruptor: apagado por defecto (fail-closed)', () => {
-  it('sin carePhotoEnabled los cuatro endpoints responden el 404 uniforme y no se escribe nada', async () => {
+  it('EDGE-023-011, SC-023-009: sin carePhotoEnabled los cuatro endpoints responden el 404 uniforme y no se escribe nada', async () => {
     const { storage, owner, routineId } = await setup(false);
     const id = await logAs(owner, routineId);
     const put = await putPhoto(owner, id, jpegWithExif());
@@ -73,7 +73,7 @@ describe('interruptor: apagado por defecto (fail-closed)', () => {
 });
 
 describe('cuenta: adjuntar (REQ-FOT23-001, REQ-FOT23-002)', () => {
-  it('JPEG con EXIF/GPS: sale limpio, clave care/<pet>/photo/<id>, purgeAfter = +90 dias y GET devuelve URL firmada de 300 s con no-store', async () => {
+  it('REQ-FOT23-001, REQ-FOT23-002: JPEG con EXIF/GPS: sale limpio, clave care/<pet>/photo/<id>, purgeAfter = +90 dias y GET devuelve URL firmada de 300 s con no-store', async () => {
     const { storage, owner, routineId } = await setup();
     const id = await logAs(owner, routineId);
     const original = jpegWithExif({ orientation: 6 });
@@ -159,7 +159,7 @@ describe('cuidador con cuenta: fin del acceso, visibilidad y revocacion (REQ-FOT
     expect([200, 201]).toContain(r.status);
   }
 
-  it('BASIC_LOG con care_until: purgeAfter = fin de ese dia en Bogota; la cuenta ve la propia, el titular la ve, VIEW_ONLY no ve ninguna', async () => {
+  it('REQ-FOT23-003: BASIC_LOG con care_until: purgeAfter = fin de ese dia en Bogota; la cuenta ve la propia, el titular la ve, VIEW_ONLY no ve ninguna', async () => {
     const { owner, maria, routineId } = await setup();
     await grant(owner, { level: 'BASIC_LOG', careUntil: '2026-11-27' });
     const id = await logAs(maria, routineId);
@@ -231,7 +231,7 @@ describe('enlace temporal: POST /care-links/photo (REQ-FOT23-004; B3)', () => {
     return (r.json as { entryId: string }).entryId;
   };
 
-  it('adjunta por token en el cuerpo multipart: 200 con purgeAfter = vencimiento del enlace; no-store/noindex; sin EXIF; el titular la ve como LINK sin datos del enlace', async () => {
+  it('REQ-FOT23-004: adjunta por token en el cuerpo multipart: 200 con purgeAfter = vencimiento del enlace; no-store/noindex; sin EXIF; el titular la ve como LINK sin datos del enlace', async () => {
     const { storage, owner, routineId } = await setup();
     const one = await link(owner);
     const id = await linkLog(one.token, routineId);

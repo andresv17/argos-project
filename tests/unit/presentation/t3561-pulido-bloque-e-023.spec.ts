@@ -43,7 +43,7 @@ function SolicitudesViewForTest(): string {
 }
 
 describe('T3552 banner estándar de Solicitudes [REQ-UXP23-001]', () => {
-  it('usa PortalHero con burbuja «Bandeja», sin subtítulo (orden de Neo) y un único h1 «Solicitudes»', () => {
+  it('REQ-UXP23-001, SC-023-005: usa PortalHero con burbuja «Bandeja», sin subtítulo (orden de Neo) y un único h1 «Solicitudes»', () => {
     const html = SolicitudesViewForTest();
     expect(html).toContain('Bandeja');
     expect(html).not.toContain('Lo que espera tu respuesta');
@@ -56,7 +56,7 @@ describe('T3552 banner estándar de Solicitudes [REQ-UXP23-001]', () => {
 
 describe('T3553 PetForm con foto primero y tres secciones [REQ-UXP23-002]', () => {
   const html = renderToStaticMarkup(h(PetForm, { profile: null, onSubmit: asyncNoop, onCancel: noop }));
-  it('orden: Foto de perfil, Datos básicos, Salud y registro, Hogar', () => {
+  it('REQ-UXP23-002: orden: Foto de perfil, Datos básicos, Salud y registro, Hogar', () => {
     const at = ['Foto de perfil', 'Datos básicos', 'Salud y registro', 'Hogar'].map((t) => html.indexOf(`>${t}<`));
     expect(at.every((i) => i > -1)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -75,7 +75,7 @@ describe('T3553 PetForm con foto primero y tres secciones [REQ-UXP23-002]', () =
 });
 
 describe('T3555 estado vacío ilustrativo de Escena [REQ-UXP23-004]', () => {
-  it('ilustración accesible con el copy aprobado y sin «?» ni «Aún no hay imagen»', () => {
+  it('REQ-UXP23-004: ilustración accesible con el copy aprobado y sin «?» ni «Aún no hay imagen»', () => {
     const html = renderToStaticMarkup(h(SceneEmptyState));
     expect(html).toContain('Tu escena aparecerá aquí');
     expect(html).toContain('Cuando la generes, verás a tu tipi en una sola imagen.');
@@ -125,7 +125,7 @@ describe('Ajuste Bloque E: PetForm en 2 columnas alineadas [REQ-UXP23-002]', () 
 });
 
 describe('T3556 «Compartir con veterinario» [REQ-UXP23-005]', () => {
-  it('pestaña de la ficha y del hogar renombradas; la barra puede partirse en filas y ninguna pestaña desborda 320 px', () => {
+  it('REQ-UXP23-005: pestaña de la ficha y del hogar renombradas; la barra puede partirse en filas y ninguna pestaña desborda 320 px', () => {
     expect(SECTION_LABEL.share).toBe('Compartir con veterinario');
     expect(HOUSEHOLD_TABS.find((t) => t.key === 'compartir')?.label).toBe('Compartir con veterinario');
     expect(visibleSections({ showShare: true, showOwners: false, showCare: false, showAlbum: false, showHistory: false, editing: false })).toContain('share');
@@ -142,7 +142,7 @@ describe('T3556 «Compartir con veterinario» [REQ-UXP23-005]', () => {
 
 describe('T3557 requisitos de contraseña dinámicos [REQ-UXP23-006]', () => {
   const meter = (value: string): string => renderToStaticMarkup(h(PasswordStrengthMeter, { id: 'register-password', value }));
-  it('campo vacío: sin requisitos, sin barras y sin leyenda', () => {
+  it('REQ-UXP23-006: campo vacío: sin requisitos, sin barras y sin leyenda', () => {
     const html = meter('');
     expect(html).not.toContain('Falta');
     expect(html).not.toContain('Listo');
@@ -167,7 +167,7 @@ describe('T3558 sin tarjeta vacía bajo la caja de sugerencias [REQ-UXP23-007]',
   const base = { idPrefix: 'sug', phase: 'READY', text: '', onText: noop, fieldError: null, failure: null, pending: false, sent: null, quota: { kind: 'OPEN' }, mine: [], roadmap: [], onSubmit: noop, onRetry: noop, onAnother: noop, onReload: noop } as const;
   const config = { headerText: 'Hola', headerPhotoUrl: null, textMaxChars: 500, dailyLimit: 3, dailyRemaining: 3, pendingCap: 5, pendingRemaining: 5, noticeVersion: 'x' };
   const render = (granted: boolean): string => renderToStaticMarkup(h(SuggestionsView, { ...base, config, consent: { granted, busy: false, error: null, noticeOutdated: false, onAccept: noop } } as unknown as SuggestionsViewProps));
-  it('con consentimiento concedido hay una sola tarjeta (la caja); sin él aparece la de «Funciones de IA»', () => {
+  it('REQ-UXP23-007: con consentimiento concedido hay una sola tarjeta (la caja); sin él aparece la de «Funciones de IA»', () => {
     const cards = (html: string): number => html.match(/<(?:section|div)[^>]*rounded-/g)?.length ?? 0;
     expect(render(true)).not.toContain('Funciones de IA');
     expect(render(false)).toContain('Funciones de IA');
@@ -179,7 +179,7 @@ describe('T3558 sin tarjeta vacía bajo la caja de sugerencias [REQ-UXP23-007]',
 describe('T3559 estado de tres valores y layout compartido [REQ-UXP23-008]', () => {
   const app = read('src/presentation/web/App.tsx');
   const shell = read('src/presentation/web/pages/AppShell.tsx');
-  it('AppShell distingue unknown/enabled/disabled y solo el 404 uniforme apaga la entrada', () => {
+  it('REQ-UXP23-008: AppShell distingue unknown/enabled/disabled y solo el 404 uniforme apaga la entrada', () => {
     expect(shell).toContain("'unknown' | 'enabled' | 'disabled'");
     expect(shell).toContain('SUGGESTIONS_DISABLED_CODE');
     expect(shell).toMatch(/\.catch\(\(error: unknown\) => \{[\s\S]*?setSuggestionsState\('disabled'\)/);
@@ -201,7 +201,7 @@ describe('T3559 estado de tres valores y layout compartido [REQ-UXP23-008]', () 
 });
 
 describe('T3560 consentimiento de IA del registro [REQ-UXP23-009]', () => {
-  it('la casilla empieza por «Acepto activar…» y Registro muestra la leyenda de * (ya cumplido desde 022)', () => {
+  it('REQ-UXP23-009: la casilla empieza por «Acepto activar…» y Registro muestra la leyenda de * (ya cumplido desde 022)', () => {
     expect(AI_CHECKBOX_LABEL.startsWith('Acepto activar')).toBe(true);
     const auth = read('src/presentation/web/pages/AuthPages.tsx');
     expect(auth).toContain('<RequiredLegend />');

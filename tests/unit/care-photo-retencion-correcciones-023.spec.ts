@@ -37,7 +37,7 @@ const photo = (over: Partial<CareActionPhotoRecord>): CareActionPhotoRecord => (
 });
 
 describe('ALTA-1: la baja de la cuenta creadora revoca los enlaces y las fotos del enlace caen al vencimiento de la revocacion', () => {
-  it('el enlace activo del creador se revoca con ACCOUNT_DELETED y la foto del enlace queda con purgeAfter = ahora (no el vencimiento original)', async () => {
+  it('INV-023-006: el enlace activo del creador se revoca con ACCOUNT_DELETED y la foto del enlace queda con purgeAfter = ahora (no el vencimiento original)', async () => {
     const state = identityState();
     const linkId = 'f0000000-0000-4000-8000-000000000001';
     state.careLinks = [{ id: linkId, petId: ANA_PETS[0]!.id, tokenHash: 'a'.repeat(64), label: 'Vecina', createdByUserId: BRUNO, createdAt: '2026-03-01T10:00:00.000Z', expiresAt: '2099-01-01T00:00:00.000Z', revokedAt: null, revokedByUserId: null, revokeReason: null, version: 1 }];

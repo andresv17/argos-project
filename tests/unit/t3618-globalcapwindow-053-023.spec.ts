@@ -27,7 +27,7 @@ const P = { 'ai.global_quota_max': '10', 'ai.global_monthly_quota_max': '50', 'a
 const periodKey = (today: string) => globalWindowKey({ globalQuotaPeriod: 'WEEK' }, today);
 
 describe('T3618 MEDIA-1: globalCapWindow en GetAssistantStatusUseCase', () => {
-  it('sin tope alcanzado: null y globalCapReached false (valor-1 en ambos)', async () => {
+  it('REQ-CUP23-003: sin tope alcanzado: null y globalCapReached false (valor-1 en ambos)', async () => {
     const s = await status({ params: P, counters: (t) => [[periodKey(t), 9], [globalMonthlyKey(t), 49]] });
     expect(s).toMatchObject({ globalCapReached: false, globalCapWindow: null });
   });

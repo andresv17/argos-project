@@ -33,7 +33,7 @@ const startInvite = (a: Api, token: string) => a.call('POST', '/api/auth/google/
 const callback = (a: Api, start: ApiResponse) => a.call('GET', `/api/auth/google/callback?code=${GOOGLE_CODE}&state=${stateOfUrl((start.json as { authorizationUrl: string }).authorizationUrl)}`, { csrf: false, contract: false, cookie: `argos_oauth=${valueOf(start, 'argos_oauth')}` });
 
 describe('4B alta con Google desde invitacion [REQ-INV23-006, EDGE-023-003]', () => {
-  it('Google con el correo invitado: paso de usuario, cuenta PENDING y token consumido por la cuenta nueva', async () => {
+  it('EDGE-023-003: Google con el correo invitado: paso de usuario, cuenta PENDING y token consumido por la cuenta nueva', async () => {
     const { a, oidc, token } = await setup();
     oidc.identity = { sub: 'sub-invitada', email: 'Lucia@Ejemplo.com' };
     const start = await startInvite(a, token);

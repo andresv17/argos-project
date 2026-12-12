@@ -18,7 +18,7 @@ const DENIED = /\b(API|JWT|endpoint|migraci[oó]n|migraciones|token|tokens|contr
 const textsOf = (entry: NovedadEntry): string[] => [entry.headline, entry.summary, ...entry.sections.flatMap((s) => [s.heading, ...s.items])];
 
 describe('T3712 content/novedades.json: fuente y forma (REQ-NOV23-002)', () => {
-  it('el modulo lee el mismo archivo de la raiz (sin tabla ni copia) y trae al menos una entrada', () => {
+  it('REQ-NOV23-002: el modulo lee el mismo archivo de la raiz (sin tabla ni copia) y trae al menos una entrada', () => {
     expect(NOVEDADES).toEqual(FILE);
     expect(NOVEDADES.length).toBeGreaterThanOrEqual(1);
   });
@@ -54,13 +54,13 @@ describe('T3712 content/novedades.json: fuente y forma (REQ-NOV23-002)', () => {
 });
 
 describe('T3712 redaccion para duenos (REQ-NOV23-004)', () => {
-  it('ningun texto usa jerga tecnica ni menciona lugares', () => {
+  it('REQ-NOV23-004: ningun texto usa jerga tecnica ni menciona lugares', () => {
     for (const entry of FILE) for (const text of textsOf(entry)) expect(text, `${entry.version}: ${text}`).not.toMatch(DENIED);
   });
 });
 
 describe('T3712 alineacion con package.json (REQ-NOV23-005, EDGE-023-012)', () => {
-  it('la version mas reciente del contenido es exactamente la version del producto', () => {
+  it('EDGE-023-012, REQ-NOV23-005: la version mas reciente del contenido es exactamente la version del producto', () => {
     expect(LATEST_NOVEDAD_VERSION).toBe(pkg.version);
     expect(FILE[0]!.version).toBe(pkg.version);
   });

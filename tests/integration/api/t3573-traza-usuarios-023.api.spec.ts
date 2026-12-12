@@ -44,7 +44,7 @@ async function deleteElena(a: Api): Promise<void> {
 }
 
 describe('T3573 la baja voluntaria deja una traza minima [REQ-USR23-004, INV-023-002, EDGE-023-006]', () => {
-  it('una fila Inactivo con canal SELF_PORTAL, fecha de baja y purge_after = baja + 36 meses; sin correo ni id de cuenta', async () => {
+  it('INV-023-002, REQ-USR23-004: una fila Inactivo con canal SELF_PORTAL, fecha de baja y purge_after = baja + 36 meses; sin correo ni id de cuenta', async () => {
     api = await createIdentityApi();
     await deleteElena(api);
     const rows = api.db.prepare('SELECT * FROM user_existence_trace').all() as TraceRow[];
@@ -58,7 +58,7 @@ describe('T3573 la baja voluntaria deja una traza minima [REQ-USR23-004, INV-023
 });
 
 describe('T3586 reserva del nombre 36 meses y barrido [REQ-USR23-013, REQ-USR23-005, INV-023-004, EDGE-023-017]', () => {
-  it('el nombre eliminado (con otras mayusculas) se rechaza igual que uno ocupado; tras vencer purge_after y barrer, queda libre', async () => {
+  it('EDGE-023-017, REQ-USR23-005, REQ-USR23-013: el nombre eliminado (con otras mayusculas) se rechaza igual que uno ocupado; tras vencer purge_after y barrer, queda libre', async () => {
     api = await createIdentityApi();
     await deleteElena(api);
     const occupied = await api.call('POST', '/api/auth/register', { body: registration({ username: 'Vieja.Cuenta', email: 'a1@outlook.com' }), contract: false });

@@ -18,7 +18,7 @@ const noop = (): void => undefined;
 const src = (file: string): string => readFileSync(`src/presentation/admin/${file}`, 'utf8');
 
 describe('T3618 seis tarjetas contraíbles en pares [REQ-ADM23-009]', () => {
-  it('el panel declara las seis tarjetas en el orden de los pares y un grid de dos columnas desde 1024 px', () => {
+  it('SC-023-004: el panel declara las seis tarjetas en el orden de los pares y un grid de dos columnas desde 1024 px', () => {
     const panel = src('ParametersPanel.tsx');
     const order = ['scene-card-heading', 'ai-heading', 'suggestions-heading', 'vet-heading', 'accounts-card-heading', 'general-card-heading'].map((id) => panel.indexOf(`'${id}'`) === -1 ? panel.indexOf(`titleId="${id}"`) : panel.indexOf(`'${id}'`));
     expect(order.every((n) => n > 0)).toBe(true);
@@ -52,7 +52,7 @@ describe('T3618 seis tarjetas contraíbles en pares [REQ-ADM23-009]', () => {
 });
 
 describe('T3618 reinicio de cuota de administradores [REQ-ADM23-010]', () => {
-  it('usa los rótulos del prototipo: botón, confirmación y casilla', () => {
+  it('REQ-ADM23-010: usa los rótulos del prototipo: botón, confirmación y casilla', () => {
     const html = renderToStaticMarkup(h(AdministratorsQuotaReset, { idBase: 'x', run: () => Promise.resolve({ kind: 'FAILED' as const }), onSessionLost: noop }));
     expect(html).toContain(RESET_ADMINS_LABEL);
     expect(RESET_ADMINS_LABEL).toBe('Reiniciar cuota de administradores');
@@ -83,7 +83,7 @@ describe('T3618 reinicio de cuota de administradores [REQ-ADM23-010]', () => {
 });
 
 describe('T3618 Sugerencias en Parámetros [REQ-ADM23-013]', () => {
-  it('la tarjeta reúne Cabecera y operadores y la limpieza de bandeja solo para SUPER_ADMIN', () => {
+  it('REQ-ADM23-013: la tarjeta reúne Cabecera y operadores y la limpieza de bandeja solo para SUPER_ADMIN', () => {
     const card = (role: 'SUPER_ADMIN' | 'OPERATOR' | null) =>
       renderToStaticMarkup(h(SuggestionsParametersCard, { params: [], viewerId: null, onSaved: noop, onPrecondition: noop, onSessionLost: noop, self: role === null ? null : { delegateId: 'd1', role, isRoot: false } }));
     expect(card('SUPER_ADMIN')).toContain('Cabecera y operadores');

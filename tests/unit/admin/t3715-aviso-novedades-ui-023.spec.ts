@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 describe('T3715 B-3 vista del bloque', () => {
-  it('muestra la version elegida, su titular del contenido y la confirmacion; el boton nace deshabilitado', () => {
+  it('SC-023-010: muestra la version elegida, su titular del contenido y la confirmacion; el boton nace deshabilitado', () => {
     const html = view();
     expect(html).toContain('Titular nuevo');
     expect(html).toContain('<option value="1.4.0" selected');

@@ -52,7 +52,7 @@ describe('T3631 pendientes (vista)', () => {
 });
 
 describe('T3631 enlace /register?invite= [REQ-INV23-006]', () => {
-  it('lee el token de la consulta o del fragmento y descarta formas invalidas', () => {
+  it('REQ-INV23-006: lee el token de la consulta o del fragmento y descarta formas invalidas', () => {
     expect(readInviteToken(`?invite=${TOKEN}`, '')).toBe(TOKEN);
     expect(readInviteToken('', `#invite=${TOKEN}`)).toBe(TOKEN);
     expect(readInviteToken('?invite=corto', '')).toBeNull();
@@ -67,7 +67,7 @@ describe('T3631 enlace /register?invite= [REQ-INV23-006]', () => {
 
 describe('T3631 cliente HTTP [REQ-INV23-010, INV-023-004]', () => {
   const ok = (body: unknown, status = 200): Response => new Response(body === undefined ? null : JSON.stringify(body), { status });
-  it('enviar manda POST con X-Argos-Request y el correo SOLO en el cuerpo (nunca en la URL)', async () => {
+  it('REQ-INV23-010: enviar manda POST con X-Argos-Request y el correo SOLO en el cuerpo (nunca en la URL)', async () => {
     const fetchMock = vi.fn(async () => ok({ received: true }, 202));
     await createEmailInvitationsApi(fetchMock as unknown as typeof fetch).send('lucia@ejemplo.com');
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];

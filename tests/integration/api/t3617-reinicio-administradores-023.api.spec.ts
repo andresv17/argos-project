@@ -35,7 +35,7 @@ async function setup(): Promise<{ h: Gov; sup2: Awaited<ReturnType<typeof addAdm
 }
 
 describe('T3617 reinicio de cuota de administradores [REQ-ADM23-010]', () => {
-  it('Asistente: un SUPER_ADMIN reinicia a TODOS los SUPER_ADMIN (raiz y delegados) y no a operadores ni usuarios', async () => {
+  it('INV-023-007, REQ-ADM23-001, REQ-ADM23-002: Asistente: un SUPER_ADMIN reinicia a TODOS los SUPER_ADMIN (raiz y delegados) y no a operadores ni usuarios', async () => {
     const { h, sup2 } = await setup();
     const r = await h.call(sup2, 'POST', '/api/admin/ai/quota/reset', { confirm: true });
     expect([r.status, r.json]).toEqual([200, { affected: 2, scope: 'SUPER_ADMIN_ACCOUNTS' }]);

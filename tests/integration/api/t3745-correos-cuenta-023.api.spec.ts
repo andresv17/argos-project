@@ -35,7 +35,7 @@ async function boot(options: { admin?: boolean; recipients?: readonly string[]; 
 }
 
 describe('T3745 aprobacion y rechazo [REQ-INV23-015]', () => {
-  it('aprobar envia ACCOUNT_APPROVED con el usuario; rechazar envia ACCOUNT_REJECTED de texto fijo; ambos al correo principal', async () => {
+  it('REQ-INV23-015: aprobar envia ACCOUNT_APPROVED con el usuario; rechazar envia ACCOUNT_REJECTED de texto fijo; ambos al correo principal', async () => {
     const { a, sender, cookie } = await boot({ admin: true });
     await a.call('POST', '/api/auth/register', { body: registration(), contract: false });
     await a.call('POST', '/api/auth/register', { body: registration({ username: 'beto.b', email: 'beto@ejemplo.com' }), contract: false });
@@ -70,7 +70,7 @@ describe('T3745 aprobacion y rechazo [REQ-INV23-015]', () => {
 });
 
 describe('T3745 resumen a administradores [REQ-INV23-016]', () => {
-  it('apagado por defecto: un alta nueva no envia nada', async () => {
+  it('REQ-INV23-016: apagado por defecto: un alta nueva no envia nada', async () => {
     const { a, sender } = await boot({ recipients: ['admin.uno@example.test'] });
     await a.call('POST', '/api/auth/register', { body: registration(), contract: false });
     await flush();
@@ -119,7 +119,7 @@ describe('T3746 avisos de seguridad [REQ-INV23-017]', () => {
     return (await a.call('POST', '/api/auth/login', { body: { username: 'ana.ruiz', password: PASSWORD }, contract: false })).cookie!;
   }
 
-  it('cambiar la clave en Mi cuenta envia PASSWORD_CHANGED al correo principal, sin la clave', async () => {
+  it('REQ-INV23-017: cambiar la clave en Mi cuenta envia PASSWORD_CHANGED al correo principal, sin la clave', async () => {
     const { a, sender } = await boot();
     const cookie = await activeAccount(a);
     const ok = await a.call('POST', '/api/account/password', { cookie, body: { currentPassword: PASSWORD, newPassword: 'Argos-2026-Luna!' }, contract: false });

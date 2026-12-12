@@ -28,7 +28,7 @@ const engines: ReadonlyArray<readonly [string, () => EmailInvitationRepositoryPo
 ];
 
 describe('T3626 dominio [INV-023-003]', () => {
-  it('el hash del token es SHA-256 y el del correo es HMAC; ninguno contiene el original', () => {
+  it('INV-023-003: el hash del token es SHA-256 y el del correo es HMAC; ninguno contiene el original', () => {
     expect(hashInviteToken(TOKEN)).toMatch(/^[0-9a-f]{64}$/);
     expect(hashInviteToken(TOKEN)).not.toContain(TOKEN);
     expect(hashInviteEmail(EMAIL, SECRET)).toMatch(/^[0-9a-f]{64}$/);

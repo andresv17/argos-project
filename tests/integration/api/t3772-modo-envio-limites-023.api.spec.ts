@@ -30,7 +30,7 @@ async function bootReset(): Promise<{ a: Api; sender: MemoryEmailSender }> {
 }
 
 describe('T3772 modo de envio: restablecimiento [REQ-INV23-029, EDGE-023-030]', () => {
-  it('CRITICAL_ONLY deja salir el restablecimiento; PAUSED no deja salir nada y el 202 neutro no cambia; ALL vuelve a enviar (cambio en caliente)', async () => {
+  it('EDGE-023-030: CRITICAL_ONLY deja salir el restablecimiento; PAUSED no deja salir nada y el 202 neutro no cambia; ALL vuelve a enviar (cambio en caliente)', async () => {
     const { a, sender } = await bootReset();
     setParam(a, 'email.sending_mode', 'CRITICAL_ONLY');
     const critical = await request(a, 'ana@ejemplo.com');

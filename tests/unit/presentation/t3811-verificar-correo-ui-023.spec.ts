@@ -10,7 +10,7 @@ import { AccountStatusPage } from '../../../src/presentation/web/pages/AccountSt
 const TOKEN = 'tokenSecretoDeVerificacion_0123456789-abcdef';
 
 describe('T3811 lectura del fragmento', () => {
-  it('lee #token= y descarta formas invalidas', () => {
+  it('EDGE-023-021: lee #token= y descarta formas invalidas', () => {
     expect(readVerificationToken(`#token=${TOKEN}`)).toBe(TOKEN);
     expect(readVerificationToken('#token=corto')).toBeNull();
     expect(readVerificationToken('')).toBeNull();

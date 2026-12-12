@@ -26,7 +26,7 @@ async function setup(): Promise<{ api: Api; sender: MemoryEmailSender; cookie: s
 const send = (a: Api, cookie: string, email: string) => a.call('POST', '/api/invitations/email', { cookie, body: { email }, contract: false });
 
 describe('T3627 enviar con 202 neutro [REQ-INV23-002, INV-023-004, EDGE-023-001]', () => {
-  it('un correo nuevo y uno ya registrado reciben el mismo 202 y el mismo cuerpo; solo el nuevo recibe el correo', async () => {
+  it('EDGE-023-001, REQ-INV23-002: un correo nuevo y uno ya registrado reciben el mismo 202 y el mismo cuerpo; solo el nuevo recibe el correo', async () => {
     const { api: a, sender, cookie } = await setup();
     a.db.prepare('UPDATE users SET email = ? WHERE id = ?').run('bruno@ejemplo.com', BRUNO);
     const fresh = await send(a, cookie, 'Lucia@Ejemplo.com');
@@ -91,7 +91,7 @@ describe('T3627 enviar con 202 neutro [REQ-INV23-002, INV-023-004, EDGE-023-001]
 });
 
 describe('T3627 reenviar rota el token y revocar [REQ-INV23-003, REQ-INV23-005, EDGE-023-002]', () => {
-  it('reenviar con el correo correcto invalida el token anterior y entrega uno nuevo; con otro correo, 404 uniforme', async () => {
+  it('EDGE-023-002, REQ-INV23-003, REQ-INV23-005: reenviar con el correo correcto invalida el token anterior y entrega uno nuevo; con otro correo, 404 uniforme', async () => {
     const { api: a, sender, cookie } = await setup();
     await send(a, cookie, 'lucia@ejemplo.com');
     await flush();

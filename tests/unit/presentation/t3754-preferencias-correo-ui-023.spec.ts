@@ -22,7 +22,7 @@ const view = (over: Partial<NotificationEmailPreferencesViewProps> = {}): string
 const switchesOf = (html: string): string[] => html.match(/<button[^>]*role="switch"[^>]*>/g) ?? [];
 
 describe('T3754 vista [REQ-INV23-018]', () => {
-  it('muestra cinco interruptores (sin ACTIVITY) con nombre accesible, valor efectivo y la insignia solo en QR_CONTACT_LEFT', () => {
+  it('REQ-INV23-018: muestra cinco interruptores (sin ACTIVITY) con nombre accesible, valor efectivo y la insignia solo en QR_CONTACT_LEFT', () => {
     const html = view();
     const switches = switchesOf(html);
     expect(switches).toHaveLength(5);

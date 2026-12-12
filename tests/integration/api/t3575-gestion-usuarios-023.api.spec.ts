@@ -32,7 +32,7 @@ const list = async (h: Gov, query = '', who: { cookie: string } = h.root) => h.c
 const registration = (username: string, email: string) => ({ username, displayName: username, password: 'Clave2026x!', confirmPassword: 'Clave2026x!', email, adultDeclaration: true, termsAccepted: true });
 
 describe('T3575 GET /api/admin/users: busqueda, filtro, cursor y total [REQ-USR23-001, REQ-USR23-002, D23-23]', () => {
-  it('lista activos con cuotas y sin correo, fecha de nacimiento, edad ni contrasena; el total cuenta todas las paginas', async () => {
+  it('REQ-USR23-012, SC-023-003: lista activos con cuotas y sin correo, fecha de nacimiento, edad ni contrasena; el total cuenta todas las paginas', async () => {
     g = await bootGov();
     const all = await list(g);
     expect(all.status).toBe(200);
@@ -77,7 +77,7 @@ describe('T3575 GET /api/admin/users: busqueda, filtro, cursor y total [REQ-USR2
 });
 
 describe('T3576 historial de los ultimos 10 aceptados [REQ-USR23-006]', () => {
-  it('aprobar una solicitud la muestra; una fila con aceptacion NULL (cuenta previa a 0020) no aparece', async () => {
+  it('REQ-USR23-006: aprobar una solicitud la muestra; una fila con aceptacion NULL (cuenta previa a 0020) no aparece', async () => {
     g = await bootGov();
     expect((await g.api.call('POST', '/api/auth/register', { body: registration('aceptada.uno', 'uno@outlook.com'), contract: false })).status).toBe(201);
     const id = ref(g, 'aceptada.uno');
@@ -100,7 +100,7 @@ describe('T3576 historial de los ultimos 10 aceptados [REQ-USR23-006]', () => {
 });
 
 describe('T3577 reinicio de cuota por usuario [REQ-USR23-007]', () => {
-  it('ASSISTANT y SUGGESTIONS vuelven a 0 con confirm; se audita sin username y los demas contadores no cambian', async () => {
+  it('REQ-USR23-007: ASSISTANT y SUGGESTIONS vuelven a 0 con confirm; se audita sin username y los demas contadores no cambian', async () => {
     g = await bootGov();
     const maria = ref(g, 'maria.v');
     const today = g.api.clock.todayIsoDate();
@@ -127,7 +127,7 @@ describe('T3577 reinicio de cuota por usuario [REQ-USR23-007]', () => {
 });
 
 describe('T3579 revocar sesiones, desbloquear y clave temporal [REQ-USR23-009, REQ-USR23-010]', () => {
-  it('revocar sesiones cierra las sesiones de la persona y NO la desbloquea; desbloquear es otra accion (409 si no esta bloqueada)', async () => {
+  it('REQ-USR23-010: revocar sesiones cierra las sesiones de la persona y NO la desbloquea; desbloquear es otra accion (409 si no esta bloqueada)', async () => {
     g = await bootGov();
     const maria = ref(g, 'maria.v');
     const cookie = await g.api.login('maria.v');

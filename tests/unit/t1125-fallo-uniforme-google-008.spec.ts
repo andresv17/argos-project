@@ -85,7 +85,7 @@ describe('T1125 (023 E1) correo ya titular de otra cuenta: 409 al elegir usuario
     return observe(w, () => w.choose.execute((step as { oauthToken: string }).oauthToken, { username: 'victima.real', adultDeclaration: true, termsAccepted: true }));
   };
 
-  it('verificado o sin verificar, con otra capitalizacion: el mismo 409 (estado y cuerpo), sin crear cuenta ni identidad, y la cuenta duena conserva su correo', async () => {
+  it('EDGE-023-019: verificado o sin verificar, con otra capitalizacion: el mismo 409 (estado y cuerpo), sin crear cuenta ni identidad, y la cuenta duena conserva su correo', async () => {
     const results: Observed[] = [];
     for (const [verified, googleEmail] of [[true, EMAIL], [false, EMAIL.toUpperCase()], [true, EMAIL.toUpperCase()]] as const) {
       w = world();

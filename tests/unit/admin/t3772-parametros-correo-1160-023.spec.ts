@@ -15,7 +15,7 @@ import type { RepositorySet } from '../../../src/application/ports/repositories.
 const spec = (key: (typeof EMAIL_OPERATION_ADMIN_KEYS)[number]) => ADMIN_PARAMETER_CATALOG[key];
 
 describe('T3772 catalogo 1.16.0 [REQ-INV23-029]', () => {
-  it('las 8 claves van al final del orden, tras las 2 de 1.15.5, y el catalogo llega a 52', () => {
+  it('REQ-INV23-029: las 8 claves van al final del orden, tras las 2 de 1.15.5, y el catalogo llega a 52', () => {
     expect(ADMIN_PARAMETER_KEYS).toHaveLength(52);
     expect(ADMIN_PARAMETER_KEYS.slice(-8)).toEqual([...EMAIL_OPERATION_ADMIN_KEYS]);
     expect(ADMIN_PARAMETER_KEYS.slice(-10, -8)).toEqual(['email.verification_required', 'email.verification.ttl_hours']);
@@ -95,7 +95,7 @@ describe('T3772 bloque «Correo de Tipi» [REQ-INV23-029]', () => {
 
 describe('T3772 tope de destinatarios de Novedades [REQ-INV23-028, REQ-INV23-029]', () => {
   const repos = (value: string | undefined): RepositorySet => ({ adminParameters: { find: async () => (value === undefined ? null : { value }) } }) as unknown as RepositorySet;
-  it('lee la fila en caliente; ausente, fuera de rango o no canonica = 500', async () => {
+  it('REQ-INV23-028: lee la fila en caliente; ausente, fuera de rango o no canonica = 500', async () => {
     expect(await readNovedadesMaxRecipients(repos(undefined))).toBe(500);
     expect(await readNovedadesMaxRecipients(repos('1'))).toBe(1);
     expect(await readNovedadesMaxRecipients(repos('5000'))).toBe(5000);

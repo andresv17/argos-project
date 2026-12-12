@@ -26,7 +26,7 @@ async function setup(): Promise<{ a: Api; sender: MemoryEmailSender; cookie: str
 const send = (a: Api, cookie: string, email: string, ip?: string) => a.call('POST', '/api/invitations/email', { cookie, body: { email }, contract: false, ...(ip === undefined ? {} : { ip }) });
 
 describe('T3630 catalogo [REQ-INV23-009]', () => {
-  it('las cuatro claves estan al final del catalogo cerrado, escribibles y con sus defectos', () => {
+  it('REQ-INV23-009: las cuatro claves estan al final del catalogo cerrado, escribibles y con sus defectos', () => {
     expect(ADMIN_PARAMETER_KEYS.slice(-14, -10)).toEqual(['invitations.email.ttl_days', 'invitations.email.max_active_per_user', 'invitations.email.ip_limit_per_hour', 'email.sending_paused']);
     const spec = (k: (typeof ADMIN_PARAMETER_KEYS)[number]) => ADMIN_PARAMETER_CATALOG[k];
     expect([spec('invitations.email.ttl_days').defaultValue, spec('invitations.email.max_active_per_user').defaultValue, spec('invitations.email.ip_limit_per_hour').defaultValue, spec('email.sending_paused').defaultValue]).toEqual(['7', '10', '20', 'false']);

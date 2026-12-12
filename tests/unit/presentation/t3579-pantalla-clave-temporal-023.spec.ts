@@ -22,7 +22,7 @@ const problem = (status: number, code: string): Response => new Response(JSON.st
 afterEach(() => vi.unstubAllGlobals());
 
 describe('T3579 ChangeTemporaryPasswordView [REQ-USR23-009]', () => {
-  it('inicial: título y textos aprobados, vence a las 24 horas, SIN campo de clave actual y con confirmación', () => {
+  it('REQ-USR23-009: inicial: título y textos aprobados, vence a las 24 horas, SIN campo de clave actual y con confirmación', () => {
     const markup = view();
     expect(markup).toContain(TEMP_PW_TEXT.title);
     expect(markup).toContain('vence a las 24 horas de haberla recibido');

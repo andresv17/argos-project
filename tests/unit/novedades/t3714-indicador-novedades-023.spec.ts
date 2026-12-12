@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe('T3714 enlace e indicador en el pie (REQ-NOV23-003)', () => {
-  it('el pie trae un enlace discreto «Novedades» a /novedades, aparte del nav «Legal», que conserva sus dos enlaces', () => {
+  it('REQ-NOV23-003: el pie trae un enlace discreto «Novedades» a /novedades, aparte del nav «Legal», que conserva sus dos enlaces', () => {
     const html = render(h(LegalFooter));
     expect(html).not.toContain('<nav aria-label="Novedades">');
     expect(html).toMatch(/<a [^>]*href="\/novedades"[^>]*>Novedades<\/a>/);

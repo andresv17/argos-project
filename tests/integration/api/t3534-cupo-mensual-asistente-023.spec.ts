@@ -31,7 +31,7 @@ async function setup() {
 }
 
 describe('T3534 cupo mensual del asistente [REQ-CUP23-001, REQ-CUP23-004, EDGE-023-014]', () => {
-  it('el estado trae monthlyQuota 200 y monthlyRemaining que baja con cada pregunta', async () => {
+  it('EDGE-023-014: el estado trae monthlyQuota 200 y monthlyRemaining que baja con cada pregunta', async () => {
     const s = await setup();
     expect(await s.status()).toMatchObject({ monthlyQuota: 200, monthlyRemaining: 200 });
     expect((await s.ask()).status).toBe(200);

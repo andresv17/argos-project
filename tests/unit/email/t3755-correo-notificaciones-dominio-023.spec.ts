@@ -7,7 +7,7 @@ import { NOTIFICATION_TYPE_CATEGORY } from '../../../src/domain/notifications/no
  * T3755 (023, Bloque F, R3, [GH:#76]): defectos, mapa tema -> tipos y contenido sin datos sensibles del canal de correo de notificaciones. REQ-INV23-018, REQ-INV23-019, REQ-INV23-020, INV-023-011, SC-023-014.
  */
 describe('T3752 defectos del canal de correo [REQ-INV23-018, EDGE-023-026]', () => {
-  it('el defecto es true SOLO para QR_CONTACT_LEFT y false para los otros cuatro temas; ACTIVITY no existe', () => {
+  it('EDGE-023-026: el defecto es true SOLO para QR_CONTACT_LEFT y false para los otros cuatro temas; ACTIVITY no existe', () => {
     expect(EMAIL_TOPIC_DEFAULTS).toEqual({ QR_CONTACT_LEFT: true, QR_SCANNED: false, ACTION_REQUIRED: false, HEALTH_REMINDERS: false, CAREGIVER: false });
     expect([...EMAIL_TOPICS]).not.toContain('ACTIVITY');
   });
@@ -23,7 +23,7 @@ describe('T3752 defectos del canal de correo [REQ-INV23-018, EDGE-023-026]', () 
 });
 
 describe('T3753 mapa tema -> tipos [REQ-INV23-019]', () => {
-  it('coincide con el x-sdd-catalog del contrato y todos los tipos existen en el catalogo de 016', () => {
+  it('REQ-INV23-019: coincide con el x-sdd-catalog del contrato y todos los tipos existen en el catalogo de 016', () => {
     expect(EMAIL_TOPIC_TYPES).toEqual({
       QR_CONTACT_LEFT: ['QR_CONTACT_LEFT'],
       QR_SCANNED: ['QR_SCANNED', 'QR_AUTO_DEACTIVATED'],
@@ -59,7 +59,7 @@ const FIELDS: Partial<Record<NotificationTemplateType, Record<string, string>>> 
 };
 
 describe('T3753 contenido sin datos sensibles [REQ-INV23-020, INV-023-011]', () => {
-  it('QR_CONTACT_LEFT: mensaje generico con nombre de mascota y enlace a la ficha, marca Tipi, pie de baja a Mi cuenta si no hay enlace', () => {
+  it('INV-023-011, REQ-INV23-020: QR_CONTACT_LEFT: mensaje generico con nombre de mascota y enlace a la ficha, marca Tipi, pie de baja a Mi cuenta si no hay enlace', () => {
     const mail = buildNotificationEmail('QR_CONTACT_LEFT', 'https://tipi.pet/', FIELDS.QR_CONTACT_LEFT!, { unsubscribeUrl: null });
     expect(mail.subject).toBe('Alguien dejó un mensaje sobre tu mascota en Tipi');
     expect(mail.text).toContain('Alguien dejó un mensaje sobre tu mascota Luna. Míralo en Tipi.');

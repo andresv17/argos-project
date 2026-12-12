@@ -13,7 +13,7 @@ afterEach(async () => {
 const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 describe('T3632 baja del invitador [REQ-INV23-005, EDGE-023-007]', () => {
-  it('eliminar la cuenta revoca las pendientes; el token ya no valida ni permite registrarse; las de otra persona no se tocan', async () => {
+  it('EDGE-023-007: eliminar la cuenta revoca las pendientes; el token ya no valida ni permite registrarse; las de otra persona no se tocan', async () => {
     const sender = new MemoryEmailSender();
     api = await createIdentityApi({ email: { sender, publicBaseUrl: 'https://tipi.pet' } });
     const elena = await api.login('elena.solo');

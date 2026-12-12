@@ -76,7 +76,7 @@ describe('T3270 estado 1 (E1): sin consentimiento de IA, la pantalla NO tiene av
     expect(html).toContain('Activa las funciones de IA para poder escribir.');
     expect(html).toContain('Aún no hay mensajes. Cuando actives las funciones de IA, puedes empezar.');
   });
-  it('[orden de Neo 2026-12-08] la conversacion (log + caja de pregunta) vive en su propia tarjeta, fuera del aviso y del encabezado', () => {
+  it('REQ-UXP23-003: [orden de Neo 2026-12-08] la conversacion (log + caja de pregunta) vive en su propia tarjeta, fuera del aviso y del encabezado', () => {
     const html = renderToStaticMarkup(h(AssistantChatView, base));
     const card = /<div data-testid="assistant-chat-card"[^>]*>([\s\S]*)<\/div><\/section>$/.exec(html)?.[1] ?? '';
     expect(card).toContain('role="log"');

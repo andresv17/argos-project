@@ -44,7 +44,7 @@ describe('T3713 resolucion de la ruta (decision 3: subruta con guion; decision 7
 });
 
 describe('T3713 vistas (REQ-NOV23-001, REQ-NOV23-004)', () => {
-  it('lista: un h1, solo las 10 mas recientes, la ultima resaltada con su etiqueta y enlace por slug con guion', () => {
+  it('REQ-NOV23-001: lista: un h1, solo las 10 mas recientes, la ultima resaltada con su etiqueta y enlace por slug con guion', () => {
     const html = view(undefined);
     expect((html.match(/<h1[ >]/g) ?? []).length).toBe(1);
     expect((html.match(/<li /g) ?? []).length).toBe(10);

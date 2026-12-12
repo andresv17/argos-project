@@ -16,7 +16,7 @@ afterEach(async () => {
 const registration = (overrides: Record<string, unknown> = {}) => ({ username: 'nueva.usuaria', displayName: 'Nueva', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', email: 'Nueva@Outlook.com', adultDeclaration: true, termsAccepted: true, ...overrides });
 
 describe('T3521 fecha de nacimiento opcional en Mi cuenta [REQ-AUT23-014, INV-023-001, EDGE-023-004]', () => {
-  it('el registro con birthDate es 422 y sin fecha es 201; PUT guarda, rechaza menores, borra, exige sesion y nunca devuelve la fecha', async () => {
+  it('SC-023-001: el registro con birthDate es 422 y sin fecha es 201; PUT guarda, rechaza menores, borra, exige sesion y nunca devuelve la fecha', async () => {
     api = await createIdentityApi();
     const withDate = await api.call('POST', '/api/auth/register', { body: registration({ birthDate: '1990-05-20' }), contract: false });
     expect(problemOf(withDate)).toEqual({ status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' });

@@ -36,7 +36,7 @@ async function problem(promise: Promise<unknown>): Promise<{ code: string; statu
 describe('T3516 login por identifier: usuario o correo unico normalizado [REQ-AUT23-007]', () => {
   const emails = { [ANDRES]: 'Andres@Correo-Propio.co', [MARIA]: 'maria@correo-propio.co' };
 
-  it('entra con el usuario, con el correo (cualquier mayuscula y espacios) y con el alias `username` previo: la misma cuenta', async () => {
+  it('REQ-AUT23-007: entra con el usuario, con el correo (cualquier mayuscula y espacios) y con el alias `username` previo: la misma cuenta', async () => {
     const h = worldWithEmails(emails);
     const login = new LoginUseCase(h.deps);
     for (const input of [{ identifier: 'andres' }, { identifier: ' ANDRES@correo-propio.CO ' }, { username: 'andres' }, { username: 'andres@correo-propio.co' }]) {
@@ -98,7 +98,7 @@ describe('T3517 login dual: vincular Google no deshabilita usuario/correo + cont
   }
   const stateOf = (url: string): string => new URL(url).searchParams.get('state')!;
 
-  it('cuenta local + Google vinculado: entra por usuario, por correo (con contrasena) Y por Google', async () => {
+  it('EDGE-023-015, REQ-AUT23-006: cuenta local + Google vinculado: entra por usuario, por correo (con contrasena) Y por Google', async () => {
     const w = googleWorld({ [ANDRES]: 'andres@correo-propio.co' });
     await w.h.uow.runInTransaction((r) => r.sessions.save('token-origen', { userId: ANDRES, createdAt: NOW, lastActivityAt: NOW, revokedAt: null }));
     w.oidc.identity = { sub: 'sub-andres', email: 'andres.personal@gmail.com' };
@@ -135,7 +135,7 @@ describe('T3517 login dual: vincular Google no deshabilita usuario/correo + cont
 });
 
 describe('T3520 cuentas previas sin correo: no se bloquean y pueden completarlo [REQ-AUT23-008, EDGE-023-005]', () => {
-  it('una cuenta sin correo inicia sesion y guarda su correo desde el perfil; luego tambien entra por correo', async () => {
+  it('REQ-AUT23-008: una cuenta sin correo inicia sesion y guarda su correo desde el perfil; luego tambien entra por correo', async () => {
     const h = createHarness();
     expect(memoryUsers(h).find((u) => u.id === ANDRES)!.email).toBeNull();
     const login = new LoginUseCase(h.deps);

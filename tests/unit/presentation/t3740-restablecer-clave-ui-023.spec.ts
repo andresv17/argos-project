@@ -11,7 +11,7 @@ import { SessionProvider } from '../../../src/presentation/web/session.tsx';
 const TOKEN = 'tokenSecretoDeRestablecer_0123456789-abcdef';
 
 describe('T3740 lectura del fragmento', () => {
-  it('lee #token= y descarta formas invalidas', () => {
+  it('REQ-INV23-014: lee #token= y descarta formas invalidas', () => {
     expect(readResetToken(`#token=${TOKEN}`)).toBe(TOKEN);
     expect(readResetToken('#token=corto')).toBeNull();
     expect(readResetToken('')).toBeNull();

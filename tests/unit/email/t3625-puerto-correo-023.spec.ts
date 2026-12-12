@@ -10,7 +10,7 @@ import { loadEmailConfig } from '../../../src/infrastructure/config/email-config
 const MESSAGE = { to: 'lucia@ejemplo.com', subject: 'Asunto', text: 'texto', html: '<p>html</p>' };
 
 describe('T3625 adaptadores de prueba', () => {
-  it('memoria captura el mensaje y puede fallar una vez; nulo lo descarta', async () => {
+  it('REQ-INV23-001: memoria captura el mensaje y puede fallar una vez; nulo lo descarta', async () => {
     const memory = new MemoryEmailSender();
     await memory.send(MESSAGE);
     expect(memory.sent).toEqual([MESSAGE]);
@@ -22,7 +22,7 @@ describe('T3625 adaptadores de prueba', () => {
 
 describe('T3625 plantilla [REQ-INV23-004]', () => {
   const content = buildInvitationEmail({ inviterDisplayName: 'Mara <b>', inviterUsername: 'mara.v', publicBaseUrl: 'https://tipi.pet/', token: 'tok_en-1', ttlDays: 7 });
-  it('dice quien invita, lleva /register#invite= y no menciona mascotas ni datos clinicos', () => {
+  it('REQ-INV23-004: dice quien invita, lleva /register#invite= y no menciona mascotas ni datos clinicos', () => {
     expect(content.subject).toBe('Mara <b> te invita a unirte a Tipi');
     expect(content.text).toContain('https://tipi.pet/register#invite=tok_en-1');
     expect(content.text).toContain('(@mara.v)');
@@ -66,7 +66,7 @@ describe('T3625 adaptador HTTP de Resend con fetch simulado [NFR-023-003]', () =
 });
 
 describe('T3625 configuracion fail-closed [REQ-INV23-011]', () => {
-  it('sin EMAIL_DRIVER = null (correo desconectado, avisado por la composicion)', () => expect(loadEmailConfig({})).toBeNull());
+  it('REQ-INV23-011: sin EMAIL_DRIVER = null (correo desconectado, avisado por la composicion)', () => expect(loadEmailConfig({})).toBeNull());
   it('resend completo carga; sin clave o sin remitente lanza', () => {
     expect(loadEmailConfig({ EMAIL_DRIVER: 'resend', RESEND_API_KEY: 'clave-de-prueba', EMAIL_FROM: 'Tipi <invitaciones@tipi.pet>' })).toEqual({ driver: 'resend', apiKey: 'clave-de-prueba', from: 'Tipi <invitaciones@tipi.pet>' });
     expect(() => loadEmailConfig({ EMAIL_DRIVER: 'resend', EMAIL_FROM: 'a@b.co' })).toThrow(/RESEND_API_KEY/);

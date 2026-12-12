@@ -81,7 +81,7 @@ describe('M-02 (Neo) aviso con la tarjeta de emergencia desactivada', () => {
 
 describe('T3674 montaje y permisos (REQ-CAR23-005)', () => {
   const page = read('src/presentation/web/pages/PetsPage.tsx');
-  it('[M-1] UN solo carne: la ficha lo monta (cardSlot) fuera del modo consulta y sin el rol lector, y recibe el QR recien emitido por onIssued', () => {
+  it('REQ-CAR23-005: [M-1] UN solo carne: la ficha lo monta (cardSlot) fuera del modo consulta y sin el rol lector, y recibe el QR recien emitido por onIssued', () => {
     expect(page).toMatch(/const cardSlot =\s*dashboard !== null && consult === undefined && dashboard\.myRole !== 'READER' \? \(\s*<PetCardDownload[^>]*qrSvg=\{issuedQr !== null && issuedQr\.petId === dashboard\.profile\.id \? issuedQr\.qrSvg : null\}/);
     expect(page).toMatch(/onIssued=\{\(qrSvg\) => setIssuedQr\(/);
     expect(page.match(/<PetCardDownload/g)?.length).toBe(1);

@@ -28,7 +28,7 @@ const page = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('T3580 secciones y roles [REQ-USR23-011]', () => {
-  it('«Gestion de usuarios» la ven SUPER_ADMIN y OPERATOR, no SUPPORT; va tras Solicitudes', () => {
+  it('REQ-USR23-011: «Gestion de usuarios» la ven SUPER_ADMIN y OPERATOR, no SUPPORT; va tras Solicitudes', () => {
     const ids = (role: SelfView['role']): string[] => visibleSections(self(role)).map((s) => s.id);
     expect(ids('SUPER_ADMIN').slice(0, 2)).toEqual(['solicitudes', 'usuarios']);
     expect(ids('OPERATOR')).toContain('usuarios');
@@ -37,7 +37,7 @@ describe('T3580 secciones y roles [REQ-USR23-011]', () => {
 });
 
 describe('T3580 vista: filtro, textos y estados [REQ-USR23-001, REQ-USR23-002, REQ-USR23-003]', () => {
-  it('filtro solo Todos, Activos e Inactivos (sin «Pendiente»); motivos codificados del contrato', () => {
+  it('REQ-USR23-001, REQ-USR23-002, REQ-USR23-003: filtro solo Todos, Activos e Inactivos (sin «Pendiente»); motivos codificados del contrato', () => {
     expect(FILTER_OPTIONS.map((o) => [o.value, o.label])).toEqual([['ALL', 'Todos'], ['ACTIVE', 'Activos'], ['INACTIVE', 'Inactivos']]);
     expect(REASON_OPTIONS.map((o) => o.value)).toEqual(['ABUSE', 'DUPLICATE_ACCOUNT', 'OWNER_REQUEST', 'LEGAL_REQUEST', 'OTHER']);
   });

@@ -39,7 +39,7 @@ async function boot(): Promise<{ a: Api; sender: MemoryEmailSender }> {
 }
 
 describe('T3738 solicitud [REQ-INV23-012, INV-023-012, EDGE-023-023]', () => {
-  it('202 identico (estado, cuerpo y cabeceras) para cuenta local, solo-Google, no ACTIVE e inexistente; solo cambia el correo interno', async () => {
+  it('EDGE-023-023, INV-023-012, REQ-INV23-012, SC-023-013: 202 identico (estado, cuerpo y cabeceras) para cuenta local, solo-Google, no ACTIVE e inexistente; solo cambia el correo interno', async () => {
     const { a, sender } = await boot();
     const local = await request(a, 'ana@ejemplo.com');
     const google = await request(a, 'gabo@ejemplo.com');
@@ -119,7 +119,7 @@ describe('T3738 solicitud [REQ-INV23-012, INV-023-012, EDGE-023-023]', () => {
 });
 
 describe('T3739 confirmacion [REQ-INV23-013, INV-023-013, EDGE-023-024, EDGE-023-025]', () => {
-  it('cambia la clave, cierra TODAS las sesiones, reusar el token = 404 y se envia el aviso de cambio al correo principal', async () => {
+  it('REQ-INV23-013: cambia la clave, cierra TODAS las sesiones, reusar el token = 404 y se envia el aviso de cambio al correo principal', async () => {
     const { a, sender } = await boot();
     const before = (await a.call('POST', '/api/auth/login', { body: { username: 'ana.ruiz', password: 'Clave2026x!' }, contract: false })).cookie!;
     expect((await a.call('GET', '/api/auth/me', { cookie: before, contract: false })).status).toBe(200);

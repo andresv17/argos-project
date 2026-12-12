@@ -39,7 +39,7 @@ const FIELDS: Record<string, Record<string, string>> = {
 const R5_TYPES = Object.keys(FIELDS) as NotificationTemplateType[];
 
 describe('T3767 catalogo y mapa contra el contrato 0.1.3 [REQ-INV23-025..027]', () => {
-  it('las plantillas NOTIFICATION del codigo coinciden con el x-sdd-catalog: tipo, tema y campos exactos', () => {
+  it('REQ-INV23-025: las plantillas NOTIFICATION del codigo coinciden con el x-sdd-catalog: tipo, tema y campos exactos', () => {
     const notifications = CATALOG.filter((e) => e.family === 'NOTIFICATION');
     expect(Object.keys(NOTIFICATION_TEMPLATE_CATALOG).sort()).toEqual(notifications.map((e) => e.type).sort());
     for (const entry of notifications) {
@@ -69,7 +69,7 @@ describe('T3767 catalogo y mapa contra el contrato 0.1.3 [REQ-INV23-025..027]', 
 });
 
 describe('T3767 contenido [REQ-INV23-025, REQ-INV23-026, REQ-INV23-027, INV-023-011]', () => {
-  it('las ocho plantillas: marca Tipi, saludo, boton al origen de la app y pie con motivo del tema; sin datos clinicos, microchip, contraparte, hogar ni lector', () => {
+  it('REQ-INV23-026, REQ-INV23-027: las ocho plantillas: marca Tipi, saludo, boton al origen de la app y pie con motivo del tema; sin datos clinicos, microchip, contraparte, hogar ni lector', () => {
     for (const type of R5_TYPES) {
       const mail = buildNotificationEmail(type, ORIGIN, FIELDS[type]!, { unsubscribeUrl: null });
       const all = `${mail.subject}\n${mail.text}\n${mail.html}`;
@@ -144,7 +144,7 @@ describe('T3768 plantilla NEWS_PUBLISHED [REQ-INV23-028, REQ-INV23-022]', () => 
   const FIELDS_NEWS = { username: 'ana_ruiz', version: '1.4.0', headline: 'Fotos mas grandes y recordatorios por correo.', newsLink: newsLinkOf(ORIGIN) };
   const PAGE = `${ORIGIN}/baja-correo#token=v1.abc`;
 
-  it('lleva version, titulo, enlace a /novedades y el pie visible de baja de la lista; sin otros datos', () => {
+  it('REQ-INV23-022: lleva version, titulo, enlace a /novedades y el pie visible de baja de la lista; sin otros datos', () => {
     const mail = buildNewsPublishedEmail(ORIGIN, FIELDS_NEWS, PAGE);
     expect(mail.subject).toBe('Novedades de Tipi: versión 1.4.0');
     expect(mail.text).toContain('Hola, ana_ruiz.');

@@ -45,7 +45,7 @@ const handlers = () => {
 };
 
 describe('t3733 pinta desde caché y refresca [REQ-SUG23-001, REQ-SUG23-002]', () => {
-  it('primera visita: solo red, y guarda las cuatro lecturas', async () => {
+  it('REQ-SUG23-001, REQ-SUG23-002, SC-023-011: primera visita: solo red, y guarda las cuatro lecturas', async () => {
     const cache = createSwrCache();
     const h = handlers();
     const r = await loadSuggestionsScreen({ api: fakeApi(), cache, userId: 'u1', isCancelled: () => false, ...h });
@@ -100,7 +100,7 @@ describe('t3733 pinta desde caché y refresca [REQ-SUG23-001, REQ-SUG23-002]', (
 });
 
 describe('t3733 descarte tras mutación [REQ-SUG23-003]', () => {
-  it('tras enviar/aceptar/borrar lo del usuario se descarta y «refreshMine» guarda solo lo fresco', async () => {
+  it('REQ-SUG23-003: tras enviar/aceptar/borrar lo del usuario se descarta y «refreshMine» guarda solo lo fresco', async () => {
     const cache = createSwrCache();
     await loadSuggestionsScreen({ api: fakeApi(), cache, userId: 'u1', isCancelled: () => false, ...handlers() });
     discardSuggestionsCache(cache, 'u1');
@@ -125,7 +125,7 @@ describe('t3733 descarte tras mutación [REQ-SUG23-003]', () => {
 });
 
 describe('t3733 aislamiento entre cuentas [REQ-SUG23-003, EDGE-023-016]', () => {
-  it('otra cuenta nunca lee lo de la anterior (clave usuario + recurso)', async () => {
+  it('EDGE-023-016: otra cuenta nunca lee lo de la anterior (clave usuario + recurso)', async () => {
     const cache = createSwrCache();
     await loadSuggestionsScreen({ api: fakeApi(), cache, userId: 'u1', isCancelled: () => false, ...handlers() });
     expect(readSuggestionsSnapshot(cache, 'u2')).toEqual({});
@@ -154,7 +154,7 @@ describe('t3733 aislamiento entre cuentas [REQ-SUG23-003, EDGE-023-016]', () => 
 });
 
 describe('t3733 función apagada [REQ-SUG23-005, EDGE-023-013]', () => {
-  it('un 404 uniforme descarta lo guardado del usuario y se devuelve para ocultar la sección', async () => {
+  it('EDGE-023-013, REQ-SUG23-005: un 404 uniforme descarta lo guardado del usuario y se devuelve para ocultar la sección', async () => {
     const cache = createSwrCache();
     await loadSuggestionsScreen({ api: fakeApi(), cache, userId: 'u1', isCancelled: () => false, ...handlers() });
     const off = new SuggestionsApiError(SUGGESTIONS_DISABLED_CODE, 404);
@@ -177,7 +177,7 @@ describe('t3733 sin almacenamiento del navegador [INV-023-008, REQ-SUG23-004]', 
   it.each(FILES)('%s no usa localStorage, sessionStorage, IndexedDB, Cache API ni cookies', (p) => {
     expect(code(p)).not.toMatch(/localStorage|sessionStorage|indexedDB|caches\.|document\.cookie/);
   });
-  it('la pantalla usa la caché de sesión y NO guarda el borrador de la caja', () => {
+  it('INV-023-008, REQ-SUG23-004: la pantalla usa la caché de sesión y NO guarda el borrador de la caja', () => {
     const screen = code(FILES[1]!);
     expect(screen).toContain('loadSuggestionsScreen');
     expect(screen).toContain('sessionCache');

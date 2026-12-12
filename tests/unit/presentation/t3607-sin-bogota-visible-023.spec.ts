@@ -48,7 +48,7 @@ const SURFACES: readonly string[] = [
 ];
 
 describe('T3607 sin «Bogotá» visible (REQ-ADM23-006)', () => {
-  it('el barrido cubre las superficies de admin, asistente, sugerencias y veterinario', () => {
+  it('REQ-ADM23-006: el barrido cubre las superficies de admin, asistente, sugerencias y veterinario', () => {
     expect(SURFACES.length).toBeGreaterThan(40);
     expect(SURFACES.some((f) => f.endsWith('ai-parameters-view.ts'))).toBe(true);
     expect(SURFACES.some((f) => f.endsWith('SharedAssistant.tsx'))).toBe(true);

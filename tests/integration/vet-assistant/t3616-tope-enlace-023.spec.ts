@@ -39,7 +39,7 @@ async function makeLink(n: number): Promise<{ id: string; token: string }> {
 const lifetimeUsed = (id: string): Promise<number> => api.deps.uow.runInTransaction((r) => r.aiUsage.usedLinkTotal(id));
 
 describe('T3616 tope de vida del enlace del veterinario [REQ-ADM23-012]', () => {
-  it('defectos: 5 consultas al dia y 10 de vida; el estado informa lo menor de los dos', async () => {
+  it('REQ-ADM23-012: defectos: 5 consultas al dia y 10 de vida; el estado informa lo menor de los dos', async () => {
     await boot();
     const link = await makeLink(1);
     expect((await status(link.token)).json).toMatchObject({ quota: { dailyLimit: 5, remaining: 5 } });

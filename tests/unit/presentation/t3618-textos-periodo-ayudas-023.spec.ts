@@ -13,7 +13,7 @@ import { askErrorView, availabilityRows, globalCapNotice, periodResetLabel, quot
 const base: QuotaView = { dailyLimit: 20, remaining: 6, monthlyLimit: 200, monthlyRemaining: 150, monthResetsLabel: 'el 1 de enero' };
 
 describe('T3618 paso 3: textos del Asistente por periodo [REQ-CUP23-001]', () => {
-  it('DAY es identico a 0.5.1', () => {
+  it('REQ-CUP23-001: DAY es identico a 0.5.1', () => {
     expect(availabilityRows(base)[0]).toEqual({ label: 'Hoy', text: 'Te quedan 6 de 20 preguntas. Se renuevan mañana a las 00:00.', exhausted: false });
     expect(availabilityRows({ ...base, remaining: 0 })[0]!.text).toBe('Agotado. Hiciste tus 20 preguntas de hoy. Vuelves a preguntar mañana a las 00:00.');
     expect(quotaLine(6, 20)).toBe('Te quedan 6 de 20 preguntas hoy. Se reinician mañana a las 00:00.');

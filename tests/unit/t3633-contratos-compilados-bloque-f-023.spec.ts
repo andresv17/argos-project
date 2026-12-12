@@ -12,7 +12,7 @@ type ResendBody = operations['resendEmailInvitation']['requestBody']['content'][
 const resendBody: ResendBody = { email: 'a@b.co' };
 
 describe('Bloque F: contratos compilados y codigo alineado', () => {
-  it('las cuatro claves del catalogo son exactamente las del enum compilado de admin-parameters 1.15.4', () => {
+  it('SC-023-006: las cuatro claves del catalogo son exactamente las del enum compilado de admin-parameters 1.15.4', () => {
     const yaml = readFileSync('specs/023-invitaciones-carne-novedades-pulido/contracts/openapi/admin-parameters-1.15.4.openapi.yaml', 'utf8');
     const enumBlock = /AdminParameterKeyDelta1154:[\s\S]*?enum:\n((?:\s+- .+\n)+)/.exec(yaml)![1]!;
     expect(enumBlock.split('\n').filter(Boolean).map((l) => l.replace(/^\s+- /, '').trim())).toEqual([...KEYS_1154]);

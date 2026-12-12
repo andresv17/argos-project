@@ -163,7 +163,7 @@ describe('selector de modelos (orden de Neo 2026-12-09: 2 opciones verificadas e
       expect(validateAiField('ai.model', o, {}).ok, o).toBe(o.startsWith('gemini-')); // la regla gemini- solo aplica a ai.model
     }
   });
-  it('/admin pinta un <select> con las dos opciones SIN la etiqueta NO VERIFICADO, sin ayuda de pendientes y el defecto preseleccionado sin valor guardado', () => {
+  it('REQ-ADM23-007: /admin pinta un <select> con las dos opciones SIN la etiqueta NO VERIFICADO, sin ayuda de pendientes y el defecto preseleccionado sin valor guardado', () => {
     const html = render();
     expect(html).toMatch(/<select[^>]*id="ai-ai-model-input"/);
     for (const o of AI_MODEL_OPTIONS) expect(html).toContain(`>${o}</option>`);

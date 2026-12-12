@@ -13,7 +13,7 @@ const STATUS = { enabled: true, consentRequired: false, noticeVersion: 'ai-1', q
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': status >= 400 ? 'application/problem+json' : 'application/json' } });
 
 describe('T3538 refreshStatus (M1)', () => {
-  it('relee GET /api/assistant/status y devuelve el valor del servidor (mensual incluido)', async () => {
+  it('SC-023-002: relee GET /api/assistant/status y devuelve el valor del servidor (mensual incluido)', async () => {
     const spy = vi.fn(async () => json({ ...STATUS, monthlyRemaining: 147 }));
     const fresh = await refreshStatus(createAssistantApi(spy as unknown as typeof fetch));
     expect(fresh?.monthlyRemaining).toBe(147);

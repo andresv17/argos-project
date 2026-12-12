@@ -57,7 +57,7 @@ const tokenFor = (a: Api, topic: Parameters<typeof signUnsubscribeToken>[2], use
 const post = (a: Api, url: string, options: Record<string, unknown> = {}) => a.call('POST', url, { csrf: false, cookie: null, contract: false, ip: '203.0.113.50', ...options });
 
 describe('T3764 casilla de Novedades del registro [REQ-INV23-021, SC-023-014]', () => {
-  it('sin marcar o en false no crea suscripcion; en true crea NOVEDADES con source REGISTRATION y consent_at; un valor ilegible es 422', async () => {
+  it('SC-023-014: sin marcar o en false no crea suscripcion; en true crea NOVEDADES con source REGISTRATION y consent_at; un valor ilegible es 422', async () => {
     const { a } = await boot();
     expect(sub(a)).toBeUndefined();
     expect((await a.call('POST', '/api/auth/register', { body: registration({ username: 'b.b', email: 'b@ejemplo.com', newsletterOptIn: false }), contract: false })).status).toBe(201);
@@ -266,7 +266,7 @@ describe('T3761 supresion [REQ-INV23-024, H-R4-02, EDGE-023-028]', () => {
   };
   const notification = (a: Api) => ({ userId: idOf(a, 'ana.ruiz'), type: 'QR_SCANNED', dedupeKey: `k-${Math.random()}`, petId: null, petName: 'Argos', occurredAt: NOW });
 
-  it('un rebote duro bloquea notificacion, reset y verificacion; solo se guarda el HMAC', async () => {
+  it('EDGE-023-028: un rebote duro bloquea notificacion, reset y verificacion; solo se guarda el HMAC', async () => {
     const { a, sender } = await boot();
     enable(a);
     await suppress(a, 'Ana@Ejemplo.com', 'HARD_BOUNCE', 'e1:0');

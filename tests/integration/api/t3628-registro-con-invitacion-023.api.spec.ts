@@ -26,7 +26,7 @@ async function invited(): Promise<{ a: Api; token: string }> {
 }
 
 describe('T3628 registro con invitacion [REQ-INV23-006, REQ-INV23-007, REQ-INV23-008]', () => {
-  it('invitar, registrarse con el mismo correo (otra capitalizacion) = 201 PENDING; el token queda consumido por la nueva cuenta y reusarlo = 404', async () => {
+  it('REQ-INV23-007, REQ-INV23-008: invitar, registrarse con el mismo correo (otra capitalizacion) = 201 PENDING; el token queda consumido por la nueva cuenta y reusarlo = 404', async () => {
     const { a, token } = await invited();
     const created = await a.call('POST', '/api/auth/register', { body: registration({ email: 'LUCIA@Ejemplo.com', inviteToken: token }), contract: false });
     expect([created.status, created.json]).toEqual([201, { accountStatus: 'PENDING' }]);

@@ -45,7 +45,7 @@ describe('token de baja [REQ-INV23-023]', () => {
 
 describe('hash de supresion [REQ-INV23-024, INV-023-013]', () => {
   const SUPPRESSION = { secret: 'suppression-key-D-0123456789abcdef01', version: 1 };
-  it('normaliza la direccion, es de 64 hex y no coincide con el HMAC de invitaciones ni con la firma del token', () => {
+  it('INV-023-013, REQ-INV23-024: normaliza la direccion, es de 64 hex y no coincide con el HMAC de invitaciones ni con la firma del token', () => {
     const hash = hashSuppressedAddress(SUPPRESSION, '  Ana@Ejemplo.COM ');
     expect(hash).toBe(hashSuppressedAddress(SUPPRESSION, 'ana@ejemplo.com'));
     expect(hash).toMatch(/^[0-9a-f]{64}$/);

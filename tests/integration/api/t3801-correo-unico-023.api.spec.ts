@@ -136,7 +136,7 @@ async function link(a: Api, user: string) {
 }
 
 describe('T3802 vincular Google conserva ambos correos [REQ-AUT23-011, INV-023-009, EDGE-023-018, EDGE-023-019]', () => {
-  it('b@hotmail.com vincula c@gmail.com: users.email no cambia, auth_identities.email guarda el de Google y entra por usuario, por b y por c', async () => {
+  it('EDGE-023-018, INV-023-009: b@hotmail.com vincula c@gmail.com: users.email no cambia, auth_identities.email guarda el de Google y entra por usuario, por b y por c', async () => {
     const { api, oidc } = await boot({ 'maria.v': 'b@hotmail.com' });
     oidc.identity = { sub: 'sub-c', email: 'C@Gmail.com' };
     const { session, done } = await link(api, 'maria.v');

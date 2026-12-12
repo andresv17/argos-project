@@ -134,7 +134,7 @@ describe('T3767 los tipos de §6 por el despachador [REQ-INV23-025, REQ-INV23-02
 });
 
 describe('T3767 condiciones de envio de los tipos de R5 [EDGE-023-026, EDGE-023-029]', () => {
-  it('M-02: dos rutinas de la misma mascota vencidas el MISMO dia civil de Bogota a horas distintas envian un solo correo; otro dia envia otro', async () => {
+  it('EDGE-023-029: M-02: dos rutinas de la misma mascota vencidas el MISMO dia civil de Bogota a horas distintas envian un solo correo; otro dia envia otro', async () => {
     const { a, sender, andres } = await boot();
     await enable(a, andres, { CAREGIVER: true });
     const overdue = CASES.find((c) => c.type === 'CARE_ROUTINE_OVERDUE')!;

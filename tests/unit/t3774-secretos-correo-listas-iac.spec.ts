@@ -15,7 +15,7 @@ const code = yml.replace(/^\s*#.*$/gm, '');
 const NAMES = ['email_webhook_secret', 'unsubscribe_hmac_secret', 'suppression_hmac_secret'] as const;
 
 describe('T3774 secretos del correo de listas y baja', () => {
-  it('declara los tres contenedores y ninguna versión (el valor no entra al state)', () => {
+  it('REQ-INV23-030: declara los tres contenedores y ninguna versión (el valor no entra al state)', () => {
     for (const n of NAMES) expect(sm).toMatch(new RegExp(`resource "google_secret_manager_secret" "${n}"`));
     expect(sm).toContain('"${var.project_prefix}-email-webhook-secret"');
     expect(sm).toContain('"${var.project_prefix}-unsubscribe-hmac-secret"');

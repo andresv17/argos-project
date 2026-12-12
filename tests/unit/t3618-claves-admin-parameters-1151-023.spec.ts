@@ -23,7 +23,7 @@ describe('T3618 las 7 claves de admin-parameters 1.15.1 en el catalogo', () => {
     ['ai.owner.period_quota_max', '20', 1, 150],
   ] as const;
 
-  it('[REQ-ADM23-009] las 7 claves, en este orden, cierran el catalogo', () => {
+  it('REQ-CUP23-002: [REQ-ADM23-009] las 7 claves, en este orden, cierran el catalogo', () => {
     expect([...DELTA_1151_ADMIN_KEYS]).toEqual(EXPECTED.map((e) => e[0]));
     expect(ADMIN_PARAMETER_KEYS.slice(-21, -14)).toEqual(EXPECTED.map((e) => e[0]));
   });

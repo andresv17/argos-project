@@ -21,7 +21,7 @@ const page = (user: unknown): string => {
 };
 
 describe('T3803 principal efectivo [REQ-AUT23-012]', () => {
-  it('el elegido si existe; si falta, el otro; sin ninguno, nulo; el cliente y el servidor coinciden', () => {
+  it('REQ-AUT23-012: el elegido si existe; si falta, el otro; sin ninguno, nulo; el cliente y el servidor coinciden', () => {
     expect(resolvePrimaryEmail(both)).toEqual({ source: 'GOOGLE', address: 'c@gmail.com' });
     expect(resolvePrimaryEmail({ ...both, primarySource: 'LOCAL' })).toEqual({ source: 'LOCAL', address: 'b@hotmail.com' });
     expect(resolvePrimaryEmail({ ...both, google: null })).toEqual({ source: 'LOCAL', address: 'b@hotmail.com' });

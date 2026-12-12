@@ -10,7 +10,7 @@ const M25 = 'gemini-2.5-flash-image';
 const M31 = 'gemini-3.1-flash-image';
 
 describe('T3618 1.15.2 costos y defecto de Escena', () => {
-  it('[1.15.2 (g)] una sola cifra por modelo: tabla 45 000 / 75 000, semilla igual y techo derivado 111', () => {
+  it('REQ-ADM23-003, REQ-ADM23-004, REQ-ADM23-005, REQ-ADM23-008: [1.15.2 (g)] una sola cifra por modelo: tabla 45 000 / 75 000, semilla igual y techo derivado 111', () => {
     expect(SCENE_COST_TABLE_MICRO_USD[M25]).toMatchObject({ 'us-central1': 45_000 });
     expect(SCENE_COST_TABLE_MICRO_USD[M31]).toMatchObject({ global: 75_000 });
     expect(SCENE_LIMITS_SEED['scene.cost_micro_usd.gemini-2.5-flash-image']).toBe(45_000);

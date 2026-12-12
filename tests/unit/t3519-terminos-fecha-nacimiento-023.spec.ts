@@ -20,7 +20,7 @@ const sha256 = (value: unknown): string => createHash('sha256').update(JSON.stri
 const render = (Page: typeof TermsPage): string => renderToStaticMarkup(h(MemoryRouter, null, h(Page)));
 
 describe('T3519 Terminos: mencion de la fecha de nacimiento [REQ-AUT23-004]', () => {
-  it('la seccion de mayoria de edad dice que la fecha de nacimiento se pide solo para confirmar la edad', () => {
+  it('REQ-AUT23-004: la seccion de mayoria de edad dice que la fecha de nacimiento se pide solo para confirmar la edad', () => {
     const section = TERMS_CONTENT.sections.find((s) => s.heading.includes('Mayoría de edad'))!;
     const text = JSON.stringify(section.blocks);
     expect(text).toContain('fecha de nacimiento es opcional');
@@ -28,7 +28,7 @@ describe('T3519 Terminos: mencion de la fecha de nacimiento [REQ-AUT23-004]', ()
     expect(text).not.toContain('te pedimos tu fecha de nacimiento');
   });
 
-  it('/terminos lo muestra y /privacidad dice lo mismo sin contradecirlo (finalidad: validar 18+)', () => {
+  it('REQ-AUT23-013: /terminos lo muestra y /privacidad dice lo mismo sin contradecirlo (finalidad: validar 18+)', () => {
     const terms = render(TermsPage);
     expect(terms).toContain('La fecha de nacimiento es opcional: puedes ingresarla en «Mi cuenta», se usa para estadísticas y no se muestra a nadie.');
     expect(terms).not.toContain('te pedimos tu fecha de nacimiento');

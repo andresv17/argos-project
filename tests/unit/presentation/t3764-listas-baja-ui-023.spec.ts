@@ -16,7 +16,7 @@ const TOKEN = `v1.${'a'.repeat(24)}.NOVEDADES.${'b'.repeat(64)}`;
 const render = (view: Parameters<typeof UnsubscribeView>[0]['view']): string => renderToStaticMarkup(h(MemoryRouter, null, h(UnsubscribeView, { view, onConfirm: () => undefined })));
 
 describe('T3764 /baja-correo [REQ-INV23-023, EDGE-023-027]', () => {
-  it('lee el token solo del fragmento y solo si tiene forma de token de baja', () => {
+  it('EDGE-023-027, REQ-INV23-023: lee el token solo del fragmento y solo si tiene forma de token de baja', () => {
     expect(readUnsubscribeToken(`#token=${TOKEN}`)).toBe(TOKEN);
     for (const bad of ['', '#', '#token=', '#token=corto', '#token=%3Cscript%3E' + 'x'.repeat(30)]) expect(readUnsubscribeToken(bad)).toBeNull();
   });
