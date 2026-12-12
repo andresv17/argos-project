@@ -643,3 +643,32 @@ Brechas transversales: B-1..B-3 del punto 2 (correo-contenido, sin UI de admin),
 6. **`localStorage` por primera vez** (clave `tipi.novedades.visto`, solo la versión): confirmar que es aceptable y que `/rama` revisa la Política.
 7. **Qué se muestra como contenido inicial.** Redactar la entrada real de `1.3.0` (y la de `1.4.0` en el cierre) con aprobación de Neo; los ejemplos del prototipo son inventados. Confirmar el tono y la extensión (titular ≤ 120, resumen corto, 2-3 secciones).
 8. **Brechas del aviso por correo (B-1..B-3).** Aceptar que el endpoint no valida la versión contra el JSON, que el titular se teclea a mano y que no hay botón en `/admin` (diferido a backlog) o pedir una enmienda de contrato.
+
+## T3730 diagnóstico de la caché de «Deja tu sugerencia» (Bloque K, [sin GH]; REQ-SUG23-001, REQ-SUG23-005; solo lectura de código, 2026-12-11)
+Método: lectura de `SuggestionsScreen.tsx`, `SuggestionsPage.tsx`, `suggestions-api.ts`, `AppShell.tsx`, `App.tsx` y `swr-cache.ts` en la rama `023` (HEAD `9aa4447`). **No se midió en navegador** (red y tiempo de pintado antes del cambio quedan para la prueba local de Neo en puertos aislados; ver «Sin medir»). Sin cambios de código en esta tarea.
+
+### 1. Cuántas lecturas repite la pestaña al volver
+- Cada entrada a `/sugerencias` dispara **4 lecturas HTTP** desde `SuggestionsScreen` (efecto `[api, reloads]`): `GET /suggestions/config`, y cuando esta responde, en paralelo `GET /suggestions/consent`, `GET /suggestions/mine?limit=10` y `GET /suggestions/roadmap`. Son **dos viajes encadenados** (config y luego las tres), no uno: «Tus sugerencias» y la zona pública aparecen un viaje después de la cabecera.
+- Mientras `config()` no responde la vista está en fase `LOADING` («Cargando…» con `aria-busy`): es el spinner que Neo ve al volver. Con red lenta o el servidor frío no hay nada pintado en ese lapso.
+- Aparte, `AppShell` hace **1 lectura más** de `GET /suggestions/config` (solo para decidir si pinta la entrada de la barra, T3559): 5 lecturas de `config`/resto por la primera visita, de las cuales `config` va duplicada (AppShell + pantalla). El servidor hace en cada `config` una transacción y firma la URL de la foto de cabecera.
+- `api.send()` y `api.deleteMine()` no tocan ninguna caché; tras enviar se repite `mine()` a mano, y la configuración (cupos restantes) solo se actualiza con la respuesta del envío.
+
+### 2. ¿Se remonta el componente?
+- **Sí.** `SuggestionsPage` es el elemento de la ruta `/sugerencias`; al cambiar de pestaña (Mascotas, Hogares, Acerca de…) la ruta cambia de elemento y `SuggestionsScreen` se **desmonta**; al volver se monta de nuevo con todo el estado inicial (`phase='LOADING'`, `config=null`, `mine=[]`, `roadmap=[]`) y repite las 4 lecturas. No hay estado que sobreviva al desmontaje.
+- El marco `AppShell` ya NO se remonta entre rutas del portal (layout compartido, T3559): lo que se repite es solo el contenido de la pantalla. Por eso la caché tiene que vivir fuera del componente (memoria del módulo), no en `useState` ni en el layout.
+
+### 3. Qué ya cubre `swr-cache` y qué no
+- Cubre (módulo `swr-cache.ts`): memoria del módulo, clave usuario + recurso, `swrRead` (pinta lo guardado y siempre revalida, lo descarta si cambió la época), `evict`/`invalidate`/`clear` con época, `bindSessionToCache` (vacía al cerrar sesión o cambiar `identityEpoch`, ya enlazado en `session.tsx`), exclusión de `/api/admin*` y enlaces de cuidador. Lo usan `PetsPage` y `about-cache.ts`.
+- **Nadie lo usa para Sugerencias**: `SuggestionsScreen` llama a `createSuggestionsApi()` directo y no importa `swr-cache`. Falta: (a) las cuatro claves de recurso y la lectura conjunta; (b) la lectura de un 404 uniforme (función apagada): `swrRead` solo evicta ante `error.problem.status` 403/404, y `SuggestionsApiError` expone `status`/`code`, no `problem`, así que un 404 **no** evicta lo guardado y la caché pintaría la pantalla con la función apagada (EDGE-023-013, REQ-SUG23-005); (c) el descarte tras enviar, aceptar el aviso o borrar; (d) el pintado de lo guardado en el estado de la pantalla.
+
+### 4. Frontera con T3550/T3559 (sin duplicar)
+- T3559 (entregado) corrigió la causa del **parpadeo de la entrada de la barra**: layout compartido de `AppShell`, estado `unknown/enabled/disabled` y 404 como único «apagado». No cachea el contenido de la pantalla y su `config()` es independiente (el comentario del propio efecto lo remite a T3730).
+- T3730..T3732 cubren la **pantalla** `/sugerencias`: pintar al instante lo último conocido y refrescar sin bloquear. No tocan el efecto de `AppShell`. Duplicación residual aceptada: la lectura de `config` del `AppShell` no pasa por la caché (una lectura por sesión de portal; fusionarla exigiría tocar `AppShell`, fuera del alcance del bloque).
+
+### 5. Diseño decidido por Neo (aplicado en T3731/T3732)
+- Módulo `src/presentation/web/suggestions-cache.ts` sobre `swr-cache`; recursos `/api/suggestions/{config,consent,mine,roadmap}`; solo memoria del módulo (INV-023-008: nada en `localStorage`/`sessionStorage`; prueba estática en T3733). Borrador de la caja fuera de la caché (REQ-SUG23-004).
+- Descarte tras mutación con `invalidate(userId)` (borra lo del usuario y sube la época, de modo que una lectura en vuelo anterior al envío no repinte lo viejo); aislamiento por clave y por `bindSessionToCache`.
+- 404 uniforme en cualquiera de las cuatro lecturas: se invalida lo del usuario, no se pinta nada desde caché y se avisa `onDisabled`.
+
+### Sin medir
+- Red y tiempo de pintado antes/después en navegador (puertos aislados `E2E_API_PORT`/`E2E_WEB_PORT`, sesión iniciada: entrar a «Deja tu sugerencia», ir a Mascotas y volver, anotar las 4 llamadas y el tiempo hasta pintar). Las cifras de este diagnóstico salen del código, no de una medición.
