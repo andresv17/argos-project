@@ -1958,3 +1958,8 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 ## 2026-12-11 — Revalidación corta cierre Bloque I (64648b5, 5c9bb3d, 5108443, 8579974)
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA sin prueba de deshacer por enlace, 2 INFO). MEDIA-2 atómica sin huérfanos; H-ORC-FOT-01 cerrado (cobertura real en DeleteHouseholdUseCase; prueba de cascada de cuenta defensiva = INFO); textos de cuenta y titular conformes, texto al dueño cambió frente al borrador de /rama («su acceso» en vez del nombre).
 - Gates: tsc 0; vitest dirigido 27 archivos 479 verdes/59 omitidos; oráculos 1244 CUMPLE; trazabilidad 023 CUMPLE. privacy-content/contracts/generated sin diff; flags apagadas. Acta: claude/veredicto-oracle-cierre-bloque-i-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3717 Bloque J página pública de Novedades (efec0ee, 6761b6d, 508369c, 930fdb0, 2646ea2, 301282a)
+- PASS CON CONDICIONES (0 CRIT/ALTA, 1 MEDIA contenido 1.3.0: asistente y sugerencias nacen apagados; 3 BAJA, 3 INFO). Decisiones de Neo conformes; clave tipi.novedades.visto sin envío al servidor; 422 con código del contrato; contrato 0.1.0, pines, legal y generated sin diff; WIP de Neo fuera. Sin acta de /mifune T3716 en claude/.
+- Gates: tsc 0; vitest dirigido 21 archivos 214 verdes; oráculos 1249 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-T3717-bloque-j-2646ea2-2026-12-11.md. Sin [x], sin push.
