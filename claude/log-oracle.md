@@ -1954,3 +1954,7 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA H-ORC-FOT-01). ALTA-1, ALTA-2, MEDIA-1, B-3, B-4/BAJA-2 conformes; VIEW_ONLY purga también para el titular: intencional y coherente con x-sdd-derived (b) y REQ-FOT23-003. H-ORC-FOT-01: cascada de baja de hogar (cuenta y DeleteHouseholdUseCase) no acota fotos de cuidadores; BAJA, no bloquea, cerrar o aceptar antes de activar.
 - Abiertas de Neo: MEDIA-2, ALTA-3, textos _PENDING, BAJA-1. Flags apagadas. Condición de activación: PG real (0074, bumpDay, listObjectKeysByUser, enqueueObjectsOfPet).
 - Gates: tsc 0; vitest dirigido 16 archivos 301 verdes/9 omitidos; oráculos 1242 CUMPLE; trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-T3700-bloque-i-cierre-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Revalidación corta cierre Bloque I (64648b5, 5c9bb3d, 5108443, 8579974)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA sin prueba de deshacer por enlace, 2 INFO). MEDIA-2 atómica sin huérfanos; H-ORC-FOT-01 cerrado (cobertura real en DeleteHouseholdUseCase; prueba de cascada de cuenta defensiva = INFO); textos de cuenta y titular conformes, texto al dueño cambió frente al borrador de /rama («su acceso» en vez del nombre).
+- Gates: tsc 0; vitest dirigido 27 archivos 479 verdes/59 omitidos; oráculos 1244 CUMPLE; trazabilidad 023 CUMPLE. privacy-content/contracts/generated sin diff; flags apagadas. Acta: claude/veredicto-oracle-cierre-bloque-i-2026-12-11.md. Sin [x], sin push.
