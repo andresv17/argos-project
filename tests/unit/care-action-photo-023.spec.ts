@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { carePhotoPurgeAfter, carePhotoScope, careUntilEndsAt, isWithinAttachWindow, sanitizeCareActionPhoto } from '../../src/domain/care/care-action-photo.ts';
+import { carePhotoScope, isWithinAttachWindow, sanitizeCareActionPhoto } from '../../src/domain/care/care-action-photo.ts';
 import { careActionPhotoObjectKey, isMediaObjectKey, RECONCILED_PREFIXES, reconciliationAgeMinutes } from '../../src/domain/media/index.ts';
 import { assertListPrefix } from '../../src/infrastructure/adapters/media-storage-guards.ts';
 import { MultipartFormError, parseCarePhotoLinkForm } from '../../src/infrastructure/http/care-photo-multipart.ts';
-import { CARE_PHOTO_DAILY_LIMIT, CARE_PHOTO_MULTIPART_ENVELOPE_BYTES, CARE_PHOTO_RETENTION_DAYS } from '../../src/domain/platform/feature-023-limits.ts';
+import { CARE_PHOTO_DAILY_LIMIT, CARE_PHOTO_MULTIPART_ENVELOPE_BYTES } from '../../src/domain/platform/feature-023-limits.ts';
 import { PDF } from '../fixtures/media-harness.ts';
 import { ILLEGIBLE_JPEG, SECRETS, bytesOf, contains, jpegWithExif, pngWithExif } from '../fixtures/orientation-images-020.ts';
 
@@ -36,17 +36,13 @@ describe('saneo y limites (B1: el servidor NO recomprime)', () => {
   });
 });
 
-describe('regla de fin y ventana (D23-12, B2, B4)', () => {
+describe('ventana de adjuntar y sin regla de fin (D23-12 0.2.0, B2, B4)', () => {
   const T = '2026-11-26T15:00:00.000Z';
-  it('purgeAfter = menor entre creacion + 90 dias y los fines de acceso; nulos no limitan', () => {
-    expect(CARE_PHOTO_RETENTION_DAYS).toBe(90);
-    expect(carePhotoPurgeAfter(T, [])).toBe('2027-02-24T15:00:00.000Z');
-    expect(carePhotoPurgeAfter(T, [null])).toBe('2027-02-24T15:00:00.000Z');
-    expect(carePhotoPurgeAfter(T, ['2026-11-29T15:00:00.000Z', null])).toBe('2026-11-29T15:00:00.000Z');
-    expect(carePhotoPurgeAfter(T, ['2028-01-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z'])).toBe('2026-12-01T00:00:00.000Z');
-  });
-  it('care_until es inclusivo: termina a las 00:00 de Bogota del dia siguiente', () => {
-    expect(careUntilEndsAt('2026-11-27')).toBe('2026-11-28T05:00:00.000Z');
+  it('0.2.0: no existe regla de purga ni de retencion en el dominio (la foto no caduca)', async () => {
+    const domain = await import('../../src/domain/care/care-action-photo.ts');
+    const limits = await import('../../src/domain/platform/feature-023-limits.ts');
+    expect(Object.keys(domain).filter((name) => /purge|retention|careUntil/i.test(name))).toEqual([]);
+    expect(Object.keys(limits).filter((name) => /^CARE_PHOTO_(RETENTION|PURGE)/.test(name))).toEqual([]);
   });
   it('ventana de adjuntar = ventana de reversion (10 min, inclusiva)', () => {
     expect(isWithinAttachWindow(T, '2026-11-26T15:10:00.000Z')).toBe(true);

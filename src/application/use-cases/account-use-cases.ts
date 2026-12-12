@@ -39,7 +39,6 @@ import { sessionStateAt } from '../../domain/auth/session-policy.ts';
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import { recordAudit } from './audit-support.ts';
 import { purgeObjects, reinforcePrefix, reinforceUserPrefix } from './media-use-cases.ts';
-import { capCaregiverPetPairs, listCaregiverPetsOfHousehold } from './care-photo-access-loss.ts';
 import { chooseSuccessor } from '../../domain/pet/co-ownership.ts';
 import { CARE_AUTHOR_DELETED_LABEL } from '../../domain/care/care-actor.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
@@ -377,15 +376,12 @@ export async function eraseAccountInTransaction(
   // 023 F (T3632, REQ-INV23-005, EDGE-023-007): las invitaciones por correo PENDIENTES del invitador quedan REVOKED (el enlace deja de servir); la fila solo guarda hashes y no referencia a la cuenta borrada por clave foranea.
   await repositories.emailInvitations.anonymizeForUser(userId, pseudonym); // C-5: las PENDING quedan REVOKED y la fila deja de enlazar a la persona y a su correo (inviter -> seudonimo, consumed_by -> NULL, email_hash -> ceros)
   await repositories.invitations.deleteForUser(userId);
-  const caregiverPairs: Array<{ userId: string; petId: string }> = []; // 023 I (H-ORC-FOT-01): cuidadores y mascotas del hogar, leidos ANTES de borrar membresias y asignaciones
-  for (const householdId of plan.cascadeHouseholdIds) caregiverPairs.push(...(await listCaregiverPetsOfHousehold(repositories, householdId)));
   for (const householdId of plan.cascadeHouseholdIds) {
     await repositories.invitations.deleteForHousehold(householdId);
     await repositories.assignments.deleteForHousehold(householdId);
   }
   await repositories.households.deleteMembershipsOfUser(userId);
   for (const householdId of plan.cascadeHouseholdIds) await repositories.households.deleteWithMemberships(householdId);
-  await capCaregiverPetPairs(repositories, caregiverPairs.filter((pair) => pair.userId !== userId), now); // 023 I (H-ORC-FOT-01, REQ-FOT23-003): las fotos de los cuidadores del hogar caen a ahora si ya no tienen acceso efectivo por otra via
   await repositories.sessions.deleteByUser(userId);
   await repositories.confirmationTokens.deleteForUser(userId);
   await repositories.rateLimits.deleteForUser(userId);
@@ -406,14 +402,10 @@ export async function eraseAccountInTransaction(
     await repositories.mediaQueue.enqueue(avatarKey, 'DELETE', now);
     objectKeys.push(avatarKey);
   }
-  // 023 I (MEDIA-1 de /rama T3699): las fotos que esta cuenta subio como cuidadora (en mascotas ajenas) caen por la FK; sus objetos entran en la cola en ESTA transaccion en vez de esperar la conciliacion.
-  for (const photoKey of await repositories.careActionPhotos.listObjectKeysByUser(userId)) {
-    await repositories.mediaQueue.enqueue(photoKey, 'DELETE', now);
-    if (!objectKeys.includes(photoKey)) objectKeys.push(photoKey);
-  }
+  // 023 I (0.2.0): las fotos que esta cuenta subio como cuidadora NO se borran con la baja; la FK `ON DELETE SET NULL` las deja sin autor y se muestran como «Cuidador».
   // 015 Bloque E (A-1, EDGE-015-023, REQ-ENL15-005): ANTES de `users.delete` (la FK pondría `created_by_user_id` y la autoría en NULL) los enlaces ACTIVOS del creador se revocan con `ACCOUNT_DELETED` (traza solo con el id del enlace, N-1)
   // y las filas de cuidado de la cuenta autora reciben «Usuario eliminado»: tras el `SET NULL` la autoría sigue siendo no nula y el `CHECK` de autoría (fase B del despliegue) queda íntegro. Misma transacción.
-  // 023 I (ALTA-1 de /rama T3699, D23-12): `recordRevoked` (traza + recalculo de `purgeAfter` de las fotos del enlace con `revokedAt = now` + aviso del enlace) en lugar de solo la traza.
+  // 023 I (ALTA-1 de /rama T3699, D23-12): `recordRevoked` (traza + aviso del enlace) en lugar de solo la traza.
   const accountDeletedRevocation = { revokedAt: now, revokedByUserId: null, reason: 'ACCOUNT_DELETED' } as const;
   await recordRevoked(repositories, await repositories.careLinks.revokeActiveOfCreator(userId, accountDeletedRevocation, now), accountDeletedRevocation);
   await repositories.careLog.markDeletedAuthor(userId, CARE_AUTHOR_DELETED_LABEL);

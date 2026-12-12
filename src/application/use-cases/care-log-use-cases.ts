@@ -13,7 +13,7 @@ import { isUniqueViolationOf } from './unique-violation.ts';
 import { CARE_LOG_UNIQUE_SQLITE_MESSAGE, type CareLogRecord, type CareRoutineRecord } from '../ports/care.port.ts';
 import { authorNameOf, type AfterAuthorization, decodeCareLogCursor, encodeCareLogCursor, forbidden, invalidField, petNotFound, presentEntry, requireCareContext, usernamesById } from './care-support.ts';
 import { notifyCareDone, notifyCareReverted } from './care-notifications.ts';
-import { purgePhotoOfRevertedAction } from './care-photo-access-loss.ts';
+import { purgePhotoOfRevertedAction } from './care-photo-revert.ts';
 import { purgeObjects } from './media-use-cases.ts';
 import { lockPet, type ApplicationDeps } from './use-case-support.ts';
 

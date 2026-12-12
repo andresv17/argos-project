@@ -1,8 +1,8 @@
 /**
- * Foto opcional del cuidador como evidencia de una accion de cuidado (023, Bloque I, T3696, [GH:#112]; contrato `care-action-photo` 0.1.0 APPROVED; prototipo T3691; B4 de Neo):
- * - `CarePhotoPicker`: selector OPCIONAL del cuidador (camara directa y galeria), vista previa pequena (data: URI; la CSP no admite `blob:`), «Quitar foto» y aviso de retencion visible junto a la foto.
+ * Foto opcional del cuidador como evidencia de una accion de cuidado (023, Bloque I, T3696, [GH:#112]; contrato `care-action-photo` 0.2.0 APPROVED; prototipo T3691; B4 de Neo):
+ * - `CarePhotoPicker`: selector OPCIONAL del cuidador (camara directa y galeria), vista previa pequena (data: URI; la CSP no admite `blob:`), «Quitar foto».
  * - `CarePhotoFailure`: si el registro funciono y la foto fallo, ofrece «Reintentar», «Marcar sin foto» o «Cancelar» (revierte el registro dentro de su ventana). Nunca marca hecha en silencio.
- * - `CarePhotoThumb`: miniatura de 80 px del dueno en el historial, ampliable en el `ImageLightbox` unico, con aviso de retencion.
+ * - `CarePhotoThumb`: miniatura de 80 px del dueno en el historial, ampliable en el `ImageLightbox` unico.
  * Sin foto el flujo de siempre no cambia (REQ-FOT23-005). Mensajes por `StatusBubble` (catalogo cerrado). No se monta nada si la funcionalidad esta apagada (`CARE_PHOTO_UI_ENABLED`).
  *
  * @implements REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-005, NFR-023-004
@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createCarePhotoApi, type CarePhotoApi, type CarePhotoMeta } from '../care-api.ts';
 import { prepareCarePhoto } from '../care-photo-reduce.ts';
-import { CARE_PHOTO_ACCEPT, CARE_PHOTO_UI_ENABLED, CARE_PHOTO_OWNER_NOTICE, CARE_PHOTO_TEXTS, CARE_PHOTO_VISIBILITY, isAcceptedPhotoType, photoSizeText, purgeDateText } from '../care-photo-view.ts';
+import { CARE_PHOTO_ACCEPT, CARE_PHOTO_UI_ENABLED, CARE_PHOTO_TEXTS, CARE_PHOTO_VISIBILITY, isAcceptedPhotoType, photoSizeText } from '../care-photo-view.ts';
 import { Button } from './Field.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
@@ -44,12 +44,10 @@ function useDataUrl(file: File | null): string | null {
 }
 
 /** Selector opcional de foto: camara directa y galeria; tipo comprobado al elegir (el peso lo resuelve la reduccion del cliente y, al final, el servidor). */
-export function CarePhotoPicker({ idPrefix, file, onFile, retention, disabled = false }: {
+export function CarePhotoPicker({ idPrefix, file, onFile, disabled = false }: {
   readonly idPrefix: string;
   readonly file: File | null;
   readonly onFile: (file: File | null) => void;
-  /** Aviso de retencion visible junto a la foto (cuenta o enlace). */
-  readonly retention: string;
   readonly disabled?: boolean;
 }): JSX.Element {
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +91,7 @@ export function CarePhotoPicker({ idPrefix, file, onFile, retention, disabled = 
           <div>
             <Button variant="secondary" ariaLabel={`${CARE_PHOTO_TEXTS.remove} ${file.name}`} onClick={() => { setError(null); onFile(null); }}>{CARE_PHOTO_TEXTS.remove}</Button>
           </div>
-          <p className="text-sm text-slate-800">{CARE_PHOTO_VISIBILITY} {retention}</p>
+          <p className="text-sm text-slate-800">{CARE_PHOTO_VISIBILITY}</p>
         </div>
       )}
       <StatusBubble variant="error">{error}</StatusBubble>
@@ -130,7 +128,7 @@ export function CarePhotoFailure({ idPrefix, text, busy, canCancel, onRetry, onS
   );
 }
 
-/** Miniatura de 80 px de la foto del cuidador en el historial del dueno; amplia en el `ImageLightbox` con URL firmada fresca. Aviso de retencion junto a la foto. */
+/** Miniatura de 80 px de la foto del cuidador en el historial del dueno; amplia en el `ImageLightbox` con URL firmada fresca. */
 export function CarePhotoThumb({ api, meta, title }: { readonly api: CarePhotoApi; readonly meta: CarePhotoMeta; readonly title: string }): JSX.Element {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -148,7 +146,6 @@ export function CarePhotoThumb({ api, meta, title }: { readonly api: CarePhotoAp
       live = false;
     };
   }, [api, meta.actionId]);
-  const date = purgeDateText(meta.purgeAfter);
   return (
     <div className="flex min-w-0 items-start gap-3">
       {failed ? null : (
@@ -158,7 +155,6 @@ export function CarePhotoThumb({ api, meta, title }: { readonly api: CarePhotoAp
           alt={`${CARE_PHOTO_TEXTS.ownerAlt}: ${title}`}
           src={url}
           resolve={() => api.readUrl(meta.actionId)}
-          caption={date === '' ? '' : CARE_PHOTO_OWNER_NOTICE(date)}
           renderTrigger={({ ref, open }) => (
             <button ref={ref} type="button" onClick={open} aria-label={`${CARE_PHOTO_TEXTS.ownerOpen}: ${title}`} className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border-strong bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
               {url === null ? null : <img src={url} alt="" width={80} height={80} className="h-20 w-20 object-cover" />}
@@ -166,7 +162,7 @@ export function CarePhotoThumb({ api, meta, title }: { readonly api: CarePhotoAp
           )}
         />
       )}
-      {date === '' ? null : <p className="min-w-0 break-words text-sm text-slate-800">{CARE_PHOTO_OWNER_NOTICE(date)} {CARE_PHOTO_VISIBILITY}</p>}
+      <p className="min-w-0 break-words text-sm text-slate-800">{CARE_PHOTO_TEXTS.ownerNotice} {CARE_PHOTO_VISIBILITY}</p>
     </div>
   );
 }

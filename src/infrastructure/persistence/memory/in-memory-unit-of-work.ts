@@ -354,7 +354,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       if (state.careLinks !== undefined) state.careLinks = state.careLinks.map((l) => (l.createdByUserId === userId || l.revokedByUserId === userId ? { ...l, createdByUserId: l.createdByUserId === userId ? null : l.createdByUserId, revokedByUserId: l.revokedByUserId === userId ? null : l.revokedByUserId } : l));
       if (state.careLinkOptIns !== undefined) state.careLinkOptIns = state.careLinkOptIns.map((o) => (o.enabledByUserId === userId ? { ...o, enabledByUserId: null } : o));
       if (state.careLinkAudit !== undefined) state.careLinkAudit = state.careLinkAudit.map((a) => (a.actorUserId === userId ? { ...a, actorUserId: null } : a));
-      if (state.careActionPhotos !== undefined) state.careActionPhotos = state.careActionPhotos.filter((c) => c.uploadedByUserId !== userId); // como ON DELETE CASCADE de care_action_photos.uploaded_by_user_id (023 I, INV-023-006)
+      if (state.careActionPhotos !== undefined) state.careActionPhotos = state.careActionPhotos.map((c) => (c.uploadedByUserId === userId ? { ...c, uploadedByUserId: null } : c)); // como ON DELETE SET NULL de care_action_photos.uploaded_by_user_id (023 I, 0.2.0: la foto sobrevive a la baja)
       if (state.careLog !== undefined) state.careLog = state.careLog.map((e) => (e.performedByUserId === userId || e.revertedByUserId === userId ? { ...e, performedByUserId: e.performedByUserId === userId ? null : e.performedByUserId, revertedByUserId: e.revertedByUserId === userId ? null : e.revertedByUserId } : e));
     },
     async findAvatar(userId) {

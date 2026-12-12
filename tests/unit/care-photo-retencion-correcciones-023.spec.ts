@@ -14,8 +14,8 @@ import { jpegWithExif } from '../fixtures/orientation-images-020.ts';
 import { ANA_PETS, BRUNO, IDENTITY_PASSWORDS, REFERENCE_NOW, REFERENCE_TODAY, identityState } from '../fixtures/identity-fixtures.ts';
 
 /**
- * Lote de correcciones del Bloque I (023, [GH:#112]): retencion de la foto del cuidador frente a la baja de cuenta, la perdida de acceso efectivo, la cola de borrado y la cuota por usuario.
- * «Acceso de cuidador» = acceso EFECTIVO (CAREGIVER ACTIVE con la mascota asignada, BASIC_LOG o mas, sin `care_until` vencido); termina en el primer instante en que deja de cumplirse (REQ-FOT23-003).
+ * Bloque I (023, [GH:#112]; contrato `care-action-photo` 0.2.0 APPROVED): SIN PURGA. La foto del cuidador se conserva asociada a la accion frente a la baja de cuenta, la perdida o el fin del acceso de cuidador, la revocacion del enlace y la baja del hogar;
+ * solo la cascada del borrado de la mascota (cola de borrado) la elimina. Tambien: cuota diaria por usuario sin carrera entre mascotas.
  * @implements REQ-FOT23-003, INV-023-006, D23-12
  */
 const FAR = '2027-02-24T15:00:00.000Z';
@@ -32,12 +32,11 @@ const photo = (over: Partial<CareActionPhotoRecord>): CareActionPhotoRecord => (
   uploadedByUserId: null,
   uploadedByLinkId: 'f0000000-0000-4000-8000-000000000001',
   createdAt: '2026-03-01T10:00:00.000Z',
-  purgeAfter: FAR,
   ...over,
 });
 
-describe('ALTA-1: la baja de la cuenta creadora revoca los enlaces y las fotos del enlace caen al vencimiento de la revocacion', () => {
-  it('INV-023-006: el enlace activo del creador se revoca con ACCOUNT_DELETED y la foto del enlace queda con purgeAfter = ahora (no el vencimiento original)', async () => {
+describe('INV-023-006 (0.2.0): la baja de la cuenta creadora revoca los enlaces y la foto del enlace se CONSERVA', () => {
+  it('INV-023-006: el enlace activo del creador se revoca con ACCOUNT_DELETED y la foto sigue, intacta y sin purgeAfter', async () => {
     const state = identityState();
     const linkId = 'f0000000-0000-4000-8000-000000000001';
     state.careLinks = [{ id: linkId, petId: ANA_PETS[0]!.id, tokenHash: 'a'.repeat(64), label: 'Vecina', createdByUserId: BRUNO, createdAt: '2026-03-01T10:00:00.000Z', expiresAt: '2099-01-01T00:00:00.000Z', revokedAt: null, revokedByUserId: null, revokeReason: null, version: 1 }];
@@ -49,7 +48,7 @@ describe('ALTA-1: la baja de la cuenta creadora revoca los enlaces y las fotos d
     expect(await new DeleteAccountUseCase(h.deps).execute(BRUNO, 'ses-bruno', { confirmationPhrase: CONFIRMATION_PHRASE, password: IDENTITY_PASSWORDS['bruno.admin'], backupConfirmationToken: token })).toBe(204);
     const after = h.uow.snapshot();
     expect(after.careLinks?.find((l) => l.id === linkId)).toMatchObject({ revokedAt: REFERENCE_NOW, revokeReason: 'ACCOUNT_DELETED' });
-    expect(after.careActionPhotos?.map((p) => p.purgeAfter)).toEqual([REFERENCE_NOW]);
+    expect(after.careActionPhotos).toEqual([photo({})]);
   });
 });
 
@@ -71,56 +70,60 @@ function caregiverSetup() {
   state.careActionPhotos = [photo({ uploadedBy: 'ACCOUNT', careAccessRef: `user:${MARIA}`, uploadedByUserId: MARIA, uploadedByLinkId: null, petId: ARGOS.id, createdAt: NOW })];
   const h = createHarness(state);
   h.clock.setClock('2026-11-26', NOW);
-  const purgeAfter = (): string[] => h.uow.snapshot().careActionPhotos?.map((p) => p.purgeAfter) ?? [];
-  return { h, purgeAfter };
+  const photos = (): CareActionPhotoRecord[] => h.uow.snapshot().careActionPhotos ?? [];
+  const initial = photos();
+  return { h, photos, initial };
 }
 
-describe('ALTA-2: el fin del acceso EFECTIVO de cuidador acota las fotos de la cuenta a ese instante', () => {
-  it('sin cambios de acceso la foto conserva sus 90 dias', () => {
-    expect(caregiverSetup().purgeAfter()).toEqual([FAR]);
+describe('ALTA-2 (0.2.0): el fin o la perdida del acceso de cuidador NO toca la foto (sin purga ni recalculo)', () => {
+  it('INV-023-006: la foto cargada no tiene campo de purga', () => {
+    const { initial } = caregiverSetup();
+    expect(initial).toHaveLength(1);
+    expect(Object.keys(initial[0]!)).not.toContain('purgeAfter');
   });
-  it('expulsion de miembro: el dueno retira a la cuidadora y su foto cae a ahora', async () => {
-    const { h, purgeAfter } = caregiverSetup();
+  it('expulsion de miembro: la foto sigue igual', async () => {
+    const { h, photos, initial } = caregiverSetup();
     await new RemoveMemberUseCase(h.deps).execute(ANDRES, H, MARIA);
-    expect(purgeAfter()).toEqual([NOW]);
+    expect(photos()).toEqual(initial);
   });
-  it('salida voluntaria del hogar: la cuidadora sale y su foto cae a ahora', async () => {
-    const { h, purgeAfter } = caregiverSetup();
+  it('salida voluntaria del hogar: la foto sigue igual', async () => {
+    const { h, photos, initial } = caregiverSetup();
     await new LeaveHouseholdUseCase(h.deps).execute(MARIA, H);
-    expect(purgeAfter()).toEqual([NOW]);
+    expect(photos()).toEqual(initial);
   });
-  it('desasignar la mascota del hogar: la cuidadora conserva su membresia pero pierde el acceso; su foto cae a ahora', async () => {
-    const { h, purgeAfter } = caregiverSetup();
+  it('desasignar la mascota del hogar: la foto sigue igual', async () => {
+    const { h, photos, initial } = caregiverSetup();
     await new UnassignPetFromHouseholdUseCase(h.deps).execute(ANDRES, ARGOS.id, H);
-    expect(purgeAfter()).toEqual([NOW]);
+    expect(photos()).toEqual(initial);
   });
-  it('cambio de rol de CAREGIVER a READER: pierde el acceso y su foto cae a ahora', async () => {
-    const { h, purgeAfter } = caregiverSetup();
+  it('cambio de rol de CAREGIVER a READER: la foto sigue igual', async () => {
+    const { h, photos, initial } = caregiverSetup();
     await new ChangeMemberRoleUseCase(h.deps).execute(ANDRES, H, { userId: MARIA, role: 'READER' });
-    expect(purgeAfter()).toEqual([NOW]);
+    expect(photos()).toEqual(initial);
   });
-  it('baja de nivel a VIEW_ONLY: su foto cae a ahora; mantener BASIC_LOG no la toca', async () => {
-    const { h, purgeAfter } = caregiverSetup();
+  it('care_until y baja de nivel a VIEW_ONLY: la foto sigue igual', async () => {
+    const { h, photos, initial } = caregiverSetup();
     const set = new SetCaregiverAccessUseCase(h.deps);
-    await set.execute(ANDRES, ARGOS.id, MARIA, { level: 'BASIC_LOG', expectedVersion: 1 });
-    expect(purgeAfter()).toEqual([FAR]);
+    await set.execute(ANDRES, ARGOS.id, MARIA, { level: 'BASIC_LOG', careUntil: '2026-11-27', expectedVersion: 1 });
+    expect(photos()).toEqual(initial);
     await set.execute(ANDRES, ARGOS.id, MARIA, { level: 'VIEW_ONLY', expectedVersion: 2 });
-    expect(purgeAfter()).toEqual([NOW]);
+    expect(photos()).toEqual(initial);
   });
-  it('perdida de co-propiedad: la titular que sale deja de tener acceso y su foto cae a ahora', async () => {
+  it('perdida de co-propiedad: la foto de quien sale sigue igual', async () => {
     const state = canonicalState();
     state.coOwners = [{ id: 'd0000000-0000-4000-8000-000000000001', petId: ARGOS.id, userId: MARIA, userPseudonym: null, status: 'ACTIVE', invitedByUserId: ANDRES, invitedAt: NOW, expiresAt: FAR, joinedAt: NOW, leftAt: null, promotionKind: null, promotionNoticeAckAt: null, version: 1 }];
     state.careRoutines = [{ ...ROUTINE_BASE }];
     state.careLog = [{ ...ENTRY_BASE }];
-    state.careActionPhotos = [photo({ uploadedBy: 'ACCOUNT', careAccessRef: `user:${MARIA}`, uploadedByUserId: MARIA, uploadedByLinkId: null, petId: ARGOS.id, createdAt: NOW, careLogEntryId: ENTRY_BASE.id })];
+    const initial = photo({ uploadedBy: 'ACCOUNT', careAccessRef: `user:${MARIA}`, uploadedByUserId: MARIA, uploadedByLinkId: null, petId: ARGOS.id, createdAt: NOW, careLogEntryId: ENTRY_BASE.id });
+    state.careActionPhotos = [initial];
     const h = createHarness(state);
     h.clock.setClock('2026-11-26', NOW);
     await new LeavePetUseCase(h.deps).execute(MARIA, ARGOS.id, {});
-    expect(h.uow.snapshot().careActionPhotos?.map((p) => p.purgeAfter)).toEqual([NOW]);
+    expect(h.uow.snapshot().careActionPhotos).toEqual([initial]);
   });
 });
 
-describe('MEDIA-1: la foto del cuidador entra en la cola de borrado (mascota, baja de cuenta y reemplazo por copia)', () => {
+describe('MEDIA-1: solo el borrado de la mascota (y su reemplazo por copia) manda la foto del cuidador a la cola de borrado', () => {
   it('enqueueObjectsOfPet (baja de mascota, de cuenta y reemplazo por copia) incluye la clave de la foto de la mascota y no la de otra', async () => {
     const mine = photo({ id: 'p0000000-0000-4000-8000-0000000000a1', careLogEntryId: ENTRY_BASE.id, uploadedBy: 'ACCOUNT', careAccessRef: `user:${MARIA}`, uploadedByUserId: MARIA, uploadedByLinkId: null, petId: ARGOS.id, objectKey: `care/${ARGOS.id}/photo/p0000000-0000-4000-8000-0000000000a1` });
     const state = canonicalState();
@@ -134,7 +137,7 @@ describe('MEDIA-1: la foto del cuidador entra en la cola de borrado (mascota, ba
     expect(await h.uow.runInTransaction((r) => r.mediaQueue.enqueueObjectsOfPet('99999999-9999-4999-8999-999999999999', NOW))).toEqual([]);
   });
 
-  it('baja de la cuenta cuidadora: sus fotos en mascotas ajenas entran en la cola de borrado en la misma transaccion', async () => {
+  it('baja de la cuenta cuidadora (0.2.0): sus fotos en mascotas ajenas se CONSERVAN sin autor y NO entran en la cola de borrado', async () => {
     const state = identityState();
     const entry: CareLogRecord = { ...ENTRY_BASE, petId: ANA_PETS[0]!.id, performedByUserId: BRUNO };
     state.careRoutines = [{ ...ROUTINE_BASE, petId: ANA_PETS[0]!.id }];
@@ -147,8 +150,8 @@ describe('MEDIA-1: la foto del cuidador entra en la cola de borrado (mascota, ba
     const token = (await h.uow.runInTransaction((r) => h.deps.backupTokens.issue(r, BRUNO, h.deps.clock.nowIsoTimestamp()))).token;
     expect(await new DeleteAccountUseCase(h.deps).execute(BRUNO, 'ses-bruno', { confirmationPhrase: CONFIRMATION_PHRASE, password: IDENTITY_PASSWORDS['bruno.admin'], backupConfirmationToken: token })).toBe(204);
     const after = h.uow.snapshot();
-    expect(after.careActionPhotos ?? []).toEqual([]); // la FK ya borro la fila
-    expect(after.mediaQueue.find((e) => e.objectKey === mine.objectKey)).toMatchObject({ reason: 'DELETE' });
+    expect(after.careActionPhotos).toEqual([{ ...mine, uploadedByUserId: null }]); // FK SET NULL: la foto sigue, autoria generica
+    expect(after.mediaQueue.find((e) => e.objectKey === mine.objectKey)).toBeUndefined();
   });
 });
 

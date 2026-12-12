@@ -10,7 +10,6 @@ import { ControlledStorage, DEFAULT_LIMITS } from '../fixtures/media-harness.ts'
  * @implements REQ-FOT23-003, INV-023-006
  */
 const NOW = '2026-11-26T15:00:00.000Z';
-const FAR = '2027-02-24T15:00:00.000Z';
 const ROUTINE: CareRoutineRecord = {
   id: '55555555-5555-4555-8555-000000000001', seriesId: '55555555-5555-4555-8555-000000000001', petId: ARGOS.id, kind: 'MEAL', title: 'Desayuno', instructions: null, doseAmount: null, doseUnit: null, timesOfDay: ['10:00'], daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
   startDate: '2026-11-20', endDate: null, ongoing: true, active: true, effectiveFrom: '2026-11-20T05:00:00.000Z', effectiveTo: null, supersedesRoutineId: null, version: 1, createdByUserId: ANDRES, createdAt: NOW, updatedAt: NOW,
@@ -21,7 +20,7 @@ const ENTRY: CareLogRecord = {
 } as CareLogRecord;
 const photo = (over: Partial<CareActionPhotoRecord>): CareActionPhotoRecord => ({
   id: 'p0000000-0000-4000-8000-000000000001', careLogEntryId: ENTRY.id, petId: ARGOS.id, objectKey: `care/${ARGOS.id}/photo/a0000000-0000-4000-8000-0000000000b1`, mime: 'image/jpeg', sizeBytes: 10,
-  uploadedBy: 'ACCOUNT', careAccessRef: `user:${ANDRES}`, uploadedByUserId: ANDRES, uploadedByLinkId: null, createdAt: NOW, purgeAfter: FAR, ...over,
+  uploadedBy: 'ACCOUNT', careAccessRef: `user:${ANDRES}`, uploadedByUserId: ANDRES, uploadedByLinkId: null, createdAt: NOW, ...over,
 });
 
 describe('MEDIA-2: deshacer una accion purga su foto (fila y objeto) con la misma transaccion y la cola de borrado', () => {

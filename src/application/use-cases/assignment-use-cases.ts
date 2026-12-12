@@ -15,7 +15,6 @@ import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { assignmentAuditId, recordAudit } from './audit-support.ts';
 import { runOwnershipTransaction } from './co-ownership-support.ts';
 import { dropNoticesForUnassignedPet } from './notification-retention.ts';
-import { capCaregiversOfHouseholdOnPet } from './care-photo-access-loss.ts';
 import { requireActiveMembership } from '../../domain/households/household-policies.ts';
 import { parseAssignPetsInput } from '../../domain/households/household-pet-ids.ts';
 import { can } from '../../domain/access/rbac.ts';
@@ -137,7 +136,6 @@ export class UnassignPetFromHouseholdUseCase {
         // ENM-005-E §5.1 fila 1 (PN-08, E-1): la mascota deja de estar asignada al hogar: se revocan los `PETS` activos del hogar que la contienen y se borra su fila, en esta misma transacción.
         await PetsLinkRevocation.revokeForPetLeftHousehold(this.deps, repositories, { petId, householdId, actorUserId: userId, now: this.deps.clock.nowIsoTimestamp() });
         await dropNoticesForUnassignedPet(repositories, petId, householdId); // 016 REQ-RET16-003: misma transacción
-        await capCaregiversOfHouseholdOnPet(repositories, householdId, petId, this.deps.clock.nowIsoTimestamp()); // 023 I (ALTA-2 de /rama T3699, REQ-FOT23-003): los CAREGIVER del hogar pierden el acceso; sus fotos se acotan a ahora
         await purgeAssistantHistoryOnAccessLoss(this.deps, repositories, { executorUserId: userId, cause: 'UNASSIGNED', petIds: [petId] }); // 022 E1 (D22-20): los miembros del hogar sin otra via de acceso pierden su historial
         await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UNASSIGN', entityType: 'PET_ASSIGNMENT', entityId: assignmentAuditId(this.deps, petId, householdId), previous: existing, next: null });
       }

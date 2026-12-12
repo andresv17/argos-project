@@ -38,7 +38,6 @@ import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { onOwnerRemoved } from './emergency-support.ts';
 import { notifyPetOwnerLeft } from './activity-notifications.ts';
 import { dropNoticesForUnassignedPet, dropNoticesWithoutAccess } from './notification-retention.ts';
-import { capCaregiversOfHouseholdOnPet, capPhotosIfCareAccessLost } from './care-photo-access-loss.ts';
 import { notifyCoOwnerInvited, notifyOwnerRequestPending, notifyPromoted } from './ownership-notifications.ts';
 import { insertUnresolvedInvitation } from './invitations-sent-use-cases.ts';
 import { deliverIntegrationInvitation, issueForIntegration, type PendingDelivery } from './email-invitation-use-cases.ts';
@@ -58,7 +57,6 @@ async function withdrawDepartingOwner(deps: ApplicationDeps, repositories: Repos
     await repositories.assignments.remove(petId, assignment.householdId);
     await PetsLinkRevocation.revokeForPetLeftHousehold(deps, repositories, { petId, householdId: assignment.householdId, actorUserId: leavingUserId, now }); // ENM-005-E §5.1 fila 1
     await dropNoticesForUnassignedPet(repositories, petId, assignment.householdId); // 016 REQ-RET16-003
-    await capCaregiversOfHouseholdOnPet(repositories, assignment.householdId, petId, now); // 023 I (ALTA-2 de /rama T3699, REQ-FOT23-003)
     await recordAssignmentRemoved(deps, repositories, leavingUserId, assignment);
   }
   for (const request of await materializeExpiredRequests(repositories, await repositories.ownerRequests.listByPet(petId), now)) {
@@ -348,7 +346,6 @@ export async function applyLeave(
       await repositories.notifications.resolveBySource(rowId, now); // 016 REQ-EMI16-007
     }
     await withdrawDepartingOwner(deps, repositories, petId, leavingUserId, now);
-    await capPhotosIfCareAccessLost(repositories, leavingUserId, petId, now); // 023 I (ALTA-2/BAJA-4 de /rama T3699, REQ-FOT23-003): perdida de co-propiedad (si no le queda acceso efectivo), sus fotos se acotan a ahora
     await mootAbsenceDisputesOnLeave(deps, repositories, petId, leavingUserId, now);
     await revokeLinksOfNonOwners(deps, repositories, petId, leavingUserId, now);
     await dropNoticesWithoutAccess(repositories, { recipientUserIds: [leavingUserId], petId }); // 016 REQ-RET16-003: en esta misma transacción; si conserva la mascota por un hogar, solo pierde lo que ya no puede ver

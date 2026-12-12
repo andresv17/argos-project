@@ -33,49 +33,22 @@ export function memoryCareActionPhotoRepository(state: CareActionPhotoMemoryStat
       if (rows().some((r) => r.careLogEntryId === record.careLogEntryId)) throw constraint('UNIQUE constraint failed: care_action_photos.care_log_entry_id');
       if (rows().some((r) => r.id === record.id || r.objectKey === record.objectKey)) throw constraint('UNIQUE constraint failed: care_action_photos.id');
       if (record.sizeBytes < 1 || record.sizeBytes > 2_097_152 || !['image/jpeg', 'image/png', 'image/webp'].includes(record.mime)) throw constraint('CHECK constraint failed: care_action_photos');
+      // 0.2.0 (migracion 0075/0079): las FK de autoria son SET NULL (la foto sobrevive a la baja); al insertar, la autoria que corresponde al origen es obligatoria.
       const accountOk = record.uploadedBy === 'ACCOUNT' && record.uploadedByUserId !== null && record.uploadedByLinkId === null;
       const linkOk = record.uploadedBy === 'LINK' && record.uploadedByLinkId !== null && record.uploadedByUserId === null;
       if (!accountOk && !linkOk) throw constraint('CHECK constraint failed: care_action_photos');
       state.careActionPhotos = [...rows(), { ...record }];
     },
-    async listLiveByPet(petId, now, actionIds, limit) {
+    async listByPet(petId, actionIds, limit) {
       const wanted = actionIds === null ? null : new Set(actionIds);
       return rows()
-        .filter((r) => r.petId === petId && r.purgeAfter > now && (wanted === null || wanted.has(r.careLogEntryId)))
+        .filter((r) => r.petId === petId && (wanted === null || wanted.has(r.careLogEntryId)))
         .sort(byRecency)
         .slice(0, limit)
         .map((r) => ({ ...r }));
     },
     async existsByObjectKey(objectKey) {
       return rows().some((r) => r.objectKey === objectKey);
-    },
-    async capPurgeForLink(linkId, at) {
-      let changed = 0;
-      state.careActionPhotos = rows().map((r) => {
-        if (r.uploadedByLinkId !== linkId || r.purgeAfter <= at) return r;
-        changed += 1;
-        return { ...r, purgeAfter: at };
-      });
-      return changed;
-    },
-    async capPurgeForUserOnPet(userId, petId, at) {
-      let changed = 0;
-      state.careActionPhotos = rows().map((r) => {
-        if (r.uploadedByUserId !== userId || r.petId !== petId || r.purgeAfter <= at) return r;
-        changed += 1;
-        return { ...r, purgeAfter: at };
-      });
-      return changed;
-    },
-    async listObjectKeysByUser(userId) {
-      return rows().filter((r) => r.uploadedByUserId === userId).map((r) => r.objectKey).sort();
-    },
-    async listDue(now, limit) {
-      return rows()
-        .filter((r) => r.purgeAfter <= now)
-        .sort((a, b) => (a.purgeAfter === b.purgeAfter ? (a.id < b.id ? -1 : 1) : a.purgeAfter < b.purgeAfter ? -1 : 1))
-        .slice(0, limit)
-        .map((r) => ({ ...r }));
     },
     async deleteByIds(ids) {
       const gone = new Set(ids);

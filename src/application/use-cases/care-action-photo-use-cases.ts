@@ -1,17 +1,17 @@
 /**
- * Foto opcional del cuidador como evidencia de una accion de cuidado (023, Bloque I, T3693/T3694/T3695, [GH:#112]; contrato `care-action-photo` 0.1.0 APPROVED; REQ-FOT23-001..005, D23-12, INV-023-006, EDGE-023-011).
+ * Foto opcional del cuidador como evidencia de una accion de cuidado (023, Bloque I, T3693/T3694/T3695, [GH:#112]; contrato `care-action-photo` 0.2.0 APPROVED; REQ-FOT23-001..005, D23-12, INV-023-006, EDGE-023-011).
  *
  * - ADJUNTAR (cuenta: `PUT /care-actions/{id}/photo`; enlace: `POST /care-links/photo`, token en el cuerpo): orden = disponibilidad -> (token, limite por token) -> cuota diaria 429 -> accion propia y dentro de la ventana
  *   de adjuntar (`canRevertUntil`) 404 uniforme -> 409 ya adjunta -> validacion y saneo 413/415 (SIN recomprimir; el cliente reduce) -> intencion en la cola -> `put` fuera de toda transaccion -> transaccion final
  *   (candado de la mascota, todo re-verificado, fila + contador +1, retiro de la intencion). 409, 413 y 415 NO consumen cupo (el contador solo sube al aceptar). Clave `care/<petId>/photo/<objectId>`.
- * - LECTURA (dueno): URL firmada de 300 s (`signedUrlTtlSeconds`); cuenta con cuenta solo ve las propias con `BASIC_LOG`, `VIEW_ONLY` ninguna, los titulares las de su mascota; todo lo demas, 404 uniforme.
- * - RETENCION: `purgeAfter` = lo menor entre creacion + 90 dias y el fin del acceso que autorizo la subida; al revocar el enlace o el acceso de cuenta se recalcula; el barrido borra fila y objeto juntos.
+ * - LECTURA: URL firmada de vida corta (`signedUrlTtlSeconds`) SOLO para los propietarios de la mascota (OWNER y CO_OWNER); cuidadores (incluido quien la subio) y miembros sin titularidad, 404 uniforme.
+ * - SIN PURGA (0.2.0): la foto se conserva asociada a la accion tras el fin, la revocacion o la baja del cuidador; solo la elimina la cascada del borrado de la mascota (o deshacer la accion).
  * - Interruptor `deps.carePhotoEnabled` (la composicion lo habilita por defecto; solo ARGOS_CARE_PHOTO_ENABLED=false lo apaga): apagado, 404 uniforme y nada se escribe.
  *
  * @implements REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-004, REQ-FOT23-005, INV-023-006, EDGE-023-011, INV-ARC-001, INV-GCS-002, ERR-FOT23-ALREADY-ATTACHED, ERR-FOT23-DAILY-LIMIT, ERR-FOT23-TOO-LARGE, ERR-FOT23-UNSUPPORTED-TYPE, SC-023-009
  */
 import { DomainError } from '../../generated/v46/index.ts';
-import { carePhotoPurgeAfter, carePhotoScope, careUntilEndsAt, isWithinAttachWindow, sanitizeCareActionPhoto } from '../../domain/care/care-action-photo.ts';
+import { carePhotoScope, isWithinAttachWindow, sanitizeCareActionPhoto } from '../../domain/care/care-action-photo.ts';
 import { bogotaCivilDate } from '../../domain/care/care-time.ts';
 import { careActionPhotoObjectKey, neutralFilename } from '../../domain/media/index.ts';
 import { CARE_PHOTO_DAILY_LIMIT, CARE_PHOTO_LIST_MAX } from '../../domain/platform/feature-023-limits.ts';
@@ -41,8 +41,6 @@ interface AttachContext {
   readonly linkId: string | null;
   readonly scope: string;
   readonly day: string;
-  /** Fines de acceso que acotan `purgeAfter` (los `null` no limitan). */
-  readonly accessEnds: ReadonlyArray<string | null>;
 }
 
 async function assertQuota(r: RepositorySet, scope: string, day: string): Promise<void> {
@@ -63,25 +61,22 @@ async function resolveAccountContext(r: RepositorySet, userId: string, actionId:
   const ctx = await requireCareContext(r, userId, ref.petId, now);
   if (!ctx.access.canLogCare) throw notFound();
   await assertNotAttached(r, actionId);
-  // Titular (principal o co-propietario): sin fecha de fin de acceso, solo los 90 dias. Cuidador con cuenta: su `care_until` (inclusivo); sin fecha, solo 90 dias.
-  const accessEnds = ctx.titular ? [] : [ctx.access.careUntil === null ? null : careUntilEndsAt(ctx.access.careUntil)];
-  return { actionId, petId: ref.petId, uploadedBy: 'ACCOUNT', userId, linkId: null, scope, day, accessEnds };
+  return { actionId, petId: ref.petId, uploadedBy: 'ACCOUNT', userId, linkId: null, scope, day };
 }
 
-/** Enlace: la accion es de ESTE enlace y de SU mascota (registrada por el), DONE, no revertida y dentro de la ventana; el enlace sigue activo. `purgeAfter` <= vencimiento del enlace. */
-async function resolveLinkContext(r: RepositorySet, linkId: string, petId: string, expiresAt: string, revokedAt: string | null, actionId: string, now: string): Promise<AttachContext> {
+/** Enlace: la accion es de ESTE enlace y de SU mascota (registrada por el), DONE, no revertida y dentro de la ventana; el enlace sigue activo. */
+async function resolveLinkContext(r: RepositorySet, linkId: string, petId: string, actionId: string, now: string): Promise<AttachContext> {
   const scope = carePhotoScope('LINK', linkId);
   const day = bogotaCivilDate(now);
   await assertQuota(r, scope, day);
   const ref = UUID.test(actionId) ? await r.careActionPhotos.findActionRef(actionId) : null;
   if (ref === null || ref.petId !== petId || ref.performedByLinkId !== linkId || ref.status !== 'DONE' || ref.revertedAt !== null || !isWithinAttachWindow(ref.performedAt, now)) throw linkNotFound();
   await assertNotAttached(r, actionId);
-  return { actionId, petId, uploadedBy: 'LINK', userId: null, linkId, scope, day, accessEnds: [expiresAt, revokedAt] };
+  return { actionId, petId, uploadedBy: 'LINK', userId: null, linkId, scope, day };
 }
 
 interface Stored {
   readonly actionId: string;
-  readonly purgeAfter: string;
 }
 
 /**
@@ -121,13 +116,12 @@ async function sanitizeAndStore(
         uploadedByUserId: ctx.userId,
         uploadedByLinkId: ctx.linkId,
         createdAt: now,
-        purgeAfter: carePhotoPurgeAfter(now, ctx.accessEnds),
       };
       await r.careActionPhotos.insert(record);
       // B-3 de /rama-trinity T3698: el contador se suma de forma atomica con el tope; dos subidas del mismo usuario en mascotas distintas (candados distintos) no pasan de 10 al dia. Sin cupo: 429 y la transaccion se revierte.
       if (!(await r.careActionPhotos.bumpDay(ctx.scope, ctx.day, CARE_PHOTO_DAILY_LIMIT))) throw new DomainError('ERR-FOT23-DAILY-LIMIT');
       await r.mediaQueue.remove(key);
-      return { actionId: ctx.actionId, purgeAfter: record.purgeAfter };
+      return { actionId: ctx.actionId };
     });
   } catch (error) {
     try {
@@ -170,11 +164,11 @@ export class AttachCareActionPhotoByLinkUseCase {
       const now = deps.clock.nowIsoTimestamp();
       const { link, tokenHash } = await resolveLink(r, token, now);
       afterToken?.(tokenHash);
-      return resolveLinkContext(r, link.id, link.petId, link.expiresAt, link.revokedAt, actionId, now);
+      return resolveLinkContext(r, link.id, link.petId, actionId, now);
     });
     return sanitizeAndStore(deps, first, bytes, async (r, now) => {
       const { link, petId } = await resolveLocked(r, token, now);
-      return resolveLinkContext(r, link.id, petId, link.expiresAt, link.revokedAt, actionId, now);
+      return resolveLinkContext(r, link.id, petId, actionId, now);
     });
   }
 }
@@ -182,14 +176,6 @@ export class AttachCareActionPhotoByLinkUseCase {
 export interface CareActionPhotoReadUrl {
   readonly url: string;
   readonly expiresAt: string;
-  readonly purgeAfter: string;
-}
-
-/** Quien puede ver una foto: titular (principal o co-propietario) las de su mascota; cuidador con cuenta solo las propias y con `BASIC_LOG`; `VIEW_ONLY` y el resto, ninguna. */
-async function canSee(r: RepositorySet, userId: string, petId: string, uploadedByUserId: string | null, now: string): Promise<'ALL' | 'OWN' | 'NONE'> {
-  const ctx = await requireCareContext(r, userId, petId, now); // 404 si la mascota no es legible
-  if (ctx.titular) return 'ALL';
-  return ctx.access.canLogCare && uploadedByUserId === userId ? 'OWN' : 'NONE';
 }
 
 /** `GET /care-actions/{actionId}/photo`: URL firmada de lectura de 300 s (`ARGOS_MEDIA_SIGNED_URL_TTL_SECONDS`). @implements REQ-FOT23-002 */
@@ -202,8 +188,9 @@ export class GetCareActionPhotoUseCase {
     const found = await this.deps.uow.runInTransaction(async (r) => {
       const now = this.deps.clock.nowIsoTimestamp();
       const photo = UUID.test(actionId) ? await r.careActionPhotos.findByAction(actionId) : null;
-      if (photo === null || photo.purgeAfter <= now) throw notFound();
-      if ((await canSee(r, userId, photo.petId, photo.uploadedByUserId, now)) === 'NONE') throw notFound();
+      if (photo === null) throw notFound();
+      const ctx = await requireCareContext(r, userId, photo.petId, now); // 404 si la mascota no es legible
+      if (!ctx.titular) throw notFound(); // solo OWNER y CO_OWNER (0.2.0): ni miembros sin titularidad ni cuidadores, incluido quien la subio
       return photo;
     });
     try {
@@ -213,7 +200,7 @@ export class GetCareActionPhotoUseCase {
         filename: neutralFilename('PHOTO', found.mime as 'image/jpeg' | 'image/png' | 'image/webp'),
         ttlSeconds: media.limits.signedUrlTtlSeconds,
       });
-      return { url: signed.url, expiresAt: signed.expiresAt, purgeAfter: found.purgeAfter };
+      return { url: signed.url, expiresAt: signed.expiresAt };
     } catch (error) {
       throw mapStorageError(error);
     }
@@ -224,7 +211,6 @@ export interface CareActionPhotoListItem {
   readonly actionId: string;
   readonly uploadedBy: 'ACCOUNT' | 'LINK';
   readonly createdAt: string;
-  readonly purgeAfter: string;
 }
 
 /** `GET /pets/{petId}/care-photos`: solo metadatos (sin URL, sin nombres ni datos del enlace). `entryIds` = ids separados por coma (maximo 100). @implements REQ-FOT23-002 */
@@ -237,10 +223,9 @@ export class ListCareActionPhotosUseCase {
     return this.deps.uow.runInTransaction(async (r) => {
       const now = this.deps.clock.nowIsoTimestamp();
       const ctx = await requireCareContext(r, userId, petId, now); // 404 uniforme si no es legible
-      if (!ctx.titular && !ctx.access.caregiver) throw notFound();
-      const rows = ctx.titular || ctx.access.canLogCare ? await r.careActionPhotos.listLiveByPet(petId, now, entryIds, CARE_PHOTO_LIST_MAX) : [];
-      const visible = ctx.titular ? rows : rows.filter((p) => p.uploadedByUserId === userId);
-      return { photos: visible.map((p) => ({ actionId: p.careLogEntryId, uploadedBy: p.uploadedBy, createdAt: p.createdAt, purgeAfter: p.purgeAfter })) };
+      if (!ctx.titular) throw notFound(); // solo OWNER y CO_OWNER (0.2.0)
+      const rows = await r.careActionPhotos.listByPet(petId, entryIds, CARE_PHOTO_LIST_MAX);
+      return { photos: rows.map((p) => ({ actionId: p.careLogEntryId, uploadedBy: p.uploadedBy, createdAt: p.createdAt })) };
     });
   }
 }

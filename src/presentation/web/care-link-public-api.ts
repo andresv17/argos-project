@@ -73,7 +73,7 @@ export interface CareLinkPublicApi {
    * 023 Bloque I (T3696, [GH:#112]; `care-action-photo` 0.1.0): adjunta la foto de una accion propia con `POST /care-links/photo` (multipart: `token`, `actionId`, `photo`; el token viaja en el cuerpo, nunca en la ruta).
    * Opcional: ausente = el enlace no ofrece foto. `prepare` reduce la foto a 2 MiB en el cliente (el servidor no recomprime).
    */
-  attachPhoto?: (token: string, actionId: string, photo: Blob) => Promise<{ readonly purgeAfter: string }>;
+  attachPhoto?: (token: string, actionId: string, photo: Blob) => Promise<{ readonly actionId: string }>;
   prepare?: (file: File) => Promise<Blob>;
 }
 
@@ -121,7 +121,7 @@ export function createCareLinkPublicApi(fetchImpl: typeof fetch = (...args) => f
       form.append('token', token);
       form.append('actionId', actionId);
       form.append('photo', photo, 'foto');
-      return (await (await post('/care-links/photo', form)).json()) as { purgeAfter: string };
+      return (await (await post('/care-links/photo', form)).json()) as { actionId: string };
     },
     ...(prepare === undefined ? {} : { prepare }),
   };

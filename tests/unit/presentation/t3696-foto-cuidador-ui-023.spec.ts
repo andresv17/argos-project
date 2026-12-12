@@ -14,16 +14,11 @@ import { createCareLinkPublicApi, type CareLinkPublicView } from '../../../src/p
 import * as v from '../../../src/presentation/web/care-link-public-view.ts';
 import { CarePhotoPrepareError, prepareCarePhoto, type CarePhotoDecoder } from '../../../src/presentation/web/care-photo-reduce.ts';
 import {
-  CARE_PHOTO_OWNER_NOTICE,
-  CARE_PHOTO_RETENTION_ACCOUNT,
-  CARE_PHOTO_RETENTION_LINK,
-  CARE_PHOTO_RETENTION_OWNER,
   CARE_PHOTO_VISIBILITY,
   CARE_PHOTO_TEXTS,
   CARE_PHOTO_UI_ENABLED,
   isAcceptedPhotoType,
   photoSizeText,
-  purgeDateText,
 } from '../../../src/presentation/web/care-photo-view.ts';
 import { CarePhotoFailure, CarePhotoPicker, CarePhotoThumb } from '../../../src/presentation/web/components/CarePhoto.tsx';
 import { OccurrenceCard } from '../../../src/presentation/web/components/CareOccurrences.tsx';
@@ -53,16 +48,14 @@ describe('interruptor: la interfaz esta ACTIVADA por orden de Neo (2026-12-11); 
     expect(read('src/presentation/web/pages/CareLinkPage.tsx')).toMatch(/api !== undefined \? api\.attachPhoto !== undefined : CARE_PHOTO_UI_ENABLED/);
   });
 
-  it('los textos de retencion aprobados por Neo ya no llevan marcador PENDIENTE y la Politica de Privacidad no se toco', () => {
+  it('0.2.0: la UI NO tiene aviso de retencion (la foto no se purga), la visibilidad es solo de propietarios y la Politica de Privacidad no se toco', () => {
     const view = read('src/presentation/web/care-photo-view.ts');
     expect(view).not.toMatch(/PENDIENTE DE APROBACION DE NEO|_PENDING/);
-    for (const name of ['CARE_PHOTO_RETENTION_ACCOUNT', 'CARE_PHOTO_RETENTION_OWNER', 'CARE_PHOTO_OWNER_NOTICE']) expect(view, name).toContain(`export const ${name} `);
-    expect(CARE_PHOTO_RETENTION_ACCOUNT).toBe('Se borra sola cuando termine tu acceso de cuidador a esta mascota o en 90 días, lo que pase primero.');
-    expect(CARE_PHOTO_RETENTION_ACCOUNT).toContain('lo que pase primero');
-    expect(CARE_PHOTO_RETENTION_LINK).toBe('Se borra sola cuando termine tu enlace o en 90 días.');
-    expect(CARE_PHOTO_RETENTION_OWNER).toContain('90 días');
-    expect(CARE_PHOTO_OWNER_NOTICE('10 de marzo de 2027')).toContain('10 de marzo de 2027');
-    expect(CARE_PHOTO_VISIBILITY).toBe('La ven el titular o co-propietario de la mascota y quien la subió.');
+    expect(view).not.toMatch(/CARE_PHOTO_RETENTION|CARE_PHOTO_OWNER_NOTICE|purgeDateText|purgeAfter/);
+    for (const file of ['CarePhoto.tsx', 'CareOccurrences.tsx', 'CareLinkPublic.tsx']) expect(read(`src/presentation/web/components/${file}`), file).not.toMatch(/CARE_PHOTO_RETENTION|retention=|purgeAfter/);
+    expect(read('src/presentation/web/pages/CareLinkPage.tsx')).not.toMatch(/CARE_PHOTO_RETENTION/);
+    expect(Object.values(CARE_PHOTO_TEXTS).join(' ')).not.toMatch(/se borra sola|90 días/i);
+    expect(CARE_PHOTO_VISIBILITY).toBe('La ven el titular y los co-propietarios de la mascota.');
     expect(read('src/presentation/web/content/legal/privacy-content.ts')).not.toMatch(/foto del cuidador|care-action-photo/i);
   });
 
@@ -73,8 +66,8 @@ describe('interruptor: la interfaz esta ACTIVADA por orden de Neo (2026-12-11); 
   });
 });
 
-describe('selector del cuidador: camara directa y galeria, opcional, retencion visible', () => {
-  const picker = (file: File | null = null): string => renderToStaticMarkup(h(CarePhotoPicker, { idPrefix: 'p', file, onFile: noop, retention: CARE_PHOTO_RETENTION_LINK }));
+describe('selector del cuidador: camara directa y galeria, opcional, sin aviso de retencion', () => {
+  const picker = (file: File | null = null): string => renderToStaticMarkup(h(CarePhotoPicker, { idPrefix: 'p', file, onFile: noop }));
 
   it('sin foto: «Foto (opcional)», ayuda, una entrada con capture=environment y otra de galeria, tipos JPEG/PNG/WebP', () => {
     const html = picker();
@@ -86,25 +79,23 @@ describe('selector del cuidador: camara directa y galeria, opcional, retencion v
     expect(html.match(/accept="image\/jpeg,image\/png,image\/webp"/g)).toHaveLength(2);
     expect(html).toContain('aria-describedby="p-photo-help"');
     expect(html).not.toContain('Quitar foto');
-    expect(html).not.toContain(CARE_PHOTO_RETENTION_LINK); // el aviso aparece junto a la foto elegida
+    expect(html).not.toContain(CARE_PHOTO_VISIBILITY); // la visibilidad aparece junto a la foto elegida
   });
 
-  it('con foto: nombre y peso, «Quitar foto» con nombre accesible y el aviso de retencion visible; sin blob: ni estilos manuales de mensaje', () => {
+  it('con foto: nombre y peso, «Quitar foto» con nombre accesible y la visibilidad visible, sin aviso de retencion; sin blob: ni estilos manuales de mensaje', () => {
     const html = picker(new File([new Uint8Array(1_400_000)], 'plato-luna.jpg', { type: 'image/jpeg' }));
     expect(html).toContain('plato-luna.jpg · 1,4 MB');
     expect(html).toContain('aria-label="Quitar foto plato-luna.jpg"');
-    expect(html).toContain(CARE_PHOTO_RETENTION_LINK);
-    expect(html).toContain(CARE_PHOTO_VISIBILITY); // H-CONS-01: quien la ve, junto al aviso de retencion
+    expect(html).toContain(CARE_PHOTO_VISIBILITY); // H-CONS-01 (0.2.0): quien la ve
+    expect(html).not.toMatch(/Se borra sola/);
     expect(html).not.toContain('blob:');
     expect(html).not.toMatch(/role="alert"|role="status"/); // los avisos solo salen por StatusBubble (T3014) y aqui no hay ninguno
   });
 
-  it('tipos y pesos legibles; fecha de purga en dia civil de Bogota', () => {
+  it('tipos y pesos legibles', () => {
     expect(['image/jpeg', 'image/png', 'image/webp'].every(isAcceptedPhotoType)).toBe(true);
     expect(['application/pdf', 'image/gif', 'image/heic', ''].some(isAcceptedPhotoType)).toBe(false);
     expect([photoSizeText(1_400_000), photoSizeText(320_000), photoSizeText(100)]).toEqual(['1,4 MB', '320 KB', '1 KB']);
-    expect(purgeDateText('2027-03-10T04:00:00.000Z')).toBe('9 de marzo de 2027');
-    expect(purgeDateText('no-fecha')).toBe('');
   });
 });
 
@@ -161,24 +152,24 @@ describe('pantalla publica del enlace: foto opcional solo si se ofrece', () => {
   const page = (photoFor?: Parameters<typeof PublicReady>[0]['photoFor']): string =>
     renderToStaticMarkup(h(PublicReady, { view, cards: v.publicCards(view), nowMs: NOW, busyKey: null, cardErrors: {}, notice: null, onMark: noop, onUndo: noop, photoFor }));
 
-  it('sin photoFor no hay selector; con photoFor aparece con el aviso de retencion del enlace al elegir la foto y el boton cambia a «con foto»', () => {
+  it('sin photoFor no hay selector; con photoFor aparece, sin aviso de retencion, al elegir la foto y el boton cambia a «con foto»', () => {
     expect(page()).not.toContain('capture=');
     expect(page()).toContain('Marcar como hecha');
     const empty = page(() => ({ file: null, onFile: noop, failure: null, busy: false, onRetry: noop, onSkip: noop, onCancel: noop }));
     expect(empty).toContain(CARE_PHOTO_TEXTS.camera);
     expect(empty).toContain('Marcar como hecha');
     const chosen = page(() => ({ file: new File([new Uint8Array(10)], 'plato.jpg', { type: 'image/jpeg' }), onFile: noop, failure: null, busy: false, onRetry: noop, onSkip: noop, onCancel: noop }));
-    expect(chosen).toContain(CARE_PHOTO_RETENTION_LINK);
+    expect(chosen).not.toMatch(/Se borra sola/);
     expect(chosen).toContain(CARE_PHOTO_TEXTS.markWithPhotoFem);
   });
 });
 
-describe('vista del dueno: miniatura de 80 px con aviso de retencion pendiente', () => {
-  it('pinta el disparador accesible y el aviso con la fecha de purga', () => {
+describe('vista del dueno: miniatura de 80 px sin aviso de retencion', () => {
+  it('pinta el disparador accesible y la visibilidad, sin fecha de purga', () => {
     const api = createCarePhotoApi(fakeFetch(200, {}));
-    const html = renderToStaticMarkup(h(CarePhotoThumb, { api, meta: { actionId: ACTION, uploadedBy: 'LINK', createdAt: '2026-11-29T15:00:00.000Z', purgeAfter: '2027-02-27T15:00:00.000Z' }, title: '29/11 18:00' }));
+    const html = renderToStaticMarkup(h(CarePhotoThumb, { api, meta: { actionId: ACTION, uploadedBy: 'LINK', createdAt: '2026-11-29T15:00:00.000Z' }, title: '29/11 18:00' }));
     expect(html).toContain(`aria-label="${CARE_PHOTO_TEXTS.ownerOpen}: 29/11 18:00"`);
-    expect(html).toContain(CARE_PHOTO_OWNER_NOTICE(purgeDateText('2027-02-27T15:00:00.000Z')));
+    expect(html).not.toMatch(/Se borra sola/);
     expect(html).toContain(CARE_PHOTO_VISIBILITY);
     expect(html).not.toMatch(/Camilo|María|enlace temporal/); // rotulo generico, sin nombres (INV-ENL15-009)
   });
@@ -188,9 +179,9 @@ describe('clientes HTTP', () => {
   it('cuenta: PUT crudo del Blob con X-Argos-Request, GET de la URL firmada y listado de metadatos por entryIds', async () => {
     const calls: Call[] = [];
     const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' });
-    expect(await createCarePhotoApi(fakeFetch(200, { actionId: ACTION, purgeAfter: '2027-02-24T15:00:00.000Z' }, calls)).attach(ACTION, blob)).toEqual({ actionId: ACTION, purgeAfter: '2027-02-24T15:00:00.000Z' });
-    expect(await createCarePhotoApi(fakeFetch(200, { url: 'https://media/x', expiresAt: 'z', purgeAfter: 'z' }, calls)).readUrl(ACTION)).toBe('https://media/x');
-    expect(await createCarePhotoApi(fakeFetch(200, { photos: [{ actionId: ACTION, uploadedBy: 'ACCOUNT', createdAt: 'a', purgeAfter: 'b' }] }, calls)).list(PET, [ACTION, 'x'])).toHaveLength(1);
+    expect(await createCarePhotoApi(fakeFetch(200, { actionId: ACTION }, calls)).attach(ACTION, blob)).toEqual({ actionId: ACTION });
+    expect(await createCarePhotoApi(fakeFetch(200, { url: 'https://media/x', expiresAt: 'z' }, calls)).readUrl(ACTION)).toBe('https://media/x');
+    expect(await createCarePhotoApi(fakeFetch(200, { photos: [{ actionId: ACTION, uploadedBy: 'ACCOUNT', createdAt: 'a' }] }, calls)).list(PET, [ACTION, 'x'])).toHaveLength(1);
     expect(calls.map((c) => `${c.init.method} ${c.url}`)).toEqual([`PUT /api/care-actions/${ACTION}/photo`, `GET /api/care-actions/${ACTION}/photo`, `GET /api/pets/${PET}/care-photos?entryIds=${encodeURIComponent(`${ACTION},x`)}`]);
     expect(calls[0]!.init.body).toBe(blob);
     expect(new Headers(calls[0]!.init.headers).get('x-argos-request')).toBe('1');
@@ -206,7 +197,7 @@ describe('clientes HTTP', () => {
 
   it('enlace: multipart con token, actionId y photo en el CUERPO (nunca en la ruta), credentials omit, sin Content-Type propio y sin cookies', async () => {
     const calls: Call[] = [];
-    const api = createCareLinkPublicApi(fakeFetch(200, { actionId: ACTION, purgeAfter: '2026-12-02T15:00:00.000Z' }, calls));
+    const api = createCareLinkPublicApi(fakeFetch(200, { actionId: ACTION }, calls));
     expect(api.attachPhoto).toBeTypeOf('function');
     await api.attachPhoto!(TOKEN, ACTION, new Blob([new Uint8Array([9])], { type: 'image/jpeg' }));
     const [call] = calls;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { purgeCareActionPhotos } from '../../src/application/use-cases/care-action-photo-maintenance.ts';
+import { sweepCareActionPhotoDays } from '../../src/application/use-cases/care-action-photo-maintenance.ts';
 import { AttachCareActionPhotoUseCase, GetCareActionPhotoUseCase, ListCareActionPhotosUseCase } from '../../src/application/use-cases/care-action-photo-use-cases.ts';
 import type { CareLogRecord, CareRoutineRecord } from '../../src/application/ports/care.port.ts';
 import type { ApplicationDeps } from '../../src/application/use-cases/use-case-support.ts';
@@ -8,7 +8,7 @@ import { ControlledStorage, DEFAULT_LIMITS } from '../fixtures/media-harness.ts'
 import { jpegWithExif } from '../fixtures/orientation-images-020.ts';
 
 /**
- * T3697 (023, Bloque I, [GH:#112]): los mismos casos de uso contra el repositorio EN MEMORIA (los API corren sobre SQLite): adjuntar, 409 sin consumir cupo, cuota, lectura por rol, interruptor apagado y purga.
+ * T3697 (023, Bloque I, [GH:#112]): los mismos casos de uso contra el repositorio EN MEMORIA (los API corren sobre SQLite): adjuntar, 409 sin consumir cupo, cuota, lectura solo de propietarios, interruptor apagado y SIN purga (0.2.0).
  * @implements REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-005, INV-023-006
  */
 const NOW = '2026-11-26T15:00:00.000Z';
@@ -42,17 +42,17 @@ const codeOf = async (promise: Promise<unknown>): Promise<string> => {
   }
 };
 
-describe('repositorio en memoria: adjuntar, leer y purgar', () => {
-  it('titular: adjunta (sin EXIF), 409 la segunda vez sin consumir cupo, lista y URL firmada de 300 s, y 90 dias', async () => {
+describe('repositorio en memoria: adjuntar, leer y conservar (0.2.0, sin purga)', () => {
+  it('titular: adjunta (sin EXIF), 409 la segunda vez sin consumir cupo, lista y URL firmada de 300 s, sin purgeAfter', async () => {
     const { deps, storage, h } = setup();
     const attach = new AttachCareActionPhotoUseCase(deps);
-    expect(await attach.execute(ANDRES, ENTRY, jpegWithExif())).toEqual({ actionId: ENTRY, purgeAfter: '2027-02-24T15:00:00.000Z' });
+    expect(await attach.execute(ANDRES, ENTRY, jpegWithExif())).toEqual({ actionId: ENTRY });
     expect(await codeOf(attach.execute(ANDRES, ENTRY, jpegWithExif()))).toBe('ERR-FOT23-ALREADY-ATTACHED');
     expect(await h.uow.runInTransaction((r) => r.careActionPhotos.uploadedOnDay(`user:${ANDRES}`, '2026-11-26'))).toBe(1);
     expect(await storage.keys('care/')).toHaveLength(1);
     expect((await new ListCareActionPhotosUseCase(deps).execute(ANDRES, ARGOS.id, undefined)).photos).toMatchObject([{ actionId: ENTRY, uploadedBy: 'ACCOUNT' }]);
     const read = await new GetCareActionPhotoUseCase(deps).execute(ANDRES, ENTRY);
-    expect(read.purgeAfter).toBe('2027-02-24T15:00:00.000Z');
+    expect(Object.keys(read).sort()).toEqual(['expiresAt', 'url']);
     expect(storage.readUrlRequests.at(-1)?.ttlSeconds).toBe(300);
   });
 
@@ -76,26 +76,31 @@ describe('repositorio en memoria: adjuntar, leer y purgar', () => {
     expect(await codeOf(attach.execute(ANDRES, ENTRY, jpegWithExif()))).toBe('ERR-FOT23-DAILY-LIMIT');
     await expect(
       h.uow.runInTransaction((r) =>
-        r.careActionPhotos.insert({ id: 'x', careLogEntryId: ENTRY, petId: ARGOS.id, objectKey: 'k', mime: 'application/pdf', sizeBytes: 5, uploadedBy: 'ACCOUNT', careAccessRef: `user:${ANDRES}`, uploadedByUserId: ANDRES, uploadedByLinkId: null, createdAt: NOW, purgeAfter: NOW }),
+        r.careActionPhotos.insert({ id: 'x', careLogEntryId: ENTRY, petId: ARGOS.id, objectKey: 'k', mime: 'application/pdf', sizeBytes: 5, uploadedBy: 'ACCOUNT', careAccessRef: `user:${ANDRES}`, uploadedByUserId: ANDRES, uploadedByLinkId: null, createdAt: NOW }),
       ),
     ).rejects.toThrow(/CHECK/);
   });
 
-  it('purga: al vencer purgeAfter se borra fila y objeto; baja de la cuenta y borrado de la mascota las quitan en cascada', async () => {
+  it('sin purga: tras 200 dias, y tras barrer mantenimiento, la foto sigue y su objeto tambien; la baja de la cuenta la deja sin autor; solo el borrado de la mascota la quita', async () => {
     const { deps, storage, h } = setup();
     await new AttachCareActionPhotoUseCase(deps).execute(ANDRES, ENTRY, jpegWithExif());
-    await h.uow.runInTransaction((r) => r.careActionPhotos.capPurgeForUserOnPet(ANDRES, ARGOS.id, '2026-11-26T16:00:00.000Z'));
-    expect(await h.uow.runInTransaction((r) => r.careActionPhotos.listLiveByPet(ARGOS.id, '2026-11-26T15:30:00.000Z', null, 100))).toHaveLength(1);
-    h.clock.setClock('2026-11-26', '2026-11-26T16:00:01.000Z');
-    expect(await h.uow.runInTransaction((r) => r.careActionPhotos.listLiveByPet(ARGOS.id, '2026-11-26T16:00:01.000Z', null, 100))).toHaveLength(0);
-    expect(await purgeCareActionPhotos(deps)).toMatchObject({ photosPurged: 1 });
+    h.clock.setClock('2027-06-14', '2027-06-14T15:00:00.000Z');
+    expect(await sweepCareActionPhotoDays(deps)).toEqual({ daysPurged: 1 }); // solo el contador del dia viejo
+    expect(await h.uow.runInTransaction((r) => r.careActionPhotos.listByPet(ARGOS.id, null, 100))).toHaveLength(1);
+    expect(await storage.keys('care/')).toHaveLength(1);
+    expect(Object.keys(h.uow.snapshot().careActionPhotos?.[0] ?? {})).not.toContain('purgeAfter');
+    // baja de la cuenta que la subio: la foto SOBREVIVE (FK SET NULL)
+    await h.uow.runInTransaction((r) => r.users.delete(ANDRES));
+    expect(h.uow.snapshot().careActionPhotos?.map((p) => p.uploadedByUserId)).toEqual([null]);
+    // borrado de la mascota: cascada
+    await h.uow.runInTransaction((r) => r.pets.delete(ARGOS.id));
     expect(h.uow.snapshot().careActionPhotos ?? []).toEqual([]);
-    expect(await storage.keys('care/')).toEqual([]);
-    // cascada
-    h.clock.setClock('2026-11-26', NOW);
-    const second = setup();
-    await new AttachCareActionPhotoUseCase(second.deps).execute(ANDRES, ENTRY, jpegWithExif());
-    await second.h.uow.runInTransaction((r) => r.users.delete(ANDRES));
-    expect(second.h.uow.snapshot().careActionPhotos ?? []).toEqual([]);
+  });
+
+  it('lectura solo para propietarios: un miembro sin titularidad y un cuidador (incluido quien subio) reciben 404 uniforme en lectura y listado', async () => {
+    const { deps } = setup();
+    await new AttachCareActionPhotoUseCase(deps).execute(ANDRES, ENTRY, jpegWithExif());
+    expect(await codeOf(new GetCareActionPhotoUseCase(deps).execute(MARIA, ENTRY))).toBe('ERR-PET-NOT-FOUND');
+    expect(await codeOf(new ListCareActionPhotosUseCase(deps).execute(MARIA, ARGOS.id, undefined))).toBe('ERR-PET-NOT-FOUND');
   });
 });

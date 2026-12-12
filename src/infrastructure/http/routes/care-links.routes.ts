@@ -206,7 +206,7 @@ export async function registerCareLinkPublicRoutes(app: FastifyInstance, deps: A
           const body = request.body instanceof Uint8Array ? request.body : new Uint8Array();
           const form = parseCarePhotoLinkForm(body, boundary);
           const stored = await attachPhoto.execute(form.token, form.actionId, form.photo, afterToken);
-          return reply.status(200).send({ actionId: stored.actionId, purgeAfter: stored.purgeAfter });
+          return reply.status(200).send({ actionId: stored.actionId });
         },
       );
       plugin.post('/log/revert', routeOptions, async (request, reply) => {

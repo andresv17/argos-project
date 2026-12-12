@@ -14,7 +14,7 @@ import { Icon } from './icons.tsx';
 import { PublicHeader } from './PublicHeader.tsx';
 import { ModalShell } from './CareLinksPanel.tsx';
 import { CarePhotoFailure, CarePhotoPicker } from './CarePhoto.tsx';
-import { CARE_PHOTO_RETENTION_LINK, CARE_PHOTO_TEXTS } from '../care-photo-view.ts';
+import { CARE_PHOTO_TEXTS } from '../care-photo-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const domId = (key: string): string => key.replace(/[^0-9a-zA-Z]/g, '');
@@ -134,7 +134,7 @@ export function PublicOccurrenceCard({ card, label, busy, error, onMark, onUndo,
         <p className="w-fit rounded-full border border-slate-700 px-3 py-1 text-sm font-semibold text-slate-900">{`Estado: ${t.PUBLIC_BADGE[card.status]}`}</p>
         {card.status === 'DONE' ? <p className="text-sm text-slate-800">{t.cardDoneText(card, label)}</p> : null}
         {t.cardShowsMedOverdue(card) ? <p className="text-sm font-semibold text-slate-900">{t.PUBLIC_MED_OVERDUE}</p> : null}
-        {photo !== undefined && t.cardCanMark(card) ? <CarePhotoPicker idPrefix={`pub-${domId(card.key)}`} file={photo.file} onFile={photo.onFile} disabled={busy} retention={CARE_PHOTO_RETENTION_LINK} /> : null}
+        {photo !== undefined && t.cardCanMark(card) ? <CarePhotoPicker idPrefix={`pub-${domId(card.key)}`} file={photo.file} onFile={photo.onFile} disabled={busy} /> : null}
         {photo?.failure != null && card.status === 'DONE' ? (
           <CarePhotoFailure idPrefix={`pub-${domId(card.key)}`} text={photo.failure.text} busy={photo.busy || busy} canCancel={!medication && own && card.canRevert} onRetry={photo.onRetry} onSkip={photo.onSkip} onCancel={photo.onCancel} />
         ) : null}

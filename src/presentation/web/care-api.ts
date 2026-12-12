@@ -290,15 +290,14 @@ export interface CarePhotoMeta {
   readonly actionId: string;
   readonly uploadedBy: 'ACCOUNT' | 'LINK';
   readonly createdAt: string;
-  readonly purgeAfter: string;
 }
 
 /**
- * Cliente de la foto opcional del cuidador CON CUENTA (023, Bloque I, T3696, [GH:#112]; contrato `care-action-photo` 0.1.0): `PUT`/`GET /care-actions/{id}/photo` y `GET /pets/{id}/care-photos`. Reutiliza el transporte
+ * Cliente de la foto opcional del cuidador CON CUENTA (023, Bloque I, T3696, [GH:#112]; contrato `care-action-photo` 0.2.0): `PUT`/`GET /care-actions/{id}/photo` y `GET /pets/{id}/care-photos`. Reutiliza el transporte
  * `createCareSend` (CSRF y actividad). `prepare` es opcional: reduce la foto en el cliente a 2 MiB antes de subir (el servidor NO recomprime); sin el, se sube tal cual (pruebas).
  */
 export interface CarePhotoApi {
-  attach(actionId: string, photo: Blob): Promise<{ readonly purgeAfter: string }>;
+  attach(actionId: string, photo: Blob): Promise<{ readonly actionId: string }>;
   list(petId: string, entryIds?: readonly string[]): Promise<CarePhotoMeta[]>;
   readUrl(actionId: string): Promise<string>;
   prepare?: (file: File) => Promise<Blob>;
@@ -309,7 +308,7 @@ export function createCarePhotoApi(fetchImpl: typeof fetch = (...args) => fetch(
   const enc = encodeURIComponent;
   return {
     async attach(actionId, photo) {
-      return (await (await send(`/care-actions/${enc(actionId)}/photo`, 'PUT', photo)).json()) as { purgeAfter: string };
+      return (await (await send(`/care-actions/${enc(actionId)}/photo`, 'PUT', photo)).json()) as { actionId: string };
     },
     async list(petId, entryIds) {
       const qs = entryIds === undefined || entryIds.length === 0 ? '' : `?entryIds=${enc(entryIds.join(','))}`;

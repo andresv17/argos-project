@@ -12,7 +12,7 @@ import { CareLinkPublicError, createCareLinkPublicApi, type CareLinkPublicApi, t
 import * as t from '../care-link-public-view.ts';
 import { careProblemMessage } from '../care-api.ts';
 import { CarePhotoPrepareError, prepareCarePhoto } from '../care-photo-reduce.ts';
-import { CARE_PHOTO_RETENTION_LINK, CARE_PHOTO_TEXTS, CARE_PHOTO_UI_ENABLED } from '../care-photo-view.ts';
+import { CARE_PHOTO_TEXTS, CARE_PHOTO_UI_ENABLED } from '../care-photo-view.ts';
 import { captureLinkToken, forgetLinkToken, MAX_TOKEN_CHARS, type TokenHistory, type TokenLocation } from '../care-link-token.ts';
 import { PUBLIC_HEADING_ID, PUBLIC_TODAY_ID, PublicReady, type PublicCardPhoto, StatusScreen, UndoMedicationDialog, publicCardId, publicUndoId, type StatusScreenKind } from '../components/CareLinkPublic.tsx';
 
@@ -169,7 +169,7 @@ export function CareLinkPage({ api, location: loc, history: hist }: { readonly a
         // Orden registro -> foto (B4): la tarea ya existe; si la foto falla NO se da por hecha en silencio: Reintentar, Marcar sin foto o Cancelar.
         const failure = await uploadPhoto(entry.entryId, file);
         setPhotos((prev) => ({ ...prev, [card.key]: null }));
-        if (failure === null) setNotice(`${t.markedNotice(card.title, entry.loggedAt, entry.canRevertUntil)} ${CARE_PHOTO_TEXTS.doneWithPhoto} ${CARE_PHOTO_RETENTION_LINK}`);
+        if (failure === null) setNotice(`${t.markedNotice(card.title, entry.loggedAt, entry.canRevertUntil)} ${CARE_PHOTO_TEXTS.doneWithPhoto}`);
         else setPhotoFailure({ key: card.key, entryId: entry.entryId, file, text: failure });
       }
     } catch (error) {
@@ -255,7 +255,7 @@ export function CareLinkPage({ api, location: loc, history: hist }: { readonly a
     const failure = await uploadPhoto(photoFailure.entryId, photoFailure.file);
     if (failure === null) {
       setPhotoFailure(null);
-      setNotice(`${CARE_PHOTO_TEXTS.doneWithPhoto} ${CARE_PHOTO_RETENTION_LINK}`);
+      setNotice(`${CARE_PHOTO_TEXTS.doneWithPhoto}`);
     } else setPhotoFailure((prev) => (prev === null ? prev : { ...prev, text: failure }));
     setPhotoBusy(false);
   };

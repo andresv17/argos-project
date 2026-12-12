@@ -8,7 +8,7 @@
 
 import { inviteKeyOf } from './invite-key.ts';
 import { readEmailInvitationParameters } from './email-invitation-use-cases.ts';
-import { purgeCareActionPhotos } from './care-action-photo-maintenance.ts';
+import { sweepCareActionPhotoDays } from './care-action-photo-maintenance.ts';
 import { RECONCILED_PREFIXES, isMediaObjectKey, reconciliationAgeMinutes } from '../../domain/media/index.ts';
 import { adminAvatarObjectKey } from '../../domain/media/media-keys.ts';
 import { NO_PASSWORD_SENTINEL } from '../../domain/auth/password-sentinel.ts';
@@ -800,7 +800,7 @@ export async function runMaintenance(
   await purgeNotificationEmailDispatch(deps); // 023 F R3: reservas de envío de correo de notificaciones con más de 45 días; solo un conteo
   await purgeEmailLists(deps); // 023 F R4: bajas de Novedades y direcciones suprimidas con 24 meses sin eventos; solo conteos
   await purgePasswordResetTokens(deps); // 023 F R1: retención de password_reset_tokens (7 días); solo un conteo
-  await purgeCareActionPhotos(deps); // 023 I (T3695, REQ-FOT23-003): fotos del cuidador con purgeAfter vencido (fin o revocacion del acceso, o 90 dias) y contadores diarios de mas de 2 dias; solo conteos
+  await sweepCareActionPhotoDays(deps); // 023 I (0.2.0, REQ-FOT23-003): sin purga de fotos; solo los contadores diarios de mas de 2 dias; solo un conteo
   await purgeCareData(deps);
   await purgeCareLinkData(deps);
   await purgePromoVisits(deps);

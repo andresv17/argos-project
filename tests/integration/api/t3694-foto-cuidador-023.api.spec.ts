@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 import { afterEach, describe, expect, it } from 'vitest';
-import { purgeCareActionPhotos } from '../../../src/application/use-cases/care-action-photo-maintenance.ts';
+import { sweepCareActionPhotoDays } from '../../../src/application/use-cases/care-action-photo-maintenance.ts';
 import { runMediaQueueMaintenance } from '../../../src/application/use-cases/maintenance-use-cases.ts';
 import { ANDRES, ARGOS, MARIA, canonicalState } from '../../fixtures/application-harness.ts';
 import { ControlledStorage, DEFAULT_LIMITS, PDF } from '../../fixtures/media-harness.ts';
@@ -9,7 +9,7 @@ import { createApi, problemOf, type Api, type ApiResponse } from './api-harness.
 
 /**
  * T3693/T3694/T3695/T3697 (023, Bloque I, [GH:#112]; `care-action-photo` 0.1.0 APPROVED): foto opcional del cuidador, por cuenta y por enlace temporal (multipart acotado, token en el cuerpo). Cubre saneo EXIF/GPS, limites,
- * 404 uniforme, 409/413/415 sin consumir cupo, cuota diaria 429, retencion min(fin del acceso, 90 dias), recalculo al revocar, purga de fila y objeto, visibilidad por rol e interruptor APAGADO por defecto.
+ * 404 uniforme, 409/413/415 sin consumir cupo, cuota diaria 429, SIN purga (0.2.0: la foto se conserva tras el fin o la revocacion del acceso), visibilidad solo de propietarios e interruptor APAGADO por defecto.
  *
  * @implements REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-004, REQ-FOT23-005, INV-023-006, EDGE-023-011, SC-023-009
  */
@@ -53,7 +53,7 @@ const getPhoto = (cookie: string, actionId: string): Promise<ApiResponse> => api
 const listPhotos = (cookie: string, query = ''): Promise<ApiResponse> => api.call('GET', `/api/pets/${PET}/care-photos${query}`, { cookie, ...NC });
 const uploaded = (scope: string, day = '2026-11-26'): Promise<number> => api.deps.uow.runInTransaction((r) => r.careActionPhotos.uploadedOnDay(scope, day));
 const photoKeys = (storage: ControlledStorage): Promise<string[]> => storage.keys('care/');
-const photoRows = (): Promise<number> => api.deps.uow.runInTransaction(async (r) => (await r.careActionPhotos.listDue('9999-01-01T00:00:00.000Z', 1000)).length);
+const photoRows = (): Promise<number> => api.deps.uow.runInTransaction(async (r) => (await r.careActionPhotos.listByPet(PET, null, 1000)).length);
 
 describe('interruptor: apagado por defecto (fail-closed)', () => {
   it('EDGE-023-011, SC-023-009: sin carePhotoEnabled los cuatro endpoints responden el 404 uniforme y no se escribe nada', async () => {
@@ -73,7 +73,7 @@ describe('interruptor: apagado por defecto (fail-closed)', () => {
 });
 
 describe('cuenta: adjuntar (REQ-FOT23-001, REQ-FOT23-002)', () => {
-  it('REQ-FOT23-001, REQ-FOT23-002: JPEG con EXIF/GPS: sale limpio, clave care/<pet>/photo/<id>, purgeAfter = +90 dias y GET devuelve URL firmada de 300 s con no-store', async () => {
+  it('REQ-FOT23-001, REQ-FOT23-002: JPEG con EXIF/GPS: sale limpio, clave care/<pet>/photo/<id>, sin purgeAfter y GET devuelve URL firmada de 300 s con no-store', async () => {
     const { storage, owner, routineId } = await setup();
     const id = await logAs(owner, routineId);
     const original = jpegWithExif({ orientation: 6 });
@@ -81,7 +81,7 @@ describe('cuenta: adjuntar (REQ-FOT23-001, REQ-FOT23-002)', () => {
     const r = await putPhoto(owner, id, original);
     expect(r.status).toBe(200);
     expect(r.headers['cache-control']).toBe('no-store');
-    expect(r.json).toEqual({ actionId: id, purgeAfter: '2027-02-24T15:00:00.000Z' });
+    expect(r.json).toEqual({ actionId: id });
     const [key] = await photoKeys(storage);
     expect(key).toMatch(new RegExp(`^care/${PET}/photo/[0-9a-f-]{36}$`));
     const stored = (await storage.inner.get(key!))!;
@@ -89,10 +89,10 @@ describe('cuenta: adjuntar (REQ-FOT23-001, REQ-FOT23-002)', () => {
     const read = await getPhoto(owner, id);
     expect(read.status).toBe(200);
     expect(read.headers['cache-control']).toBe('no-store');
-    expect(read.json).toMatchObject({ purgeAfter: '2027-02-24T15:00:00.000Z' });
+    expect(Object.keys(read.json as object).sort()).toEqual(['expiresAt', 'url']);
     expect(storage.readUrlRequests.at(-1)).toMatchObject({ ttlSeconds: 300, filename: 'foto.jpg', contentType: 'image/jpeg' });
     const list = await listPhotos(owner);
-    expect(list.json).toEqual({ photos: [{ actionId: id, uploadedBy: 'ACCOUNT', createdAt: NOW, purgeAfter: '2027-02-24T15:00:00.000Z' }] });
+    expect(list.json).toEqual({ photos: [{ actionId: id, uploadedBy: 'ACCOUNT', createdAt: NOW }] });
     expect(list.text).not.toContain('http');
     expect(await uploaded(`user:${ANDRES}`)).toBe(1);
   });
@@ -153,48 +153,45 @@ describe('cuenta: adjuntar (REQ-FOT23-001, REQ-FOT23-002)', () => {
   });
 });
 
-describe('cuidador con cuenta: fin del acceso, visibilidad y revocacion (REQ-FOT23-003, B2, B4)', () => {
+describe('cuidador con cuenta: visibilidad solo de propietarios y SIN purga (REQ-FOT23-003, 0.2.0)', () => {
   async function grant(owner: string, body: object): Promise<void> {
     const r = await api.call('PUT', `${base}/access/${MARIA}`, { cookie: owner, body, ...NC });
     expect([200, 201]).toContain(r.status);
   }
 
-  it('REQ-FOT23-003: BASIC_LOG con care_until: purgeAfter = fin de ese dia en Bogota; la cuenta ve la propia, el titular la ve, VIEW_ONLY no ve ninguna', async () => {
+  it('REQ-FOT23-003: BASIC_LOG con care_until: la respuesta no lleva purgeAfter; el titular la ve; la cuidadora que la subio NO la ve (404 uniforme) ni la lista; VIEW_ONLY tampoco; el titular sigue viendola', async () => {
     const { owner, maria, routineId } = await setup();
     await grant(owner, { level: 'BASIC_LOG', careUntil: '2026-11-27' });
     const id = await logAs(maria, routineId);
     const r = await putPhoto(maria, id, jpegWithExif());
     expect(r.status).toBe(200);
-    expect((r.json as { purgeAfter: string }).purgeAfter).toBe('2026-11-28T05:00:00.000Z');
-    expect((await getPhoto(maria, id)).status).toBe(200);
+    expect(r.json).toEqual({ actionId: id });
     expect((await getPhoto(owner, id)).status).toBe(200);
-    expect((await listPhotos(maria)).json).toMatchObject({ photos: [{ actionId: id, uploadedBy: 'ACCOUNT' }] });
-    expect((await listPhotos(owner)).json).toMatchObject({ photos: [{ actionId: id }] });
+    const own = await getPhoto(maria, id);
+    expect([own.status, problemOf(own).code]).toEqual([404, 'ERR-PET-NOT-FOUND']);
+    expect((await listPhotos(maria)).status).toBe(404);
+    expect((await listPhotos(owner)).json).toMatchObject({ photos: [{ actionId: id, uploadedBy: 'ACCOUNT' }] });
     await grant(owner, { level: 'VIEW_ONLY', careUntil: '2026-11-27', expectedVersion: 1 });
     const hidden = await getPhoto(maria, id);
     expect([hidden.status, problemOf(hidden).code]).toEqual([404, 'ERR-PET-NOT-FOUND']);
-    expect((await listPhotos(maria)).json).toEqual({ photos: [] });
-    // ALTA-2 (/rama T3699): la baja a VIEW_ONLY termina el acceso de cuidador que autorizo la subida; la foto vence en ese instante tambien para el titular (el barrido borra fila y objeto).
-    expect((await getPhoto(owner, id)).status).toBe(404);
-    expect((await listPhotos(owner)).json).toEqual({ photos: [] });
+    // 0.2.0: la baja a VIEW_ONLY NO acorta nada; el titular sigue viendo la foto.
+    expect((await getPhoto(owner, id)).status).toBe(200);
+    expect((await listPhotos(owner)).json).toMatchObject({ photos: [{ actionId: id }] });
   });
 
-  it('sin care_until: solo 90 dias; al revocar el acceso, purgeAfter pasa a la hora de la revocacion, la URL da 404 y el barrido borra fila y objeto', async () => {
+  it('revocar el acceso de la cuidadora y pasar el tiempo: la foto, su fila y su objeto siguen; el titular la sigue leyendo; el barrido solo borra contadores', async () => {
     const { storage, owner, maria, routineId } = await setup();
     await grant(owner, { level: 'BASIC_LOG' });
     const id = await logAs(maria, routineId);
-    const r = await putPhoto(maria, id, jpegWithExif());
-    expect((r.json as { purgeAfter: string }).purgeAfter).toBe('2027-02-24T15:00:00.000Z');
+    expect((await putPhoto(maria, id, jpegWithExif())).status).toBe(200);
     api.clock.setClock(NOW.slice(0, 10), '2026-11-26T15:20:00.000Z'); // dentro de la sesion
     expect((await api.call('DELETE', `${base}/access/${MARIA}`, { cookie: owner, ...NC })).status).toBe(204);
     expect(await photoRows()).toBe(1);
-    const gone = await getPhoto(owner, id);
-    expect(gone.status).toBe(404);
-    expect((await listPhotos(owner)).json).toEqual({ photos: [] });
-    const result = await purgeCareActionPhotos(api.deps);
-    expect(result.photosPurged).toBe(1);
-    expect(await photoRows()).toBe(0);
-    expect(await photoKeys(storage)).toEqual([]);
+    expect((await getPhoto(owner, id)).status).toBe(200);
+    expect((await listPhotos(owner)).json).toMatchObject({ photos: [{ actionId: id }] });
+    expect((await sweepCareActionPhotoDays(api.deps)).daysPurged).toBe(0);
+    expect(await photoRows()).toBe(1);
+    expect(await photoKeys(storage)).toHaveLength(1);
   });
 });
 
@@ -231,7 +228,7 @@ describe('enlace temporal: POST /care-links/photo (REQ-FOT23-004; B3)', () => {
     return (r.json as { entryId: string }).entryId;
   };
 
-  it('REQ-FOT23-004: adjunta por token en el cuerpo multipart: 200 con purgeAfter = vencimiento del enlace; no-store/noindex; sin EXIF; el titular la ve como LINK sin datos del enlace', async () => {
+  it('REQ-FOT23-004: adjunta por token en el cuerpo multipart: 200 sin purgeAfter; no-store/noindex; sin EXIF; el titular la ve como LINK sin datos del enlace', async () => {
     const { storage, owner, routineId } = await setup();
     const one = await link(owner);
     const id = await linkLog(one.token, routineId);
@@ -240,11 +237,11 @@ describe('enlace temporal: POST /care-links/photo (REQ-FOT23-004; B3)', () => {
     expect(r.headers['cache-control']).toBe('no-store');
     expect(r.headers['x-robots-tag']).toBe('noindex');
     expect(r.headers['referrer-policy']).toBe('no-referrer');
-    expect(r.json).toEqual({ actionId: id, purgeAfter: '2026-11-29T15:00:00.000Z' }); // 72 h < 90 dias
+    expect(r.json).toEqual({ actionId: id });
     const [key] = await photoKeys(storage);
     for (const secret of SECRETS) expect(contains((await storage.inner.get(key!))!.bytes, secret), secret).toBe(false);
     const list = await listPhotos(owner);
-    expect(list.json).toEqual({ photos: [{ actionId: id, uploadedBy: 'LINK', createdAt: NOW, purgeAfter: '2026-11-29T15:00:00.000Z' }] });
+    expect(list.json).toEqual({ photos: [{ actionId: id, uploadedBy: 'LINK', createdAt: NOW }] });
     for (const secret of [one.token, one.id, 'Pedro']) expect(list.text).not.toContain(secret);
     expect(await uploaded(`link:${one.id}`)).toBe(1);
     const again = await multipart(one.token, id, jpegWithExif());
@@ -367,23 +364,22 @@ describe('enlace temporal: POST /care-links/photo (REQ-FOT23-004; B3)', () => {
     expect(await uploaded(`link:${one.id}`)).toBe(0);
   });
 
-  it('revocar el enlace recalcula purgeAfter a la hora de la revocacion: la foto deja de verse y el barrido borra fila y objeto (la URL da 404)', async () => {
+  it('revocar el enlace NO purga: la foto sigue visible para el titular, con su fila y su objeto; el enlace revocado ya no adjunta (404)', async () => {
     const { storage, owner, routineId } = await setup();
     const one = await link(owner);
     const id = await linkLog(one.token, routineId);
     expect((await multipart(one.token, id, jpegWithExif())).status).toBe(200);
     api.clock.setClock(NOW.slice(0, 10), '2026-11-26T15:20:00.000Z'); // dentro de la sesion
     expect((await api.call('DELETE', `/api/pets/${PET}/care-links/${one.id}`, { cookie: owner, ...NC })).status).toBe(204);
-    expect((await getPhoto(owner, id)).status).toBe(404);
-    expect((await listPhotos(owner)).json).toEqual({ photos: [] });
-    expect((await purgeCareActionPhotos(api.deps)).photosPurged).toBe(1);
-    expect(await photoRows()).toBe(0);
-    expect(await photoKeys(storage)).toEqual([]);
+    expect((await getPhoto(owner, id)).status).toBe(200);
+    expect((await listPhotos(owner)).json).toMatchObject({ photos: [{ actionId: id, uploadedBy: 'LINK' }] });
+    expect(await photoRows()).toBe(1);
+    expect(await photoKeys(storage)).toHaveLength(1);
     const after = await multipart(one.token, id, jpegWithExif());
     expect(after.status).toBe(404);
   });
 
-  it('90 dias: una foto de cuenta cuyo fin de acceso no aplica se purga al adelantar el reloj 90 dias; contadores de mas de 2 dias tambien; la conciliacion no toca fotos con fila y recoge las huerfanas', async () => {
+  it('sin purga: pasados 90 dias la foto sigue visible y su objeto existe; el mantenimiento solo barre contadores de mas de 2 dias; la conciliacion no toca fotos con fila y recoge las huerfanas', async () => {
     const { storage, owner, routineId } = await setup();
     const id = await logAs(owner, routineId);
     expect((await putPhoto(owner, id, jpegWithExif())).status).toBe(200);
@@ -395,11 +391,10 @@ describe('enlace temporal: POST /care-links/photo (REQ-FOT23-004; B3)', () => {
     expect(kept[0]).not.toContain('00000000-0000-4000-8000-0000000000aa');
     api.clock.setClock('2027-02-24', '2027-02-24T15:00:01.000Z');
     const fresh = await api.login('andres'); // la sesion de hace 90 dias ya caduco
-    expect((await getPhoto(fresh, id)).status).toBe(404);
-    const result = await purgeCareActionPhotos(api.deps);
-    expect(result).toEqual({ photosPurged: 1, daysPurged: 1 });
-    expect(await photoKeys(storage)).toEqual([]);
-    expect(await photoRows()).toBe(0);
+    expect((await getPhoto(fresh, id)).status).toBe(200);
+    expect(await sweepCareActionPhotoDays(api.deps)).toEqual({ daysPurged: 1 });
+    expect(await photoKeys(storage)).toHaveLength(1);
+    expect(await photoRows()).toBe(1);
   });
 });
 

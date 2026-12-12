@@ -1,5 +1,5 @@
 /**
- * Foto opcional del cuidador con cuenta (023, Bloque I, T3694, [GH:#112]; contrato `care-action-photo` 0.1.0 APPROVED; REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-005):
+ * Foto opcional del cuidador con cuenta (023, Bloque I, T3694, [GH:#112]; contrato `care-action-photo` 0.2.0 APPROVED; REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-005):
  * `PUT` y `GET /api/care-actions/{actionId}/photo` y `GET /api/pets/{petId}/care-photos`. Toda ruta exige sesion (el CSRF global corre antes). `PUT` recibe el cuerpo binario crudo JPEG/PNG/WebP (el tipo lo decide la firma,
  * NO el `Content-Type`; limite de lectura 2 MiB + 1 para que el caso de uso decida el 413 `ERR-FOT23-TOO-LARGE`). TODA respuesta lleva `Cache-Control: no-store` y `Vary: Cookie`. La cuota diaria, la ventana y el 404 uniforme
  * los resuelve el caso de uso; con la funcionalidad apagada (`deps.carePhotoEnabled`, solo con ARGOS_CARE_PHOTO_ENABLED=false explicito; por defecto esta habilitada) todas responden el 404 uniforme.

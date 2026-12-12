@@ -13,6 +13,7 @@ import type {
   CareLinkRoutineOptInRepositoryPort,
 } from '../../../application/ports/care-link.port.ts';
 import type { CareMemoryState } from './in-memory-care-repositories.ts';
+import type { CareActionPhotoMemoryState } from './in-memory-care-action-photo-repository.ts';
 
 const copy = <T>(value: T): T => structuredClone(value);
 const unique = (message: string): Error => Object.assign(new Error(message), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
@@ -70,6 +71,9 @@ export function memoryCareLinkRepository(state: CareMemoryState): CareLinkReposi
       const gone = new Set(ids);
       const before = rows().length;
       state.careLinks = rows().filter((l) => !gone.has(l.id));
+      // Como ON DELETE SET NULL de `care_action_photos.uploaded_by_link_id` (023 I, 0.2.0: la foto sobrevive a la purga del enlace).
+      const photoState = state as CareMemoryState & CareActionPhotoMemoryState;
+      if (photoState.careActionPhotos !== undefined) photoState.careActionPhotos = photoState.careActionPhotos.map((p) => (p.uploadedByLinkId !== null && gone.has(p.uploadedByLinkId) ? { ...p, uploadedByLinkId: null } : p));
       // Como ON DELETE SET NULL de `care_log_entries.performed_by_link_id` y `reverted_by_link_id`.
       if (state.careLog !== undefined) {
         state.careLog = state.careLog.map((e) =>

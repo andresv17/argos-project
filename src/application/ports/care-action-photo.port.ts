@@ -19,11 +19,11 @@ export interface CareActionPhotoRecord {
   readonly uploadedBy: CareActionPhotoUploader;
   /** `user:<id>` | `link:<id>`: acceso de cuidador que autorizo la subida y ambito del contador diario. */
   readonly careAccessRef: string;
+  /** `null` tras la baja de la cuenta (FK `SET NULL`): la autoria se muestra como «Cuidador» generico. */
   readonly uploadedByUserId: string | null;
+  /** `null` tras la purga del enlace (FK `SET NULL`). */
   readonly uploadedByLinkId: string | null;
   readonly createdAt: string;
-  /** `hard_purge_at` del esquema = `purgeAfter` del contrato. */
-  readonly purgeAfter: string;
 }
 
 /** Lo minimo del registro de cuidado que decide si se puede adjuntar una foto (lectura de `care_log_entries`). */
@@ -40,22 +40,14 @@ export interface CareActionRef {
 export interface CareActionPhotoRepositoryPort {
   /** Registro de cuidado por id (sin conocer la mascota); `null` si no existe. */
   findActionRef(actionId: string): Promise<CareActionRef | null>;
-  /** Foto de esa accion (vigente o por purgar) o `null`. */
+  /** Foto de esa accion o `null`. */
   findByAction(actionId: string): Promise<CareActionPhotoRecord | null>;
   /** La violacion del UNIQUE de la accion lanza la violacion del motor (la ruta ya comprobo `findByAction`; es la defensa ante la carrera). */
   insert(record: CareActionPhotoRecord): Promise<void>;
-  /** Fotos con `purgeAfter` > `now` de la mascota, mas recientes primero; `actionIds` ausente = todas; maximo `limit`. */
-  listLiveByPet(petId: string, now: string, actionIds: readonly string[] | null, limit: number): Promise<CareActionPhotoRecord[]>;
+  /** Fotos de la mascota (sin purga: 0.2.0), mas recientes primero; `actionIds` ausente = todas; maximo `limit`. */
+  listByPet(petId: string, actionIds: readonly string[] | null, limit: number): Promise<CareActionPhotoRecord[]>;
   /** `true` si alguna fila usa esa clave de objeto (la conciliacion de huerfanos). */
   existsByObjectKey(objectKey: string): Promise<boolean>;
-  /** Recalculo al revocar: `purgeAfter = min(purgeAfter, at)` en las fotos subidas por ese enlace. Devuelve cuantas cambio. */
-  capPurgeForLink(linkId: string, at: string): Promise<number>;
-  /** Recalculo al revocar o acotar el acceso de cuidador de una cuenta a esa mascota: `purgeAfter = min(purgeAfter, at)`. Devuelve cuantas cambio. */
-  capPurgeForUserOnPet(userId: string, petId: string, at: string): Promise<number>;
-  /** Claves de objeto de todas las fotos subidas por esa cuenta (baja de cuenta: entran en la cola de borrado junto con la cascada de filas; MEDIA-1 de /rama T3699). */
-  listObjectKeysByUser(userId: string): Promise<string[]>;
-  /** Filas con `purgeAfter` <= `now`, hasta `limit` (mas antiguas primero). */
-  listDue(now: string, limit: number): Promise<CareActionPhotoRecord[]>;
   /** Borra las filas por id; devuelve cuantas. */
   deleteByIds(ids: readonly string[]): Promise<number>;
   /** Fotos aceptadas en el ambito (`user:<id>` | `link:<id>`) el dia civil `day` (`YYYY-MM-DD`, America/Bogota): contador propio. */

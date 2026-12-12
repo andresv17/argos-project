@@ -29,7 +29,7 @@ import { hashCareLinkToken, presentCareLink, recordRevoked } from './care-link-s
 import { isUniqueViolationOf } from './unique-violation.ts';
 import { lockPet, type ApplicationDeps } from './use-case-support.ts';
 import { notifyCareDone, notifyCareLinkFirstUse, notifyCareReverted } from './care-notifications.ts';
-import { purgePhotoOfRevertedAction } from './care-photo-access-loss.ts';
+import { purgePhotoOfRevertedAction } from './care-photo-revert.ts';
 import { purgeObjects } from './media-use-cases.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
