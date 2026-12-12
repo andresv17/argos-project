@@ -67,8 +67,9 @@ function AlertIcon({ kind }: { readonly kind: 'overdue' | 'soon' | 'ok' }): JSX.
     soon: <path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />,
     ok: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   } as const;
+  const tone = { overdue: 'text-danger', soon: 'stroke-terracota', ok: 'text-emerald-700' } as const; // paleta Superdesign: color solo en el icono
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" className={tone[kind]} viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       {paths[kind]}
     </svg>
   );
@@ -79,11 +80,11 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
   const summary = dashboard.alertsSummary;
   const deceased = isDeceased(dashboard.profile); // M2 (REQ-FAL7-004): la tarjeta sigue visible pero sin recuento.
   return (
-    <section aria-labelledby="alerts-title" className="col-span-2 grid content-start gap-2 rounded-panel bg-primary p-card text-cream shadow-hero lg:col-span-5 lg:row-span-2">
-      <h3 id="alerts-title" className="text-lg font-semibold">
+    <section aria-labelledby="alerts-title" className="col-span-2 grid content-start gap-2 rounded-panel border border-hairline bg-white p-card text-text-primary shadow-glass lg:col-span-5 lg:row-span-2">
+      <h3 id="alerts-title" className="font-display text-lg tracking-tight text-midnight">
         Estado de vacunación
       </h3>
-      {deceased ? <p className="text-2xl font-bold">Sin alertas (fallecida)</p> : <p className="text-2xl font-bold tabular-nums">{`${summary.totalActiveAlerts} alertas activas`}</p>}
+      {deceased ? <p className="text-2xl font-bold text-midnight">Sin alertas (fallecida)</p> : <p className="text-2xl font-bold tabular-nums text-midnight">{`${summary.totalActiveAlerts} alertas activas`}</p>}
       {deceased ? null : (
       <ul className="grid gap-1 text-sm">
         <li className="flex items-center gap-2">
