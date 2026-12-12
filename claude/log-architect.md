@@ -2014,3 +2014,7 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 ## 2026-12-11 · Bloque I: definición de «acceso de cuidador» (/rama T3699 ALTA-1, ALTA-2, MEDIA-2..4)
 - Definición única: acceso EFECTIVO (CAREGIVER ACTIVE + mascota asignada al hogar + nivel BASIC_LOG o superior sin care_until vencido), no solo la fila caregiver_access. Razón: computeMyCareAccess (care-permissions.ts:44-50) niega acceso sin membresía y asignación; el contrato (b) dice «acceso de cuidador a esa mascota», no «fila». Escrita en spec.md REQ-FOT23-003 (con «enlace o acceso», MEDIA-4) y nota en README de contratos; YAML APPROVED intacto.
 - ALTA-1 confirmada: ACCOUNT_DELETED revoca enlaces y sus fotos caen al vencimiento de la revocación (recordRevoked). ALTA-2 confirmada: salida/expulsión, desasignación, pérdida de co-propiedad y baja de nivel recalculan purgeAfter de la cuenta cuidadora. Ambas son código (keymaker). MEDIA-2 queda para Neo, recomendación: purgar al deshacer. Sin src/tests, sin firma, sin [x], sin push.
+
+## 2026-12-11 · M-1 (T3716, Bloque J): nota de titular con catalogo en admin-novedades-notice 0.1.0
+- Decision de Neo: documentar, sin cambio funcional. Con catalogo (content/novedades.json) el servidor toma el titular del catalogo e ignora el headline del cuerpo (solo se valida). Nota en contracts/README.md (notas de 0.1.0) y una frase en REQ-INV23-028 del spec.md.
+- YAML APPROVED sin tocar (ruby parsea). Sin src/tests/generated, sin firmas, sin [x], sin push.
