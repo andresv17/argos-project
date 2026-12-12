@@ -128,7 +128,8 @@ describe('bundle de producción del servidor (T432)', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
         status = await fetch(`http://127.0.0.1:${port}/api/auth/me`).then((r) => r.status, () => 0);
       }
-      expect(stderr).toBe('');
+      // 023 F: sin EMAIL_DRIVER ni ARGOS_INVITE_EMAIL_ENC_KEY el servidor emite avisos `[email]` de diseno (correo desconectado); cualquier otra linea en stderr sigue siendo un fallo.
+      expect(stderr.split('\n').filter((line) => line !== '' && !line.startsWith('[email] '))).toEqual([]);
       expect(status).toBe(401);
     } finally {
       child?.kill('SIGTERM');
