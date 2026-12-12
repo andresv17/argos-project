@@ -348,7 +348,7 @@ jobs:
           # La activación efectiva solo ocurre con la fusión a main y la compuerta T885 (SCENE_REAL_DRIVER_ACTIVATED en app-config.ts).
           # Feature 012, Bloque E (ENM-005-E, annex share-link-subset §8.2): ARGOS_SHARE_PETS_CREATE_ENABLED=true: cutover único autorizado por Neo (pre-lanzamiento, sin tráfico previo con la bandera apagada).
           # La Fase 1 y la Fase 2 se colapsan en un solo despliegue por decisión de Neo (Nivel 2); el valor por defecto de app-config sigue OFF.
-          # 023 (Bloque I, [GH:#112], orden de Neo 2026-12-11): ARGOS_CARE_PHOTO_ENABLED=true activa la foto opcional del cuidador; el valor por defecto de app-config sigue OFF y fail-closed. Pendiente la Politica de Privacidad (H-RAMA-FOT-03).
+          # 023 (Bloque I, [GH:#112], orden de Neo 2026-12-11): ARGOS_CARE_PHOTO_ENABLED=true activa la foto opcional del cuidador; el valor por defecto de app-config es HABILITADO (solo ARGOS_CARE_PHOTO_ENABLED=false explicito la apaga). Pendiente la Politica de Privacidad (H-RAMA-FOT-03).
           # 022 (T3275, orden de Neo 2026-12-09): ARGOS_AI_DRIVER=real con Vertex AI por token del metadata server (portal cerrado al público; interruptores ai.owner.enabled, ai.vet.enabled y suggestions.enabled en /admin).
           gcloud run deploy argos \
             --project "$PROJECT_ID" --region "$REGION" \

@@ -3,8 +3,8 @@
  * Se llama «foto», nunca «evidencia». Sin foto el flujo de siempre no cambia (REQ-FOT23-005): nada de esto se pinta si la funcionalidad esta apagada.
  *
  * INTERRUPTOR: `CARE_PHOTO_UI_ENABLED` esta ACTIVADO (`true`, orden de Neo, Nivel 2, 2026-12-11): las pantallas crean el cliente de fotos y pintan los controles de foto. Un `carePhotoApi` inyectado (p. ej. en pruebas) sigue
- * mandando sobre el interruptor. Queda pendiente la Politica de Privacidad (H-RAMA-FOT-03) (los textos de retencion ya estan aprobados por Neo); el servidor sigue fail-closed: responde 404 mientras
- * `ARGOS_CARE_PHOTO_ENABLED` no sea exactamente `true` (el despliegue la fija en `true`).
+ * mandando sobre el interruptor. Queda pendiente la Politica de Privacidad (H-RAMA-FOT-03) (los textos de retencion ya estan aprobados por Neo); el servidor la tiene habilitada por defecto y solo responde 404 si
+ * `ARGOS_CARE_PHOTO_ENABLED=false` se fija de forma explicita (el despliegue la fija en `true`).
  *
  * @implements REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-005, NFR-023-004
  */

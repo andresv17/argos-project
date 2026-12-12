@@ -6,7 +6,7 @@
  *   (candado de la mascota, todo re-verificado, fila + contador +1, retiro de la intencion). 409, 413 y 415 NO consumen cupo (el contador solo sube al aceptar). Clave `care/<petId>/photo/<objectId>`.
  * - LECTURA (dueno): URL firmada de 300 s (`signedUrlTtlSeconds`); cuenta con cuenta solo ve las propias con `BASIC_LOG`, `VIEW_ONLY` ninguna, los titulares las de su mascota; todo lo demas, 404 uniforme.
  * - RETENCION: `purgeAfter` = lo menor entre creacion + 90 dias y el fin del acceso que autorizo la subida; al revocar el enlace o el acceso de cuenta se recalcula; el barrido borra fila y objeto juntos.
- * - Interruptor `deps.carePhotoEnabled` (APAGADO por defecto): apagado, 404 uniforme y nada se escribe.
+ * - Interruptor `deps.carePhotoEnabled` (la composicion lo habilita por defecto; solo ARGOS_CARE_PHOTO_ENABLED=false lo apaga): apagado, 404 uniforme y nada se escribe.
  *
  * @implements REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-004, REQ-FOT23-005, INV-023-006, EDGE-023-011, INV-ARC-001, INV-GCS-002, ERR-FOT23-ALREADY-ATTACHED, ERR-FOT23-DAILY-LIMIT, ERR-FOT23-TOO-LARGE, ERR-FOT23-UNSUPPORTED-TYPE, SC-023-009
  */

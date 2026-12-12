@@ -388,7 +388,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     patchAvatarFocus: new PatchAvatarFocusUseCase(deps), // 021 Bloque N
     patchUserAvatarFocus: new PatchUserAvatarFocusUseCase(deps),
     putUserAvatar: new PutUserAvatarUseCase(deps),
-    // 023 Bloque I (T3694, [GH:#112]): foto opcional del cuidador como evidencia (cuenta); detras del interruptor `deps.carePhotoEnabled` (apagado por defecto).
+    // 023 Bloque I (T3694, [GH:#112]): foto opcional del cuidador como evidencia (cuenta); detras del interruptor `deps.carePhotoEnabled` (habilitado por defecto; solo ARGOS_CARE_PHOTO_ENABLED=false lo apaga).
     attachCareActionPhoto: new AttachCareActionPhotoUseCase(deps),
     getCareActionPhoto: new GetCareActionPhotoUseCase(deps),
     listCareActionPhotos: new ListCareActionPhotosUseCase(deps),
