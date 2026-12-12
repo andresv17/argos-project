@@ -5653,3 +5653,28 @@ HEAD b48ce13, 283 sobre origin/main, sin push. Logos detenido. 43 entradas sin c
 ## 2026-12-11 — Directiva Neo 1-5 (Logos)
 - BAJA-2 aceptada (sin acta extra). T3774 [HUM] pre-despliegue. PetsPage 560 autorizado. Commit docs bitácoras + tasks.md. [x] T3775, T3778, T3779 por Neo.
 - Mision: architect lista tipos → keymaker retiro T3784 + PetsPage; cerrar T3776; arrancar Bloque H (T3670 keymaker diag, T3671 sati).
+
+## 2026-12-11 — Directiva Neo 1-7 (Logos)
+- QR-1; compartir a dueño/co-propietarios/cuidador; mascota fallecida «En memoria» sin QR; microchip apagado, fecha encendida; OK PetCardDownload.tsx y PetsPage; prototipo sati aprobado; note vacío omitido por servidor (sin contrato nuevo). [x] T3670, T3671.
+- Orden: keymaker note omitido → oracle 461aa91 (en curso) → keymaker Bloque H T3672..T3675 → auditorías T3676/T3677.
+
+## 2026-12-11 — Directiva Neo Bloque H cerrado (Logos)
+- M-02: aceptar y avisar en la ficha al desactivar. M-04: READER excluido, registrar en REQ-CAR23-005. ADMIN incluido. [x] T3672..T3677 por Neo. Pendiente HUM T3790 (QR con movil).
+- Siguiente: keymaker M-02 aviso + M-04 spec + commit tasks.md; Bloque I: T3691 sati prototipos y T3690 keymaker diag.
+
+## 2026-12-11 — Directiva Neo iter 286 (Logos): Bloque I decisiones + 3 ajustes UX
+- A1 confirmado (Neo marcó [x] T3670..T3677). A2 aceptadas. B1 no recomprimir en servidor. B2 aprobados 4 puntos (cuota 10 por cuenta/enlace/día). B3 multipart acotado a POST /care-links/photo. B4: foto opcional, miniatura 80 px, «foto», tarea no hecha hasta reintentar o sin foto, cámara y galería, /rama texto retención, borrado por dueño diferido.
+- UX: pestaña propia «Carné» (?tab=carne) junto a QR; quitar intro de PetCardDownload.tsx:20; PetForm edición: foto al inicio junto a URL del avatar.
+- Orden: architect ajusta care-action-photo 0.1.0 DRAFT para T3692; keymaker 3 ajustes UX; oracle revalidación corta; luego ceder turno.
+
+## 2026-12-11 — Directiva Neo iter 286+ (Logos): decisiones 1-8
+- BAJA-1 aceptada. Propuesta B4 (Reintentar/Marcar sin foto/Cancelar) aceptada. Lectura: cuenta solo sus fotos; VIEW_ONLY ninguna. hasPhoto diferido. /rama texto retencion ya. D23-12 corregir (architect). Pestaña Carne para todos salvo READER. T3692 firmada (APPROVED) y [x].
+- Orden: architect commit firmas + D23-12; rama texto; luego keymaker T3693..T3697; oracle; audits T3698..T3700.
+
+## 2026-12-11 — Bloque I implementado (keymaker a0dadc97)
+- T3693 d79c4b1, T3694 eebfc70, T3695 da6d1a6, T3696 2860278, T3697 3881e05. Apagado por defecto: ARGOS_CARE_PHOTO_ENABLED (servidor) y CARE_PHOTO_UI_ENABLED=false (UI). Textos retención pendientes de Neo. H-RAMA-FOT-03 (Política) pendiente Neo.
+- Auditorías: oracle T3693..T3697, trinity T3698, rama T3699; luego oracle T3700.
+
+## 2026-12-11 — Directiva Neo Bloque I (Logos): decisiones 1-8
+- MEDIA-2 a) purgar al deshacer. ALTA-3 sí (texto Política para bump legal de cierre). Textos retención aprobados (quitar _PENDING). BAJA-1 415 aceptado. H-ORC-FOT-01 cerrar antes de activar. PG real vía CI o TEST_DATABASE_URL antes de activar. [x] T3693..T3700 marcados por Neo; commit tasks.md + registro en commit aparte. Activación apagada.
+- Orden: keymaker (MEDIA-2, _PENDING, H-ORC-FOT-01); rama+architect (texto Política); sati T3711; luego keymaker T3710 (Bloque J).
