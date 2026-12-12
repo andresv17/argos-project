@@ -9,7 +9,7 @@ import { ControlledStorage, DEFAULT_LIMITS } from '../../fixtures/media-harness.
 import { jpegWithExif } from '../../fixtures/orientation-images-020.ts';
 
 /**
- * T3802 (Feature 023, cierre de cobertura de ramas, `/keymaker`): ramas de `care-action-photo-use-cases.ts` que las suites 023 de la foto del cuidador no ejercen: ventana y titularidad de la cuenta,
+ * COV23 (Feature 023, cierre de cobertura de ramas, `/keymaker`): ramas de `care-action-photo-use-cases.ts` que las suites 023 de la foto del cuidador no ejercen: ventana y titularidad de la cuenta,
  * el flujo completo por enlace (token, accion ajena, id mal formado, interruptor), fallos del almacenamiento, colision unica en la fila final y validacion de `entryIds` del listado.
  * Memoria con el arnes de cuidado de 012; los oraculos son codigos de error exactos, filas y objetos persistidos.
  *
@@ -47,7 +47,7 @@ function withPhotoRepo(deps: ApplicationDeps, override: (original: RepositorySet
   return { ...deps, uow: { ...deps.uow, runInTransaction: (work, options) => deps.uow.runInTransaction((r) => work(wrap(r)), options) } };
 }
 
-describe('T3802 foto del cuidador por cuenta: titularidad y ventana', () => {
+describe('COV23 foto del cuidador por cuenta: titularidad y ventana', () => {
   it('[REQ-FOT23-001] una cuenta sin permiso de registrar cuidado (lectora) recibe 404 uniforme aunque la accion lleve su id, y no se escribe objeto ni fila', async () => {
     const f = await setup({ role: 'READER' });
     const own: CareLogRecord = { id: '88888888-8888-4888-8888-000000000001', petId: PET, routineId: f.mealId, seriesId: f.mealId, occurrenceDate: '2026-11-26', occurrenceTime: '09:30', status: 'DONE', note: null, late: false, performedByUserId: MARIA, performedByLinkId: null, performedByLabel: null, revertedByLinkId: null, performedAt: NOW, doseAmountAtTime: null, doseUnitAtTime: null, revertedAt: null, revertedByUserId: null, revertReason: null } as unknown as CareLogRecord;
@@ -103,7 +103,7 @@ describe('T3802 foto del cuidador por cuenta: titularidad y ventana', () => {
   });
 });
 
-describe('T3802 foto del cuidador por enlace temporal', () => {
+describe('COV23 foto del cuidador por enlace temporal', () => {
   async function withLink(options: { enabled?: boolean } = {}) {
     const f = await setup(options);
     const link = await new CreateCareLinkUseCase(f.deps).execute(ANDRES, PET, { label: 'Paseador', ttlHours: 24 });
@@ -155,7 +155,7 @@ describe('T3802 foto del cuidador por enlace temporal', () => {
   });
 });
 
-describe('T3802 lectura y listado de fotos del cuidador', () => {
+describe('COV23 lectura y listado de fotos del cuidador', () => {
   it('[REQ-FOT23-002] un id que no es UUID, una accion sin foto o el interruptor apagado dan 404 uniforme en la lectura', async () => {
     const f = await setup();
     const read = new GetCareActionPhotoUseCase(f.deps);

@@ -5,7 +5,7 @@ import type { RepositorySet } from '../../../src/application/ports/repositories.
 import { ANDRES, CARLOS, ENGINE_FACTORIES, MARIA, PET, allRequestRows, codeOf, makeCoOwners, unshare, type Engine012 } from '../../fixtures/co-ownership-012.ts';
 
 /**
- * T3801 (Feature 023, cierre de cobertura de ramas, `/keymaker`): ramas de `absence-dispute-use-cases.ts` que las suites 012/015 no ejercen: cooldown de 90 días y cada condición que lo desactiva,
+ * COV23 (Feature 023, cierre de cobertura de ramas, `/keymaker`): ramas de `absence-dispute-use-cases.ts` que las suites 012/015 no ejercen: cooldown de 90 días y cada condición que lo desactiva,
  * tope de disputas abiertas por usuario, parámetro de plataforma ausente, entrada no objeto en la respuesta y carreras (la disputa desaparece o el UPDATE de respuesta afecta 0 filas).
  * Memoria y SQLite comparten el escenario de 012; los oráculos son códigos de error exactos y filas persistidas.
  *
@@ -47,7 +47,7 @@ const memory = ENGINE_FACTORIES[0]!;
 const rejected = (id: string, over: Partial<OwnerRequestRecord> = {}): OwnerRequestRecord =>
   record(id, { action: 'CHIP_DISPUTE', status: 'RESOLVED', targetUserId: MARIA, disputeReason: 'CO_OWNER_ABSENT_OR_BLOCKING', resolution: 'REJECT', resolvedAt: at(20), createdAt: at(1), ...over });
 
-describe('T3801 disputa por ausencia: ramas de cooldown, tope y carreras (023)', () => {
+describe('COV23 disputa por ausencia: ramas de cooldown, tope y carreras (023)', () => {
   it('[SC-012-091] un REJECT de /admin de hace 10 días sobre la misma ancla activa el cooldown: ERR-CHP12-DISPUTE-COOLDOWN y no se crea disputa', async () => {
     engine = await memory.make();
     await scenario(engine, [rejected(ID(3))]);
