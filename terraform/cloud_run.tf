@@ -24,6 +24,8 @@
 # (Terraform no fija el entorno ni los secretos del servicio: ignore_changes los cubre):
 #   ARGOS_INVITE_HMAC_SECRET desde argos-invite-hmac-secret:<versión numérica>. OBLIGATORIO: sin su versión el despliegue se aborta
 #   (NODE_ENV=production exige la clave; sin ella la app no arranca).
+#   ARGOS_INVITE_EMAIL_ENC_KEY desde argos-invite-email-enc-key:<versión numérica> (cifrado del correo pendiente, T3790). OBLIGATORIO: sin su
+#   versión el despliegue se aborta. ARGOS_INVITE_EMAIL_ENC_KEY_VERSION=1 es variable normal (no secreto) y va fijo en --set-env-vars.
 #   EMAIL_DRIVER=resend, EMAIL_FROM=no-reply@tipi.pet y RESEND_API_KEY desde argos-resend-api-key:<versión numérica>: solo si existe esa
 #   versión. Sin ella, EMAIL_DRIVER no se define: la app arranca con el correo DESCONECTADO (503 en invitaciones). EMAIL_DRIVER=resend sin
 #   clave o remitente NO arranca (email-config.ts, fail-closed), por eso la clave y EMAIL_DRIVER van juntos. Neo enciende

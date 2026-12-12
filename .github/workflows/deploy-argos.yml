@@ -224,6 +224,15 @@ jobs:
           echo "::add-mask::${INVITE_HMAC_VERSION}"
           EMAIL_ENV_FLAG=""
           EMAIL_SECRET_FLAG=",ARGOS_INVITE_HMAC_SECRET=argos-invite-hmac-secret:${INVITE_HMAC_VERSION}"
+          # Clave de CIFRADO del correo de invitaciones pendientes (023, Bloque F, T3790; D23-27): OBLIGATORIA en producción (la app no arranca sin ella).
+          # Secreto NUEVO e independiente de los HMAC. Nunca latest: solo la versión numérica más alta.
+          INVITE_EMAIL_ENC_KEY_VERSION="$(latest_version argos-invite-email-enc-key)"
+          if ! printf '%s' "$INVITE_EMAIL_ENC_KEY_VERSION" | grep -Eq '^[0-9]+$'; then
+            echo "Secreto argos-invite-email-enc-key sin versión numérica habilitada: ARGOS_INVITE_EMAIL_ENC_KEY es obligatorio en producción; se aborta el despliegue (cargue la versión antes de desplegar)." >&2
+            exit 1
+          fi
+          echo "::add-mask::${INVITE_EMAIL_ENC_KEY_VERSION}"
+          EMAIL_SECRET_FLAG="${EMAIL_SECRET_FLAG},ARGOS_INVITE_EMAIL_ENC_KEY=argos-invite-email-enc-key:${INVITE_EMAIL_ENC_KEY_VERSION}"
           # EMAIL_DRIVER=resend es opcional: solo con versión habilitada de la clave de Resend (y remitente fijo). Sin ella, el correo queda
           # desconectado (503 en invitaciones) y la app arranca con el HMAC ya inyectado. Nunca latest.
           RESEND_API_KEY_VERSION="$(optional_latest_version argos-resend-api-key)"
@@ -354,7 +363,7 @@ jobs:
             --project "$PROJECT_ID" --region "$REGION" \
             --image "$IMAGE" \
             --no-traffic --tag "$TAG" \
-            --set-env-vars "COOKIE_SECURE=true,ARGOS_SCHEDULER_EMAIL=${ARGOS_SCHEDULER_EMAIL},ARGOS_OIDC_AUDIENCE=${OIDC_AUDIENCE},ARGOS_PUBLIC_BASE_URL=${PUBLIC_BASE_URL},ARGOS_TRUST_PROXY_HOPS=${TRUST_PROXY_HOPS},ARGOS_SHARE_PETS_CREATE_ENABLED=true,ARGOS_CARE_PHOTO_ENABLED=true,ARGOS_MEDIA_DRIVER=gcs,ARGOS_MEDIA_BUCKET=${ARGOS_MEDIA_BUCKET},ARGOS_MEDIA_SIGNED_URL_TTL_SECONDS=300,ARGOS_MEDIA_MAX_BYTES=10485760,ARGOS_MEDIA_MAX_BYTES_PER_OWNER=1073741824,ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS=4,ARGOS_SCENE_DRIVER=real,ARGOS_SCENE_MODEL=gemini-2.5-flash-image,ARGOS_SCENE_LOCATION=us-central1,ARGOS_SCENE_GEN_TIMEOUT_SECONDS=90,ARGOS_SCENE_QUEUE=argos-scene,ARGOS_SCENE_TASKS_SA_EMAIL=${ARGOS_SCENE_TASKS_SA_EMAIL},ARGOS_SCENE_WORKER_URL=${OIDC_AUDIENCE}/internal/scene-worker,ARGOS_SCENE_PROJECT_ID=${PROJECT_ID},ARGOS_AI_DRIVER=real,ARGOS_AI_PROJECT_ID=${PROJECT_ID},GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID},GOOGLE_OAUTH_REDIRECT_URI=${GOOGLE_OAUTH_REDIRECT_URI}${EMAIL_ENV_FLAG}" \
+            --set-env-vars "COOKIE_SECURE=true,ARGOS_SCHEDULER_EMAIL=${ARGOS_SCHEDULER_EMAIL},ARGOS_OIDC_AUDIENCE=${OIDC_AUDIENCE},ARGOS_PUBLIC_BASE_URL=${PUBLIC_BASE_URL},ARGOS_TRUST_PROXY_HOPS=${TRUST_PROXY_HOPS},ARGOS_SHARE_PETS_CREATE_ENABLED=true,ARGOS_CARE_PHOTO_ENABLED=true,ARGOS_INVITE_EMAIL_ENC_KEY_VERSION=1,ARGOS_MEDIA_DRIVER=gcs,ARGOS_MEDIA_BUCKET=${ARGOS_MEDIA_BUCKET},ARGOS_MEDIA_SIGNED_URL_TTL_SECONDS=300,ARGOS_MEDIA_MAX_BYTES=10485760,ARGOS_MEDIA_MAX_BYTES_PER_OWNER=1073741824,ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS=4,ARGOS_SCENE_DRIVER=real,ARGOS_SCENE_MODEL=gemini-2.5-flash-image,ARGOS_SCENE_LOCATION=us-central1,ARGOS_SCENE_GEN_TIMEOUT_SECONDS=90,ARGOS_SCENE_QUEUE=argos-scene,ARGOS_SCENE_TASKS_SA_EMAIL=${ARGOS_SCENE_TASKS_SA_EMAIL},ARGOS_SCENE_WORKER_URL=${OIDC_AUDIENCE}/internal/scene-worker,ARGOS_SCENE_PROJECT_ID=${PROJECT_ID},ARGOS_AI_DRIVER=real,ARGOS_AI_PROJECT_ID=${PROJECT_ID},GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID},GOOGLE_OAUTH_REDIRECT_URI=${GOOGLE_OAUTH_REDIRECT_URI}${EMAIL_ENV_FLAG}" \
             --set-secrets "DATABASE_URL=argos-database-url:${DB_VERSION},ARGOS_AUDIT_HMAC_SECRET=argos-audit-hmac-secret:${HMAC_VERSION},ARGOS_SHARE_IP_HMAC_SECRET=argos-share-ip-hmac-secret:${SHARE_HMAC_VERSION},GOOGLE_OAUTH_CLIENT_SECRET=argos-google-oauth-client-secret:${OAUTH_SECRET_VERSION},ARGOS_ADMIN_EMAILS=argos-admin-emails:${ADMIN_EMAILS_VERSION},ARGOS_SCENE_QUOTA_HMAC_SECRET=argos-scene-quota-hmac-secret:${SCENE_QUOTA_HMAC_VERSION},ARGOS_ORIGIN_VERIFY_SECRET=argos-origin-verify-secret:${ORIGIN_VERIFY_VERSION}${GEMINI_SECRET_FLAG}${PHONE_SECRET_FLAG}${EMAIL_SECRET_FLAG}" \
             --startup-probe "httpGet.path=/healthz,httpGet.port=8080,periodSeconds=2,failureThreshold=10,timeoutSeconds=1" \
             --liveness-probe "httpGet.path=/healthz,httpGet.port=8080,periodSeconds=10,failureThreshold=3,timeoutSeconds=1"

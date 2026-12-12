@@ -324,6 +324,31 @@ resource "google_secret_manager_secret" "invite_hmac_secret" {
   depends_on = [google_project_service.apis]
 }
 
+# Clave de CIFRADO del correo de invitaciones pendientes (023, Bloque F, T3790; email-invitations 0.2.0 APPROVED, D23-27). Secreto NUEVO,
+# independiente de todos los HMAC. Solo el contenedor: NO hay google_secret_manager_secret_version, así que la clave no entra al repositorio ni al state.
+# Carga inicial (fuera de Terraform, por Neo; 32 bytes en base64 o 64 hex, versión 1):
+#   printf '%s' "$ENC_KEY" | gcloud secrets versions add argos-invite-email-enc-key --data-file=- --project=<project_id>
+# En el despliegue: argos-invite-email-enc-key es OBLIGATORIO (sin versión, deploy-argos.yml aborta). Nunca latest: solo la versión numérica más alta.
+resource "google_secret_manager_secret" "invite_email_enc_key" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-invite-email-enc-key"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
 # Correo de listas y baja (023, R1..R6, T3774; contratos email-subscriptions y email-provider-webhooks). Solo los contenedores: NO hay
 # google_secret_manager_secret_version, así que ni el secreto de firma del webhook ni las claves HMAC entran al repositorio ni al state.
 # Carga inicial (fuera de Terraform, por Neo; ver claude/informe-link-T3774-2026-12-11.md §3.2):
