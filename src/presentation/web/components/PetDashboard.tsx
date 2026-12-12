@@ -306,7 +306,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                   </div>
                   <div className="grid min-w-0 gap-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span data-testid="pet-hero-status" className={`rounded-full px-3 py-0.5 text-xs font-black tracking-wide ${statusBadge === 'En memoria' ? 'bg-white/20 text-white' : 'bg-lime text-forest'}`}>{statusBadge}</span>
+                      <span data-testid="pet-hero-status" className={`rounded-full px-3 py-0.5 text-xs font-black tracking-wide ${statusBadge === 'En memoria' ? 'bg-white/20 text-white' : statusBadge === 'Emergencia activa' ? 'bg-danger text-white' : 'bg-lime text-forest'}`}>{statusBadge}</span>
                       {locationLabel === undefined || locationLabel === '' ? null : (
                         <span data-testid="pet-hero-location" className="flex items-center gap-1 text-sm font-medium text-white/80">
                           <Icon name="map-pin" className="h-4 w-4 text-lime" />

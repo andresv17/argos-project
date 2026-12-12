@@ -41,6 +41,12 @@ describe('T2753 heroStatusBadge [REQ-QRF20-004]', () => {
     expect(badgeOf(render({ emergencyCardOn: true }, 'DECEASED'))).toBe('En memoria');
     expect(badgeOf(render({}, 'DECEASED'))).toBe('En memoria');
   });
+  it('[REQ-QRF20-004] el color de la insignia sigue al estado: Emergencia activa roja (bg-danger), Perfil activo verde (bg-lime), En memoria translucida', () => {
+    const classOf = (markup: string): string => /data-testid="pet-hero-status" class="([^"]*)"/.exec(markup)?.[1] ?? '';
+    expect(classOf(render({ emergencyCardOn: true }))).toContain('bg-danger text-white');
+    expect(classOf(render({ emergencyCardOn: false }))).toContain('bg-lime text-forest');
+    expect(classOf(render({}, 'DECEASED'))).toContain('bg-white/20');
+  });
   it('[REQ-QRF20-004] PetsPage alimenta el badge con el estado del QR y lo refresca al cambiarlo', () => {
     const src = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');
     expect(src).toContain('emergencyCardOn={');
