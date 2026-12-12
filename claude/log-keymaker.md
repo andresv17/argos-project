@@ -5632,3 +5632,8 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - Textos `5c9bb3d`: retirados `_PENDING` y la leyenda PENDIENTE (cuenta, titular, aviso del dueno); constantes renombradas; t3696 ajustada. Texto del dueno queda con «si se revoca su acceso» (la vista no tiene el nombre del cuidador; el doc de /rama lo daba como sugerencia). Variante de enlace sin cambios.
 - H-ORC-FOT-01 `5108443`: `listCaregiverPetsOfHousehold` (antes de borrar) + `capCaregiverPetPairs` (despues) en `DeleteHouseholdUseCase` y `eraseAccountInTransaction`. Prueba `care-photo-baja-hogar-023` (3). En la baja de cuenta la guarda impide cuidadores activos en un hogar en cascada: gancho defensivo.
 - Gates etapa 1: tsc 0; 16 archivos, 281 verdes (1 omitido); oraculos 0 debiles; trazabilidad 023 CUMPLE. Sin push, sin [x]; flags apagados; privacy-content, contracts, generated y WIP de Neo intactos.
+
+## 2026-12-11 — T3710 (Bloque J, [GH:#113]) diagnóstico de la página pública de Novedades (solo lectura)
+- Sección «T3710 diagnóstico de la página pública de Novedades» en `specs/023-.../research.md`: no existe fuente ni módulo de versiones (propuesta `content/novedades.json` + `COPY content content` en el Dockerfile); fallback SPA sirve `/novedades`; hallazgo: `/novedades/1.4.0` da 404 por el punto del último segmento (static-assets.ts y Vite), alternativas `/novedades/v1-4-0` o fragmento.
+- Indicador: primera escritura de `localStorage` en la SPA (sin precedente; pedir revisión de `/rama`); brechas del aviso por correo B-1..B-3 (versión no validada contra el JSON, titular manual, sin UI en `/admin`); ocho decisiones para Neo (el sobre de `/sati` no está en disco).
+- Sin src/tests/contratos/tasks, sin [x], sin firmas, sin push.
