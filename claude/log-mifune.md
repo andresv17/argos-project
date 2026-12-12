@@ -85,3 +85,8 @@
 - Decisión PDF: cumple (sin código PDF, package.json sin cambios en el rango, PNG en cliente según D23-13).
 - Hallazgos: CRIT 0, ALTA 0, MEDIA 1 (M-1: dos carnés tras activar, uno con nota contradictoria), BAJA 9 (exports sin uso, tres copias base64→Blob, keys sin efecto, montaje ilegible, vista previa que parpadea, pruebas de montaje por regex), INFO 5.
 - Entregable: claude/informe-mifune-T3675-bloque-h-2026-12-11.md. Veredicto APTO CON AJUSTES MENORES.
+
+2026-12-11 Mifune (T3716 [AUDIT] feature 023, Bloque J Novedades, alcance efec0ee..2646ea2 + 301282a; solo lectura, sin [x], sin push, sin cambios de código):
+- Veredicto APTO CON AJUSTES MENORES: 0 CRIT, 0 ALTA, 1 MEDIA (M-1 el servidor descarta el titular del cuerpo cuando hay catálogo; contrato no lo dice), 12 BAJA, 1 INFO-bloque.
+- Recortes propuestos: eliminar NovedadesRoute.tsx (la página decide por sesión), borrar NOVEDADES_HEADLINE_MAX (muerta y duplicada), reutilizar NovedadesNoticeResult generado en el cliente admin, renombrar formatCivilDate de Novedades.
+- Sin formulario público y sin dependencias nuevas (verificado). Entregable: claude/informe-mifune-T3716-bloque-j-2026-12-11.md.
