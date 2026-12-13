@@ -136,17 +136,25 @@ function AdminFooter(): JSX.Element {
   );
 }
 
+/** `/admin → Solicitudes`: al aprobar una solicitud se refresca «Últimos aceptados» sin recargar la página (el panel hermano recibe una nueva `refreshKey`). */
+export function SolicitudesSection({ onSessionLost, showDisputes, isRoot }: { readonly onSessionLost: () => void; readonly showDisputes: boolean; readonly isRoot: boolean }): JSX.Element {
+  const [acceptedKey, setAcceptedKey] = useState(0);
+  return (
+    <>
+      <RegistrationsPanel onSessionLost={onSessionLost} onApproved={() => setAcceptedKey((key) => key + 1)} />
+      <AcceptedHistory onSessionLost={onSessionLost} refreshKey={acceptedKey} />
+      {showDisputes ? <DisputesPanel onSessionLost={onSessionLost} isRoot={isRoot} /> : null}
+    </>
+  );
+}
+
 /** Monta solo la sección activa; cada panel conserva su lógica y su autorización en el servidor. */
 export function ActiveSection(props: { readonly active: AdminSectionId; readonly self: SelfView | null; readonly viewerId: string | null; readonly selfResolved?: boolean; readonly onSessionLost: () => void; readonly onProfileChanged?: () => void }): JSX.Element | null {
   const { active, self, viewerId, onSessionLost, onProfileChanged, selfResolved = true } = props;
   switch (active) {
     case 'solicitudes':
       return (
-        <>
-          <RegistrationsPanel onSessionLost={onSessionLost} />
-          <AcceptedHistory onSessionLost={onSessionLost} />
-          {selfResolved && canSeeParameters(self) ? <DisputesPanel onSessionLost={onSessionLost} isRoot={self !== null && self.isRoot} /> : null}
-        </>
+        <SolicitudesSection onSessionLost={onSessionLost} showDisputes={selfResolved && canSeeParameters(self)} isRoot={self !== null && self.isRoot} />
       );
     case 'usuarios':
       return selfResolved && canSeeParameters(self) ? <UsersPanel self={self} onSessionLost={onSessionLost} /> : null;

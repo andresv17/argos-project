@@ -45,7 +45,7 @@ interface Confirming {
   readonly action: DecisionAction;
 }
 
-export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { readonly onSessionLost: () => void }): JSX.Element {
+export function RegistrationsPanel({ onSessionLost: onSessionLostProp, onApproved }: { readonly onSessionLost: () => void; readonly onApproved?: () => void }): JSX.Element {
   // Referencia estable: una función nueva en cada render del padre no debe volver a pedir los datos.
   const lostRef = useRef(onSessionLostProp);
   lostRef.current = onSessionLostProp;
@@ -142,6 +142,8 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
     setItems((current) => current.filter((candidate) => candidate.registrationId !== item.registrationId));
     setMessage(result.kind === 'OK' ? { kind: 'ok', text: decisionDone(action, item.username) } : { kind: 'error', text: DECISION_NOT_FOUND });
     void loadCount();
+    // Solo una aprobacion real agrega a «Últimos aceptados»: el padre vuelve a cargar esa lista.
+    if (result.kind === 'OK' && action === 'approve') onApproved?.();
     headingRef.current?.focus();
   };
 

@@ -11,7 +11,8 @@ import { formatInstant } from './users-view.ts';
 
 type State = 'loading' | 'ready' | 'error';
 
-export function AcceptedHistory({ onSessionLost: onSessionLostProp }: { readonly onSessionLost: () => void }): JSX.Element {
+/** `refreshKey`: al cambiar (p. ej. tras aprobar una solicitud en el panel hermano) se vuelve a cargar la lista sin recargar la página. */
+export function AcceptedHistory({ onSessionLost: onSessionLostProp, refreshKey = 0 }: { readonly onSessionLost: () => void; readonly refreshKey?: number }): JSX.Element {
   const lostRef = useRef(onSessionLostProp);
   lostRef.current = onSessionLostProp;
   const [items, setItems] = useState<readonly AcceptedItem[]>([]);
@@ -29,7 +30,7 @@ export function AcceptedHistory({ onSessionLost: onSessionLostProp }: { readonly
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, refreshKey]);
 
   return (
     <section aria-labelledby="accepted-heading" className="mt-6 max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">

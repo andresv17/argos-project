@@ -5667,3 +5667,69 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - `NovedadesPage.tsx`: quitado `lead` («Lo nuevo que hicimos… Sin tecnicismos.») y su render; hero `bg-hero-gradient` con h1 blanco, tarjetas `rounded-panel border-hairline p-card shadow-glass`, última versión con `ring-2 ring-lime` + pastilla `bg-lime text-forest`, botones primario (midnight, hover forest) y secundario (border-primary); fondo público `bg-slate-50`.
 - `PetCardDownload.tsx`: tarjeta panel/hairline, título `font-display`, interruptores en bloque slate-50, «Ver a tamaño completo» como `<Button variant="secondary">`. `pet-card-render.ts`: `drawPetCard` según theme 'b' (degradado midnight→forest, pastilla lime/blanca en memoria, tarjetas blancas hairline sobre slate-50, QR midnight). Lógica de negocio, flags y modelo intactos.
 - Tests relacionados ajustados (geometría/colores/mock de canvas en t3674-render; `ring-2 ring-lime` en t3713). Gates etapa 1 verdes (ver commit). Sin push, sin [x], sin bump, sin tocar WIP de Neo.
+
+## 2026-12-11 — Anillos terracota a lima (orden de Neo)
+- Inventario grep ring-terracota en src: 166 apariciones; 164 son focus-visible:/focus-within: y 2 son [&_a:focus-visible]: (AboutPage, AboutPanel LINK_RING). Todas de foco de teclado (WCAG 1.4.11).
+- Decorativas con ring-terracota: 0. Las decorativas ya son lima (NovedadesPage:143 ring-2 ring-lime, PetCards:151 ring-lime/50).
+- Sin cambios de codigo, sin commit, sin gates (nada que validar). Pendiente decision de Morpheus/Neo.
+
+## 2026-12-11 — Keymaker: chat del asistente, paleta A (orden de Neo)
+- Commit 8365581: AssistantChat.tsx (140,144,284) y SharedAssistant.tsx (47,56,61,62) solo clases de color.
+- Sin pins de test afectados. Gates etapa 1 CUMPLE (tsc, 8 specs 84 tests, oracles, trazabilidad 023 estricta).
+- Boton Enviar: usa Button compartido (hover forest), no se toco; ver reporte.
+
+## 2026-12-12 — Foto sin purga (care-action-photo 0.2.0) + correo cifrado (email-invitations 0.2.0), órdenes de Neo vía Morpheus
+- Commit A `3ea27b9`: retirados job de purga, purgeAfter, hard_purge_at, capPurge* y listDue/listObjectKeysByUser; migración PG 0075 / SQLite 0079 (DROP hard_purge_at; FK de autoría a SET NULL; CHECK de autoría relajado, tabla reconstruida en SQLite). Lectura y listado solo OWNER/CO_OWNER (404 uniforme al resto, también a quien subió). Se conserva solo la purga por deshacer la acción (MEDIA-2) y la cascada de la mascota. UI: fuera aviso de retención (T3696); visibilidad «La ven el titular y los co-propietarios de la mascota.» (texto propuesto, pendiente de Neo). `care-photo-access-loss.ts` pasa a `care-photo-revert.ts`.
+- Commit B `62f19db`: migración PG 0076 / SQLite 0080 (email_ciphertext, email_key_version, CHECK de ciclo de vida); cifrador AES-256-GCM (dominio puro `email-cipher.ts`, adaptador, config `invite-email-enc-config.ts`, puerto `inviteEmailCipher` en deps); M-1 (expireDue en mantenimiento), M-2 (NULL en la misma sentencia en memoria/SQLite/PG), M-3 (método dedicado, COLUMNS sin la columna); lista `{id,email,status,expiresAt}` con no-store; fallo cerrado; redactor del logger; resend re-cifra y cura filas sin ciphertext; UI de pendientes muestra el correo. Clave local solo en .env (ignorado).
+- Gates etapa 1: tsc 0; vitest dirigido verde salvo 4 fallos PREEXISTENTES ajenos (ui-invitation-logs.security x2 por pet-card-render.ts/email-lists-api.ts; t2536 x2 por email-lists.routes.ts y /care-links/photo apagado en la prueba); oráculos 0 débiles; trazabilidad 023 estricta CUMPLE. Sin push, sin [x], sin bump, sin tocar WIP de Neo ni contratos.
+- Pendiente fuera de mi alcance: secreto `argos-invite-email-enc-key` (Secret Manager), IAM, inyección en deploy-argos.yml y terraform (/link); sin ello la app NO arranca en producción.
+- 2026-12-12 Keymaker: PASO 0 versionar contratos 0.2.0 + README en worktree argos-wt-023 (orden Morpheus/Neo).
+
+## 2026-12-12 — Paso 1 ítem 1 (worktree argos-wt-023): pet-card-render sin fetch/setTimeout
+- pet-card-render.ts usa browserScheduler.after (temporizadores) y fetchImageBlob de media-api.ts (E/S, lista blanca); fetchImageBlob gana parámetro opcional signal.
+- Specs arquitectura/session-client/ui-invitation-logs/t3674/t2618 en verde. Residuo: presentation-architecture test imports de domain/novedades (NovedadesPage etc.) -> decisión, se reporta.
+- tsc: 1 error preexistente PetsPage scrollSignal (depende de WIP de Neo en FinderContactsPanel, no presente en worktree).
+
+## 2026-12-12 — Paso 1 ítem 2a: email-cipher fuera del dominio
+- git mv src/domain/invitations/email-cipher.ts -> src/infrastructure/adapters/invite-email-cipher.ts (usa node:crypto; el puerto InviteEmailCipherPort ya existía en application). Sin cambio de comportamiento ni de contrato; imports y t3790 unit actualizados.
+- Pendiente BLOCKED 2b: domain/novedades/novedades-content.ts importa JSON fuera de src y presentación (web/admin) importa domain/novedades/*: requiere decisión de arquitectura (enmienda de allow-lists). Se reporta a Morpheus.
+
+## 2026-12-12 — Paso 1 ítems 3 y 4 (tests desactualizados, el código es la intención)
+- audit-secret.security.spec: en production ahora son obligatorios ARGOS_INVITE_EMAIL_ENC_KEY (3bcf6c5) + HMAC invite/unsubscribe/suppression (fail-closed por diseño); el test de arranque válido los aporta (valores distintos). 19/19 con build-server.
+- build-server.spec: stderr admite solo líneas `[email] ` (avisos de diseño: correo desconectado / sin ENC_KEY); cualquier otra línea sigue fallando.
+- Suites terraform/deploy (30 archivos con terraform/ o deploy-argos) pasan en verde en 3bcf6c5+: no requerían cambios.
+
+## 2026-12-12 — Paso 1 ítem 5
+- postgres-repositories-part3: RepositorySet real tiene 8 repos nuevos de 023 (careActionPhotos, emailInvitations/Subscriptions/Suppressions/Verifications, finderContacts, notificationEmail, passwordResets); expectativa 54->62 claves. 21/21.
+- t1407: excepción de lime para el canvas de pet-card-render (misma que t2618 REQ-VIS19-002). Quedan 3 fallos de t1407 que son código UI (no test): NovedadesPage:100 marker:text-terracota; NotificationEmailPreferences:127,159 bg-primary+text-white (círculo ✓, no botón); PasswordResetPage:162 botón primario text-white. Decisión de diseño -> se reporta (no se toca).
+- Persistencia: 21 archivos postgres-/sqlite-/backup-/schema-parity/platform-parameter/notifications-migrations + 7 de 023 pasan; las "5 suites de conteo/orden de parámetros" NO identificadas sin correr la suite completa.
+
+## 2026-12-12 — Paso 2 (cobertura de ramas) módulos 1 y 2
+- t3801 (disputa por ausencia): cooldown 90 d y 7 variantes que lo desactivan, tope 3 disputas, parámetro de plataforma, entrada no objeto, NFC, carreras (STALE/404). absence-dispute-use-cases.ts ramas 44/60 (73.3%) -> 63/65 (96.9%) con absence-dispute-012+absence-param-015+co-ownership-012.security.
+- t3802 (foto del cuidador): flujo por enlace completo, titularidad/ventana de cuenta, fallos de storage put/createReadUrl, colisión única (23505/SQLITE_CONSTRAINT), bumpDay=false, validación entryIds. care-action-photo-use-cases.ts 79/93 (84.9%) -> 113/114 (99.1%) con las 6 suites 023 previas + t3694.
+
+## 2026-12-12 — Paso 2 módulo 3: notification-email-dispatch
+- cov23-ramas-despachador-correo.spec.ts: compuertas (tema, cuenta, verificado, modo ALL, enlace de cuidado, supresión, baja/requireUnsubscribe), dedupe (clave y ventana día civil Bogotá), fallo proveedor, microtarea sin emitAfterResponse, decorador UoW.
+- Ramas 81/94 (86.2%) -> 107/109 (98.2%) con t3753/t3761/t3767/t3752/t3772/t3810/t3755 + nueva.
+
+## 2026-12-12 — Paso 2 módulo 4: email-verification-use-cases
+- cov23-ramas-verificacion-correo.spec.ts: parámetros (ttl 1..168/defecto), emisión condicionada, token anterior consumido, entrega diferida (pausa/supresión/fallos/microtarea), verify (forma, vencido, usado, correo cambiado, cuenta ausente), resend sin enumeración, approvalBlockedByVerification.
+- Ramas 55/67 (82.1%) -> 97/98 (99.0%) con t3810/t3761/t3752/t3801-correo-unico/t3772 + nueva.
+
+## 2026-12-12 — Paso 2 módulo 5: email-invitation-use-cases
+- cov23-ramas-invitaciones-correo.spec.ts (13 tests): validación de cuerpo, pausa/topes/IP, neutralidad (cuenta existente), sin cifrador, entrega diferida, lista con rotación/ilegible/rewrap fallido, reenvío (404 uniforme, cooldown, tope 5, tope activas, sin cifrador), revocación, validate token, issueForIntegration.
+- Ramas 128/145 (88.3%) -> 164/164 (100%) con 20 suites 023 previas + nueva.
+
+- 2026-12-13 [keymaker] Lote Neo en worktree 023: ITEM A enmienda listas blancas novedades (layer-dependencies + presentation-architecture), pares exactos; 2 specs verdes.
+
+- 2026-12-13 [keymaker] ITEM B1 cherry-pick 9abd3fd (build-server.mjs).
+
+- 2026-12-13 [keymaker] B1 commit 73cadb6 build-server; B2 ERROR_CATALOG dedupe parcial (api.ts, error-translator.ts) sin App/vite.
+
+- 2026-12-13 [keymaker] B3 commit 4e8a568 (sin static-assets); B4 exports muertos neto sin 3 views admin (quedan suggestions/vet-parameters-view, a reportar).
+
+- 2026-12-13 [keymaker] ITEM C: bg-slate-500 -> slate-600 en estado bloqueado (2 lineas) NotificationEmailPreferences.
+
+- 2026-12-13 [keymaker] LOTE Neo ítem 1 (BUG): aprobar solicitud en /admin->Solicitudes refresca «Últimos aceptados».
+  RegistrationsPanel.onApproved -> SolicitudesSection (AdminPortal) incrementa refreshKey -> AcceptedHistory recarga. Sin DOM en repo: test de cableado + render.
+  Spec nuevo lote-13dic-item1-historial-aceptados-023.spec.ts (4) + t1250 (11) + t3580 (13) verdes; tsc limpio.

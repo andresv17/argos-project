@@ -5458,3 +5458,83 @@
 - 2026-12-11 rama: T3808 borrador consolidado Términos y Política en claude/borrador-terminos-politica-consolidado-2026-12-11.md (foto cuidador, lector QR/teléfono ficha, correo RFC 8058 sin cambio, localStorage); H-CONS-01 ALTA (copia «solo la ven quienes tienen acceso» vs código), H-CONS-03 ALTA (teléfono de cuenta fuera de Política); sin editar legal, sin [x], sin push; bus sin commit.
 - 2026-12-11 rama: T3808 borrador consolidado actualizado con decisiones de Neo (commit e0261da, solo borrador y log-rama); H-CONS-12 ALTA: legal-documents.ts ya está en 0.2.0, Neo confirma versión; lista final para abogado A1–A10; sin editar legal/src, sin [x], sin push; bus sin commit.
 - 2026-12-11 morpheus: cierre de sesión; handover claude/handover-morpheus-2026-12-11.md; HEAD ab7dce6, sin push; pendiente decisiones de Neo y [HUM].
+- 2026-12-11 morpheus: inicio de sesión; lectura de handover, bus y git (HEAD 6bf94ef, sin push); a la espera de las decisiones 1..4 de Neo.
+- 2026-12-11 morpheus: Logos encendida por Neo (logos.json reinicializado, 0/10); directiva: reportar estado de la cola y ceder turno.
+- 2026-12-11 morpheus: decisiones 1..4 de Neo registradas en borrador consolidado (H-CONS-12 = 0.3.0); preparo guía [HUM] y cedo turno.
+- 2026-12-11 morpheus: wait salió con código 2 (LOGOS STOPPED, estado PAUSE_NEO, iter 4/200). Sin acción en disco; guía [HUM] enviada en iter 3.
+- 2026-12-11 morpheus: Neo (pegado en manual) rechaza estilo de /novedades y carné; despacho /sati para rehacer prototipos con ADN-superdesign. Sin src, sin Logos.
+- 2026-12-11 morpheus: Neo pide eliminar copy «Lo nuevo que hicimos para cuidar mejor a tu mascota. Sin tecnicismos.» (NovedadesPage.tsx:20, prototipo index.html:16); pasado a /sati en el rediseño en curso.
+- 2026-12-11 sati: rehechos visuales J/H con el ADN real en claude/prototipos-023-rehechos-2026-12-11/ (+ retirado texto «Sin tecnicismos» del prototipo de novedades); pendiente revisión de Neo.
+- 2026-12-11 morpheus: informe de /sati recibido (prototipos rehechos en claude/prototipos-023-rehechos-2026-12-11/, capturas 320/1024/1280, copy eliminado en prototipos). Pendiente aprobación visual de Neo. Sin src.
+- 2026-12-11 morpheus: Neo rechaza la entrega de /sati (crema dominante y mezcla verde/crema en carné). Devuelto a /sati con 2 alternativas por pieza. Sin src.
+- 2026-12-11 sati: 2.ª ronda visual J/H: alternativas A (midnight) y B (forest) sin crema en claude/prototipos-023-rehechos-2026-12-11/; Neo elige.
+- 2026-12-11 morpheus: /sati entrega dos alternativas (A midnight/terracota, B forest/lima) sin crema; pendiente elección de Neo. Sin src.
+- 2026-12-11 morpheus: Neo ve A y B iguales; pide contraste lima. Orden a /sati: alternativa C (lima dominante, midnight, sin crema). Sin src.
+- 2026-12-11 morpheus: Neo elige B con anillo lima. Despacho /keymaker para portar B a NovedadesPage.tsx, PetCardDownload.tsx, pet-card-render.ts (commit local, gates etapa 1). Sin push, sin bump.
+- 2026-12-11 morpheus: Neo ordena cambio estético en ambos portales: ring-terracota→lima en todo lo que aplique; chat IA: fondo, burbujas usuario (verde) y asistente (crema) a paleta Superdesign; sin cambiar texto de cabecera. En cola tras el commit de keymaker (solapa NovedadesPage).
+- 2026-12-11 keymaker: porta alternativa B de /novedades y carné (NovedadesPage, PetCardDownload, pet-card-render + 2 specs ajustados); gates etapa 1 verdes; commit local, sin push.
+- 2026-12-11 morpheus: keymaker e0e3ea4 (port B) entregado; oracle valida en disco; sati prepara paleta de chat IA. Pendiente anillo lima global tras el veredicto. Sin push.
+- 2026-12-11 sati: prototipo chat-a.html (asistente IA sin crema/verde) en rehechos-2026-12-11; pendiente Neo.
+- 2026-12-11 [Oracle] Veredicto e0e3ea4 (porta B /novedades y carne): PASS; gates etapa 1 verdes (tsc 0, 31/31 tests, oraculos 0 debiles, trazabilidad 023 201/201); 2 fallos de ui-invitation-logs preexistentes demostrados. Ver claude/veredicto-oracle-e0e3ea4-port-B-2026-12-11.md.
+- 2026-12-11 oracle: e0e3ea4 (port B) PASS (0 CRIT/ALTA/MEDIA/BAJA, 2 INFO); los 2 fallos de ui-invitation-logs son preexistentes (lista blanca INV-AUTH2-002), a corregir antes del test:gate. Keymaker en curso: anillos decorativos terracota→lima (foco se deja terracota).
+
+- 2026-12-11 Keymaker: anillos terracota->lima: 0 decorativas encontradas (166 ring-terracota son todas de foco); sin cambios ni commit.
+- 2026-12-11 keymaker: 0 anillos decorativos ring-terracota; todos son foco (166). Neo quizá habla de bordes/fondos terracota de selección (border-terracota, bg-terracota ~10 líneas). Consulta a Neo. Sin cambios de código.
+- 2026-12-11 morpheus: Neo: solo anillos; sin anillos decorativos terracota, no se cambia nada. Bordes/fondos terracota quedan como están. Sin cambios de código.
+- 2026-12-11 morpheus: Neo aprueba chat (familia A). Keymaker aplica en AssistantChat.tsx y SharedAssistant.tsx (commit local). Después /oracle.
+- 2026-12-11 Keymaker: style(023) chat del asistente paleta A, commit 8365581, gates etapa 1 OK (pendiente /oracle).
+- 2026-12-11 keymaker: chat aplicado en 8365581 (AssistantChat, SharedAssistant); gates etapa 1 verdes. Oracle en curso. Pendiente Neo: hover del botón Enviar (Button global forest vs midnight/90 local).
+- 2026-12-11 Oracle: veredicto 8365581 chat PASS (tsc 0, vitest 9/93, oracles 0 debiles, trazab 201/201) -> claude/veredicto-oracle-8365581-chat-2026-12-11.md
+- 2026-12-11 morpheus: Neo pregunta por el texto de Novedades (1.3.0 solo foto; asistente y carné/correo). Propuesta de 1.4.0 y Próximamente=024 pendiente de alcance de Neo. Sin cambios en content/.
+- 2026-12-11 morpheus: Neo pide habilitar foto del cuidador (flag env ARGOS_CARE_PHOTO_ENABLED y const CARE_PHOTO_UI_ENABLED=false en care-photo-view.ts:13); cambiar tarjeta Estado de vacunación (PetDashboard AlertsCard) → sati prototipo; mensaje Novedades pedido. Pendiente alcance (local vs prod) de Neo.
+- 2026-12-11 sati: vacunacion-a.html + capturas + fila en cumplimiento-adn.md (solo prototipo, sin src/)
+- 2026-12-11 morpheus: Neo aprueba tarjeta vacunación y ordena activar foto del cuidador (local y prod-ready, sin preguntas). Keymaker: commit tarjeta + commit flags (ARGOS_CARE_PHOTO_ENABLED=true, CARE_PHOTO_UI_ENABLED=true). Sin push, sin deploy. Riesgos abiertos: PG real, H-ORC-FOT-01, H-RAMA-FOT-03.
+- 2026-12-11 morpheus: Neo pregunta por qué «Emergencia activa» (hero, PetDashboard.tsx:309) es verde. Causa: desde 020 (964219c) todo estado distinto de En memoria usa bg-lime text-forest; no es regresión reciente. Propuesta: rojo (danger) para Emergencia activa. Sin cambios.
+- 2026-12-11 morpheus: Neo define insignia hero: En memoria blanco, Emergencia activa rojo (bg-danger), Perfil activo verde. Encolado al keymaker a0b5746 como COMMIT 3 tras COMMIT 2.
+- 2026-12-11 keymaker: 3 commits locales: 60abfdc (vacunación), fc2c5f9 (foto activada local/prod-ready, sin push ni deploy), f8e9fca (insignia Emergencia roja). Oracle en curso (a33dcd3). Riesgos: PG real, H-ORC-FOT-01, despliegue no hecho, H-RAMA-FOT-03 Política, t1407 fallos preexistentes.
+- 2026-12-11 morpheus: Neo pregunta por qué aparece el correo invitado hasheado. Diseño: invitaciones guardan solo HMAC del correo (INV-023-003, email-invitation.ts:36). No localicé en UI dónde se muestra el hash; pido pantalla exacta.
+- 2026-12-11 oracle: veredicto PASS CON CONDICIONES commits 60abfdc/fc2c5f9/f8e9fca -> claude/veredicto-oracle-foto-vacunacion-insignia-2026-12-11.md
+- 2026-12-11 morpheus: Neo ordena foto ON por defecto (sin depender de variable). Keymaker a27fd23: default ON, verificar migraciones 0074/0078 en deploy. H-ORC-FOT-01 estaba CERRADO según log-oracle (línea 1959); yo lo di por abierto por error.
+- 2026-12-11 morpheus: Neo: correo hasheado en Perfil (Mi cuenta > Invitaciones pendientes, EmailInvitations.tsx:106 «código xxxxxxxx» = invitationCode(row.id)). Diseño: correo no se guarda en claro (INV-023-004). Decisión pendiente de Neo.
+- 2026-12-11 keymaker: b2eb19c foto ON por defecto (4 archivos). Migraciones: job migrate antes de deploy (workflow), 0078 SQLite al abrir. PG real no corrido. Comentarios desfasados: deploy-argos.yml:351, care-photo-view.ts:7. Oracle af70cb4 en curso.
+- 2026-12-11 morpheus: Neo: quiere ver el correo invitado; acepta hash reversible o cifrado. Explicado: hash no es reversible; propuesta cifrado AES-GCM reversible con clave en Secret Manager. Requiere migración, contrato email-invitations y Política. Pendiente confirmación.
+- 2026-12-11 oracle: b2eb19c foto ON por defecto: PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 BAJA comentarios desfasados). tsc ok, app-config 91/91, oraculos 0 debiles, traza 023 201/201. Sin evidencia de despliegue real. claude/veredicto-oracle-b2eb19c-foto-default-on-2026-12-11.md
+- 2026-12-11 oracle: b2eb19c PASS CON CONDICIONES (sin CRIT/ALTA/MEDIA). Keymaker corrige 5 comentarios desfasados (commit docs). Neo pide correo visible sin claro: pendiente su «sí, cifrado».
+- 2026-12-11 keymaker: 4fd9396 comentarios foto (solo docs), sobre b2eb19c. Sin oracle (§7.3).
+- 2026-12-11 morpheus: Neo: la foto de la acción NO se borra, queda en historial; la ven dueño y quien la subió. Architect a5109bb ajusta REQ-FOT23-003/D23-12/EDGE (docs). Keymaker después quita purga en código (tras revisión de Neo).
+- 2026-12-11 morpheus: Neo exige texto de Novedades ya. Entregado borrador final 1.4.0 con foto de la acción (historial).
+- 2026-12-11 architect: D23-12 foto de acción de cuidado sin purga (spec/data-model/plan/contracts README/tasks nota Bloque I); requiere nueva firma de Neo; contradicciones reportadas.
+- 2026-12-11 morpheus: Neo decide foto: ven todos los propietarios; sigue asociada a la rutina tras baja del cuidador. Autoría tras baja: default «Cuidador» genérico (mío, pendiente confirmación). Contrato 0.2.0 requiere firma de Neo. Architect a5109bb actualiza docs.
+- 2026-12-11 architect: care-action-photo-0.2.0.openapi.yaml DRAFT creado (sin firma; Neo firma). Pendiente firma Neo, default «Cuidador», y después keymaker quita purga. tasks.md:272 pendiente alinear.
+- 2026-12-11 morpheus: Neo responde: b) Cuidador sí; c) Novedades 1.4.0 aprobado; d) correo cifrado sí, mostrar en pendientes; e) hover forest; f) no push. Architect a6050cf: retirar mención geográfica 0.2.0 (d), alinear tasks.md 272, borrador cifrado correo. Neo estampa APPROVED 0.2.0. Keymaker después: purga + cifrado + hover (ya forest vía Button).
+- 2026-12-11 architect: D23-27 (correo cifrado visible al titular) + email-invitations 0.2.0 DRAFT + care-action-photo 0.2.0 (sin geografia); firma Neo pendiente.
+- 2026-12-12 morpheus: Neo firmó care-action-photo 0.2.0 y email-invitations 0.2.0 (APPROVED, verificado en disco). (a) invitaciones pendientes previas no se listan. Trinity ab99bf0 valida cifrado; después keymaker aplica purga y email_ciphertext. Sin push, sin bump.
+- 2026-12-12 trinity: veredicto del cifrado de correo de invitaciones (D23-27): APROBADO CON CONDICIONES, 3 MEDIA (purga EXPIRED por reloj, limpieza en toda transición, aislamiento de columna); detalle en claude/veredicto-trinity-email-cifrado-2026-12-12.md. Sin cambios de código.
+- 2026-12-12 trinity: cifrado APROBADO CON CONDICIONES (0 CRIT/ALTA, 3 MEDIA M-1..M-3, 3 BAJA). Keymaker a6984eb: purga foto fuera + email_ciphertext con criterios M-1..M-3. Nuevo secreto ARGOS_INVITE_EMAIL_ENC_KEY que hay que crear en Secret Manager antes de desplegar.
+- 2026-12-12 keymaker: commits 3ea27b9 (foto sin purga, contrato 0.2.0; migr. PG 0075/SQLite 0079) y 62f19db (correo cifrado AES-256-GCM, M-1..M-3; migr. PG 0076/SQLite 0080). Gates etapa 1 verdes (fallos preexistentes ajenos listados en log-keymaker). Falta crear en producción el secreto ARGOS_INVITE_EMAIL_ENC_KEY (+ versión) y cablearlo en deploy/terraform (/link). Sin push.
+- 2026-12-12 keymaker a6984eb: commits 3ea27b9 (foto sin purga) y 62f19db (correo cifrado). Pendientes: secreto ARGOS_INVITE_EMAIL_ENC_KEY no cableado en deploy (/link), 0075/0076 sin PG real, deshacer borra foto (decisión Neo), textos UI pendientes de aprobación. Oracle ad98a1c en curso.
+- 2026-12-12 oracle: veredicto 3ea27b9+62f19db PASS CON CONDICIONES (0 CRIT/ALTA; MEDIA-1 deshacer borra foto = decision Neo; MEDIA-2 0075/0076 sin PG real; textos UI y secreto pendientes). 4 fallos (ui-invitation-logs x2, t2536 x2) preexistentes confirmados en 4fd9396. Detalle: claude/veredicto-oracle-3ea27b9-62f19db-2026-12-12.md
+- 2026-12-12 oracle: 3ea27b9 y 62f19db PASS CON CONDICIONES (0 CRIT/ALTA, 2 MEDIA: deshacer borra foto (decisión Neo); 0075/0076 sin PG real). Textos UI pendientes Neo. Secreto ENC_KEY no creado. Los 4 fallos previos son preexistentes (oracle verificó; keymaker se equivocó en 3 de persistencia).
+- 2026-12-12 morpheus: Neo aprueba: deshacer BORRA foto; textos UI aprobados; PG 0075/0076 en corrida obligatoria antes de desplegar; secreto ENC_KEY sí (checklist, /link añade definición sin apply). Link ae7ef58 cablea deploy y terraform.
+- 2026-12-12 08:43 [/link] T3790: ENC_KEY cableada en deploy-argos.yml y terraform (sin apply). Paso manual: claude/paso-manual-enc-key-invitaciones-2026-12-12.md
+- 2026-12-12 link: 3bcf6c5 secreto ENC_KEY cableado en deploy y terraform (sin apply). Neo crea secreto con versión 1 y corre PG 0075/0076 antes de desplegar. Sin push.
+- 2026-12-12 morpheus: inicio de sesión. Rama perf/audit-quick-wins-023 @ 5ca0e15; último hito 023 = 3bcf6c5 (ENC_KEY cableada). Pendientes de Neo y [HUM] siguen abiertos. Sin push.
+- 2026-12-12 Keymaker: paso0 commit contratos 0.2.0 (worktree 023)
+- 2026-12-12 Keymaker: item1 pet-card-render sin fetch/timers (worktree 023)
+- 2026-12-12 oracle: veredicto perf fase 1 en claude/veredicto-oracle-perf-fase1-2026-12-12.md (PASS CON CONDICIONES; lote: 9abd3fd, catalogo d0e6435, 3c42d1a sin static-assets, da32a84+5ca0e15). Solo lectura. Sin push.
+- 2026-12-12 Keymaker: item2a email-cipher movido a infrastructure; 2b novedades Blocked (worktree 023)
+- 2026-12-12 Keymaker: items 3 (audit-secret) y 4 (build-server) ajustados (worktree 023)
+- 2026-12-12 Keymaker: item5 postgres-part3 (62 claves) y t1407 lime canvas; UI terracota/primary reportado (worktree 023)
+- 2026-12-12 Keymaker: paso2 t3801 (absence) y t3802 (care photo) cobertura de ramas (worktree 023)
+- 2026-12-12 Keymaker: paso2 cov23 despachador de correo (worktree 023)
+- 2026-12-12 Keymaker: paso2 cov23 verificación de correo (worktree 023)
+- 2026-12-12 Keymaker: paso2 cov23 invitaciones por correo (worktree 023); 5 módulos hechos
+- 2026-12-12 Oracle: regresiones 023 paso 1 -> PASS CON CONDICIONES (1 MEDIA paleta a /sati); único fallo = ítem 2b novedades. Acta: claude/veredicto-oracle-regresiones-023-2026-12-12.md
+- 2026-12-12 Sati: revisión paleta 0f15c23 (023) -> APROBADO (obs. BAJA). Acta: claude/revision-sati-paleta-023-2026-12-12.md
+- 2026-12-13 keymaker: Lote Neo en worktree 023: ITEM A enmienda listas blancas novedades (layer-dependencies + presentation-architecture), pares exactos; 2 specs verdes.
+- 2026-12-13 keymaker: ITEM B1 cherry-pick 9abd3fd (build-server.mjs).
+- 2026-12-13 keymaker: B1 commit 73cadb6 build-server; B2 ERROR_CATALOG dedupe parcial (api.ts, error-translator.ts) sin App/vite.
+- 2026-12-13 keymaker: B3 commit 4e8a568 (sin static-assets); B4 exports muertos neto sin 3 views admin (quedan suggestions/vet-parameters-view, a reportar).
+- 2026-12-13 keymaker: ITEM C contraste slate-600 aplicado.
+- 2026-12-13 [oracle] lote 023 da6c61c..436b89d: PASS CON CONDICIONES (H-1 BAJA). veredicto-oracle-lote-023-2026-12-13.md
+- 2026-12-13 keymaker: lote Neo ítem 1 historial aceptados refresca tras aprobar.
