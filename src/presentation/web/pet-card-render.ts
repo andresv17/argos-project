@@ -9,7 +9,7 @@
 import { coverSource, type AvatarFocusValue } from './avatar-framing.ts';
 import { pngDataUrlToBlob } from './emergency-view.ts';
 import { browserScheduler } from './browser-scheduler.ts';
-import { fetchImageBlob } from './media-api.ts';
+import { browserFetch, fetchImageBlob } from './media-api.ts';
 import { cardCaps, PET_CARD_HEIGHT, PET_CARD_WIDTH, type PetCardModel } from './pet-card-view.ts';
 import { avatarImagePath } from './view-model.ts';
 
@@ -374,7 +374,7 @@ export async function loadPetCardPhoto(
     // La E/S pasa por el cliente de medios (`media-api.ts`, lista blanca de red); aquí solo se decodifica.
     // 404 (`ERR-MEDIA-NOT-FOUND`) = el servidor dice que la mascota NO tiene foto (version obsoleta o borrada): es «sin foto», no un fallo; el aviso y «Reintentar foto» quedan para fallos reales de red o descarga.
     let notFound = false;
-    const base: typeof fetch = fetcher ?? ((...args) => fetch(...args));
+    const base: typeof browserFetch = fetcher ?? browserFetch;
     const blob = await fetchImageBlob(
       path,
       async (...args) => {
