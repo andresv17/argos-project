@@ -11,7 +11,6 @@ import { describe, expect, it } from 'vitest';
 import { FinderContactForm, validateFinderForm } from '../../../src/presentation/web/components/FinderContactForm.tsx';
 import { FinderContactsPanel } from '../../../src/presentation/web/components/FinderContactsPanel.tsx';
 import { createFinderContactsApi, FinderContactsApiError, sendFinderContact } from '../../../src/presentation/web/finder-contact-api.ts';
-import { LEGAL_DOCUMENTS } from '../../../src/domain/legal/legal-documents.ts';
 import { FINDER_NOTICE } from '../../../src/presentation/web/finder-contact-texts.ts';
 import { EmergencyPublicDocument } from '../../../src/presentation/web/pages/EmergencyPublicPage.tsx';
 import { PRIVACY_CONTENT } from '../../../src/presentation/web/content/legal/privacy-content.ts';
@@ -31,15 +30,14 @@ describe('T3656 formulario del lector (marcado)', () => {
     expect(markup).not.toContain('type="checkbox"');
     expect(markup).toContain('aria-describedby="finder-notice"');
   });
-  it('[REQ-QRC23-005] el aviso dice finalidad, 45 dias, quien lo ve, limite y como pedir el borrado; sin «terceros»', () => {
+  it('[REQ-QRC23-005] el aviso dice finalidad, 45 dias, quien lo ve y limite; sin «terceros» ni «Borrarlo antes»', () => {
     const text = markup.replace(/<[^>]+>/g, ' ');
     for (const [term, detail] of FINDER_NOTICE.rows('Luna')) {
       expect(text).toContain(term);
       expect(text).toContain(detail.replace(/&/g, '&amp;'));
     }
     expect(text).toContain('45 días');
-    expect(text).toContain(LEGAL_DOCUMENTS.privacy.contact); // B-3: el canal sale del mismo metadato que el marcador {contact} de la privacidad §13
-    expect(readFileSync('src/presentation/web/finder-contact-texts.ts', 'utf8')).not.toContain('contacto@tipi.pet');
+    expect(text).not.toContain('Borrarlo antes');
     expect(text).not.toContain('otras empresas'); // directiva 266: el detalle de proveedores vive en la Política §13
     expect(text).toContain('3 envíos por hora');
     expect(text).toContain('10 por día');

@@ -94,8 +94,11 @@ function ContactCard({ item, busy, confirming, onRead, onAskDelete, onCancel, on
   );
 }
 
-export function FinderContactsPanel({ petId, petName, api }: { readonly petId: string; readonly petName: string; readonly api?: FinderContactsApi }): JSX.Element {
+export function FinderContactsPanel({ petId, petName, api, scrollSignal = null }: { readonly petId: string; readonly petName: string; readonly api?: FinderContactsApi; readonly scrollSignal?: string | null }): JSX.Element {
   const client = useRef<FinderContactsApi>(api ?? createFinderContactsApi());
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const reanchored = useRef(false);
   const [load, setLoad] = useState<Load>({ kind: 'LOADING' });
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -112,6 +115,20 @@ export function FinderContactsPanel({ petId, petName, api }: { readonly petId: s
     setLoad({ kind: 'LOADING' });
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (scrollSignal === null) return;
+    reanchored.current = false;
+    titleRef.current?.focus({ preventScroll: true });
+    sectionRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [scrollSignal]);
+
+  useEffect(() => {
+    if (scrollSignal === null || load.kind === 'LOADING' || reanchored.current) return;
+    reanchored.current = true;
+    titleRef.current?.focus({ preventScroll: true });
+    sectionRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [scrollSignal, load.kind]);
 
   const act = async (id: string, run: () => Promise<void>): Promise<void> => {
     setBusyId(id);
@@ -132,8 +149,8 @@ export function FinderContactsPanel({ petId, petName, api }: { readonly petId: s
   const items = load.kind === 'READY' ? load.items : [];
   const unread = items.filter((i) => i.readAt === null).length;
   return (
-    <section aria-labelledby="finder-contacts-title" data-testid="finder-contacts-panel" className="grid gap-3 rounded-block border border-white bg-white p-5 shadow-glass">
-      <h3 id="finder-contacts-title" className="font-display text-xl text-forest">
+    <section id="contactos-qr" ref={sectionRef} aria-labelledby="finder-contacts-title" data-testid="finder-contacts-panel" className="grid scroll-mt-6 gap-3 rounded-block border border-white bg-white p-5 shadow-glass lg:scroll-mt-24">
+      <h3 id="finder-contacts-title" ref={titleRef} tabIndex={-1} className="font-display text-xl text-forest focus:outline-none">
         {T.title}
       </h3>
       {load.kind === 'LOADING' ? <p aria-live="polite">{T.loading}</p> : null}

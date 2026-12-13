@@ -1,9 +1,6 @@
-import { LEGAL_DOCUMENTS } from '../../domain/legal/legal-documents.ts';
-import { resolveTokens } from './content/legal/legal-segments.ts';
-
 /**
  * Textos del contacto del lector del QR (Feature 023, Bloque G, T3656, [GH:#141]; `emergency-finder-contact` 0.2.0 APPROVED; prototipos T3651 `claude/prototipos-023-bloque-g/`).
- * El aviso de uso de datos sigue el prototipo con las precisiones del dictamen /rama T3659 (C-3: «terceros» -> otras empresas y proveedores de alojamiento; C-4: canal de supresion) y de Neo (2026-12-11).
+ * El aviso de uso de datos sigue el prototipo con las precisiones de Neo (2026-12-11).
  *
  * @implements REQ-QRC23-001, REQ-QRC23-005
  */
@@ -39,18 +36,15 @@ export const FINDER_FORM_TEXTS = {
 /** Aviso de finalidad siempre visible junto al formulario (sin casilla legal). */
 export const FINDER_NOTICE = {
   title: 'Cómo usamos lo que escribes',
-  rows: (petName: string): ReadonlyArray<readonly [string, string]> => NOTICE_ROWS(petName).map(([term, detail]) => [term, resolveTokens(detail, NOTICE_TOKENS)] as const),
+  rows: (petName: string): ReadonlyArray<readonly [string, string]> => NOTICE_ROWS(petName),
 } as const;
 
-const NOTICE_TOKENS = { owner: LEGAL_DOCUMENTS.privacy.owner, jurisdiction: LEGAL_DOCUMENTS.privacy.jurisdiction, contact: LEGAL_DOCUMENTS.privacy.contact } as const;
-/** Filas con el marcador `{contact}` de la sección 13 de privacidad; el canal sale de los mismos metadatos legales. */
 const NOTICE_ROWS = (petName: string): ReadonlyArray<readonly [string, string]> => [
     ['Qué se guarda', 'Tu nombre o apodo, tu teléfono o correo y la nota.'],
     ['Para qué', `Solo para que el dueño de ${petName} pueda contactarte.`],
     ['Cuánto tiempo', '45 días. Después se borra automáticamente.'],
     ['Quién lo ve', `El dueño de ${petName} y las personas con quienes comparte su propiedad. Nadie más.`],
     ['Límite', 'Hasta 3 envíos por hora desde esta ficha y 10 por día para cada mascota.'],
-    ['Borrarlo antes', 'Pídelo a quien te contactó o escribe a {contact}; el borrado automático a los 45 días es el límite máximo.'],
 ];
 
 export const FINDER_OWNER_TEXTS = {
