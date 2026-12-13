@@ -4,7 +4,7 @@
  * - Al pulsar llama `POST /account/email/verification`; la respuesta es siempre el mismo 202, asi que el mensaje es uniforme y NO dice si se envio algo. Enfriamiento visible de 60 s (o el `Retry-After` del 429).
  * - Verificado: «Verificado» y sin boton. Sin correo local no se muestra nada.
  *
- * @implements REQ-AUT23-015, EDGE-023-031, INV-023-004
+ * @implements REQ-AUT23-015, EDGE-023-031, INV-023-004, SC-023-015
  */
 import { useEffect, useMemo, useState } from 'react';
 import { createAccountApi } from '../api.ts';

@@ -38,7 +38,7 @@ async function boot(): Promise<{ a: Api; sender: MemoryEmailSender; cookie: stri
 const request = (a: Api, cookie: string | undefined, extra: { body?: unknown; csrf?: boolean; ip?: string } = {}) => a.call('POST', URL, { ...(cookie === undefined ? {} : { cookie }), ...extra, contract: false });
 
 describe('T3835 emision bajo demanda con la bandera apagada [REQ-AUT23-015, EDGE-023-031]', () => {
-  it('con email.verification_required apagada EMITE igual: 202 vacio sin cache, un correo con el enlace, solo hash en la base, y el enlace verifica el correo', async () => {
+  it('REQ-AUT23-015, EDGE-023-031, SC-023-015: con email.verification_required apagada EMITE igual: 202 vacio sin cache, un correo con el enlace, solo hash en la base, y el enlace verifica el correo', async () => {
     const { a, sender, cookie } = await boot();
     expect(a.db.prepare("SELECT value FROM platform_parameters WHERE key = 'email.verification_required'").get()).toBeUndefined();
     const res = await request(a, cookie);
@@ -52,8 +52,15 @@ describe('T3835 emision bajo demanda con la bandera apagada [REQ-AUT23-015, EDGE
     const dump = JSON.stringify(a.db.prepare('SELECT * FROM email_verification_tokens').all());
     expect(dump).not.toContain(token);
     expect(dump).not.toContain('titular@');
+    const resetRequest = (): Promise<{ status: number }> => a.call('POST', '/api/auth/password-reset/request', { body: { email: 'titular@ejemplo.com' }, contract: false, ip: '203.0.113.50' });
+    expect((await resetRequest()).status).toBe(202); // SC-023-015: sin correo verificado, mismo 202 y sin envio
+    await flush();
+    expect(sender.sent).toHaveLength(1);
     const verified = await a.call('POST', '/api/auth/email/verify', { body: { token }, contract: false });
     expect(verified.status).toBe(200);
+    expect((await resetRequest()).status).toBe(202); // SC-023-015: verificado, ahora si llega el enlace de restablecimiento
+    await flush();
+    expect(sender.sent).toHaveLength(2);
     expect(a.db.prepare("SELECT email_verified_at IS NOT NULL FROM users WHERE username = 'titular.uno'").pluck().get()).toBe(1);
     expect((await a.call('POST', '/api/auth/email/verify', { body: { token }, contract: false })).status).toBe(404); // un solo uso
   });
