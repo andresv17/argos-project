@@ -48,7 +48,7 @@ import { applyLeave } from './co-ownership-use-cases.ts';
 import { anonymizeActorNotices } from './notification-retention.ts';
 import { recordRevoked } from './care-link-support.ts';
 import { EmailInUseError, type SelfEmails } from '../../domain/auth/email-in-use.ts';
-import { purgeAfterOf, type DeletionChannel } from '../../domain/account/user-existence-trace.ts';
+import { purgeAfterOf, reservedUntilOf, type DeactivationReason, type DeletionChannel } from '../../domain/account/user-existence-trace.ts';
 import { selfEmailsOf } from './self-emails.ts';
 import { deliverTransactional, pendingForPrimaryEmail, type PendingTransactional } from './transactional-email.ts';
 import { mapEmailViolation } from './email-violation.ts';
@@ -308,7 +308,7 @@ export interface ErasureOutcome {
 export async function eraseAccountInTransaction(
   deps: ApplicationDeps,
   repositories: RepositorySet,
-  params: { readonly userId: string; readonly account: UserAccount; readonly pseudonym: string; readonly now: string; readonly channel: DeletionChannel; readonly rejectBlocked: (block: ErasureBlock) => Error },
+  params: { readonly userId: string; readonly account: UserAccount; readonly pseudonym: string; readonly now: string; readonly channel: DeletionChannel; readonly deletionReason?: DeactivationReason; readonly rejectBlocked: (block: ErasureBlock) => Error },
 ): Promise<ErasureOutcome> {
   const { userId, account, pseudonym, now, channel } = params;
   const objectKeys: string[] = [];
@@ -422,8 +422,8 @@ export async function eraseAccountInTransaction(
   await repositories.aiAssistantTurns.deleteByUser(userId);
   // 022 (T3316, D22-14, REQ-SUG22-012): las sugerencias caen por la cascada de la FK; el grupo que se queda SIN autores (los de grupos fusionados cuentan) se borra con su embedding y titulos, en esta transaccion.
   const suggestionGroupIds = await repositories.suggestions.groupIdsOfUser(userId);
-  // 023 (Bloque C, T3573, D23-05 a, REQ-USR23-004, EDGE-023-006): traza minima en la MISMA transaccion y para AMBOS canales (una sola fila por cuenta; `purge_after` = baja + 36 meses). Solo el nombre y las fechas: sin correo, nacimiento, edad ni id.
-  await repositories.userExistenceTrace.recordDeletion({ id: deps.ids.nextId(), username: account.username, requestedAt: account.createdAt, acceptedAt: null, deletedAt: now, channel, purgeAfter: purgeAfterOf(now) });
+  // 023 (Bloque C, T3573, D23-05 a, REQ-USR23-004, EDGE-023-006): traza minima en la MISMA transaccion y para AMBOS canales (una sola fila por cuenta; `reserved_until` = baja + 30 dias, `purge_after` = baja + 36 meses, motivo solo en la baja admin). Solo el nombre y las fechas: sin correo, nacimiento, edad ni id.
+  await repositories.userExistenceTrace.recordDeletion({ id: deps.ids.nextId(), username: account.username, requestedAt: account.createdAt, acceptedAt: null, deletedAt: now, channel, reason: params.deletionReason ?? null, reservedUntil: reservedUntilOf(now), purgeAfter: purgeAfterOf(now) });
   // 023 F R2 (T3746, REQ-INV23-017): el destinatario (correo principal) se lee AHORA, antes de que `users.delete` y la cascada borren el correo y las identidades; el aviso no repite datos de la cuenta y sale tras el commit.
   const notice = await pendingForPrimaryEmail(deps, repositories, account, 'ACCOUNT_DELETED', { deletedAt: now });
   await repositories.users.delete(userId);

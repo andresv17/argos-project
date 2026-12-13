@@ -5,7 +5,7 @@
  * @implements REQ-USR23-001, REQ-USR23-004, REQ-USR23-005, REQ-USR23-006, REQ-USR23-013, INV-023-002
  */
 import type { DirectoryRow, UserExistenceTraceRepository } from '../../../application/ports/user-existence-trace.port.ts';
-import { usernameKeyOf, type DeletionChannel } from '../../../domain/account/user-existence-trace.ts';
+import { usernameKeyOf, type DeactivationReason, type DeletionChannel } from '../../../domain/account/user-existence-trace.ts';
 import type { UserAccount } from '../../../application/ports/repositories.port.ts';
 
 export interface TraceRowMemory {
@@ -16,6 +16,8 @@ export interface TraceRowMemory {
   readonly acceptedAt: string | null;
   readonly deletedAt: string | null;
   readonly deletionChannel: DeletionChannel | null;
+  readonly deletionReason?: DeactivationReason | null;
+  readonly reservedUntil?: string | null;
   readonly purgeAfter: string | null;
 }
 export interface TraceMemoryState {
@@ -31,16 +33,16 @@ export function memoryUserExistenceTraceRepository(state: TraceMemoryState): Use
   const directory = (): DirectoryRow[] => [
     ...state.users
       .filter((u) => (u.accountStatus ?? 'ACTIVE') === 'ACTIVE')
-      .map((u): DirectoryRow => ({ ref: u.id, username: u.username, usernameKey: u.username.toLowerCase(), status: 'ACTIVE', requestedAt: u.createdAt, acceptedAt: state.userDecisions?.[u.id]?.decidedAt ?? null, deletedAt: null, deletionChannel: null })),
+      .map((u): DirectoryRow => ({ ref: u.id, username: u.username, usernameKey: u.username.toLowerCase(), status: 'ACTIVE', requestedAt: u.createdAt, acceptedAt: state.userDecisions?.[u.id]?.decidedAt ?? null, deletedAt: null, deletionChannel: null, deletionReason: null })),
     ...rows()
       .filter((r) => r.deletedAt !== null)
-      .map((r): DirectoryRow => ({ ref: r.id, username: r.username, usernameKey: r.usernameKey, status: 'INACTIVE', requestedAt: r.requestedAt, acceptedAt: r.acceptedAt, deletedAt: r.deletedAt, deletionChannel: r.deletionChannel })),
+      .map((r): DirectoryRow => ({ ref: r.id, username: r.username, usernameKey: r.usernameKey, status: 'INACTIVE', requestedAt: r.requestedAt, acceptedAt: r.acceptedAt, deletedAt: r.deletedAt, deletionChannel: r.deletionChannel, deletionReason: r.deletionReason ?? null })),
   ];
   const matching = (q: string, status: 'ACTIVE' | 'INACTIVE' | 'ALL'): DirectoryRow[] => directory().filter((d) => (status === 'ALL' || d.status === status) && (q === '' || d.usernameKey.includes(q))).sort(byPosition);
   return {
     async recordAcceptance(row) {
       const key = usernameKeyOf(row.username);
-      if (rows().some((r) => r.usernameKey === key)) return;
+      if (rows().some((r) => r.usernameKey === key && r.deletedAt === null)) return; // índice único parcial sobre filas vivas (0077/0081)
       rows().push({ id: row.id, username: row.username, usernameKey: key, requestedAt: row.requestedAt, acceptedAt: row.acceptedAt, deletedAt: null, deletionChannel: null, purgeAfter: null });
     },
     async recordDeletion(row) {
@@ -48,14 +50,13 @@ export function memoryUserExistenceTraceRepository(state: TraceMemoryState): Use
       const index = rows().findIndex((r) => r.usernameKey === key && r.deletedAt === null);
       if (index >= 0) {
         const current = rows()[index]!;
-        rows()[index] = { ...current, deletedAt: row.deletedAt, deletionChannel: row.channel, purgeAfter: row.purgeAfter, acceptedAt: current.acceptedAt ?? row.acceptedAt };
+        rows()[index] = { ...current, deletedAt: row.deletedAt, deletionChannel: row.channel, deletionReason: row.reason, reservedUntil: row.reservedUntil, purgeAfter: row.purgeAfter, acceptedAt: current.acceptedAt ?? row.acceptedAt };
         return;
       }
-      if (rows().some((r) => r.usernameKey === key)) return;
-      rows().push({ id: row.id, username: row.username, usernameKey: key, requestedAt: row.requestedAt, acceptedAt: row.acceptedAt, deletedAt: row.deletedAt, deletionChannel: row.channel, purgeAfter: row.purgeAfter });
+      rows().push({ id: row.id, username: row.username, usernameKey: key, requestedAt: row.requestedAt, acceptedAt: row.acceptedAt, deletedAt: row.deletedAt, deletionChannel: row.channel, deletionReason: row.reason, reservedUntil: row.reservedUntil, purgeAfter: row.purgeAfter });
     },
-    async isUsernameReserved(usernameKey) {
-      return rows().some((r) => r.usernameKey === usernameKey && r.deletedAt !== null);
+    async isUsernameReserved(usernameKey, now) {
+      return rows().some((r) => r.usernameKey === usernameKey && r.deletedAt !== null && r.reservedUntil != null && r.reservedUntil > now);
     },
     async listAccepted(limit) {
       return rows()

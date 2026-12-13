@@ -5546,3 +5546,4 @@
 - 2026-12-13 keymaker: lote Neo ítem 9 carné sin foto sin aviso (404=none + guardia).
 - 2026-12-13 keymaker: lote Neo cierre; ítem 7 Blocked (a architect); oráculo débil corregido.
 - 2026-12-13 keymaker: compile-contracts 023 con admin-users 0.1.3 + account-email-verification 0.1.0; regenerado v46/openapi-types.ts.
+- 2026-12-13 keymaker: migraciones 0077 (PG) y 0081 (SQLite) de user_existence_trace: reserved_until, deletion_reason, índice único parcial; isUsernameReserved(key, now).

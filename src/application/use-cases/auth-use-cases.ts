@@ -157,8 +157,8 @@ export class RegisterUserUseCase {
       // 023 F (T3628, EDGE-023-002): con invitacion, token invalido/vencido/usado/revocado o correo distinto del invitado = el mismo 404 uniforme, antes de cualquier otra consulta.
       const invitation = invite.token === undefined ? null : await requireInvitationFor(this.deps, repositories, invite.token, email, now);
       const existing = await repositories.users.findByUsername(valid.username);
-      // 023 (Bloque C, T3586, D23-05 b, INV-023-004): las dos comprobaciones corren siempre y comparten el error uniforme de usuario no disponible (sin revelar si el nombre esta reservado por una baja).
-      const reserved = await repositories.userExistenceTrace.isUsernameReserved(usernameKeyOf(valid.username));
+      // 023 (Bloque C, T3586, D23-05 b, INV-023-004; reserva de 30 dias, `reserved_until > now`): las dos comprobaciones corren siempre y comparten el error uniforme de usuario no disponible (sin revelar si el nombre esta reservado por una baja).
+      const reserved = await repositories.userExistenceTrace.isUsernameReserved(usernameKeyOf(valid.username), now);
       if (existing !== null) assertUsernameAvailable(valid.username, [existing.username]);
       if (reserved) throw new DomainError('ERR-AUTH-USERNAME-TAKEN', undefined, 'username');
       // 023 (REQ-AUT23-009, INV-023-010, EDGE-023-020): el correo es unico en todo el sistema (local y de Google); en PostgreSQL esta comprobacion toma antes un bloqueo consultivo por correo. 409 uniforme.

@@ -7,15 +7,18 @@
 
 import { fromEpochMillis } from '../auth/utc-timestamp.ts';
 
-/** Plazo de retención de la traza y de la reserva del nombre (D23-05, 36 meses desde la baja). */
+/** Plazo de retención del HISTORIAL de la traza (D23-05, 36 meses desde la baja). La reserva del nombre es otro reloj (`RESERVATION_DAYS`, contrato admin-users 0.1.3). */
 export const TRACE_RETENTION_MONTHS = 36;
+
+/** Reserva del nombre tras la baja (D23-05 b, cambio de Neo 2026-12-13, admin-users 0.1.3): 30 días, independiente de la purga del historial. */
+export const RESERVATION_DAYS = 30;
 
 /** Canales de baja: `ADMIN_BAJA` («Dado de baja») y `SELF_PORTAL` («Eliminación voluntaria por portal web»). */
 export type DeletionChannel = 'ADMIN_BAJA' | 'SELF_PORTAL';
 
 /** Motivos codificados de la baja administrativa (sin texto libre, INV-023-001). */
-export type DeactivationReason = 'ABUSE' | 'DUPLICATE_ACCOUNT' | 'OWNER_REQUEST' | 'LEGAL_REQUEST' | 'OTHER';
-export const DEACTIVATION_REASONS: readonly DeactivationReason[] = ['ABUSE', 'DUPLICATE_ACCOUNT', 'OWNER_REQUEST', 'LEGAL_REQUEST', 'OTHER'];
+export type DeactivationReason = 'ABUSE' | 'DUPLICATE_ACCOUNT' | 'OWNER_REQUEST' | 'LEGAL_REQUEST' | 'TEST_ACCOUNT' | 'OTHER';
+export const DEACTIVATION_REASONS: readonly DeactivationReason[] = ['ABUSE', 'DUPLICATE_ACCOUNT', 'OWNER_REQUEST', 'LEGAL_REQUEST', 'TEST_ACCOUNT', 'OTHER'];
 
 /** Forma normalizada del nombre para la reserva (D23-05 b): minúsculas y sin acentos (NFD sin marcas combinantes). Distinta de la unicidad vigente (`lower`), que no se toca. */
 export function usernameKeyOf(username: string): string {
@@ -29,4 +32,11 @@ export function purgeAfterOf(deletedAtIso: string): string {
   const [year, month, day, hour, minute, second] = parts.slice(1, 7).map(Number) as [number, number, number, number, number, number];
   const millis = Number((parts[7] ?? '0').padEnd(3, '0'));
   return fromEpochMillis(Date.UTC(year, month - 1 + TRACE_RETENTION_MONTHS, day, hour, minute, second, millis));
+}
+
+/** `reserved_until` = baja + 30 días (UTC, aritmética de milisegundos: sin saltos de calendario). Mismo error de programación que `purgeAfterOf` ante un instante mal formado. */
+export function reservedUntilOf(deletedAtIso: string): string {
+  const millis = Date.parse(deletedAtIso);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(deletedAtIso) || Number.isNaN(millis)) throw new Error('Instante UTC invalido para la traza.');
+  return fromEpochMillis(millis + RESERVATION_DAYS * 86_400_000);
 }

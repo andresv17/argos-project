@@ -5756,3 +5756,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - 2026-12-13 [keymaker] LOTE Neo (ítems 2, 3, 7): verificados en disco los 3 contratos en APPROVED (account-email-verification 0.1.0, auth-password-reset 0.1.1, admin-users 0.1.3).
   scripts/compile-contracts.sh: FILES23/REPLACES23 pasan a admin-users 0.1.3 (reemplaza 0.1.2) y suman account-email-verification 0.1.0; el guardia de errores admite 4xx genéricos de /account/email/verification (401/403 sin código, como /admin/**).
   Regenerado solo src/generated/v46/api/openapi-types.ts (ruta nueva, deletionReason, TEST_ACCOUNT); auth-password-reset 0.1.1 solo cambia texto (sin impacto en código).
+
+- 2026-12-13 [keymaker] FRENTE B (migración conjunta aprobada por Neo): PG 0077 y SQLite 0081 user_existence_trace_reserva_motivo_023 (última previa: 0076 / 0080, verificado en disco). Añaden reserved_until (relleno removed_at + 30 días) y deletion_reason (enum cerrado, NULL en SELF_PORTAL/históricos); el único de username_key pasa a parcial sobre filas vivas + índice de reserva.
+  Dominio: RESERVATION_DAYS=30, reservedUntilOf, TEST_ACCOUNT en DEACTIVATION_REASONS. Puerto: isUsernameReserved(key, now) con reserved_until > now; recordDeletion con reason y reservedUntil. Repos sqlite/postgres/memory con ON CONFLICT (username_key) WHERE removed_at IS NULL.
+  Specs: schema-parity (17 + 1 skip), sqlite-repositories (83), postgres-pool (9 + 1 skip), t3573 (6), nuevo t3830 reserva/historial (10, memoria y SQLite). NO probado contra PG real (migración 0077 pendiente de Neo).

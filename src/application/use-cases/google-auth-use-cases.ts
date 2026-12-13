@@ -387,8 +387,8 @@ export class ChooseGoogleUsernameUseCase {
       return this.outcomeFor(repositories, account, now);
     }
     const sameUsername = await repositories.users.findByUsername(username);
-    // 023 (Bloque C, T3586, D23-05 b, INV-023-004): reserva de 36 meses del nombre de una cuenta eliminada; mismo error uniforme que un usuario ocupado.
-    const reserved = await repositories.userExistenceTrace.isUsernameReserved(usernameKeyOf(username));
+    // 023 (Bloque C, T3586, D23-05 b, INV-023-004): reserva de 30 dias del nombre de una cuenta eliminada; mismo error uniforme que un usuario ocupado.
+    const reserved = await repositories.userExistenceTrace.isUsernameReserved(usernameKeyOf(username), now);
     if (sameUsername !== null) assertUsernameAvailable(username, [sameUsername.username]);
     if (reserved) throw new DomainError('ERR-AUTH-USERNAME-TAKEN', undefined, 'username');
     // 023 (D23-20, REQ-AUT23-009): el correo verificado por Google ya no libera el de otra cuenta (retirado D8-14); si es de otra cuenta (local o de Google) = 409 ERR-AUTH23-EMAIL-IN-USE y no cambia nada.

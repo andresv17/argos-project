@@ -6,7 +6,7 @@ import { bootGov, type Gov } from '../../fixtures/admin-governance-015.ts';
 import { ELENA, IDENTITY_PASSWORDS, REFERENCE_NOW } from '../../fixtures/identity-fixtures.ts';
 import { DEFAULT_MIGRATIONS_DIR, openSqliteDatabase } from '../../../src/infrastructure/persistence/sqlite/sqlite-database.ts';
 import { purgeUserExistenceTrace } from '../../../src/application/use-cases/user-existence-trace-maintenance.ts';
-import { purgeAfterOf, usernameKeyOf } from '../../../src/domain/account/user-existence-trace.ts';
+import { purgeAfterOf, reservedUntilOf, usernameKeyOf } from '../../../src/domain/account/user-existence-trace.ts';
 import { createIdentityApi, problemOf, type Api } from './api-harness.ts';
 
 /**
@@ -31,6 +31,8 @@ interface TraceRow {
   accepted_at: string | null;
   removed_at: string | null;
   deletion_channel: string | null;
+  deletion_reason: string | null;
+  reserved_until: string | null;
   purge_after: string | null;
 }
 const traceOf = (a: Api, key: string): TraceRow | undefined => a.db.prepare('SELECT * FROM user_existence_trace WHERE username_key = ?').get(key) as TraceRow | undefined;
@@ -49,15 +51,17 @@ describe('T3573 la baja voluntaria deja una traza minima [REQ-USR23-004, INV-023
     await deleteElena(api);
     const rows = api.db.prepare('SELECT * FROM user_existence_trace').all() as TraceRow[];
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ username_pseudonym: 'elena.solo', username_key: 'elena.solo', deletion_channel: 'SELF_PORTAL', removed_at: REFERENCE_NOW, purge_after: purgeAfterOf(REFERENCE_NOW) });
+    expect(rows[0]).toMatchObject({ username_pseudonym: 'elena.solo', username_key: 'elena.solo', deletion_channel: 'SELF_PORTAL', removed_at: REFERENCE_NOW, deletion_reason: null, reserved_until: reservedUntilOf(REFERENCE_NOW), purge_after: purgeAfterOf(REFERENCE_NOW) });
     expect(purgeAfterOf('2026-11-11T12:00:00.000Z')).toBe('2029-11-11T12:00:00.000Z');
-    expect(Object.keys(rows[0]!).sort()).toEqual(['accepted_at', 'deletion_channel', 'id', 'purge_after', 'removed_at', 'requested_at', 'username_key', 'username_pseudonym']);
+    // 0.1.3: la reserva es baja + 30 dias, separada del historial (36 meses); la baja voluntaria no guarda motivo.
+    expect(reservedUntilOf('2026-11-11T12:00:00.000Z')).toBe('2026-12-11T12:00:00.000Z');
+    expect(Object.keys(rows[0]!).sort()).toEqual(['accepted_at', 'deletion_channel', 'deletion_reason', 'id', 'purge_after', 'removed_at', 'requested_at', 'reserved_until', 'username_key', 'username_pseudonym']);
     expect(JSON.stringify(rows[0])).not.toContain(ELENA);
     expect(JSON.stringify(rows[0])).not.toMatch(/@/);
   });
 });
 
-describe('T3586 reserva del nombre 36 meses y barrido [REQ-USR23-013, REQ-USR23-005, INV-023-004, EDGE-023-017]', () => {
+describe('T3586 reserva del nombre 30 dias, historial 36 meses y barrido [REQ-USR23-013, REQ-USR23-005, INV-023-004, EDGE-023-017]', () => {
   it('EDGE-023-017, REQ-USR23-005, REQ-USR23-013: el nombre eliminado (con otras mayusculas) se rechaza igual que uno ocupado; tras vencer purge_after y barrer, queda libre', async () => {
     api = await createIdentityApi();
     await deleteElena(api);
@@ -74,6 +78,20 @@ describe('T3586 reserva del nombre 36 meses y barrido [REQ-USR23-013, REQ-USR23-
     expect(api.db.prepare('SELECT count(*) FROM user_existence_trace').pluck().get()).toBe(0);
     const free = await api.call('POST', '/api/auth/register', { body: registration({ username: 'ELENA.Solo', email: 'a2@outlook.com' }), contract: false });
     expect(free.status).toBe(201);
+  });
+
+  it('0.1.3 (D23-05 b): vencida la reserva de 30 dias el nombre queda libre aunque la fila historica siga (36 meses); el alta nueva abre una fila viva y el historial acumula filas por nombre', async () => {
+    api = await createIdentityApi();
+    await deleteElena(api);
+    const removed = traceOf(api, 'elena.solo')!;
+    expect(removed.reserved_until).toBe(reservedUntilOf(REFERENCE_NOW));
+    expect(removed.purge_after).toBe(purgeAfterOf(REFERENCE_NOW));
+    // Un instante antes del fin de la reserva: aun ocupado. Se vence moviendo `reserved_until` al pasado; el historial NO se toca.
+    api.db.prepare("UPDATE user_existence_trace SET reserved_until = '2026-11-11T11:59:59.000Z'").run();
+    const free = await api.call('POST', '/api/auth/register', { body: registration({ username: 'ELENA.Solo', email: 'a2@outlook.com' }), contract: false });
+    expect(free.status).toBe(201);
+    // La fila historica sigue ahi (purge_after intacto) aunque la reserva ya no la proteja.
+    expect(traceOf(api, 'elena.solo')).toMatchObject({ id: removed.id, removed_at: REFERENCE_NOW, purge_after: purgeAfterOf(REFERENCE_NOW) });
   });
 
   it('la clave normalizada quita acentos y mayusculas (la reserva no es una igualdad exacta)', () => {
@@ -105,7 +123,7 @@ describe('T3573 relleno de aceptados existentes en la migracion 0063 [REQ-USR23-
     const dir = mkdtempSync(join(tmpdir(), 'argos-0063-'));
     const before = join(dir, 'antes');
     mkdirSync(before);
-    for (const name of readdirSync(DEFAULT_MIGRATIONS_DIR)) if (name.endsWith('.sql') && !name.startsWith('0063')) copyFileSync(join(DEFAULT_MIGRATIONS_DIR, name), join(before, name));
+    for (const name of readdirSync(DEFAULT_MIGRATIONS_DIR)) if (name.endsWith('.sql') && !name.startsWith('0063') && !name.startsWith('0081')) copyFileSync(join(DEFAULT_MIGRATIONS_DIR, name), join(before, name));
     const path = join(dir, 'argos.sqlite');
     const legacy = openSqliteDatabase(path, { migrationsDir: before });
     const insert = legacy.prepare('INSERT INTO users (id, username, password_hash, data, account_status, decided_at, decided_by) VALUES (?, ?, ?, ?, ?, ?, ?)');

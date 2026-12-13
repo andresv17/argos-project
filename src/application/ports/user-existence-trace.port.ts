@@ -4,7 +4,7 @@
  *
  * @implements REQ-USR23-001, REQ-USR23-004, REQ-USR23-005, REQ-USR23-006, REQ-USR23-013, INV-023-002
  */
-import type { DeletionChannel } from '../../domain/account/user-existence-trace.ts';
+import type { DeactivationReason, DeletionChannel } from '../../domain/account/user-existence-trace.ts';
 
 /** Fila del directorio: `ref` es el `users.id` de una cuenta ACTIVE o el id propio de la traza de una INACTIVE (opaco para el cliente). */
 export interface DirectoryRow {
@@ -17,6 +17,8 @@ export interface DirectoryRow {
   readonly acceptedAt: string | null;
   readonly deletedAt: string | null;
   readonly deletionChannel: DeletionChannel | null;
+  /** Código de la baja administrativa (admin-users 0.1.3); `null` en ACTIVE, SELF_PORTAL y bajas históricas sin dato. */
+  readonly deletionReason: DeactivationReason | null;
 }
 
 export interface DirectoryQuery {
@@ -39,10 +41,10 @@ export interface AcceptedRecord {
 export interface UserExistenceTraceRepository {
   /** Al aceptar la cuenta: fila nueva (`deleted_at` nulo); idempotente por `username_key`. */
   recordAcceptance(row: { readonly id: string; readonly username: string; readonly requestedAt: string; readonly acceptedAt: string | null }): Promise<void>;
-  /** En la MISMA transacción de la baja: completa la fila viva del nombre (o la crea si no existía) con baja, canal y `purge_after`. Una sola fila por cuenta (EDGE-023-006). */
-  recordDeletion(row: { readonly id: string; readonly username: string; readonly requestedAt: string; readonly acceptedAt: string | null; readonly deletedAt: string; readonly channel: DeletionChannel; readonly purgeAfter: string }): Promise<void>;
-  /** Cierto si existe una fila DADA DE BAJA con esa `username_key` (reserva hasta la purga, D23-05 b). */
-  isUsernameReserved(usernameKey: string): Promise<boolean>;
+  /** En la MISMA transacción de la baja: completa la fila viva del nombre (o la crea si no existía) con baja, canal, motivo, `reserved_until` (baja + 30 días) y `purge_after` (baja + 36 meses). Una sola fila por cuenta (EDGE-023-006); un mismo nombre puede acumular varias filas históricas. */
+  recordDeletion(row: { readonly id: string; readonly username: string; readonly requestedAt: string; readonly acceptedAt: string | null; readonly deletedAt: string; readonly channel: DeletionChannel; readonly reason: DeactivationReason | null; readonly reservedUntil: string; readonly purgeAfter: string }): Promise<void>;
+  /** Cierto si alguna fila dada de baja con esa `username_key` tiene `reserved_until > now` (reserva de 30 días, D23-05 b; independiente de la purga del historial). */
+  isUsernameReserved(usernameKey: string, now: string): Promise<boolean>;
   /** Últimos aceptados con aceptación real (`accepted_at` no nulo), del más reciente al más antiguo. */
   listAccepted(limit: number): Promise<AcceptedRecord[]>;
   listDirectory(query: DirectoryQuery, after: DirectoryPosition | null, limit: number): Promise<DirectoryRow[]>;
