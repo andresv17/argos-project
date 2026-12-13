@@ -22,6 +22,13 @@ export function cooldownText(seconds: number): string {
   return seconds > VERIFICATION_COOLDOWN_SECONDS ? 'Hiciste muchos intentos. Vuelve a intentarlo más tarde.' : `Podrás pedir otro enlace en ${seconds} s.`;
 }
 
+export const VERIFICATION_WAIT_MESSAGE = 'Espera un momento antes de volver a pedirlo.';
+
+/** Aviso del 429: espera larga = limite por IP; <= 60 s = enfriamiento de la cuenta (texto de espera neutro, sin promesa de envio). */
+export function cooldownNotice(seconds: number): { readonly variant: 'success' | 'error'; readonly text: string } {
+  return seconds > VERIFICATION_COOLDOWN_SECONDS ? { variant: 'error', text: cooldownText(seconds) } : { variant: 'success', text: VERIFICATION_WAIT_MESSAGE };
+}
+
 export interface AccountEmailVerificationViewProps {
   readonly address: string;
   readonly verified: boolean;
@@ -78,8 +85,8 @@ export function AccountEmailVerificationSection(): JSX.Element | null {
       setNotice({ variant: 'success', text: VERIFICATION_SENT_MESSAGE });
       setCooldown(VERIFICATION_COOLDOWN_SECONDS);
     } else if (outcome.kind === 'COOLDOWN') {
-      // <= 60 s: enfriamiento de la cuenta (ya se pidio hace poco); mas: limite por IP (no se promete envio).
-      setNotice(outcome.retryAfterSeconds > VERIFICATION_COOLDOWN_SECONDS ? { variant: 'error', text: cooldownText(outcome.retryAfterSeconds) } : { variant: 'success', text: VERIFICATION_SENT_MESSAGE });
+      // <= 60 s: enfriamiento de la cuenta (ya se pidio hace poco; no se promete envio); mas: limite por IP.
+      setNotice(cooldownNotice(outcome.retryAfterSeconds));
       setCooldown(outcome.retryAfterSeconds);
     } else {
       setNotice({ variant: 'error', text: VERIFICATION_FAILED_MESSAGE });

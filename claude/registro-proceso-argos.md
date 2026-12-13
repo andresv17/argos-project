@@ -5551,3 +5551,4 @@
 - 2026-12-13 keymaker: T3835 POST /account/email/verification (202 uniforme, bandera apagada emite, IP 10/h y 60 s por cuenta).
 - 2026-12-13 keymaker: T3836 «Mi cuenta» con «Sin verificar» y «Verificar correo» siempre visible; mensaje uniforme y enfriamiento.
 - 2026-12-13 keymaker: M-1 (texto admin reserva 30 días + comentarios) listo; tsc limpio, t3580 15 y t3830 10 verdes.
+- 2026-12-13 keymaker: B-1 (429 sin promesa de envío) listo; t3836 8 verdes.

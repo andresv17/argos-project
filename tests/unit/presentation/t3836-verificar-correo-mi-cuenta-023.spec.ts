@@ -2,7 +2,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { AccountEmailVerificationSection, AccountEmailVerificationView, VERIFICATION_SENT_MESSAGE, cooldownText } from '../../../src/presentation/web/components/AccountEmailVerification.tsx';
+import { AccountEmailVerificationSection, AccountEmailVerificationView, VERIFICATION_SENT_MESSAGE, VERIFICATION_WAIT_MESSAGE, cooldownNotice, cooldownText } from '../../../src/presentation/web/components/AccountEmailVerification.tsx';
 import { requestOwnEmailVerification } from '../../../src/presentation/web/self-emails.ts';
 import { SessionContext, type SessionState, type UserSelfProfile } from '../../../src/presentation/web/session.tsx';
 
@@ -62,6 +62,17 @@ describe('T3836 vista pura: mensaje uniforme y enfriamiento visible', () => {
     expect(view({ busy: true })).toMatch(/<button[^>]*\sdisabled=""/);
     expect(cooldownText(61)).toBe('Hiciste muchos intentos. Vuelve a intentarlo más tarde.');
     expect(cooldownText(60)).toBe('Podrás pedir otro enlace en 60 s.');
+  });
+
+  it('429 con espera <= 60 s: texto de espera neutro exacto, sin promesa de envio; > 60 s: limite por IP', () => {
+    expect(cooldownNotice(42)).toEqual({ variant: 'success', text: 'Espera un momento antes de volver a pedirlo.' });
+    expect(cooldownNotice(60).text).toBe(VERIFICATION_WAIT_MESSAGE);
+    expect(cooldownNotice(60).text).not.toBe(VERIFICATION_SENT_MESSAGE);
+    expect(cooldownNotice(42).text).not.toMatch(/enviamos|enlace|bandeja/i);
+    expect(cooldownNotice(61)).toEqual({ variant: 'error', text: 'Hiciste muchos intentos. Vuelve a intentarlo más tarde.' });
+    const markup = view({ cooldownSeconds: 42, notice: cooldownNotice(42) });
+    expect(markup).toContain('Espera un momento antes de volver a pedirlo.');
+    expect(markup).not.toContain(VERIFICATION_SENT_MESSAGE);
   });
 });
 

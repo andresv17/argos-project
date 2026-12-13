@@ -5774,3 +5774,5 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
   Spec nuevo t3836 (7) + t3803 (5) + t3811 (4) verdes; tsc limpio.
 - 2026-12-13 [keymaker] AJUSTES M-1 de /oracle: texto admin «reservado 36 meses» -> «reservado 30 días» (users-view.ts deactivatedDone, UsersPanel.tsx aviso de baja); el registro mínimo sigue en 36 meses.
   Comentarios alineados a «reserva 30 días; historial/purga 36 meses» en user-existence-trace-maintenance.ts, maintenance-use-cases.ts y domain user-existence-trace.ts. Sin cambio de lógica.
+- 2026-12-13 [keymaker] AJUSTE B-1 de /oracle: el 429 con espera <= 60 s ya no muestra VERIFICATION_SENT_MESSAGE; usa VERIFICATION_WAIT_MESSAGE «Espera un momento antes de volver a pedirlo.» vía cooldownNotice() (pura, exportada).
+  Spec t3836 (+1 caso, 8 verdes): texto exacto, ausencia del texto de envío y de «enlace/bandeja»; >60 s sigue siendo el error del límite por IP. tsc limpio, oráculos y trazabilidad CUMPLE.
