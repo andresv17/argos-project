@@ -41,7 +41,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
       <main id="main-content" className="flex min-h-[800px] w-full max-w-[1280px] flex-col overflow-hidden rounded-[3rem] border border-white/80 bg-white/50 shadow-2xl lg:flex-row">
         <div className="relative hidden overflow-hidden bg-hero-gradient-radial lg:flex lg:w-1/2">
           <div className="absolute inset-0">
-            <img src="/brand/tipi-login.jpg" alt="Un perro y un gato corriendo felices sobre el pasto" className="h-full w-full object-cover opacity-60 mix-blend-overlay" />
+            <img src="/brand/tipi-login.jpg" alt="Un perro y un gato corriendo felices sobre el pasto" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-60 mix-blend-overlay" />
           </div>
           <div className="relative z-10 flex w-full flex-col justify-start p-16">
             <div className="flex items-center gap-2">

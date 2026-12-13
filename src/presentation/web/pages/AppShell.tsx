@@ -336,12 +336,14 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
       cancelled = true;
     };
   }, [suggestionsState, pathname]);
+  const pendingRequestsValue = useMemo(() => ({ count, householdCount, refresh }), [count, householdCount, refresh]);
+  const userAvatarValue = useMemo(() => ({ avatarVersion, avatarFocus, setAvatarVersion, setAvatarFocus }), [avatarVersion, avatarFocus]);
   const onLogout = (): void => {
     void session.logout().then(() => navigate('/login', { replace: true }));
   };
   return (
-    <PendingRequestsContext.Provider value={{ count, householdCount, refresh }}>
-      <UserAvatarContext.Provider value={{ avatarVersion, avatarFocus, setAvatarVersion, setAvatarFocus }}>
+    <PendingRequestsContext.Provider value={pendingRequestsValue}>
+      <UserAvatarContext.Provider value={userAvatarValue}>
       <div className="min-h-screen px-4 pb-4 pt-3 text-text-primary sm:px-6 sm:pb-6">
         {/* Marco L1 único (blueprint §2.5): blur solo desde 640 px y con soporte; en móvil, blanco 90 % sin backdrop-filter. */}
         <ShellHeader displayName={session.user?.displayName ?? ''} pendingRequests={count} householdCount={householdCount} avatarVersion={avatarVersion} avatarFocus={avatarFocus} suggestionsEnabled={suggestionsEnabled} onLogout={onLogout} />

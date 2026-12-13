@@ -36,7 +36,7 @@ export function AboutContent({ about }: { readonly about: PublicAbout }): JSX.El
         {about.photoUrl !== null ? (
           // 020 (T2777, REQ-MED20-005, Q20-02): el texto de la foto también se muestra como pie visible; sin pie (vacío) no hay <figcaption>.
           <figure className="m-0 grid min-w-0 gap-2">
-            <img src={about.photoUrl} alt={about.photoAlt} className="h-auto max-h-[28rem] w-full rounded-2xl object-cover" />
+            <img src={about.photoUrl} alt={about.photoAlt} decoding="async" className="h-auto max-h-[28rem] w-full rounded-2xl object-cover" />
             {about.photoAlt.trim() === '' ? null : <figcaption className="text-sm text-text-muted [overflow-wrap:anywhere]">{about.photoAlt}</figcaption>}
           </figure>
         ) : null}
