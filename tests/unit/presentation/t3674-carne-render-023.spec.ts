@@ -148,11 +148,13 @@ describe('T3674 renderPetCardPng, foto y compartir', () => {
     stubDocument({ getContext: () => { throw new Error('boom'); } });
     expect(await renderPetCardPng(buildPetCardModel(input))).toBeNull();
   });
-  it('foto: «sin avatar» (none) se distingue de «fallo de red o descarga» (failed, M-01)', async () => {
+  it('foto: «sin avatar» o 404 (none) se distingue de «fallo de red o descarga» (failed, M-01)', async () => {
     expect(await loadPetCardPhoto('p1', null, null)).toEqual({ kind: 'none' });
     vi.stubGlobal('createImageBitmap', async () => ({ width: 10, height: 20 }));
     const notFound = vi.fn(async () => new Response(null, { status: 404 }));
-    expect(await loadPetCardPhoto('p1', 3, null, notFound as unknown as typeof fetch)).toEqual({ kind: 'failed' });
+    expect(await loadPetCardPhoto('p1', 3, null, notFound as unknown as typeof fetch)).toEqual({ kind: 'none' }); // 2026-12-13: 404 = sin foto, no fallo
+    const serverError = vi.fn(async () => new Response(null, { status: 503 }));
+    expect(await loadPetCardPhoto('p1', 3, null, serverError as unknown as typeof fetch)).toEqual({ kind: 'failed' });
     expect(notFound).toHaveBeenCalledWith('/api/pets/p1/avatar?v=3', expect.objectContaining({ credentials: 'same-origin', signal: expect.any(AbortSignal) }));
     const boom = vi.fn(async () => { throw new Error('red'); });
     expect(await loadPetCardPhoto('p1', 3, null, boom as unknown as typeof fetch)).toEqual({ kind: 'failed' });

@@ -358,7 +358,7 @@ export async function renderPetCardPng(model: PetCardModel, assets: PetCardAsset
 /** Resultado de pedir la foto: sin avatar (se pinta la inicial a propósito), cargada, o fallo de red/descarga/decodificación (la UI avisa y deja reintentar). */
 export type PetCardPhotoResult = { readonly kind: 'none' } | { readonly kind: 'ok'; readonly photo: PetCardPhoto } | { readonly kind: 'failed' };
 
-/** Carga la foto por el proxy autenticado de la misma origen, con tiempo límite. Sin avatar (o sin `createImageBitmap`) = `none`; cualquier fallo de red, estado no 2xx, tiempo agotado o imagen ilegible = `failed`. Nunca lanza. */
+/** Carga la foto por el proxy autenticado de la misma origen, con tiempo límite. Sin avatar (o sin `createImageBitmap`) = `none`; cualquier fallo de red, estado no 2xx (salvo 404 = sin foto), tiempo agotado o imagen ilegible = `failed`. Nunca lanza. */
 export async function loadPetCardPhoto(
   petId: string,
   avatarVersion: number | null,
@@ -372,8 +372,19 @@ export async function loadPetCardPhoto(
   const cancelTimer = browserScheduler.after(() => controller.abort(), timeoutMs);
   try {
     // La E/S pasa por el cliente de medios (`media-api.ts`, lista blanca de red); aquí solo se decodifica.
-    const blob = await fetchImageBlob(path, fetcher, controller.signal);
-    if (blob === null) return { kind: 'failed' };
+    // 404 (`ERR-MEDIA-NOT-FOUND`) = el servidor dice que la mascota NO tiene foto (version obsoleta o borrada): es «sin foto», no un fallo; el aviso y «Reintentar foto» quedan para fallos reales de red o descarga.
+    let notFound = false;
+    const base: typeof fetch = fetcher ?? ((...args) => fetch(...args));
+    const blob = await fetchImageBlob(
+      path,
+      async (...args) => {
+        const response = await base(...args);
+        if (response.status === 404) notFound = true;
+        return response;
+      },
+      controller.signal,
+    );
+    if (blob === null) return notFound ? { kind: 'none' } : { kind: 'failed' };
     const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
     return { kind: 'ok', photo: { bitmap, width: bitmap.width, height: bitmap.height, focus } };
   } catch {

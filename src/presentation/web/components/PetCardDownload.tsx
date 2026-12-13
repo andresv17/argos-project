@@ -41,6 +41,11 @@ export const PET_CARD_UI = {
 const NOTICE_VARIANT: Readonly<Record<'ok' | 'info' | 'err', StatusVariant>> = { ok: 'success', info: 'guide', err: 'error' };
 type Notice = { readonly kind: 'ok' | 'info' | 'err'; readonly text: string } | null;
 
+/** Aviso y «Reintentar foto» solo ante un fallo real de la foto de una mascota que SÍ tiene foto cargada (`avatarVersion` presente); sin foto nunca. */
+export function photoFailureVisible(photoReady: boolean, failedLoading: boolean, avatarVersion: number | null): boolean {
+  return photoReady && failedLoading && avatarVersion !== null;
+}
+
 export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false }: { readonly profile: PetProfile; readonly age: ComputedAge | null; readonly qrSvg?: string | null; /** M-02 (Neo): tarjeta de emergencia desactivada; avisa que los PNG ya descargados conservan un QR que ya no funciona. */ readonly qrCardOff?: boolean }): JSX.Element {
   const hasChip = typeof profile.microchipId === 'string' && profile.microchipId.trim() !== '';
   const [includeChip, setIncludeChip] = useState(false);
@@ -86,7 +91,7 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false 
     [profile, age, includeChip, includeBirth, hasChip, qrSvg],
   );
   const photoReady = photo !== null && photo.key === photoKey;
-  const photoFailed = photoReady && photo.failed;
+  const photoFailed = photoFailureVisible(photoReady, photoReady && photo.failed, avatarVersion);
 
   useEffect(() => {
     if (!photoReady) return;

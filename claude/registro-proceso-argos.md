@@ -5543,3 +5543,4 @@
 - 2026-12-13 keymaker: lote Neo ítem 5 asterisco requerido text-danger (>=5,3:1).
 - 2026-12-13 keymaker: lote Neo ítem 6 copy «Olvidé mi contraseña» (specs/023 pendiente /architect).
 - 2026-12-13 keymaker: lote Neo ítem 8 foto de acción visible en tarjeta del dueño (CardEntryPhoto).
+- 2026-12-13 keymaker: lote Neo ítem 9 carné sin foto sin aviso (404=none + guardia).
