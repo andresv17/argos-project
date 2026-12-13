@@ -1,0 +1,8 @@
+# Veredicto Oracle — commits 60abfdc, fc2c5f9, f8e9fca (2026-12-11, etapa 1, MAX_RETRY=1)
+Veredicto: PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA; 1 BAJA; 2 INFO).
+- Alcance: ningun commit incluye el WIP de Neo (settings.json, FinderContactsPanel.tsx, finder-contact-texts.ts, notification-routes.ts, t3656). app-config.ts, server.ts y care-photo-view.ts NO tienen cambios sin commitear en el arbol (git status limpio en esas rutas): no hay solapamiento; los commits reflejan el arbol.
+- Commit 2: app-config.ts:648 `env[...] === 'true'` (fail-closed, defecto OFF); workflow fija ARGOS_CARE_PHOTO_ENABLED=true junto a ARGOS_SHARE_PETS_CREATE_ENABLED; terraform/ intacto. Test fail-closed valido (7 valores no-true -> false; 'true' -> true; ejercita loadAppConfig real).
+- Commits 1 y 3: solo clases CSS (sin cambios de texto/logica/estructura); iconos con stroke-terracota (svg), no text-terracota; rojo = bg-danger.
+- Gates: tsc OK; vitest 5 archivos: 4 pasan, 170/173 tests (t3696, deploy-argos-workflow, app-config, t2753 verdes); t1407 3 fallos IDENTICOS a 8365581 (pet-card-render.ts, NovedadesPage.tsx:100, NotificationEmailPreferences.tsx:127/159, PasswordResetPage.tsx:162) = preexistentes; verify-oracles 1250 archivos, 0 debiles; traceability 023 201/201, pureza 0.
+- INV-ARCH-006: confirmado, fallaba en 8365581 (carePhotoEnabled:false sin contraparte en el ejemplo); commit 2 lo repara.
+Hallazgos: BAJA — app-config.spec.ts excluye ARGOS_CARE_PHOTO_ENABLED del paridad con .env.example (aceptable, documentado; .env.example ahora la activa sin comentar, local copia true). INFO — t1407 preexistente (5 ofensores fuera de alcance). INFO — pendiente Politica de Privacidad H-RAMA-FOT-03 (decision de Neo, ya declarada).
