@@ -12,6 +12,8 @@ export const isVetKey = (key: string): key is VetKey => (VET_KEYS as readonly st
 
 export const VET_CARD_TITLE = 'Asistente IA veterinario';
 export const VET_CARD_PURPOSE = 'Interruptor y cupo del asistente de la vista compartida con el veterinario. Es independiente de «Asistente IA»; los cambios se aplican de inmediato.';
+export const VET_ENABLED_TEXT = 'Asistente para veterinarios habilitado';
+export const VET_DISABLED_TEXT = 'Asistente para veterinarios deshabilitado';
 export const VET_TOGGLE_HINT_OFF = 'Mientras esté deshabilitado la sección desaparece de la vista compartida y la ruta responde como un enlace inexistente.';
 export const VET_TOGGLE_HINT_ON = 'Quien abra un enlace vigente podrá preguntar al asistente, dentro del cupo por enlace y por conexión y de los topes de gasto.';
 export const VET_SAVED_SUFFIX = 'guardado.';

@@ -12,6 +12,8 @@ export const isSuggestionsKey = (key: string): key is SuggestionsKey => (SUGGEST
 
 export const SUGGESTIONS_CARD_TITLE = 'Sugerencias';
 export const SUGGESTIONS_CARD_PURPOSE = 'Interruptor y cupos de la sección de sugerencias del portal; la cabecera se edita en la sección Sugerencias. Los cambios se aplican de inmediato.';
+export const SUGGESTIONS_ENABLED_TEXT = 'Sugerencias habilitadas';
+export const SUGGESTIONS_DISABLED_TEXT = 'Sugerencias deshabilitadas';
 export const SUGGESTIONS_TOGGLE_HINT_OFF = 'Mientras estén deshabilitadas la sección desaparece por completo del portal y nadie puede enviar ni ver sugerencias en la zona pública.';
 export const SUGGESTIONS_TOGGLE_HINT_ON = 'Las personas con sesión podrán enviar sugerencias, dentro de sus cupos, y la zona pública mostrará lo que esté planeado o en curso.';
 export const SUGGESTIONS_SAVED_SUFFIX = 'guardado.';
