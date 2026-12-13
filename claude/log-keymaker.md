@@ -5788,3 +5788,6 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - 2026-12-13 [keymaker] t3618: fallo preexistente (7/9) por el `h3` de «Avisar de una versión por correo» que el parser contaba como 7ª tarjeta y robaba las 6 filas de invitaciones/verificación a «Parámetros generales».
   Fix solo en el parser de `labelsByCard`: un `h3` abre tarjeta únicamente si su título está en los seis del prototipo (constante CARD_TITLES). Aserciones intactas (6 tarjetas, filas, nombres y orden).
   t3618 9/9, t3715 9/9, t3772 6/6; tsc limpio; verify-oracles CUMPLE (0 débiles).
+- 2026-12-13 [keymaker] cierre local 023: bump 1.4.0 (29bcf28), hechos fijos (6aaaaf1), trazabilidad REQ-AUT23-015/EDGE-023-031/SC-023-015 (6db3072); 1.er test:gate: 25 fallos, todos pines viejos o deuda de 023.
+  Correcciones por archivo: pines de conteo (5eb7e06), verificacion sin temporizador en UI y carne con browserFetch (bcaab30, e42a595), listas de migraciones SQLite 0080..0081 (3c11c54), t2406/t3263/t2538 (cupo 66, v46, /password-reset en clase 403 generico).
+  t2538: sin hueco de origen/CSRF; la ruta /users/:userRef/password-reset vive en admin-governance.routes.ts:40 y responde 403 generico como /deactivate.

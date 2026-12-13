@@ -5556,3 +5556,4 @@
 - 2026-12-13 keymaker: t2536 exención estática por ruta (no por archivo) en email-lists.routes.ts + oráculo de sensibilidad; GET/PUT email-subscriptions vigiladas; t2536 22/22 verdes, commit 5decca7.
 - 2026-12-13 keymaker: VerifyEmailPage verifica una sola vez en StrictMode (+t3811b); Correo de Tipi sin Disclosure anidado; PasswordReset/baja-correo revisados sin defecto. t3618 2/9 rojo preexistente en HEAD.
 - 2026-12-13 keymaker: t3618 acotado el parser a las seis tarjetas del prototipo (h3 ajeno ya no cuenta); 9/9, t3715 9/9, t3772 6/6; tsc y oráculos limpios.
+- 2026-12-13 keymaker: cierre local 023 (bump 1.4.0, hechos fijos, pines y migraciones corregidos, t2538 sin hueco de seguridad); 1.er test:gate 25 fallos de pines, 2.º gate al reportar.
