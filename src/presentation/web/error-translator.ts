@@ -8,7 +8,7 @@
  *
  * @implements REQ-BUG17-003, INV-BUG17-003, AD-17-02, ERR-INTERNAL-UNEXPECTED
  */
-import { ERROR_CATALOG, type ErrorCode } from '../../generated/v42/errors/error-codes.ts';
+import { ERROR_CATALOG, type ErrorCode } from '../../generated/v46/errors/error-codes.ts';
 
 export type { ErrorCode };
 
