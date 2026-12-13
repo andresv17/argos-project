@@ -5567,3 +5567,4 @@
 - 2026-12-13 Oracle: veredicto etapa 2 cierre 023 PASS CON CONDICIONES (gate limpio, 0 fallos); claude/veredicto-oracle-etapa2-cierre-023-2026-12-13.md
 - 2026-12-13 morpheus: cierre de sesion. 023 @ a62f371 sin push; test:gate limpio y oracle etapa 2 PASS CON CONDICIONES. Bloqueo de push: 3 contratos APPROVED sin trackear + specs/** y WIP sin commitear. Handover: claude/handover-morpheus-2026-12-13.md.
 - 2026-12-13 morpheus: sesión iniciada; leído handover 2026-12-13, registro y git (023 @ a62f371, sin push). Retomo por decisiones 1..5 de Neo.
+- 2026-12-13 morpheus: ensayo PG 0067..0077 OK (77 aplicadas, idempotente, 80/80 suites PG 023). Log claude/ensayo-pg-0067-0077-2026-12-13.log.
