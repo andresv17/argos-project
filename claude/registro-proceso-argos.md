@@ -5549,3 +5549,4 @@
 - 2026-12-13 keymaker: migraciones 0077 (PG) y 0081 (SQLite) de user_existence_trace: reserved_until, deletion_reason, índice único parcial; isUsernameReserved(key, now).
 - 2026-12-13 keymaker: T3832/T3830 TEST_ACCOUNT + deletionReason persistido y expuesto; motivo siempre visible en detalle de UsersPanel.
 - 2026-12-13 keymaker: T3835 POST /account/email/verification (202 uniforme, bandera apagada emite, IP 10/h y 60 s por cuenta).
+- 2026-12-13 keymaker: T3836 «Mi cuenta» con «Sin verificar» y «Verificar correo» siempre visible; mensaje uniforme y enfriamiento.

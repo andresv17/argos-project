@@ -5768,3 +5768,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - 2026-12-13 [keymaker] FRENTE A T3835 (account-email-verification 0.1.0 APPROVED): POST /api/account/email/verification con sesión y CSRF (restringida = 403 ERR-ACC-FORBIDDEN, patrón de /account/*), solo sobre request.userId, cuerpo con propiedades = 422, 202 vacío uniforme con no-store.
   RequestOwnEmailVerificationUseCase: emite con email.verification_required apagada (token de un solo uso, solo hash, 24 h, envío tras la respuesta); límite por IP 10/h (InvitationIpLimiter) y enfriamiento 60 s con latestCreatedAt (lectura aditiva en puerto, sqlite, postgres y memory). password-reset-use-cases y approvalBlockedByVerification sin cambios.
   Spec nuevo t3835 (8) + t3810 (8) + cov23 verificación (11) verdes. t2536 falla por rutas ajenas (care-links/photo y email/unsubscribe), no por esta.
+
+- 2026-12-13 [keymaker] FRENTE A T3836: componente AccountEmailVerification (vista pura + sección) en «Mi cuenta» sobre el correo local; «Sin verificar» + botón «Verificar correo» SIEMPRE (la SPA no lee la bandera), «Verificado» sin botón, sin correo local no se muestra.
+  Tras pulsar llama la ruta nueva por el cliente tipado v46 (requestOwnEmailVerification en self-emails.ts) y muestra mensaje uniforme sin revelar envío; enfriamiento visible de 60 s o el Retry-After del 429 (límite por IP: mensaje de error, sin segundos).
+  Spec nuevo t3836 (7) + t3803 (5) + t3811 (4) verdes; tsc limpio.

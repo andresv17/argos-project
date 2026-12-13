@@ -43,3 +43,25 @@ export async function setPrimaryEmail(api: AccountApi, source: PrimaryEmailSourc
   if (emails === null) throw new Error('respuesta de correo principal inválida');
   return emails;
 }
+
+/** Resultado de pedir el enlace de verificacion del correo local (T3836, account-email-verification 0.1.0): el 202 es SIEMPRE el mismo, haya o no envio, y la interfaz no distingue. */
+export type VerificationRequestOutcome =
+  | { readonly kind: 'REQUESTED' }
+  /** 429: enfriamiento de la cuenta (<= 60 s) o limite por IP (espera larga); `retryAfterSeconds` viene de `Retry-After`. */
+  | { readonly kind: 'COOLDOWN'; readonly retryAfterSeconds: number }
+  | { readonly kind: 'FAILED' };
+
+/** `POST /account/email/verification` por el cliente tipado (sesion y CSRF; sin cuerpo). Nunca lanza: red caida o rechazo = `FAILED`. */
+export async function requestOwnEmailVerification(api: AccountApi): Promise<VerificationRequestOutcome> {
+  try {
+    const result = await api.POST('/account/email/verification', { params: { header: { 'X-Argos-Request': '1' } } });
+    if (result.response.status === 202) return { kind: 'REQUESTED' };
+    if (result.response.status === 429) {
+      const seconds = Number(result.response.headers.get('retry-after'));
+      return { kind: 'COOLDOWN', retryAfterSeconds: Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 60 };
+    }
+    return { kind: 'FAILED' };
+  } catch {
+    return { kind: 'FAILED' };
+  }
+}

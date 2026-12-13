@@ -25,6 +25,7 @@ import { TimeZoneSelect } from '../components/TimeZoneSelect.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { AccountBirthDateSection } from '../components/AccountBirthDate.tsx';
+import { AccountEmailVerificationSection } from '../components/AccountEmailVerification.tsx';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
 import { EmailInvitationsSection } from '../components/EmailInvitations.tsx';
 import { NotificationPreferences } from '../components/NotificationPreferences.tsx';
@@ -233,6 +234,7 @@ function ProfileSection(): JSX.Element {
         </div>
       </form>
       <AccountBirthDateSection />
+      <AccountEmailVerificationSection />
       <EmailsBlock />
     </section>
   );
