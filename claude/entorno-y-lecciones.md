@@ -44,3 +44,10 @@
 - **Pruebas en bloques intermedios:** solo los `.spec.ts` del bloque o módulo tocado, o `npx vitest run --changed`. Prohibido en bloques intermedios lanzar suites completas, carpetas enteras (`tests/integration/`, `tests/security/`) o `npm run test:gate` antes del cierre final y de las pruebas manuales de Neo.
 - **Incidente 2026-12-10:** pruebas amplias siguieron corriendo tras orden de detención y obligaron a apagar el equipo. Ante "detén", parar por PID/task id lo lanzado, verificar con `ps` y no relanzar sin orden.
 - **Migraciones — numeración de SQLite vs PG (decisión existente, no error):** desde la 023 la numeración de SQLite va 4 por delante de la de PostgreSQL (p. ej. `pet_finder_contacts` = PG `0067` / SQLite `0071`; `email_invitations` = PG `0063` / SQLite `0067`). Cada par se documenta en el encabezado («Equivale a la NNNN de …») y en `schema-parity.spec.ts`. Los specs de migraciones filtran por prefijo, nunca por posición desde el final de la lista.
+
+## Feature 023 — hechos fijos (2026-12-13)
+- **Correo real en local:** Resend plan Free con `tipi.pet` verificado en Cloudflare DNS; envío real con `EMAIL_DRIVER=resend`.
+- **Cifrado de correo de invitaciones:** secreto `argos-invite-email-enc-key` en Secret Manager; recurso `invite_email_enc_key` en `terraform/secret_manager.tf`.
+- **Migraciones 023:** PG 0075..0077; SQLite 0080..0081.
+- **Username:** la reserva de 30 días es independiente del historial de 36 meses.
+- **`DEUDA-023-AUDIT-HMAC`:** ACCOUNT_DELETE guarda hash sin clave del perfil; se corrige en un PR aparte.
