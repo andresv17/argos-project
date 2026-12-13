@@ -6,7 +6,7 @@
  *
  * @implements REQ-AUT23-015, EDGE-023-031, INV-023-004, SC-023-015
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createAccountApi } from '../api.ts';
 import { readSelfEmails, requestOwnEmailVerification, type VerificationRequestOutcome } from '../self-emails.ts';
 import { useSession } from '../session.tsx';
@@ -17,9 +17,9 @@ export const VERIFICATION_SENT_MESSAGE = 'Si el correo puede verificarse, te env
 export const VERIFICATION_FAILED_MESSAGE = 'No se pudo pedir el enlace. Intenta de nuevo en un momento.';
 export const VERIFICATION_COOLDOWN_SECONDS = 60;
 
-/** Texto del enfriamiento visible; el limite por IP (espera larga) no promete segundos exactos. */
+/** Texto estatico del enfriamiento (sin cuenta atras: INV-AUTH2-002 prohibe temporizadores en la UI); el limite por IP (espera larga) no promete segundos exactos. */
 export function cooldownText(seconds: number): string {
-  return seconds > VERIFICATION_COOLDOWN_SECONDS ? 'Hiciste muchos intentos. Vuelve a intentarlo más tarde.' : `Podrás pedir otro enlace en ${seconds} s.`;
+  return seconds > VERIFICATION_COOLDOWN_SECONDS ? 'Hiciste muchos intentos. Vuelve a intentarlo más tarde.' : 'Puedes pedir otro enlace en 1 minuto.';
 }
 
 export const VERIFICATION_WAIT_MESSAGE = 'Espera un momento antes de volver a pedirlo.';
@@ -53,7 +53,7 @@ export function AccountEmailVerificationView({ address, verified, busy, cooldown
       </p>
       {verified ? null : (
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" variant="secondary" disabled={busy || waiting} onClick={onRequest}>
+          <Button type="button" variant="secondary" disabled={busy} onClick={onRequest}>
             Verificar correo
           </Button>
           {waiting ? <p className="text-sm text-text-muted">{cooldownText(cooldownSeconds)}</p> : null}
@@ -72,12 +72,6 @@ export function AccountEmailVerificationSection(): JSX.Element | null {
   const [cooldown, setCooldown] = useState(0);
   const [notice, setNotice] = useState<AccountEmailVerificationViewProps['notice']>(null);
 
-  useEffect(() => {
-    if (cooldown <= 0) return undefined;
-    const timer = setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
-    return () => clearTimeout(timer);
-  }, [cooldown]);
-
   const emails = readSelfEmails(user);
   if (emails === null || emails.local === null) return null;
   const apply = (outcome: VerificationRequestOutcome): void => {
@@ -93,7 +87,7 @@ export function AccountEmailVerificationSection(): JSX.Element | null {
     }
   };
   const request = (): void => {
-    if (busy || cooldown > 0) return;
+    if (busy) return; // el enfriamiento lo impone el servidor (429 con Retry-After); la UI no tiene temporizador
     setBusy(true);
     setNotice(null);
     void requestOwnEmailVerification(api)
