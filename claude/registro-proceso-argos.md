@@ -5552,3 +5552,4 @@
 - 2026-12-13 keymaker: T3836 «Mi cuenta» con «Sin verificar» y «Verificar correo» siempre visible; mensaje uniforme y enfriamiento.
 - 2026-12-13 keymaker: M-1 (texto admin reserva 30 días + comentarios) listo; tsc limpio, t3580 15 y t3830 10 verdes.
 - 2026-12-13 keymaker: B-1 (429 sin promesa de envío) listo; t3836 8 verdes.
+- 2026-12-13 keymaker: t2536 PUBLIC_BY_DESIGN +4 rutas (Neo) y email-lists.routes.ts exento en el barrido estático; t2536 21/21 verdes.

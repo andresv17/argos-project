@@ -106,6 +106,10 @@ const PUBLIC_BY_DESIGN: ReadonlySet<string> = new Set([
   'POST /api/care-links/open', // capacidad: token de cuidador temporal
   'POST /api/care-links/log',
   'POST /api/care-links/log/revert',
+  'POST /api/care-links/photo', // 023 (T3693): foto del cuidador por enlace; capacidad por enlace (el token viaja en el cuerpo), sin sesion de usuario; respuesta uniforme sin cuenta (confirmado por Neo 2026-12-13)
+  'POST /api/email/unsubscribe', // 023: baja en un clic RFC 8058; token HMAC en la consulta o el cuerpo; 204 o 404 uniforme (confirmado por Neo 2026-12-13)
+  'POST /api/email/unsubscribe/validate', // 023: validacion HMAC del token del tema; publico por diseno (confirmado por Neo 2026-12-13)
+  'POST /api/email/webhooks/:provider', // 023: autentica por firma del proveedor (no cookie); 202 o 401 uniforme (confirmado por Neo 2026-12-13)
 ]);
 const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
 const UUID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa99';
@@ -167,7 +171,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 /** Archivos cuyas rutas `/api` son publicas por diseno o las protege una puerta propia (admin: `admin-gate.ts`; capacidad por token). */
-const STATIC_EXEMPT_FILES = ['auth.routes.ts', 'google-auth.routes.ts', 'about.routes.ts', 'suggestions-public.routes.ts', 'version.routes.ts', 'public-metrics.routes.ts', 'email-invitations-public.routes.ts', 'email-verification.routes.ts', 'password-reset.routes.ts', 'shared.routes.ts', 'care-links.routes.ts', 'emergency.routes.ts', 'admin.routes.ts', 'admin-disputes.routes.ts', 'admin-governance.routes.ts', 'scene-worker.routes.ts', 'maintenance-routes.ts', 'ops-routes.ts', 'admin-credential.routes.ts', 'admin-profile.routes.ts'];
+const STATIC_EXEMPT_FILES = ['auth.routes.ts', 'google-auth.routes.ts', 'about.routes.ts', 'suggestions-public.routes.ts', 'version.routes.ts', 'public-metrics.routes.ts', 'email-invitations-public.routes.ts', 'email-verification.routes.ts', 'email-lists.routes.ts', 'password-reset.routes.ts', 'shared.routes.ts', 'care-links.routes.ts', 'emergency.routes.ts', 'admin.routes.ts', 'admin-disputes.routes.ts', 'admin-governance.routes.ts', 'scene-worker.routes.ts', 'maintenance-routes.ts', 'ops-routes.ts', 'admin-credential.routes.ts', 'admin-profile.routes.ts'];
 
 describe('T2536 [REQ-SEC18-001] cada declaracion `app.<verbo>("/api/...")` de `routes/` lleva su puerta de sesion `onRequest` (analisis estatico)', () => {
   it('ninguna ruta con literal `/api/**` fuera de los archivos publicos por diseno omite `onRequest`', () => {

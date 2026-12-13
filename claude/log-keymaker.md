@@ -5776,3 +5776,6 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
   Comentarios alineados a «reserva 30 días; historial/purga 36 meses» en user-existence-trace-maintenance.ts, maintenance-use-cases.ts y domain user-existence-trace.ts. Sin cambio de lógica.
 - 2026-12-13 [keymaker] AJUSTE B-1 de /oracle: el 429 con espera <= 60 s ya no muestra VERIFICATION_SENT_MESSAGE; usa VERIFICATION_WAIT_MESSAGE «Espera un momento antes de volver a pedirlo.» vía cooldownNotice() (pura, exportada).
   Spec t3836 (+1 caso, 8 verdes): texto exacto, ausencia del texto de envío y de «enlace/bandeja»; >60 s sigue siendo el error del límite por IP. tsc limpio, oráculos y trazabilidad CUMPLE.
+- 2026-12-13 [keymaker] t2536: PUBLIC_BY_DESIGN +4 rutas confirmadas por Neo (POST /api/care-links/photo, /api/email/unsubscribe, /api/email/unsubscribe/validate, /api/email/webhooks/:provider); claves = `METODO ruta` con `:provider` tal cual la imprime Fastify.
+  El barrido estático (3) también marcaba email-lists.routes.ts: añadido a STATIC_EXEMPT_FILES (mismo archivo; rutas públicas por diseño).
+  Solo t2536: 21/21 verdes.
