@@ -5750,3 +5750,5 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - 2026-12-13 [keymaker] LOTE Neo ítem 9 (BUG): aviso «Reintentar foto» del carné solo ante fallo real de foto existente. loadPetCardPhoto: 404 => 'none' (antes 'failed'); photoFailureVisible exige avatarVersion != null.
   Causa exacta no reproducible solo por lectura (el código ya daba 'none' sin avatarVersion); se cubren las dos vías: version obsoleta/404 y guardia en el componente. t3674-render ajustado (404 => none, 503 => failed).
   Spec lote-13dic-item9 (3) + t3674-render (15) + t3674-ficha (11) + t3692 (7) verdes; tsc limpio.
+
+- 2026-12-13 [keymaker] LOTE Neo: verify-oracles marcó toBeDefined débil en spec ítem 4; sustituido por toContain(marker). Ítem 7 BLOQUEADO (MEDIA-2 /trinity aceptado por Neo + REQ-AUT23-010/INV-023-004 "apagado no escribe nada"; requiere /architect y contrato).

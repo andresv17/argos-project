@@ -22,7 +22,7 @@ describe('cabecera de cada pestaña de /admin con el mismo margen superior', () 
     const line = readFileSync(`src/presentation/admin/${file}`, 'utf8')
       .split('\n')
       .find((l) => l.includes('<section') && l.includes(marker));
-    expect(line, `${file} sin <section ${marker}>`).toBeDefined();
+    expect(line, `${file} sin <section ${marker}>`).toContain(marker);
     expect(line).toMatch(/className="[^"]*\bmt-6\b/);
   });
 });
