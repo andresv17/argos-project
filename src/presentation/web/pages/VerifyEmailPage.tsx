@@ -30,24 +30,28 @@ export function VerifyEmailPage(): JSX.Element {
   const [password, setPassword] = useState('');
   const [resent, setResent] = useState<'idle' | 'sent' | 'failed'>('idle');
   const [busy, setBusy] = useState(false);
+  // El token se lee UNA vez al montar (en el primer render, antes de que el efecto borre el fragmento): en StrictMode el efecto corre dos veces y la segunda ya no vería el hash.
+  const [token] = useState<string | null>(() => (typeof window === 'undefined' ? null : readVerificationToken(window.location.hash)));
+  // La verificación se dispara UNA sola vez por montaje: la promesa vive en un ref, que sobrevive al doble montaje de StrictMode.
+  const verification = useRef<Promise<void> | null>(null);
   useEffect(() => {
     titleRef.current?.focus();
-    const token = readVerificationToken(window.location.hash);
     if (token === null) {
       setState('none');
       return;
     }
     // El token sale de la URL en cuanto se lee (no queda en el historial ni en Referer).
-    window.history.replaceState(null, '', window.location.pathname);
+    if (window.location.hash !== '') window.history.replaceState(null, '', window.location.pathname);
+    verification.current ??= api.verifyEmail(token);
     let live = true;
-    api
-      .verifyEmail(token)
-      .then(() => live && setState('ok'))
-      .catch(() => live && setState('invalid'));
+    verification.current.then(
+      () => live && setState('ok'),
+      () => live && setState('invalid'),
+    );
     return () => {
       live = false;
     };
-  }, [api]);
+  }, [api, token]);
   const onResend = (event: FormEvent): void => {
     event.preventDefault();
     setBusy(true);
