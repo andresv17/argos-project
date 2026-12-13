@@ -5805,3 +5805,4 @@ HEAD ab7dce6, 392 sobre origin/main, sin push. Logos PAUSE_NEO 300/300 (no tocad
 Sesión iniciada por Neo. Estado verificado en disco: rama 023 @ a62f371, 456 commits sobre origin/main, sin push. Sin cambios de código desde el handover. Bloqueo de push vigente (3 contratos APPROVED sin trackear, specs/** y WIP de Neo sin commitear). Espero decisión de Neo sobre commits.
 
 - 2026-12-13 morpheus: ensayo PG real 0067..0077 (Docker, postgres:16, TLS autofirmado con NODE_EXTRA_CA_CERTS, sin cambiar la validación sslmode=require): 77 migraciones aplicadas, 2.ª corrida sin pendientes, 0077 con reserved_until/deletion_reason/índice parcial. Suites PG 023 (6 archivos): 80/80 verdes. Log: claude/ensayo-pg-0067-0077-2026-12-13.log.
+- 2026-12-13 morpheus: push 023 a origin; PR #185 en borrador (sin merge). Oracle Bloque G PASS CON CONDICIONES. Terraform bloqueado (ADC y secretos) pendiente de Neo.

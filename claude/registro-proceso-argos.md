@@ -5568,3 +5568,6 @@
 - 2026-12-13 morpheus: cierre de sesion. 023 @ a62f371 sin push; test:gate limpio y oracle etapa 2 PASS CON CONDICIONES. Bloqueo de push: 3 contratos APPROVED sin trackear + specs/** y WIP sin commitear. Handover: claude/handover-morpheus-2026-12-13.md.
 - 2026-12-13 morpheus: sesión iniciada; leído handover 2026-12-13, registro y git (023 @ a62f371, sin push). Retomo por decisiones 1..5 de Neo.
 - 2026-12-13 morpheus: ensayo PG 0067..0077 OK (77 aplicadas, idempotente, 80/80 suites PG 023). Log claude/ensayo-pg-0067-0077-2026-12-13.log.
+- 2026-12-13 /link: Terraform 023 BLOQUEADO en init (sin ADC para backend gcs argos-av-2026-tfstate); sin plan ni apply. Ver claude/log-link.md.
+- 2026-12-13 [oracle] Bloque G 21ec334: PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA; BAJA H-1 fila 'Borrarlo antes' eliminada, INFO H-2/H-3). tsc, 5 specs (169), oracles y trazabilidad 023 verdes; sin contratos/generated. Ver claude/veredicto-oracle-bloque-g-21ec334-2026-12-13.md
+- 2026-12-13 morpheus: push 023 + PR #185 (borrador). Terraform pendiente de ADC/secretos.
