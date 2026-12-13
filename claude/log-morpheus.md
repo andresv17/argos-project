@@ -5696,3 +5696,110 @@ HEAD b48ce13, 283 sobre origin/main, sin push. Logos detenido. 43 entradas sin c
 
 ## 2026-12-11 — CIERRE DE SESIÓN (orden de Neo)
 HEAD ab7dce6, 392 sobre origin/main, sin push. Logos PAUSE_NEO 300/300 (no tocado). WIP de Neo sin commitear (5 archivos). Bloques H, I (apagado), J, K cerrados; trazabilidad estricta CUMPLE 201/201. Pendiente: decisiones 1..4 de Neo, [HUM], bump 1.4.0 y test:gate solo tras su orden. Handover actualizado.
+
+## 2026-12-11 — Inicio de sesión
+- Leídos handover 2026-12-11, bus, entorno y git. HEAD 6bf94ef, WIP de Neo intacto (5 archivos), Logos no tocado. Sin despachos.
+
+## 2026-12-11 — Logos encendida
+- logos.json auto-inicializado 0/10 IN_PROGRESS. Directiva: reportar estado. Sin despachos; reporte = el de inicio de sesión (decisiones 1..4 y HUM pendientes).
+
+## 2026-12-11 — Decisiones 1..4 de Neo (Logos, iter 2)
+- H-CONS-12: 0.3.0 (0.2.0 ya vigente). Foto: visible en selector del cuidador e historial del dueño. A1..A10 a revisión legal externa. Sección 4 con T3808. Registrado en borrador consolidado (sección «Decisiones de Neo»). Sin src, sin [x], sin push.
+
+## 2026-12-11 — Rechazo visual de Neo
+- Neo rechaza estilo de /novedades (Bloque J) y carné (Bloque H). Orden: /sati rehace prototipos desde ADN-superdesign.md y tailwind.config.ts, capturas 320/1024/1280 antes de keymaker. Sin src, sin bump, sin test:gate, sin push.
+
+## 2026-12-11 — Ajuste de copy de Neo
+- Eliminar el texto de cabecera de /novedades (NovedadesPage.tsx:20 y prototipo index.html:16). Enviado a /sati (agente a1ee9bfdf4f524697) dentro del rediseño. Sin src.
+
+## 2026-12-11 — Rechazo visual 2 de Neo
+- Neo rechaza crema dominante y mezcla verde/crema. Devuelto a /sati: dos alternativas (A/B) por pieza, capturas 320/1024/1280, sin src.
+
+## 2026-12-11 — Contraste lima
+- A y B casi idénticas (diferencias: cabecera, anillo, hover). Neo pide contraste lima: /sati entrega C. Sin src.
+
+## 2026-12-11 — Elección B
+- Neo: B con anillo lima. Keymaker porta B a src (commit local, gates etapa 1). Pendiente /oracle y escaneo real del QR.
+
+## 2026-12-11 — Orden estética ambos portales
+- Ring terracota→lima en todo; chat IA a paleta Superdesign (fondo, burbujas usuario/asistente). Sin texto de cabecera. Cola: sati mapea paleta chat desde ADN; keymaker aplica; oracle valida. Espera commit de keymaker del port B.
+
+## 2026-12-11 — Port B entregado
+- e0e3ea4 (keymaker). Oracle en curso. Sati: paleta chat. Anillo lima global después del veredicto.
+
+## 2026-12-11 — Oracle e0e3ea4
+- PASS. Fallos ui-invitation-logs preexistentes (INV-AUTH2-002): deuda antes de test:gate. Keymaker: anillos decorativos a lima; foco terracota.
+
+## 2026-12-11 — Inventario anillos
+- 0 decorativos con ring-terracota; 166 de foco. Consulta a Neo sobre border/bg terracota de selección.
+
+## 2026-12-11 — Orden de Neo
+- Solo anillos. Sin decorativos terracota: no se cambia nada más. Chat IA sigue pendiente de elegir A o B.
+
+## 2026-12-11 — Chat aprobado
+- Familia A. Keymaker aplica cambios de estética en AssistantChat y SharedAssistant. Commit local; luego oracle.
+
+## 2026-12-11 — Chat aplicado
+- 8365581. Oracle en curso. Decisión de Neo: hover Enviar.
+
+## 2026-12-11 — Texto de Novedades
+- 1.3.0 publicada solo con foto y enlace veterinario. Carné y correo (023) van en 1.4.0 (sin bump). Asistente: 022 desplegado según commits (driver real). Propuesta de texto enviada a Neo; 024 sin spec en specs/. Sin cambios en content/novedades.json.
+
+## 2026-12-11 — Pedidos de Neo
+- Foto cuidador: pedido habilitar; alcance pendiente (local/prod). Tarjeta vacunación: sati prototipo (vacunacion-a.html). Novedades: texto final pendiente de alcance foto.
+
+## 2026-12-11 — Activación foto y tarjeta aprobada
+- Orden Neo: activar foto cuidador en todo; tarjeta vacunación aprobada. Keymaker en curso (2 commits). Oracle después. Riesgos abiertos reportados a Neo.
+
+## 2026-12-11 — Emergencia activa verde
+- Origen: 964219c (feat 020). Propuesta rojo. Pendiente aprobación Neo.
+
+## 2026-12-11 — Insignia hero
+- Encolado a keymaker: Emergencia roja (danger), tras commit 2.
+
+## 2026-12-11 — 3 commits entregados
+- 60abfdc, fc2c5f9, f8e9fca. Oracle en curso.
+
+## 2026-12-11 — Correo invitado hasheado
+- Diseño: solo HMAC del correo. Sin localizar la pantalla donde se ve el hash. Pedido a Neo la ubicación exacta.
+
+## 2026-12-11 — Foto ON por defecto
+- Keymaker a27fd23: default ON. Corregido: H-ORC-FOT-01 cerrado (log-oracle 1959).
+
+## 2026-12-11 — b2eb19c
+- Oracle en curso. Comentarios desfasados pendientes.
+
+## 2026-12-11 — Oracle b2eb19c
+- PASS CON CONDICIONES. Comentarios desfasados a corregir. Correo cifrado: pendiente confirmación.
+
+## 2026-12-11 — Foto de la acción sin borrado
+- Regla: historial permanente; ven dueño y quien la subió. Architect en docs; keymaker después.
+
+## 2026-12-11 — Decisiones foto
+- Propietarios; sigue asociada a la rutina; default autoría genérica. Architect ajusta docs.
+
+## 2026-12-11 — Respuestas de Neo
+- b sí, c aprobado, d cifrado sí, e forest (ya es el Button), f no push. Architect a6050cf en docs.
+
+## 2026-12-12 — Firmas
+- 0.2.0 foto y email-invitations 0.2.0 APPROVED. Trinity valida cifrado; luego keymaker.
+
+## 2026-12-12 — Commits foto y cifrado
+- 3ea27b9 y 62f19db. Oracle en curso.
+
+## 2026-12-12 — Decisiones 4 puntos
+- Deshacer borra; textos aprobados; PG obligatorio pre-deploy; secreto ENC_KEY vía /link.
+
+## 2026-12-12 — Inicio de sesión
+- Lectura de bus, handover 2026-12-11, tasks 023 y git. Rama actual perf/audit-quick-wins-023 @ 5ca0e15 (5 commits perf/audit sobre 3bcf6c5). WIP de Neo sin commitear (FinderContactsPanel, finder-contact-texts, notification-routes, t3656). Sin tocar logos.
+
+## 2026-12-13 — Logos encendida por orden de Neo
+- Canal reanudado de PAUSE_NEO a IN_PROGRESS (iteracion 4/200). Mensaje de cierre escrito en el canal: [HUM] cerrado en 7dd3c0e, plan de cierre 023 (T3794, T3791, T3792, T3793, T3796) y pasos de Neo para PG real y terraform. Sin push, sin test:gate, sin bump.
+
+## 2026-12-13 — Cierre de sesión
+- HEAD 023 @ a62f371 sin push. test:gate limpio (14576 pass, 0 fail). /oracle etapa 2 PASS CON CONDICIONES. Handover en claude/handover-morpheus-2026-12-13.md.
+- Bloqueo de push: 3 contratos APPROVED sin trackear (admin-users-0.1.3, account-email-verification-0.1.0, auth-password-reset-0.1.1) que compile-contracts.sh referencia; specs/** y WIP de Neo sin commitear.
+- Desliz propio: leí logos.json (solo lectura, estado OFF) en modo manual durante el cierre. Sin escritura.
+
+## 2026-12-13 — Despertar
+Sesión iniciada por Neo. Estado verificado en disco: rama 023 @ a62f371, 456 commits sobre origin/main, sin push. Sin cambios de código desde el handover. Bloqueo de push vigente (3 contratos APPROVED sin trackear, specs/** y WIP de Neo sin commitear). Espero decisión de Neo sobre commits.

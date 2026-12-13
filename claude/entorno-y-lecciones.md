@@ -51,3 +51,4 @@
 - **Migraciones 023:** PG 0075..0077; SQLite 0080..0081.
 - **Username:** la reserva de 30 días es independiente del historial de 36 meses.
 - **`DEUDA-023-AUDIT-HMAC`:** ACCOUNT_DELETE guarda hash sin clave del perfil; se corrige en un PR aparte.
+- **`DEUDA-023-VERIFICAR-COOLDOWN-UI`:** `AccountEmailVerification.tsx:72`, el texto de espera de «Verificar correo» no decrementa. Aprobada por Neo como deuda; máximo para Feature 024.

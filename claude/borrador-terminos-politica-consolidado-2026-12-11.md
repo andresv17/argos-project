@@ -238,3 +238,9 @@ Marcas claras de base de consentimiento, excepción técnica, plazos y bases. No
 - No se editó `privacy-content.ts`, `terms-content.ts`, `legal-documents.ts`, `TERMS_VERSION`, `src/`, `tests/`, `contracts/`, `src/generated/**`, `package.json` ni los archivos sin commitear de Neo.
 - No hay firmas, `[x]`, push, terraform ni gcloud.
 - No es dictamen jurídico. Los textos necesitan aprobación final de Neo (Nivel 2) y revisión de abogado antes de entrar en la Política o en los Términos.
+
+## Decisiones de Neo (Logos, 2026-12-11)
+1. **H-CONS-12 (versión de cierre): `0.3.0`** para `TERMS_VERSION` y `PRIVACY_VERSION`, porque `0.2.0` ya es la vigente en `src/domain/legal/legal-documents.ts`. Se aplica en un solo bump consolidado cuando Neo y el abogado cierren T3808. Sustituye la propuesta de 0.2.0 de las líneas 17 y 171.
+2. **Frase de visibilidad de la foto del cuidador:** se queda en ambos lugares (selector del cuidador e historial del dueño).
+3. **A1..A10:** quedan en revisión legal externa de Neo antes de retirar el aviso de borrador.
+4. **Sección 4 (V-6, retirada de consentimiento de ficha, H-CONS-05, H-RAMA-FOT-04, MEDIA-1):** se revisan junto con la firma de T3808.

@@ -5545,15 +5545,25 @@
 - 2026-12-13 keymaker: lote Neo ítem 8 foto de acción visible en tarjeta del dueño (CardEntryPhoto).
 - 2026-12-13 keymaker: lote Neo ítem 9 carné sin foto sin aviso (404=none + guardia).
 - 2026-12-13 keymaker: lote Neo cierre; ítem 7 Blocked (a architect); oráculo débil corregido.
+- 2026-12-13 oracle: lote manual 023 68c84c0..0743734 PASS (solo BAJA/INFO).
+- 2026-12-13 architect: account-email-verification 0.1.0 + auth-password-reset 0.1.1 DRAFT; REQ-AUT23-015, T3834-T3838; firmas Neo pendientes (T3834, T3838). Acta claude/diseno-verificacion-bajo-demanda-copy-2026-12-13.md.
+- 2026-12-13 Architect: admin-users-0.1.3 DRAFT + deletionReason (nullable, enum igual a reason); parseo OK; pendiente firma Neo T3831.
 - 2026-12-13 keymaker: compile-contracts 023 con admin-users 0.1.3 + account-email-verification 0.1.0; regenerado v46/openapi-types.ts.
 - 2026-12-13 keymaker: migraciones 0077 (PG) y 0081 (SQLite) de user_existence_trace: reserved_until, deletion_reason, índice único parcial; isUsernameReserved(key, now).
 - 2026-12-13 keymaker: T3832/T3830 TEST_ACCOUNT + deletionReason persistido y expuesto; motivo siempre visible en detalle de UsersPanel.
 - 2026-12-13 keymaker: T3835 POST /account/email/verification (202 uniforme, bandera apagada emite, IP 10/h y 60 s por cuenta).
 - 2026-12-13 keymaker: T3836 «Mi cuenta» con «Sin verificar» y «Verificar correo» siempre visible; mensaje uniforme y enfriamiento.
+- 2026-12-13 trinity: T3837 veredicto APROBADO CON CONDICIONES (BAJA 2, INFO 3); MEDIA-2 intacta; guardia compile-contracts acotado a /account/email/verification.
+- 2026-12-13 rama: T3833 revisión de privacidad traza/reserva: APROBADO CON CONDICIONES. ALTA: privacy-content.ts:258-259 dice reserva de 36 meses (código y spec: 30 días). MEDIA: motivo de baja no documentado en D23-05 (a) ni en política; hash sin clave del perfil en ACCOUNT_DELETE. Solo lectura.
+- 2026-12-13 oracle: veredicto 0743734..HEAD PASS CON CONDICIONES; MEDIA-2 intacta; t2536 2 fallos preexistentes; ver claude/veredicto-oracle-0743734-HEAD-2026-12-13.md.
 - 2026-12-13 keymaker: M-1 (texto admin reserva 30 días + comentarios) listo; tsc limpio, t3580 15 y t3830 10 verdes.
 - 2026-12-13 keymaker: B-1 (429 sin promesa de envío) listo; t3836 8 verdes.
 - 2026-12-13 keymaker: t2536 PUBLIC_BY_DESIGN +4 rutas (Neo) y email-lists.routes.ts exento en el barrido estático; t2536 21/21 verdes.
 - 2026-12-13 keymaker: t2536 exención estática por ruta (no por archivo) en email-lists.routes.ts + oráculo de sensibilidad; GET/PUT email-subscriptions vigiladas; t2536 22/22 verdes, commit 5decca7.
 - 2026-12-13 keymaker: VerifyEmailPage verifica una sola vez en StrictMode (+t3811b); Correo de Tipi sin Disclosure anidado; PasswordReset/baja-correo revisados sin defecto. t3618 2/9 rojo preexistente en HEAD.
 - 2026-12-13 keymaker: t3618 acotado el parser a las seis tarjetas del prototipo (h3 ajeno ya no cuenta); 9/9, t3715 9/9, t3772 6/6; tsc y oráculos limpios.
+- 2026-12-13 morpheus: Logos encendida por orden de Neo (resume, iter 4/200). Informe de cierre 023 escrito en el canal. [HUM] cerrado en 7dd3c0e; esperando luz verde por paso para bump 1.4.0 y cierre.
 - 2026-12-13 keymaker: cierre local 023 (bump 1.4.0, hechos fijos, pines y migraciones corregidos, t2538 sin hueco de seguridad); 1.er test:gate 25 fallos de pines, 2.º gate al reportar.
+- 2026-12-13 Oracle: veredicto etapa 2 cierre 023 PASS CON CONDICIONES (gate limpio, 0 fallos); claude/veredicto-oracle-etapa2-cierre-023-2026-12-13.md
+- 2026-12-13 morpheus: cierre de sesion. 023 @ a62f371 sin push; test:gate limpio y oracle etapa 2 PASS CON CONDICIONES. Bloqueo de push: 3 contratos APPROVED sin trackear + specs/** y WIP sin commitear. Handover: claude/handover-morpheus-2026-12-13.md.
+- 2026-12-13 morpheus: sesión iniciada; leído handover 2026-12-13, registro y git (023 @ a62f371, sin push). Retomo por decisiones 1..5 de Neo.

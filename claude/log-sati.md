@@ -731,3 +731,18 @@ S-1, S-2 (3 escenarios) y OBS-1 CERRADOS en navegador real (3200/5273, SQLite nu
 ## 2026-12-11 sati — T3711 ajuste: subruta /novedades/v1-4-0 (decisión de Neo)
 - Editado claude/prototipos-023-novedades/index.html: título y texto de la sección 3 pasan de «/novedades#1.4.0 o /novedades/1.4.0» a «/novedades/v1-4-0» (guion en lugar de punto); retirada la frase «lo decide /keymaker». Resto del diseño intacto (los «Versión 1.4.0» visibles son SemVer, no URL).
 - 3 capturas regeneradas a 320/1024/1280; axe wcag2a/2aa/21aa + best-practice 0 violaciones; scrollWidth == clientWidth. Sin [x], firmas ni push.
+
+## 2026-12-11 sati — Rehecho visual Bloque J (/novedades) y Bloque H (carné UI + PNG) con el ADN real (orden de Neo)
+- Creada claude/prototipos-023-rehechos-2026-12-11/ (novedades.html, carne.html, carne-render.js, base.css compilado con tailwind.config.ts real, 6 capturas 320/1024/1280, 4 PNG 1080x1440, cumplimiento-adn.md). Hero bg-hero-gradient/shadow-hero/cream, tarjetas rounded-panel, Tipi Display 800, cero hex sueltos; PNG con degradado midnight->forest, sin marco ni barras, mosaicos hairline, acento terracota/lime.
+- Orden extra de Neo: eliminado «Lo nuevo que hicimos… Sin tecnicismos.» de claude/prototipos-023-novedades/index.html y recapturadas sus 3 imágenes; ausente en el rehecho (grep = 0).
+- Sin src/tests/tasks.md/contratos; sin commit, push, [x] ni logos. Pendiente revisión visual de Neo.
+
+## 2026-12-11 sati — Rehecho 2.ª ronda: dos alternativas A (midnight) y B (forest) sin crema (feedback de Neo)
+- Neo rechazó el crema/clay dominante y la mezcla forest+crema. Reemplazado en claude/prototipos-023-rehechos-2026-12-11/: novedades-a/b.html, carne-a/b.html, carne-render.js con tema a|b (fondo slate-50, cuerpo blanco, cabecera midnight sólida en A y degradado midnight->forest en B), 12 capturas 320/1024/1280, 8 PNG 1080x1440 y cumplimiento-adn.md con filas por alternativa. Borradas las versiones de la 1.ª ronda.
+- 0 usos de cream/clay; 0 hex fuera de tokens; sin texto «Lo nuevo…». Sin src/tests/tasks.md/contratos; sin commit, push, [x], bump ni logos. Neo elige A o B.
+
+## 2026-12-11 sati — Chat del asistente IA con la paleta real (orden de Neo)
+- Creado claude/prototipos-023-rehechos-2026-12-11/chat-a.html + captura-chat-a-{320,1024,1280}.png y sección «Chat» en cumplimiento-adn.md: fondo slate-50, usuario midnight/blanco, asistente blanca con borde hairline; sin crema ni verde; cabecera sin cambios. Sin src/commit/push/[x].
+2026-12-11 sati: prototipo vacunacion-a (tarjeta Estado de vacunacion blanca, familia STAT_CARD) en rehechos-2026-12-11; pendiente Neo
+
+### 2026-12-12 — Sati: revisión paleta commit 0f15c23 (023) -> APROBADO; crema/Bosque 9,67:1; obs. BAJA slate-500+crema 3,9:1. Acta: claude/revision-sati-paleta-023-2026-12-12.md

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alt A · Chat del asistente IA (ADN Superdesign)</title><link rel="stylesheet" href="base.css"></head>
+<body class="bg-slate-50 [background-image:none] font-sans text-text-primary antialiased">
+<div class="border-b border-hairline bg-white px-4 py-3"><p class="mx-auto max-w-4xl text-sm text-text-muted">Prototipo 2026-12-11 · chat del asistente IA, familia midnight (alternativa A) · fondo slate-50, usuario midnight, asistente blanca con borde hairline · solo tokens · pendiente de revisión de Neo</p></div>
+<main class="mx-auto grid max-w-4xl gap-10 px-4 py-6 sm:px-6">
+<section class="grid gap-3"><p class="text-sm font-semibold text-text-muted">1 · Portal: AssistantChat dentro de la tarjeta de la ficha</p>
+<section class="grid min-w-0 gap-4 rounded-panel border border-hairline bg-white p-card shadow-glass"><h3 class="text-base font-semibold text-midnight">Asistente IA</h3>
+<div class="grid min-w-0 gap-3 rounded-block border border-hairline bg-slate-50 p-3 sm:p-4">
+ <div role="log" aria-label="Conversación con el asistente" class="grid min-h-[3rem] gap-3">
+  <div class="ml-auto grid max-w-[85%] gap-1"><span class="text-xs font-semibold text-text-muted">Tú</span><p class="whitespace-pre-wrap rounded-block rounded-tr-md bg-midnight px-4 py-3 text-sm text-white [overflow-wrap:anywhere]">¿Cada cuánto debo desparasitar a Luna?</p></div>
+  <div class="mr-auto grid max-w-[90%] gap-1"><span class="text-xs font-semibold text-text-muted">Asistente IA</span><div class="rounded-block rounded-tl-md border border-hairline bg-white px-4 py-3 text-sm text-text-primary shadow-sm"><p class="whitespace-pre-wrap [overflow-wrap:anywhere]">Según su ficha, la última desparasitación fue hace 2 meses. Lo habitual es repetirla cada 3 meses; confirma con tu veterinario.</p></div></div>
+  <div class="ml-auto grid max-w-[85%] gap-1"><span class="text-xs font-semibold text-text-muted">Tú</span><p class="whitespace-pre-wrap rounded-block rounded-tr-md bg-midnight px-4 py-3 text-sm text-white [overflow-wrap:anywhere]">¿Y la vacuna de la rabia?</p></div>
+  <div class="mr-auto grid max-w-[90%] gap-1"><span class="text-xs font-semibold text-text-muted">Asistente IA</span><div class="rounded-block rounded-tl-md border border-hairline bg-white px-4 py-3 text-sm text-text-primary shadow-sm"><p class="whitespace-pre-wrap [overflow-wrap:anywhere]">No tengo ese dato en la ficha. Te recomiendo registrarla en Vacunas para recibir el recordatorio.</p></div></div>
+ </div>
+ <div class="grid gap-1"><label for="q-portal" class="text-sm font-semibold text-text-primary">Tu pregunta</label>
+  <textarea id="q-portal" rows="3" class="min-h-[96px] w-full rounded-block border border-border-strong bg-white px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2" placeholder="Escribe tu pregunta"></textarea></div>
+ <div><button type="button" class="min-h-12 inline-flex items-center justify-center rounded-panel px-5 py-2 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 bg-midnight text-white shadow-lg shadow-midnight/10 hover:bg-midnight/90">Enviar pregunta</button></div>
+</div>
+</section></section>
+<section class="grid gap-3"><p class="text-sm font-semibold text-text-muted">2 · Vista compartida: SharedAssistant (área de conversación blanca dentro del contenedor)</p>
+<section class="mx-auto grid w-full max-w-3xl min-w-0 gap-4 rounded-block border border-hairline bg-white p-4 shadow-glass sm:p-6"><h2 class="font-display text-2xl tracking-tight text-midnight">Pregúntale al asistente</h2>
+ <div class="grid gap-2 rounded-block border border-hairline bg-slate-50 p-3" role="group" aria-labelledby="nt"><h3 id="nt" class="text-base font-semibold text-midnight">Antes de empezar: aviso de privacidad</h3><p class="text-sm text-text-primary">Para responderte, Tipi envía un resumen clínico de tu mascota, sin nombres, a Google (Vertex AI) y no guarda tus preguntas ni las respuestas.</p></div>
+ <p class="text-sm text-text-muted">Las respuestas del asistente son orientativas y no sustituyen al veterinario.</p>
+ <div class="grid min-w-0 gap-3 rounded-block border border-hairline bg-slate-50 p-3 sm:p-4">
+  <div role="log" aria-label="Conversación con el asistente" class="grid max-h-80 min-h-[4rem] content-start gap-3 overflow-y-auto rounded-block bg-white p-3">
+   <p class="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-block rounded-tr-md bg-midnight px-3 py-2 text-sm font-semibold text-white">¿Qué come Luna?</p>
+   <p class="mr-auto max-w-[85%] whitespace-pre-wrap break-words rounded-block rounded-tl-md border border-hairline bg-slate-50 px-3 py-2 text-sm text-text-primary">Su ficha indica alimento seco para adultos, dos veces al día.</p>
+  </div>
+  <label for="q-sh" class="text-sm font-semibold text-text-primary">Tu pregunta</label>
+  <textarea id="q-sh" rows="3" class="min-h-[96px] w-full rounded-block border border-border-strong bg-white px-4 py-3 text-sm text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"></textarea>
+  <div><button type="button" class="min-h-12 inline-flex items-center justify-center rounded-panel px-5 py-2 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 bg-midnight text-white shadow-lg shadow-midnight/10 hover:bg-midnight/90">Enviar pregunta</button></div>
+ </div></section></section>
+</main></body></html>

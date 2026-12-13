@@ -484,3 +484,9 @@
 - H-LINK-T3774-01: los contenedores de EMAIL_WEBHOOK_SECRET, ARGOS_UNSUBSCRIBE_HMAC_SECRET, ARGOS_SUPPRESSION_HMAC_SECRET y sus _PREV NO existen en `secret_manager.tf`; `gcloud versions add` fallaría. Diff propuesto en el informe, no aplicado (fuera de alcance).
 - H-LINK-T3774-02: `iam.tf` y `deploy-argos.yml` no inyectan los secretos nuevos; sin ese cableado no hay efecto en la app. Pendiente /keymaker o /link.
 - Informe: claude/informe-link-T3774-2026-12-11.md. Commit local con logging.tf y el informe; sin [x].
+
+## 2026-12-12 08:43 — T3790 secreto ARGOS_INVITE_EMAIL_ENC_KEY cableado (sin apply)
+- CC: deploy-argos.yml resuelve latest_version(argos-invite-email-enc-key), aborta sin versión numérica, inyecta en EMAIL_SECRET_FLAG; ARGOS_INVITE_EMAIL_ENC_KEY_VERSION=1 en --set-env-vars.
+- terraform: secret_manager.tf (contenedor), iam.tf (secretAccessor run + secretmanager.viewer deployer), cloud_run.tf (comentario). Solo definición; sin plan ni apply.
+- Test nuevo: tests/unit/t3637-enc-key-invitaciones-workflow.spec.ts. Specs de workflow verdes (53 tests). fmt OK; traceability 023 CUMPLE.
+- Paso manual de Neo: claude/paso-manual-enc-key-invitaciones-2026-12-12.md. Migraciones 0075/0076 pendientes en PostgreSQL real.

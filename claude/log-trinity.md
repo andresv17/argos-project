@@ -371,3 +371,4 @@ Auditoria contacto lector QR 6d7611e..a9aaa55: 0 CRIT, 0 ALTA, M-01 sin tope por
 - Alcance d79c4b1, eebfc70, da6d1a6, 2860278, 3881e05; lectura estática + 28 pruebas locales verdes. Sin cambios en src/tests/contracts.
 - Resultado: CRIT 0, ALTA 0, MEDIA 0, BAJA 4 (reversión deja foto; sin tope concurrencia/rechazos por usuario; carrera cuota entre mascotas; pruebas IP/token/CSRF), INFO 8.
 - Acta: claude/informe-trinity-T3698-bloque-i-2026-12-11.md. Sin [x], sin push.
+- 2026-12-13 trinity: T3837 auditoria verificacion bajo demanda (0743734..HEAD): APROBADO CON CONDICIONES, BAJA 2 (oraculo 429 vs 202, timing), INFO 3; MEDIA-2 intacta; guardia compile-contracts acotado. Acta: claude/veredicto-trinity-verificacion-bajo-demanda-2026-12-13.md.

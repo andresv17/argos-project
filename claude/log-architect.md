@@ -2018,3 +2018,20 @@ Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 
 ## 2026-12-11 · M-1 (T3716, Bloque J): nota de titular con catalogo en admin-novedades-notice 0.1.0
 - Decision de Neo: documentar, sin cambio funcional. Con catalogo (content/novedades.json) el servidor toma el titular del catalogo e ignora el headline del cuerpo (solo se valida). Nota en contracts/README.md (notas de 0.1.0) y una frase en REQ-INV23-028 del spec.md.
 - YAML APPROVED sin tocar (ruby parsea). Sin src/tests/generated, sin firmas, sin [x], sin push.
+
+## 2026-12-11 — Regla simplificada de la foto de la acción de cuidado (D23-12, orden de Neo)
+- Editados: spec.md (D23-12, REQ-FOT23-003, INV-023-006, EDGE-023-011, SC-023-009), data-model.md (`care_action_photos`), plan.md (privacidad), contracts/README.md (nota de retención, YAML 0.1.0 intacto), tasks.md (nota en Bloque I, nada marcado).
+- Regla: sin purga ni 90 días; visible para dueño y quien la subió; sin EXIF. Requiere nueva firma de Neo del contrato.
+- Contradicciones reportadas a Morpheus (ver respuesta). Sin tocar src/, tests/ ni push.
+
+### 2026-12-11 — Architect: D23-27 correo cifrado visible + care-action-photo 0.2.0 sin geografia
+- email-invitations-0.2.0 DRAFT creado (firma pendiente Neo); spec D23-27, REQ-INV23-005/010, INV-023-003/004 anotados; data-model, README, tasks nota Bloque I alineados. Sin src/tests/commit.
+
+### 2026-12-13 — Architect: TEST_ACCOUNT y reserva de username 30 días (orden de Neo vía Morpheus)
+- admin-users-0.1.3 DRAFT creado (enum + TEST_ACCOUNT, reserva 30 d, filas históricas múltiples; firma pendiente de Neo, T3831). spec (D23-05 b/c, REQ-USR23-008/013, EDGE-023-017), data-model, plan y tasks (T3586 reescrita; T3830-T3833 nuevas) editados con reemplazos acotados. Acta: claude/diseno-motivo-baja-reserva-username-2026-12-13.md. Migración propuesta PG 0077 / SQLite 0081. Sin src/tests/commit.
+
+### 2026-12-13 — Architect: verificación de correo bajo demanda y copy «Olvidé mi contraseña» (órdenes 1 y 4 de Neo vía Morpheus)
+- account-email-verification-0.1.0 DRAFT (POST /account/email/verification, sesión+CSRF, 202 uniforme, InvitationIpLimiter + enfriamiento 60 s) y auth-password-reset-0.1.1 DRAFT (solo copy). spec (REQ-AUT23-010 enmendado, REQ-AUT23-015, EDGE-023-031, SC-023-015), tasks (T3834-T3838), plan y README editados con reemplazos acotados. MEDIA-2 no se reabre. Firmas pendientes: T3834, T3838 (y T3831). Acta: claude/diseno-verificacion-bajo-demanda-copy-2026-12-13.md. Sin commit.
+
+### 2026-12-13 — Architect: deletionReason en admin-users-0.1.3 DRAFT
+- Anadido `deletionReason` nullable a AdminUserSummary (enum = deactivateUser.reason + null); (b)/(d) y change_note actualizados; README del contrato al dia. YAML parsea. Sin commit. Pendiente firma de Neo (T3831).

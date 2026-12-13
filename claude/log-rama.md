@@ -669,3 +669,10 @@
 - CC-RAMA-T3808-02: reescrito `claude/borrador-terminos-politica-consolidado-2026-12-11.md`: frase de «quién la ve» igual a la UI (H-CONS-01 resuelto); retención de cuenta igual a `5c9bb3d`; teléfono de la ficha en §3 y §13 con base de consentimiento; C3 ya coincide con §12:315; localStorage en §8 sin cambio de texto.
 - H-CONS-12 ALTA: `legal-documents.ts` ya está en 0.2.0; el bump a 0.2.0 no cambia la versión ni fuerza nueva aceptación. Neo confirma 0.2.0 u otra antes de tocar src/.
 - Lista final «para abogado» (A1–A10) con bases de consentimiento, excepción localStorage, plazos y jurisdicción. Sin lugares geográficos. Sin editar privacy-content.ts, terms-content.ts, legal-documents.ts, src/, tests/ ni contracts/.
+
+## 2026-12-13 · Feature 023 · T3833 · revisión de privacidad y retención de la traza y de la reserva de username · SOLO LECTURA
+- CC-RAMA-T3833-01: revisados 4b45e6e y 2f1ecde (0743734..HEAD): domain/account/user-existence-trace.ts, repos memory/sqlite/postgres, port, account-use-cases.ts (eraseAccountInTransaction), admin-user-deactivation-use-case.ts, audit-support.ts, migraciones PG 0077 y SQLite 0081.
+- H-RAMA-T3833-01 ALTA: privacy-content.ts:258-259 dice que la reserva del nombre dura 36 meses y se libera al purgar; código y spec (D23-05 b/c, REQ-USR23-013, EDGE-023-017) dicen 30 días (`reserved_until`). Texto publicado en la app contradice la regla.
+- H-RAMA-T3833-02 MEDIA: la traza guarda `deletion_reason` (motivo de baja) y no aparece en D23-05 (a) ni en privacy-content.ts:255. Enum cerrado, sin texto libre (PASS en INV-023-001), pero falta documentarlo.
+- H-RAMA-T3833-03 MEDIA (preexistente): la auditoría ACCOUNT_DELETE guarda previousStateHash = SHA-256 sin clave del perfil completo (incluye `id` UUID, username, timestamps). audit-support.ts:69, state-hash.ts:12, canonical-view.ts (solo excluye email/displayName/microchipId y secretos).
+- Veredicto: APROBADO CON CONDICIONES (reserva e historial separados PASS; tres repos en paridad PASS; sin correo en traza PASS; baja sin texto libre PASS). Informe completo en el mensaje de devolución; no se escribió archivo .md de informe por regla del rol.
