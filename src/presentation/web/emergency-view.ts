@@ -81,8 +81,6 @@ export function downloadBlobAs(blob: Blob, fileName: string): void {
 /** `data:` URI del SVG: la CSP de producción (`img-src 'self' data:`) NO admite `blob:`. Solo tras `isSafeQrSvg`; devuelve `null` si el SVG no es seguro. */
 export const svgDataUri = (svg: string): string | null => (isSafeQrSvg(svg) ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null);
 
-export const svgBlob = (svg: string): Blob => new Blob([svg], { type: 'image/svg+xml' });
-
 /**
  * Dibuja los módulos del QR (`viewBox="0 0 N N"` y `M<x> <y>h1v1h-1z`) directamente en un `<canvas>` con `fillRect`,
  * sin pasar el SVG por `new Image()` ni por el rasterizador SVG del navegador (evita bloqueos de CPU/Safari y toma < 1 ms).

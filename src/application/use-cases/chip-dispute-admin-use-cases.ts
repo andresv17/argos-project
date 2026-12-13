@@ -75,9 +75,6 @@ export interface ReasonBody {
   readonly reason?: string;
 }
 
-/** Instante de cierre de una disputa (`closed_at`, ancla común de retención): derivado de la decisión humana o del vencimiento. */
-export const closedAtOf = (row: Pick<OwnerRequestRecord, 'resolvedAt' | 'decidedAt' | 'expiresAt'>): string => row.resolvedAt ?? row.decidedAt ?? row.expiresAt;
-
 /** Fase de decisión DERIVADA de las columnas (la fila sigue en `UNDER_REVIEW`; no es un estado de STATE-OWNREQ12-001). */
 export function decisionPhaseOf(row: Pick<OwnerRequestRecord, 'status' | 'resolution' | 'executesAfter'>): DecisionPhase {
   if (row.status !== 'UNDER_REVIEW' || row.resolution === null) return 'NONE';

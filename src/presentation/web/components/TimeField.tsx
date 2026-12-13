@@ -12,7 +12,6 @@ import { browserTimeZone, timeFieldHelp } from '../time-zone.ts';
 import type { FieldErrors } from '../validation.ts';
 
 export const TIME_INCOMPLETE_MESSAGE = 'Completa la hora y los minutos, o deja ambos vacíos.';
-export const TIME_INVALID_MESSAGE = 'Escribe una hora válida, de 00:00 a 23:59.';
 
 type SegmentName = 'hour' | 'minute';
 const LABEL: Readonly<Record<SegmentName, string>> = { hour: 'Hora', minute: 'Minuto' };

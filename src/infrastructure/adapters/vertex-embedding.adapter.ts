@@ -96,5 +96,3 @@ export class VertexEmbedding implements EmbeddingPort {
     return { ok: true, vector: values as number[], costMicros: Math.ceil((tokens * rate) / 1_000_000) };
   }
 }
-
-export const createVertexEmbedding = (options: VertexEmbeddingOptions): EmbeddingPort => new VertexEmbedding(options);

@@ -8,7 +8,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AiConsentApiError, createAiConsentApi, type AiConsentApi } from '../ai-consent-api.ts';
 import {
-  AI_NOTICE_VERSION,
   AI_OUTDATED_TEXT,
   AI_PROFILE_ACTIVATE,
   AI_PROFILE_FAILED,
@@ -153,5 +152,3 @@ export function AiConsentProfile({ api: injected, onChanged }: { readonly api?: 
     />
   );
 }
-
-export const AI_PROFILE_NOTICE_VERSION = AI_NOTICE_VERSION;

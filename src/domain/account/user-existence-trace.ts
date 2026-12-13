@@ -12,7 +12,6 @@ export const TRACE_RETENTION_MONTHS = 36;
 
 /** Canales de baja: `ADMIN_BAJA` («Dado de baja») y `SELF_PORTAL` («Eliminación voluntaria por portal web»). */
 export type DeletionChannel = 'ADMIN_BAJA' | 'SELF_PORTAL';
-export const DELETION_CHANNELS: readonly DeletionChannel[] = ['ADMIN_BAJA', 'SELF_PORTAL'];
 
 /** Motivos codificados de la baja administrativa (sin texto libre, INV-023-001). */
 export type DeactivationReason = 'ABUSE' | 'DUPLICATE_ACCOUNT' | 'OWNER_REQUEST' | 'LEGAL_REQUEST' | 'OTHER';

@@ -30,8 +30,6 @@ export const OAUTH_COOKIE = 'argos_oauth';
 export const OAUTH_COOKIE_PATH = '/api/auth/google';
 /** Ruta de la SPA del paso «Elige tu usuario» (T1122 construye la pantalla); el callback navega aquí cuando el `sub` no tiene cuenta. */
 export const CHOOSE_USERNAME_PATH = '/elige-usuario';
-/** Ruta de la SPA a la que vuelve la reautenticación de borrado (009, REQ-DEL9-001): el perfil, donde la persona confirma la eliminación. T1220 (/sati) construye la pantalla. */
-export const ACCOUNT_PATH = '/cuenta';
 /** 017 Bloque G (REQ-PRF17-003): la reautenticacion de borrado aterriza en el grupo Seguridad, donde vive DeleteGoogleSection. */
 export const ACCOUNT_SECURITY_PATH = '/cuenta?tab=seguridad';
 /** Rutas de la SPA de las pantallas de estado de la solicitud (009, REQ-APR9-002; las construye T1249): el *callback* navega aquí cuando la cuenta del `sub` no está `ACTIVE`. */

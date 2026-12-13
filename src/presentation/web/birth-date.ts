@@ -9,7 +9,6 @@
 import { civilFromDays, daysFromCivil } from './civil-days.ts';
 
 /** Textos exactos del prototipo T3511 (aprobado). */
-export const BIRTH_DATE_LABEL = 'Fecha de nacimiento';
 export const BIRTH_DATE_OPTIONAL_LABEL = 'Fecha de nacimiento (opcional)';
 export const BIRTH_DATE_HINT = 'Es opcional y la usamos solo para estadísticas. No se muestra a nadie. Debes tener 18 años o más.';
 export const BIRTH_DATE_REQUIRED_MESSAGE = 'Escribe tu fecha de nacimiento.';

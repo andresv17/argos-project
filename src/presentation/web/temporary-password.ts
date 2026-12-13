@@ -6,7 +6,7 @@
  *
  * @implements REQ-USR23-009, REQ-USR23-010, INV-023-001
  */
-import { ApiProblem, createAccountApi, unwrap, type AccountApi } from './api.ts';
+import { ApiProblem, unwrap, type AccountApi } from './api.ts';
 import { passwordStrength } from './password-strength.ts';
 
 export const TEMPORARY_PASSWORD_ROUTE = '/cambiar-clave-temporal';
@@ -48,5 +48,3 @@ export async function submitTemporaryPassword(api: AccountApi, newPassword: stri
     return 'FAILED';
   }
 }
-
-export const defaultTemporaryPasswordApi = (): AccountApi => createAccountApi();

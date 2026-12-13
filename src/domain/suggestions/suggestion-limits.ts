@@ -26,8 +26,6 @@ export const PUBLIC_DESCRIPTION_MAX_CHARS = 300;
 export const OPERATOR_NAME_MAX_CHARS = 80;
 export const OPERATOR_MESSAGE_MAX_CHARS = 600;
 export const OPERATOR_POSITION_MAX = 1000;
-/** Dia civil de los cupos (D22-09). */
-export const SUGGESTION_QUOTA_DAY_TIMEZONE = 'America/Bogota';
 
 /** Caracteres de control C0/C1 salvo tabulacion y saltos de linea. */
 // eslint-disable-next-line no-control-regex

@@ -9,7 +9,6 @@
  */
 import { DomainError } from '../../generated/v38/index.ts';
 
-export const QR_VERSION = 6;
 export const QR_SIZE = 41;
 /** Capacidad en modo byte de 6-M: (108 * 8 - 4 de modo - 8 de longitud) / 8 = 106 bytes. */
 export const QR_MAX_BYTES = 106;

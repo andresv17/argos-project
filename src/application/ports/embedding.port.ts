@@ -10,7 +10,6 @@ export interface EmbeddingRequest {
   readonly model: string;
   readonly signal: AbortSignal;
 }
-export const EMBEDDING_REQUEST_KEYS = ['text', 'model', 'signal'] as const;
 
 export type EmbeddingResult =
   | { readonly ok: true; readonly vector: readonly number[]; readonly costMicros: number }

@@ -12,7 +12,7 @@
 
 import { AI_CONSENT_PURPOSE, AI_NOTICE_VERSION } from '../../domain/ai/ai-notice.ts';
 import { sha256Hex } from '../../domain/audit/sha256.ts';
-import { householdPhotoObjectKey, sceneImageObjectKey } from '../../domain/media/media-keys.ts';
+import { sceneImageObjectKey } from '../../domain/media/media-keys.ts';
 import { isOwnerRow } from '../../domain/households/household-policies.ts';
 import { ATTEMPT_WINDOW_SECONDS } from '../../domain/scene/attempt-limits.ts';
 import { buildInputsSnapshot, computeFingerprint, countPendingChanges, hasInputs, parseInputsSnapshot, serializeInputsSnapshot, type InputsSnapshot, type SnapshotPet } from '../../domain/scene/inputs-snapshot.ts';
@@ -452,18 +452,6 @@ export class GetSceneImageUseCase {
       bytes = object.bytes;
     }
     return { ...access, mime: found.mime, downloadFilename, bytes };
-  }
-}
-
-/** Clave de objeto de la foto del hogar para la lectura autorizada (la usa `getHouseholdPhoto`, T857). */
-export const householdPhotoKeyOf = householdPhotoObjectKey;
-
-/** 429 `ERR-RATE-LIMITED` con `Retry-After` en segundos y `blockedReason = COOLDOWN` (REQ-ESC6-034); la capa HTTP lo traduce a la cabecera. */
-export class SceneRateLimitedError extends DomainError {
-  readonly blockedReason = 'COOLDOWN';
-  constructor(readonly retryAfterSeconds: number) {
-    super('ERR-RATE-LIMITED');
-    this.name = 'SceneRateLimitedError';
   }
 }
 
