@@ -91,7 +91,9 @@ describe('T3715 B-3 cableado: solo SUPER_ADMIN y dentro de «Correo de Tipi»', 
     const panel = readFileSync('src/presentation/admin/ParametersPanel.tsx', 'utf8');
     expect(panel).toMatch(/<EmailParametersCard [\s\S]*?>\{canSeeAdministrators\(self\) \? <NovedadesNoticeBlock onSessionLost=\{onSessionLost\} \/> : null\}<\/EmailParametersCard>/);
     const card = readFileSync('src/presentation/admin/EmailParametersPanel.tsx', 'utf8');
-    expect(card).toMatch(/\{children\}\s*<\/Disclosure>/);
+    expect(card).toMatch(/\{children\}\s*<\/div>\s*\);\s*\}/);
+    expect(card).not.toMatch(/<Disclosure/);
+    expect(card).toMatch(/<h5 className=\{ROW_TITLE\}>\{EMAIL_BLOCK_TITLE\}<\/h5>/);
   });
   it('el bloque no importa nada del portal web ni lee almacenamiento', () => {
     const src = readFileSync('src/presentation/admin/NovedadesNoticeBlock.tsx', 'utf8') + readFileSync('src/presentation/admin/novedades-notice-api.ts', 'utf8');

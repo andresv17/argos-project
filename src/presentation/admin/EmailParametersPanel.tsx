@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PromoFieldView } from './PromoParameterEditors.tsx';
-import { Disclosure, resetText } from './param-ui.tsx';
+import { ROW, ROW_TITLE, resetText } from './param-ui.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
 import { SAVE_FAILED, SAVE_PRECONDITION, invalidMessage } from './parameters-view.ts';
 import {
@@ -100,7 +100,8 @@ function EmailField({ param, onSaved, onPrecondition, onSessionLost }: Omit<Card
 export function EmailParametersCard({ params, onSaved, onPrecondition, onSessionLost, children }: CardProps): JSX.Element {
   const paused = params.find((p) => p.key === ('email.sending_paused' as const))?.value === 'true';
   return (
-    <Disclosure idBase="email-ops" title={EMAIL_BLOCK_TITLE} testId="email-parameters">
+    <div data-testid="email-parameters" className={ROW}>
+      <h5 className={ROW_TITLE}>{EMAIL_BLOCK_TITLE}</h5>
       <p className="text-sm text-text-muted" data-testid="email-mode-hint">
         {EMAIL_MODE_HINT}
       </p>
@@ -114,6 +115,6 @@ export function EmailParametersCard({ params, onSaved, onPrecondition, onSession
         return param === undefined || !param.writable ? null : <EmailField key={key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />;
       })}
       {children}
-    </Disclosure>
+    </div>
   );
 }
