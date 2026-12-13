@@ -37,11 +37,12 @@ const put = async (b: Boot, value: string): Promise<ApiResponse> => {
 const stored = (b: Boot): string | undefined => (b.a.db.prepare('SELECT value FROM platform_parameters WHERE key = ?').get('ai.owner.monthly_quota') as { value: string } | undefined)?.value;
 
 describe('T3533 ai.owner.monthly_quota en /api/admin/parameters [REQ-CUP23-001]', () => {
-  it('el listado la trae con defecto 200, entero 0..100000, escribible, al final del catalogo', async () => {
+  it('el listado la trae con defecto 200, entero 0..100000, escribible, dentro del catalogo', async () => {
     const b = await boot();
     const list = await items(b);
-    expect(list[list.length - 1]!.key).toBe('ai.owner.monthly_quota');
-    expect(list[list.length - 1]).toMatchObject({ value: '200', default: '200', source: 'DEFAULT', writable: true, constraints: { min: 0, max: 100000 } });
+    const quota = list.find((i) => i.key === 'ai.owner.monthly_quota')!; // ya no es la ultima: 023 anade despues las claves de correo/invitaciones (T3630, T3772, T3810)
+    expect(quota).toBeDefined();
+    expect(quota).toMatchObject({ value: '200', default: '200', source: 'DEFAULT', writable: true, constraints: { min: 0, max: 100000 } });
   });
 
   it('escribe valores validos (incluido 0 y el maximo) y los lee de vuelta', async () => {

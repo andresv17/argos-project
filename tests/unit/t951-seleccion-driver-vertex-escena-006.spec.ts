@@ -211,7 +211,7 @@ describe('workflow de despliegue (deploy-argos.yml, REQ-ESC6-031, NFR-ESC6-001)'
     const secrets = /--set-secrets\s+"([^"]+)"/.exec(wf)?.[1] ?? '';
     // Feature 012, Bloque D: la clave de la ficha QR (PHONE_HMAC_KEY) también es opcional por versión; va después de la de Gemini.
     // 018 T2516 (R3): ARGOS_ORIGIN_VERIFY_SECRET es OBLIGATORIO: versión numérica literal (fail-closed), ya no es una bandera opcional.
-    expect(secrets.endsWith('${GEMINI_SECRET_FLAG}${PHONE_SECRET_FLAG}')).toBe(true);
+    expect(secrets.endsWith('${GEMINI_SECRET_FLAG}${PHONE_SECRET_FLAG}${EMAIL_SECRET_FLAG}')).toBe(true); // 023: ${EMAIL_SECRET_FLAG} (Resend, correo, invitaciones) va al final
     expect(secrets).toContain('ARGOS_ORIGIN_VERIFY_SECRET=argos-origin-verify-secret:${ORIGIN_VERIFY_VERSION}');
     expect(wf).not.toMatch(/ORIGIN_VERIFY_SECRET_FLAG/);
     expect(secrets.replace('${GEMINI_SECRET_FLAG}${PHONE_SECRET_FLAG}', '').split(',').map((s) => s.split('=')[0])).toEqual(['DATABASE_URL', 'ARGOS_AUDIT_HMAC_SECRET', 'ARGOS_SHARE_IP_HMAC_SECRET', 'GOOGLE_OAUTH_CLIENT_SECRET', 'ARGOS_ADMIN_EMAILS', 'ARGOS_SCENE_QUOTA_HMAC_SECRET', 'ARGOS_ORIGIN_VERIFY_SECRET']); // 017 AD-17-30: secreto dedicado de la cuota por correo; 018 T2516: origen
