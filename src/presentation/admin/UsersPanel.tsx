@@ -134,7 +134,7 @@ export function UsersPanel({ self, onSessionLost: onSessionLostProp }: { readonl
   const replace = (next: UserItem): void => setItems((list) => list.map((item) => (item.userRef === next.userRef ? next : item)));
 
   return (
-    <section aria-labelledby="users-heading" className="max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+    <section aria-labelledby="users-heading" className="mt-6 max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
       <h2 id="users-heading" tabIndex={-1} className="break-words font-display text-3xl text-midnight focus:outline-none">
         Gestión de usuarios
       </h2>

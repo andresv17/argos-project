@@ -152,7 +152,7 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp, onApprove
   };
 
   return (
-    <section aria-labelledby="registrations-heading" className="max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+    <section aria-labelledby="registrations-heading" className="mt-6 max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div className="min-w-0">
           <h2 id="registrations-heading" ref={headingRef} tabIndex={-1} className="break-words font-display text-3xl text-midnight focus:outline-none">

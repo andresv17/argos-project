@@ -5538,3 +5538,4 @@
 - 2026-12-13 keymaker: ITEM C contraste slate-600 aplicado.
 - 2026-12-13 [oracle] lote 023 da6c61c..436b89d: PASS CON CONDICIONES (H-1 BAJA). veredicto-oracle-lote-023-2026-12-13.md
 - 2026-12-13 keymaker: lote Neo ítem 1 historial aceptados refresca tras aprobar.
+- 2026-12-13 keymaker: lote Neo ítem 4 alineación cabecera Solicitudes/Usuarios (mt-6).

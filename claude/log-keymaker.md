@@ -5733,3 +5733,6 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - 2026-12-13 [keymaker] LOTE Neo ítem 1 (BUG): aprobar solicitud en /admin->Solicitudes refresca «Últimos aceptados».
   RegistrationsPanel.onApproved -> SolicitudesSection (AdminPortal) incrementa refreshKey -> AcceptedHistory recarga. Sin DOM en repo: test de cableado + render.
   Spec nuevo lote-13dic-item1-historial-aceptados-023.spec.ts (4) + t1250 (11) + t3580 (13) verdes; tsc limpio.
+
+- 2026-12-13 [keymaker] LOTE Neo ítem 4 (BUG VISUAL): RegistrationsPanel y UsersPanel sin mt-6 (las demás pestañas de /admin sí) -> salto de 24 px al cambiar de pestaña. Añadido mt-6 en ambas.
+  Spec lote-13dic-item4-alineacion-cabeceras-admin-023 (8) + t1250 + t3580 verdes; tsc limpio.
