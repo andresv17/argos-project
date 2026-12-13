@@ -1,6 +1,6 @@
 /**
  * Traza mínima de usuarios (023, Bloque C, #164; D23-05 a y b; REQ-USR23-004, REQ-USR23-005, REQ-USR23-013; INV-023-002): reglas puras de la clave de nombre reservada, el canal de baja y la fecha de purga.
- * La traza no lleva correo, fecha de nacimiento, edad, mascotas, IP ni id interno de la cuenta; vive 36 meses desde la baja y esa misma fecha (`purge_after`) libera la reserva del nombre.
+ * La traza no lleva correo, fecha de nacimiento, edad, mascotas, IP ni id interno de la cuenta; vive 36 meses desde la baja (`purge_after`); la reserva del nombre es de 30 días (reserva 30 días; historial/purga 36 meses).
  *
  * @implements REQ-USR23-004, REQ-USR23-005, REQ-USR23-013, INV-023-002
  */

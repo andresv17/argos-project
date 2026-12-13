@@ -60,7 +60,7 @@ export const USERNAME_MISMATCH = 'Escribe exactamente el nombre de usuario de la
 export const quotaResetDone = (feature: QuotaFeature, username: string): string => `Cuota de ${FEATURE_LABEL[feature]} reiniciada para ${username}.`;
 export const sessionsRevokedDone = (username: string): string => `Sesiones de ${username} revocadas. La cuenta sigue como estaba (bloqueo sin cambios).`;
 export const unlockedDone = (username: string): string => `Cuenta de ${username} desbloqueada. Sus sesiones no se tocaron.`;
-export const deactivatedDone = (username: string): string => `Baja registrada: ${username} ya no existe. Canal: Dado de baja. Su nombre queda reservado 36 meses.`;
+export const deactivatedDone = (username: string): string => `Baja registrada: ${username} ya no existe. Canal: Dado de baja. Su nombre queda reservado 30 días.`;
 
 /** Fila de la lista: resumen en una línea con las fechas que existen. */
 export function summaryLine(item: UserItem): string {

@@ -507,7 +507,7 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
             <h4 id="user-risk-title" className="text-lg font-semibold text-danger">
               Zona de riesgo: dar de baja
             </h4>
-            <p className="mt-1 text-sm text-text-muted">Elimina la cuenta con sus mascotas y registros. Queda un registro mínimo 36 meses y el nombre de usuario reservado. No se puede deshacer.</p>
+            <p className="mt-1 text-sm text-text-muted">Elimina la cuenta con sus mascotas y registros. Queda un registro mínimo 36 meses y el nombre de usuario reservado 30 días. No se puede deshacer.</p>
             {panel !== 'baja' ? (
               <div className="mt-3">
                 <button type="button" className={DANGER_OUTLINE} onClick={() => { setNotice(null); setPanel('baja'); }}>

@@ -5772,3 +5772,5 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - 2026-12-13 [keymaker] FRENTE A T3836: componente AccountEmailVerification (vista pura + sección) en «Mi cuenta» sobre el correo local; «Sin verificar» + botón «Verificar correo» SIEMPRE (la SPA no lee la bandera), «Verificado» sin botón, sin correo local no se muestra.
   Tras pulsar llama la ruta nueva por el cliente tipado v46 (requestOwnEmailVerification en self-emails.ts) y muestra mensaje uniforme sin revelar envío; enfriamiento visible de 60 s o el Retry-After del 429 (límite por IP: mensaje de error, sin segundos).
   Spec nuevo t3836 (7) + t3803 (5) + t3811 (4) verdes; tsc limpio.
+- 2026-12-13 [keymaker] AJUSTES M-1 de /oracle: texto admin «reservado 36 meses» -> «reservado 30 días» (users-view.ts deactivatedDone, UsersPanel.tsx aviso de baja); el registro mínimo sigue en 36 meses.
+  Comentarios alineados a «reserva 30 días; historial/purga 36 meses» en user-existence-trace-maintenance.ts, maintenance-use-cases.ts y domain user-existence-trace.ts. Sin cambio de lógica.
