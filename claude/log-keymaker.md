@@ -5752,3 +5752,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
   Spec lote-13dic-item9 (3) + t3674-render (15) + t3674-ficha (11) + t3692 (7) verdes; tsc limpio.
 
 - 2026-12-13 [keymaker] LOTE Neo: verify-oracles marcó toBeDefined débil en spec ítem 4; sustituido por toContain(marker). Ítem 7 BLOQUEADO (MEDIA-2 /trinity aceptado por Neo + REQ-AUT23-010/INV-023-004 "apagado no escribe nada"; requiere /architect y contrato).
+
+- 2026-12-13 [keymaker] LOTE Neo (ítems 2, 3, 7): verificados en disco los 3 contratos en APPROVED (account-email-verification 0.1.0, auth-password-reset 0.1.1, admin-users 0.1.3).
+  scripts/compile-contracts.sh: FILES23/REPLACES23 pasan a admin-users 0.1.3 (reemplaza 0.1.2) y suman account-email-verification 0.1.0; el guardia de errores admite 4xx genéricos de /account/email/verification (401/403 sin código, como /admin/**).
+  Regenerado solo src/generated/v46/api/openapi-types.ts (ruta nueva, deletionReason, TEST_ACCOUNT); auth-password-reset 0.1.1 solo cambia texto (sin impacto en código).
