@@ -25,6 +25,7 @@ export function sqliteEmailVerificationRepository(db: SqliteDatabase): EmailVeri
   const invalidate = db.prepare('UPDATE email_verification_tokens SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL');
   const consume = db.prepare('UPDATE email_verification_tokens SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL AND expires_at > ?');
   const any = db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM email_verification_tokens WHERE user_id = ?');
+  const latest = db.prepare<[string], { at: string | null }>('SELECT MAX(created_at) AS at FROM email_verification_tokens WHERE user_id = ?');
   const purge = db.prepare(`DELETE FROM email_verification_tokens WHERE id IN (SELECT t.id FROM email_verification_tokens t WHERE t.created_at <= ? AND (t.consumed_at IS NOT NULL OR t.expires_at <= ?) AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = t.user_id AND u.account_status = 'PENDING') ORDER BY t.created_at ASC, t.id ASC LIMIT ?)`);
   return {
     async insert(r) {
@@ -45,6 +46,9 @@ export function sqliteEmailVerificationRepository(db: SqliteDatabase): EmailVeri
     },
     async hasAny(userId) {
       return Number(any.get(userId)?.n ?? 0) > 0;
+    },
+    async latestCreatedAt(userId) {
+      return latest.get(userId)?.at ?? null;
     },
     async purgeBefore(cutoff, limit) {
       return Number(purge.run(cutoff, cutoff, limit).changes);

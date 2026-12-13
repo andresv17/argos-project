@@ -29,4 +29,6 @@ export interface EmailVerificationRepositoryPort {
   hasAny(userId: string): Promise<boolean>;
   /** Retencion: borra los consumidos o vencidos con `createdAt <= cutoff`, como mucho `limit`, y NUNCA los de una cuenta aun PENDING (H-10: asi `hasAny` no se vacia mientras la solicitud pueda aprobarse; al purgarse la cuenta PENDING caen por la FK); devuelve cuantos. */
   purgeBefore(cutoff: string, limit: number): Promise<number>;
+  /** `createdAt` del token MAS RECIENTE de la cuenta (consumido o no), o `null` si nunca se emitio uno; base del enfriamiento por cuenta de `requestOwnEmailVerification` (lectura aditiva, account-email-verification 0.1.0). */
+  latestCreatedAt(userId: string): Promise<string | null>;
 }

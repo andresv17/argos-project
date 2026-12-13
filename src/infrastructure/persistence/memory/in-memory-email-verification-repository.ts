@@ -38,6 +38,10 @@ export function memoryEmailVerificationRepository(state: EmailVerificationMemory
     async hasAny(userId) {
       return rows().some((r) => r.userId === userId);
     },
+    async latestCreatedAt(userId) {
+      const mine = rows().filter((r) => r.userId === userId).map((r) => r.createdAt);
+      return mine.length === 0 ? null : mine.reduce((a, b) => (a > b ? a : b));
+    },
     async purgeBefore(cutoff, limit) {
       const doomed = rows()
         .filter((r) => r.createdAt <= cutoff && (r.consumedAt !== null || r.expiresAt <= cutoff))

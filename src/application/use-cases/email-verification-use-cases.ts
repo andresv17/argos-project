@@ -18,7 +18,7 @@ import { EmailSendError } from '../ports/email-sender.port.ts';
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import { emailHashOf, inviteKeyOf, matchesEmailHash } from './invite-key.ts';
 import { resolveLoginAccount } from './auth-use-cases.ts';
-import { readEmailInvitationParameters, type InvitationIpLimiter } from './email-invitation-use-cases.ts';
+import { ResendCooldownError, RESEND_COOLDOWN_SECONDS, readEmailInvitationParameters, type InvitationIpLimiter } from './email-invitation-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
 export const EMAIL_VERIFICATION_TTL_HOURS_DEFAULT = 24;
@@ -51,7 +51,16 @@ export interface PendingVerification {
 export async function issueEmailVerification(deps: ApplicationDeps, r: RepositorySet, account: UserAccount, now: string): Promise<PendingVerification | null> {
   const params = await readEmailVerificationParameters(r);
   // H-02 (/lock): con la verificacion exigida y SIN envio disponible no se emite token (no hay forma de entregarlo); la aprobacion queda bloqueada por `requiresVerifiedEmail`.
-  if (!params.required || deps.email === undefined || account.email === null || account.email === undefined || account.emailVerifiedAt !== undefined) return null;
+  if (!params.required) return null;
+  return emitEmailVerification(deps, r, account, now, params);
+}
+
+/**
+ * Emision comun (token de un solo uso, solo hash; los anteriores quedan consumidos). Sin condicion sobre `email.verification_required`: quien llama decide si aplica (registro/cambio de correo) o si es la accion explicita del titular
+ * (`requestOwnEmailVerification`, 0.1.0). `null` si no hay envio conectado, la cuenta no tiene correo local o ya esta verificado.
+ */
+async function emitEmailVerification(deps: ApplicationDeps, r: RepositorySet, account: UserAccount, now: string, params: EmailVerificationParameters): Promise<PendingVerification | null> {
+  if (deps.email === undefined || account.email === null || account.email === undefined || account.emailVerifiedAt !== undefined) return null;
   const email = account.email.trim().toLowerCase();
   const token = deps.tokens.nextConfirmationToken();
   await r.emailVerifications.invalidateForUser(account.id, now);
@@ -107,6 +116,42 @@ export class VerifyEmailUseCase {
       await r.users.markEmailVerified(account.id, now);
       return true;
     });
+  }
+}
+
+/** Enfriamiento por cuenta entre emisiones bajo demanda (contrato account-email-verification 0.1.0, derivado c): 60 s, medido con el `createdAt` del ultimo token. */
+export const OWN_VERIFICATION_COOLDOWN_SECONDS = RESEND_COOLDOWN_SECONDS;
+
+/**
+ * `POST /account/email/verification` (T3835; contrato `account-email-verification` 0.1.0 APPROVED por Neo, T3834; REQ-AUT23-015, EDGE-023-031, INV-023-004). El titular con sesion pide el enlace de verificacion de SU correo local
+ * aunque `email.verification_required` este apagado (la bandera solo gobierna registro nuevo, cambio de correo y aprobacion). Actua SOLO sobre `userId` de la sesion: ni cuerpo ni parametros nombran cuenta o correo.
+ * Respuesta siempre igual (el llamador envia 202 vacio): sin correo local, ya verificado, envio no conectado o pausado no se escribe ni se envia nada. Limites: por IP 10/hora (`InvitationIpLimiter`) y 60 s por cuenta (429 con `Retry-After`).
+ *
+ * @implements REQ-AUT23-010, REQ-AUT23-015, EDGE-023-031, INV-023-004
+ */
+export class RequestOwnEmailVerificationUseCase {
+  constructor(private readonly deps: ApplicationDeps, private readonly ipLimiter: InvitationIpLimiter) {}
+
+  async execute(userId: string, input: unknown, clientIp: string): Promise<void> {
+    this.ipLimiter.consume(clientIp, 10);
+    // El cuerpo debe estar vacio o ser un objeto SIN propiedades (cualquier correo o id de cuenta se rechaza, INV-023-004).
+    const empty = input === undefined || (typeof input === 'object' && input !== null && !Array.isArray(input) && Object.keys(input).length === 0);
+    if (!empty) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'La peticion no admite cuerpo.');
+    const now = this.deps.clock.nowIsoTimestamp();
+    const pending = await this.deps.uow.runInTransaction(async (r) => {
+      const account = await r.users.findById(userId);
+      if (account === null) return null;
+      // Enfriamiento por cuenta: solo cuenta lo que el propio titular ya pidio (o el registro emitio) en los ultimos 60 s.
+      const last = await r.emailVerifications.latestCreatedAt(userId);
+      if (last !== null) {
+        const waitMs = Date.parse(last) + OWN_VERIFICATION_COOLDOWN_SECONDS * 1000 - Date.parse(now);
+        if (waitMs > 0) throw new ResendCooldownError(Math.ceil(waitMs / 1000));
+      }
+      // Envio pausado (`email.sending_paused`): no se emite ni se escribe; la respuesta no cambia.
+      if ((await readEmailInvitationParameters(r)).sendingPaused) return null;
+      return emitEmailVerification(this.deps, r, account, now, await readEmailVerificationParameters(r));
+    });
+    deliverEmailVerification(this.deps, pending);
   }
 }
 

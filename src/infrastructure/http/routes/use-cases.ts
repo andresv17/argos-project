@@ -143,7 +143,7 @@ import { INVITEE_SEARCH_LIMITS } from '../../config/invitee-search-config.ts';
 import { InviteeSearchRateLimiter } from '../invitee-search-rate-limit.ts';
 import { CancelSentCoOwnerInvitationUseCase, ListSentCoOwnerInvitationsUseCase, ListSentHouseholdInvitationsUseCase, SearchPetCoOwnerInviteesUseCase } from '../../../application/use-cases/invitations-sent-use-cases.ts';
 import { ListEmailInvitationsUseCase, ResendEmailInvitationUseCase, RevokeEmailInvitationUseCase, SendEmailInvitationUseCase, ValidateInvitationTokenUseCase } from '../../../application/use-cases/email-invitation-use-cases.ts';
-import { ResendEmailVerificationUseCase, VerifyEmailUseCase } from '../../../application/use-cases/email-verification-use-cases.ts';
+import { RequestOwnEmailVerificationUseCase, ResendEmailVerificationUseCase, VerifyEmailUseCase } from '../../../application/use-cases/email-verification-use-cases.ts';
 import { ConfirmPasswordResetUseCase, RequestPasswordResetUseCase } from '../../../application/use-cases/password-reset-use-cases.ts';
 import { KeyedHourLimiter } from '../keyed-hour-limiter.ts';
 import { GetEmailSubscriptionsUseCase, PutEmailSubscriptionsUseCase, ReceiveEmailProviderEventUseCase, UnsubscribeUseCase, ValidateUnsubscribeTokenUseCase } from '../../../application/use-cases/email-lists.ts';
@@ -172,6 +172,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     validateInvitationToken: new ValidateInvitationTokenUseCase(deps, emailValidateLimiter),
     // 023 F (T3810): verificacion de correo por enlace; cada accion con su propio limitador por IP.
     verifyEmail: new VerifyEmailUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    requestOwnEmailVerification: new RequestOwnEmailVerificationUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
     resendEmailVerification: new ResendEmailVerificationUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
     // 023 F R1 (T3738/T3739): restablecimiento de contrasena por correo; limitadores por IP y por correo (clave HMAC) con el reloj inyectado.
     requestPasswordReset: new RequestPasswordResetUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), new KeyedHourLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),

@@ -47,6 +47,13 @@ export function registerAccountRoutes(app: FastifyInstance, { useCases, cookieSe
   // 023 E2 (D23-23, REQ-AUT23-014; `setBirthDate`): fecha de nacimiento opcional del titular; la respuesta nunca la devuelve (solo `birthDateSet`); sesion y CSRF antes de leer el cuerpo.
   app.put('/api/account/birth-date', { onRequest }, async (request, reply) => reply.header('cache-control', 'no-store').send(await useCases.setBirthDate.execute(request.userId, jsonBody(request.body))));
 
+  // 023 (T3835, REQ-AUT23-015; `requestOwnEmailVerification`, account-email-verification 0.1.0): el titular pide el enlace de verificacion de SU correo local, tambien con la bandera apagada. Sesion (la restringida da 403 ERR-ACC-FORBIDDEN, como todo /account/*)
+  // y CSRF antes de leer el cuerpo; 202 vacio identico exista o no el envio. Limitada por IP (10/h) y 60 s por cuenta.
+  app.post('/api/account/email/verification', { onRequest }, async (request, reply) => {
+    await useCases.requestOwnEmailVerification.execute(request.userId, jsonBody(request.body), request.ip);
+    return reply.header('cache-control', 'no-store').status(202).send();
+  });
+
   app.post('/api/account/deletion', { onRequest }, async (request, reply) => {
     await useCases.deleteAccount.execute(request.userId, sessionTokenOf(request), jsonBody(request.body));
     clearSessionCookie(reply, cookieSecure);

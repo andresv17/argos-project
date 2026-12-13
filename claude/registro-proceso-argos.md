@@ -5548,3 +5548,4 @@
 - 2026-12-13 keymaker: compile-contracts 023 con admin-users 0.1.3 + account-email-verification 0.1.0; regenerado v46/openapi-types.ts.
 - 2026-12-13 keymaker: migraciones 0077 (PG) y 0081 (SQLite) de user_existence_trace: reserved_until, deletion_reason, índice único parcial; isUsernameReserved(key, now).
 - 2026-12-13 keymaker: T3832/T3830 TEST_ACCOUNT + deletionReason persistido y expuesto; motivo siempre visible en detalle de UsersPanel.
+- 2026-12-13 keymaker: T3835 POST /account/email/verification (202 uniforme, bandera apagada emite, IP 10/h y 60 s por cuenta).
