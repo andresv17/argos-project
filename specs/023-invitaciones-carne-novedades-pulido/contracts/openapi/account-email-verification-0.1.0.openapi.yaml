@@ -1,0 +1,57 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (verificacion del correo local bajo demanda; REQ-AUT23-015)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO, DRAFT (Architect 2026-12-13, decision 1 de Neo). Ruta AUTENTICADA para que el titular pida el enlace de verificacion de SU correo local aunque `email.verification_required` este apagado, de modo que
+    el restablecimiento de contrasena (auth-password-reset, que solo envia a correos verificados, MEDIA-2 /trinity) funcione. No edita contratos firmados: auth-registration 0.4.0 (`verifyEmail`, `resendEmailVerification`) sigue igual;
+    el token se consume con el `POST /auth/email/verify` existente. Enmienda en espiritu REQ-AUT23-010 («apagado no escribe nada») solo para esta ruta, y solo por accion explicita del titular con sesion. El estado lo fija solo Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    approval: "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-13, T3834."
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-13). +POST /account/email/verification (202 uniforme, sesion y CSRF, limitada). Sin cambios en rutas ni esquemas firmados. Sin errores nuevos: reutiliza ERR-RATE-LIMITED, ERR-SCHEMA-VALIDATION-FAILED y el 401 de sesion. Firma de Neo: T3834."
+    traceability: [REQ-AUT23-010, REQ-AUT23-015, EDGE-023-021, EDGE-023-031, INV-023-004, SC-023-015]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+paths:
+  /account/email/verification:
+    post:
+      operationId: requestOwnEmailVerification
+      x-sdd-change: NEW
+      summary: El titular pide el enlace de verificacion de su correo local (sesion y CSRF; funciona con la bandera apagada)
+      description: >
+        Requiere sesion NORMAL del titular (cookie `argos_session` y cabecera CSRF `X-Argos-Request: 1`, igual que el resto de /account/*; el cuerpo es vacio). La sesion restringida por clave temporal (D23-10) se rechaza como el
+        resto de /account/* salvo `POST /account/password/temporary`. NO se acepta identificador de cuenta ni correo en la peticion: la ruta actua SOLO sobre el correo local de la cuenta de la sesion (`request.userId`),
+        asi no hay forma de emitir para el correo de otra persona (INV-023-004). Efecto interno: si la cuenta tiene correo local, ese correo NO esta verificado, el envio esta conectado y el modo de envio no es PAUSED, se emite un token
+        (un solo uso, solo hash SHA-256, vigencia `email.verification.ttl_hours`, 24 h; los anteriores quedan consumidos) y se envia el enlace /verificar-correo#token=<token> DESPUES de la respuesta. En cualquier otro caso (sin correo local,
+        ya verificado, envio no conectado o pausado) no se escribe ni se envia nada. La respuesta es SIEMPRE el mismo 202 de cuerpo vacio con `Cache-Control: no-store` (uniforme: ni el cuerpo ni la latencia revelan si hubo envio; el cliente
+        refresca el perfil propio para ver `local.verified`). Limitada por IP y por cuenta. El correo y el token nunca van a logs, auditoria ni respuestas. El enlace se confirma con `verifyEmail` de auth-registration 0.4.0.
+      parameters:
+        - { name: X-Argos-Request, in: header, required: true, schema: { type: string, const: "1" } }
+      responses:
+        '202':
+          description: Aceptada; cuerpo vacio identico se haya emitido el enlace o no
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+        '401': { description: "Sin sesion (respuesta generica de la API; no se lee el cuerpo antes de validar la sesion)" }
+        '403': { description: "Sesion restringida por clave temporal (D23-10) o CSRF ausente: el mismo rechazo que el resto de /account/* (requireSession por defecto); /keymaker confirma el codigo exacto al implementar" }
+        '422': { description: "ERR-SCHEMA-VALIDATION-FAILED (el cuerpo debe estar vacio o ser un objeto sin propiedades; cualquier propiedad, incluido un correo o un identificador de cuenta, se rechaza)" }
+        '429': { description: "ERR-RATE-LIMITED (limitador por IP o enfriamiento por cuenta; con Retry-After; no revela nada de otras cuentas porque ambos contadores son del propio titular)" }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+x-sdd-derived:
+  - "(a) Reutilizacion, cero esquema nuevo: la tabla `email_verification_tokens`, `issueEmailVerification`/`deliverEmailVerification` y `verifyEmail` de auth-registration 0.4.0 / T3810 se reutilizan; solo se anade un modo «bajo demanda» que omite la comprobacion de `email.verification_required` y exige que la peticion venga de la sesion del titular. No hay migracion."
+  - "(b) No reabre MEDIA-2 de /trinity: emitir exige sesion del titular (nadie emite para el correo ajeno) y el restablecimiento de contrasena sigue exigiendo correo verificado (local con `emailVerifiedAt` o el de una identidad de Google); un correo local sin verificar sigue sin recibir el enlace de reset hasta que su titular lo confirme desde su bandeja. Esta ruta solo da al titular legitimo el camino para verificarlo."
+  - "(c) Limitadores existentes, sin clase nueva: por IP `InvitationIpLimiter` (la misma de `resendEmailVerification`, 10 por hora por defecto); por cuenta, enfriamiento de 60 s entre emisiones calculado con el `createdAt` del ultimo token de la cuenta (lectura aditiva sobre `EmailVerificationRepositoryPort`, detalle de /keymaker; sin tabla ni parametro nuevos)."
+  - "(d) Interaccion con la bandera: `email.verification_required` sigue gobernando SOLO el registro nuevo, el cambio de correo local y el bloqueo de aprobacion (T3810, T3812). Con la bandera apagada esta ruta es el unico camino de emision; con la bandera encendida se comporta igual. `approvalBlockedByVerification` no cambia: las cuentas PENDING no tienen sesion y no pueden llamar esta ruta."
+  - "(e) UI («Mi cuenta», T3836): el correo local sin verificar muestra «Sin verificar» y el boton «Verificar correo» SIEMPRE, con la bandera apagada o encendida; tras pulsarlo, mensaje neutro («Si el correo puede verificarse, te enviamos un enlace») y enfriamiento visible. Verificado: «Verificado» sin boton."
+  - "(f) Modos de envio: la verificacion es un envio critico igual que el reset; sale en ALL y CRITICAL_ONLY; en PAUSED no sale correo y la respuesta sigue siendo el mismo 202 (se reevalua al enviar, como hoy)."
+  - "(g) Errores: sin codigos nuevos; no requiere cambio de errors/error-catalog 0.2.6."
