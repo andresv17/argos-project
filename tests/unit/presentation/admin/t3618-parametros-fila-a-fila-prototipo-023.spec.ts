@@ -49,10 +49,16 @@ const plain = (fragment: string): string =>
     .replace(/&gt;/g, '>')
     .trim();
 
+const CARD_TITLES = ['Escena', 'Asistente IA usuario', 'Sugerencias', 'Asistente IA veterinario', 'Cuentas estadísticas y visitas', 'Parámetros generales'];
+
 /** Rótulos en orden de documento, agrupados por tarjeta (`h3` con botón) en prototipo y en DOM renderizado. */
 function labelsByCard(html: string): Map<string, string[]> {
   const tokens: { at: number; kind: 'card' | 'row'; text: string }[] = [];
-  for (const m of html.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/g)) tokens.push({ at: m.index ?? 0, kind: 'card', text: plain(m[1] ?? '') });
+  // Solo cuentan como tarjeta los seis títulos del prototipo: el `h3` de otros bloques (p. ej. «Avisar de una versión por correo») no abre tarjeta.
+  for (const m of html.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/g)) {
+    const text = plain(m[1] ?? '');
+    if (CARD_TITLES.includes(text)) tokens.push({ at: m.index ?? 0, kind: 'card', text });
+  }
   for (const m of html.matchAll(/<h5\b[^>]*>([\s\S]*?)<\/h5>/g)) tokens.push({ at: m.index ?? 0, kind: 'row', text: plain(m[1] ?? '') });
   for (const m of html.matchAll(/<button\b(?=[^>]*aria-controls="[^"]*")(?=[^>]*class="[^"]*(?:disc-btn|w-full items-center justify-between)[^"]*")[^>]*>\s*<span>([\s\S]*?)<\/span>/g)) {
     const text = plain(m[1] ?? '');
