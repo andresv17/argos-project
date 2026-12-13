@@ -41,7 +41,6 @@ describe('T3533 ai.owner.monthly_quota en /api/admin/parameters [REQ-CUP23-001]'
     const b = await boot();
     const list = await items(b);
     const quota = list.find((i) => i.key === 'ai.owner.monthly_quota')!; // ya no es la ultima: 023 anade despues las claves de correo/invitaciones (T3630, T3772, T3810)
-    expect(quota).toBeDefined();
     expect(quota).toMatchObject({ value: '200', default: '200', source: 'DEFAULT', writable: true, constraints: { min: 0, max: 100000 } });
   });
 
