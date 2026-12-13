@@ -46,9 +46,11 @@ describe('migraciones 0049/0053 (credenciales) y 0050/0054 (perfiles): aditivas 
     const sqlite = readdirSync(DEFAULT_MIGRATIONS_DIR).sort();
     const pg = readdirSync(fileURLToPath(PG_DIR)).sort();
     for (const list of [sqlite, pg]) expect(new Set(list.map((n) => n.slice(0, 4))).size).toBe(list.length);
-    expect(sqlite.slice(-14, -11)).toEqual(['0052_avatar_focus.sql', '0053_admin_credentials.sql', '0054_admin_profiles.sql']); // la 0055 (admin_notification_reads, 021 P) la cubre t3156
-    expect(pg.slice(-14, -11)).toEqual(['0048_avatar_focus.sql', '0049_admin_credentials.sql', '0050_admin_profiles.sql']);
-    expect(sqlite.at(-12)!.slice(0, 4)).toBe('0054');
+    // 023: la numeracion se comprueba por prefijo, no por posicion desde el final (la 023 anade migraciones despues de la 0056).
+    const named = (list: string[], prefixes: string[]): string[] => prefixes.map((p) => list.find((n) => n.startsWith(`${p}_`)) ?? `(falta ${p})`);
+    expect(named(sqlite, ['0052', '0053', '0054'])).toEqual(['0052_avatar_focus.sql', '0053_admin_credentials.sql', '0054_admin_profiles.sql']); // la 0055 (admin_notification_reads, 021 P) la cubre t3156
+    expect(named(pg, ['0048', '0049', '0050'])).toEqual(['0048_avatar_focus.sql', '0049_admin_credentials.sql', '0050_admin_profiles.sql']);
+    expect(sqlite.find((n) => n.startsWith('0054_'))).toBe('0054_admin_profiles.sql');
   });
 
   it('[NFR-021-009] sobre una base anterior las filas existentes de administracion quedan intactas y las tablas nuevas nacen vacias', () => {
