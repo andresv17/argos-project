@@ -7,7 +7,7 @@ import { LoginPage } from '../../../src/presentation/web/pages/AuthPages.tsx';
 import { PasswordResetPage, readResetToken, RESET_TEXT } from '../../../src/presentation/web/pages/PasswordResetPage.tsx';
 import { SessionProvider } from '../../../src/presentation/web/session.tsx';
 
-/** T3740 (023, Bloque F, R1): /restablecer-clave (solicitud neutra y definir clave), token en el fragmento, enlace «Recuperar acceso». REQ-INV23-012, REQ-INV23-013, REQ-INV23-014, INV-023-012. */
+/** T3740 (023, Bloque F, R1): /restablecer-clave (solicitud neutra y definir clave), token en el fragmento, enlace «Olvidé mi contraseña». REQ-INV23-012, REQ-INV23-013, REQ-INV23-014, INV-023-012. */
 const TOKEN = 'tokenSecretoDeRestablecer_0123456789-abcdef';
 
 describe('T3740 lectura del fragmento', () => {
@@ -19,9 +19,9 @@ describe('T3740 lectura del fragmento', () => {
 });
 
 describe('T3740 pantalla', () => {
-  it('sin token nace en «Recuperar acceso» con el campo de correo y la nota neutra; sin enlaces ni datos', () => {
+  it('sin token nace en «Olvidé mi contraseña» con el campo de correo y la nota neutra; sin enlaces ni datos', () => {
     const markup = renderToStaticMarkup(h(MemoryRouter, null, h(PasswordResetPage)));
-    expect(markup).toContain('Recuperar acceso');
+    expect(markup).toContain('Olvidé mi contraseña');
     expect(markup).toContain('Enviar instrucciones');
     expect(markup).toContain('Correo electrónico');
     expect(markup).toContain(RESET_TEXT.alwaysSame);
@@ -38,10 +38,10 @@ describe('T3740 pantalla', () => {
     expect(RESET_TEXT.neutral).toContain('30 minutos');
   });
 
-  it('el login ofrece «Recuperar acceso» hacia /restablecer-clave', () => {
+  it('el login ofrece «Olvidé mi contraseña» hacia /restablecer-clave', () => {
     const markup = renderToStaticMarkup(h(MemoryRouter, null, h(SessionProvider, null, h(LoginPage))));
     expect(markup).toContain('href="/restablecer-clave"');
-    expect(markup).toContain('Recuperar acceso');
+    expect(markup).toContain('Olvidé mi contraseña');
   });
 });
 

@@ -53,14 +53,14 @@ describe('T3803 «Mi cuenta»: bloque de correos [REQ-AUT23-011]', () => {
 });
 
 describe('T3803 409 correo en uso [REQ-AUT23-009]', () => {
-  it('el texto sale del propio cliente (el codigo aun no esta en el catalogo generado) y el enlace lleva a iniciar sesion y a recuperar acceso', () => {
+  it('el texto sale del propio cliente (el codigo aun no esta en el catalogo generado) y el enlace lleva a iniciar sesion y a «Olvidé mi contraseña»', () => {
     expect(problemMessage({ type: 'x', code: EMAIL_IN_USE_CODE, title: 't', status: 409, detail: 'otro', invariantRef: 'i', field: 'email', instance: null } as never)).toBe(EMAIL_IN_USE_MESSAGE);
     const link = renderToStaticMarkup(h(MemoryRouter, null, h(EmailInUseLink, { message: EMAIL_IN_USE_MESSAGE })));
     expect(link).toContain('href="/login"');
     expect(link).toContain('Iniciar sesión');
-    // R1 (T3740): el flujo de restablecimiento ya existe, asi que se ofrece «Recuperar acceso».
+    // R1 (T3740): el flujo de restablecimiento ya existe, asi que se ofrece «Olvidé mi contraseña».
     expect(link).toContain('href="/restablecer-clave"');
-    expect(link).toContain('Recuperar acceso');
+    expect(link).toContain('Olvidé mi contraseña');
     expect(renderToStaticMarkup(h(MemoryRouter, null, h(EmailInUseLink, { message: 'otro mensaje' })))).toBe('');
     expect(EMAIL_IN_USE_MESSAGE).toBe('El correo seleccionado ya está en uso.');
   });

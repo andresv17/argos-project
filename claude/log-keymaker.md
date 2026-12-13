@@ -5739,3 +5739,6 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 
 - 2026-12-13 [keymaker] LOTE Neo ítem 5 (UX): asterisco de requeridos -> text-danger (#b91c1c, token existente; 6,47:1 sobre blanco, 5,30:1 sobre crema #EFE8D8). 6 archivos web + t1033 actualizado.
   Opción más "vino" propuesta sin aplicar: #9f1239 (8,02:1 blanco). Spec lote-13dic-item5 (7) + 10 specs afectados verdes; tsc limpio.
+
+- 2026-12-13 [keymaker] LOTE Neo ítem 6 (COPY): «Recuperar acceso» -> «Olvidé mi contraseña» en AuthPages.tsx, PasswordResetPage.tsx y t3740/t3803. Sin enlace a /novedades.
+  Quedan menciones de «Recuperar acceso» en specs/023 (spec.md, tasks.md, openapi auth-password-reset) -> a /architect (no tocado). t3740 (6) y t3803 (5) verdes; tsc limpio.

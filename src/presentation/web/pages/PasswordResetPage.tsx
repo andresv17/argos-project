@@ -1,6 +1,6 @@
 /**
  * `/restablecer-clave` (Feature 023, Bloque F, R1, T3740; prototipo aprobado `claude/prototipos-023-r1r2/restablecer-clave.html`; contrato `auth-password-reset` 0.1.0; REQ-INV23-012, REQ-INV23-013, REQ-INV23-014).
- * Dos modos en la misma ruta publica (sin sesion): SIN token en el fragmento = «Recuperar acceso» (solicitar; el resultado es SIEMPRE el mismo mensaje neutro, exista o no la cuenta y sea local o solo-Google);
+ * Dos modos en la misma ruta publica (sin sesion): SIN token en el fragmento = «Olvidé mi contraseña» (solicitar; el resultado es SIEMPRE el mismo mensaje neutro, exista o no la cuenta y sea local o solo-Google);
  * CON `#token=` = definir la clave nueva. El token se lee UNA vez, sale de la URL en el acto (historial y `Referer`) y vive solo en memoria; la clave escrita nunca se guarda ni se repite. Un solo mensaje para enlace
  * inexistente, vencido, usado o reemplazado (404 uniforme).
  *
@@ -17,7 +17,7 @@ import { AuthLayout } from './AuthPages.tsx';
 
 /** Textos aprobados en el prototipo. */
 export const RESET_TEXT = {
-  requestTitle: 'Recuperar acceso',
+  requestTitle: 'Olvidé mi contraseña',
   requestIntro: 'Escribe el correo de tu cuenta. Si corresponde a una cuenta, te enviaremos las instrucciones para entrar de nuevo.',
   neutral: 'Si el correo corresponde a una cuenta, te enviamos las instrucciones. Revisa tu bandeja de entrada y la carpeta de spam. El enlace dura 30 minutos.',
   sentTitle: 'Revisa tu correo',
@@ -91,7 +91,7 @@ function RequestView(): JSX.Element {
     );
   }
   return (
-    <form noValidate aria-label="Recuperar acceso" onSubmit={onSubmit} className="grid gap-4">
+    <form noValidate aria-label="Olvidé mi contraseña" onSubmit={onSubmit} className="grid gap-4">
       <p className="text-sm text-slate-800">{RESET_TEXT.requestIntro}</p>
       {state === 'limited' ? <StatusBubble variant="warning">{RESET_TEXT.limited}</StatusBubble> : null}
       {state === 'failed' ? <StatusBubble variant="error">{RESET_TEXT.requestFailed}</StatusBubble> : null}

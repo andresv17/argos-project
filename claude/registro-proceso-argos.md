@@ -5541,3 +5541,4 @@
 - 2026-12-13 keymaker: lote Neo ítem 4 alineación cabecera Solicitudes/Usuarios (mt-6).
 - 2026-12-13 architect: diseño TEST_ACCOUNT + reserva username 30 d; admin-users-0.1.3 DRAFT (firma pendiente Neo); spec/data-model/plan/tasks anotados (T3830-T3833). claude/diseno-motivo-baja-reserva-username-2026-12-13.md
 - 2026-12-13 keymaker: lote Neo ítem 5 asterisco requerido text-danger (>=5,3:1).
+- 2026-12-13 keymaker: lote Neo ítem 6 copy «Olvidé mi contraseña» (specs/023 pendiente /architect).
