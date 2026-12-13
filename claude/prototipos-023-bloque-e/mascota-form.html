@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Prototipo T3551 - Nueva mascota con selector de foto</title></head><body>
+<div class="proto-note">T3551 (2/4) PetForm y PetPhotoPicker reorganizados: la foto abre el formulario (identidad), luego datos básicos, salud y hogar; secciones con separador y espaciado uniforme. Abajo, el estado con foto ya elegida.</div>
+<header class="topbar"><b class="display">Tipi</b><nav aria-label="Principal"><span>Mascotas</span><span>Manadas</span><span class="on">Solicitudes</span><span>Perfil</span></nav></header>
+<main class="page">
+<a class="back" href="#">Volver a Mascotas</a>
+<form class="form" aria-labelledby="ft" onsubmit="return false">
+<h2 id="ft" class="form-title display">Nueva mascota</h2>
+<p class="help"><span class="req">*</span> Los campos marcados son obligatorios.</p>
+
+<fieldset class="section"><h3>Foto de perfil <span class="tag">(opcional)</span></h3>
+<div class="photo"><div class="avatar" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><ellipse cx="24" cy="31" rx="9" ry="7"/><circle cx="12" cy="20" r="3.5"/><circle cx="20" cy="12" r="3.5"/><circle cx="28" cy="12" r="3.5"/><circle cx="36" cy="20" r="3.5"/></svg></div>
+<div class="photo-body"><p class="help">Imagen JPG, PNG o WebP. La recortas en un cuadrado antes de guardar.</p><div class="actions"><button type="button" class="btn sec">Elegir foto</button></div></div></div></fieldset>
+
+<fieldset class="section"><h3>Datos básicos</h3><div class="cols">
+<div class="field"><label for="n">Nombre <span class="req">*</span></label><input id="n" autocomplete="off"></div>
+<div class="field"><label for="e">Especie</label><select id="e"><option>Perro</option><option>Gato</option></select></div>
+<div class="field"><label for="r">Raza</label><select id="r"><option>Elige una raza</option></select></div>
+<div class="field"><label for="s">Sexo</label><select id="s"><option>Macho</option><option>Hembra</option></select></div>
+<div class="field"><label for="f">Fecha de nacimiento <span class="req">*</span></label><input id="f" type="date"></div>
+<label class="check" style="align-self:end"><input type="checkbox">Fecha aproximada (estimada)</label>
+</div></fieldset>
+
+<fieldset class="section"><h3>Salud y registro</h3><div class="cols">
+<div class="field"><label for="es">Esterilizado</label><select id="es"><option>Sin dato</option><option>Sí</option><option>No</option></select></div>
+<div class="field"><label for="m">Microchip <span class="tag">(15 dígitos, opcional)</span></label><input id="m" inputmode="numeric"></div>
+</div></fieldset>
+
+<fieldset class="section"><h3>Hogar</h3><div class="cols"><div class="field full"><label for="h">Manada base <span class="tag">(opcional)</span></label><select id="h"><option>Sin manada base</option></select></div></div></fieldset>
+
+<div class="form-actions"><button class="btn">Guardar</button><button type="button" class="btn sec">Cancelar</button></div>
+</form>
+
+<div class="states"><h2>ESTADO CON FOTO ELEGIDA</h2>
+<div class="form" style="padding:1.25rem"><fieldset class="section"><h3>Foto de perfil <span class="tag">(opcional)</span></h3>
+<div class="photo done"><div class="avatar" aria-hidden="true"><svg viewBox="0 0 48 48" fill="currentColor"><circle cx="24" cy="18" r="9" opacity=".55"/><path d="M8 44c1-10 8-15 16-15s15 5 16 15z" opacity=".55"/></svg></div>
+<div class="photo-body"><strong>luna-parque.jpg · 240 KB</strong><p class="help">Se guardará al crear la mascota.</p><div class="actions"><button type="button" class="btn sec">Cambiar foto</button><button type="button" class="btn sec">Quitar foto</button></div></div></div></fieldset></div></div>
+</main></body></html>

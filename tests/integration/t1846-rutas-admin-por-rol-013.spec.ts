@@ -36,6 +36,8 @@ const ROOT_ONLY: ReadonlySet<string> = new Set([
   'GET /api/admin/administrators/persons',
   'PUT /api/admin/administrators/{adminId}/person-id',
   'POST /api/admin/governance/step-up',
+  'POST /api/admin/users/{userRef}/deactivate', // 023 (T3578): baja con el step-up de gobernanza; solo la raiz lo emite
+  'POST /api/admin/users/{userRef}/password-reset', // 023 (T3579, admin-users 0.1.2): clave temporal con el step-up `reset_password`; solo la raiz lo emite
   'GET /api/admin/disputes/{disputeId}/solo-arbitration',
   'POST /api/admin/disputes/{disputeId}/solo-arbitration',
   'DELETE /api/admin/disputes/{disputeId}/solo-arbitration',
@@ -115,10 +117,21 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     expect(observable(a).headers['content-type']).toMatch(/application\/problem\+json/);
   });
 
-  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 68 operaciones (55 previas = 37 previas + 2 de promoción 015 + 3 de limites de escenas 017 + 1 de 020: DELETE /api/admin/about/photo, REQ-MED20-004, enmienda aprobada por Neo en claude/enmienda-013-admin-about-photo.md + 1 de 021 #139: GET /api/admin/me/avatar + 9 de 021 Bloques O e I-bis: login con contraseña, cambio de contraseña, credencial del raíz, perfil GET/PUT, foto propia GET/PUT/DELETE y revoke-others + 2 de 021 Bloque P (T3159, REQ-ADM21-015, admin-notifications.openapi.yaml 0.1.0): GET /api/admin/notifications/read-state y PUT /api/admin/notifications/read; ninguna ruta de sección ni legal + 13 de 022 (12 de gestion + 1 de limpieza suggestions 0.3.0) Bloque F (T3313/T3314, suggestions 0.1.0: bandeja, detalle, PATCH, fusión, mover, 5 de personajes y 2 de cabecera; ALL_ROLES))', () => {
+  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 79 operaciones (1 de 023 R5 T3768 (admin-novedades-notice 0.1.0): aviso de Novedades por correo, solo SUPER_ADMIN; 2 de 023 Bloque D #165 (T3617, admin-parameters 1.15.0): reinicio de cuota de administradores del Asistente IA y de Sugerencias, solo SUPER_ADMIN; 8 de 023 Bloque C #164 (T3575-T3579, admin-users 0.1.0 + admin-governance 0.4.0): listado, detalle, historial de aceptados, reinicio de cuota, baja, clave temporal, revocar sesiones y desbloquear; 55 previas = 37 previas + 2 de promoción 015 + 3 de limites de escenas 017 + 1 de 020: DELETE /api/admin/about/photo, REQ-MED20-004, enmienda aprobada por Neo en claude/enmienda-013-admin-about-photo.md + 1 de 021 #139: GET /api/admin/me/avatar + 9 de 021 Bloques O e I-bis: login con contraseña, cambio de contraseña, credencial del raíz, perfil GET/PUT, foto propia GET/PUT/DELETE y revoke-others + 2 de 021 Bloque P (T3159, REQ-ADM21-015, admin-notifications.openapi.yaml 0.1.0): GET /api/admin/notifications/read-state y PUT /api/admin/notifications/read; ninguna ruta de sección ni legal + 13 de 022 (12 de gestion + 1 de limpieza suggestions 0.3.0) Bloque F (T3313/T3314, suggestions 0.1.0: bandeja, detalle, PATCH, fusión, mover, 5 de personajes y 2 de cabecera; ALL_ROLES))', () => {
     const keys = ADMIN_ROUTE_REGISTRY.map((e) => `${e.method} ${e.path}`);
-    expect(keys).toHaveLength(68);
-    expect(new Set(keys).size).toBe(68);
+    expect(keys).toHaveLength(79);
+    expect(new Set(keys).size).toBe(79);
+    // 023 (Bloque C): lectura OPERATIONS; acciones solo SUPER_ADMIN; historial de aceptados para los tres roles (vive en Solicitudes).
+    expect(keys.filter((k) => k.includes('/api/admin/users') || k.includes('signup-requests')).sort()).toEqual([
+      'GET /api/admin/signup-requests/accepted',
+      'GET /api/admin/users',
+      'GET /api/admin/users/{userRef}',
+      'POST /api/admin/users/{userRef}/deactivate',
+      'POST /api/admin/users/{userRef}/password-reset',
+      'POST /api/admin/users/{userRef}/quota/reset',
+      'POST /api/admin/users/{userRef}/sessions/revoke',
+      'POST /api/admin/users/{userRef}/unlock',
+    ]);
     // 017 (T2412): tres operaciones de limites de escenas (OPERATIONS, como los parametros de 009).
     expect(keys.filter((k) => k.includes('/api/admin/scene-limits')).sort()).toEqual(['GET /api/admin/scene-limits', 'POST /api/admin/scene-limits/preview', 'PUT /api/admin/scene-limits/{key}']);
     // Bloque G (T2094, public-metrics.openapi.yaml 0.2.2): las dos operaciones de promoción son ALL_ROLES (lectura de visitas y QR sin escribir estado).
@@ -146,12 +159,13 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
       'POST /api/admin/suggestions/cleanup',
       'POST /api/admin/suggestions/items/{suggestionId}/move',
       'POST /api/admin/suggestions/operators',
+      'POST /api/admin/suggestions/quota/reset', // 023 (T3617): reinicio de cuota de administradores, solo SUPER_ADMIN
       'POST /api/admin/suggestions/{groupId}/merge',
       'PUT /api/admin/suggestions/header/photo',
       'PUT /api/admin/suggestions/operators/{operatorId}/photo',
     ]);
     const prefixes = new Set(keys.map((k) => (k.split(' ')[1] as string).split('/').slice(0, 4).join('/')));
-    expect([...prefixes].sort()).toEqual(['/api/admin/about', '/api/admin/administrators', '/api/admin/auth', '/api/admin/disputes', '/api/admin/governance', '/api/admin/me', '/api/admin/notifications', '/api/admin/parameters', '/api/admin/pending-count', '/api/admin/profile', '/api/admin/promo', '/api/admin/registrations', '/api/admin/scene-limits', '/api/admin/session', '/api/admin/suggestions']);
+    expect([...prefixes].sort()).toEqual(['/api/admin/about', '/api/admin/administrators', '/api/admin/ai', '/api/admin/auth', '/api/admin/disputes', '/api/admin/email', '/api/admin/governance', '/api/admin/me', '/api/admin/notifications', '/api/admin/parameters', '/api/admin/pending-count', '/api/admin/profile', '/api/admin/promo', '/api/admin/registrations', '/api/admin/scene-limits', '/api/admin/session', '/api/admin/signup-requests', '/api/admin/suggestions', '/api/admin/users']);
   });
 
   it('[EDGE-013-003] sesión vencida: la misma cookie vencida es indistinguible de no tener sesión (404 uniforme) en toda ruta autenticada y rol', async () => {

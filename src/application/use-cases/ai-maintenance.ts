@@ -1,5 +1,5 @@
 /**
- * Mantenimiento del asistente de IA (022, T3268; REQ-IAD22-007, D22-14): retencion de 35 dias de `ai_usage` (contadores y costo; nunca hubo texto). Una transaccion; devuelve solo el conteo
+ * Mantenimiento del asistente de IA (022, T3268; REQ-IAD22-007, D22-14): retencion de 62 dias de `ai_usage` (contadores y costo; nunca hubo texto). Una transaccion; devuelve solo el conteo
  * y nunca lanza (la siguiente pasada lo reintenta).
  *
  * @implements REQ-IAD22-007, INV-022-009

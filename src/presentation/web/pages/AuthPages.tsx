@@ -1,12 +1,12 @@
 /**
  * Pantallas de registro e inicio de sesión con validación en cliente derivada de los contratos y mensajes
  * del catálogo. Tras registrarse, la sesión queda iniciada (REQ-AUTH2-001). El registro aplica la política de
- * contraseña nueva (INV-AUTH2-001) con confirmación y correo opcional; el inicio de sesión no la aplica (REQ-AUTH2-002). El campo de
+ * contraseña nueva (INV-AUTH2-001) con confirmación, correo obligatorio (023) y solo la declaración «Soy mayor de edad (18+)» (D23-23: sin fecha de nacimiento en el registro; es opcional en «Mi cuenta»); el inicio de sesión no la aplica (REQ-AUTH2-002). El campo de
  * inicio de sesión acepta usuario o correo (REQ-LOG-001); el usuario del registro admite mayúsculas y no exige dígitos (REQ-LOG-002).
  *
  * @implements REQ-REG21-001, REQ-ACC19-001, SC-019-005, REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD, REQ-PUL22-001
  */
-import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import { BackLink } from '../components/BackNav.tsx';
 import { Icon } from '../components/icons.tsx';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -23,12 +23,16 @@ import { BRAND_NAME } from '../brand.ts';
 import { BetaBadge } from '../components/BetaBadge.tsx';
 import { StatusBubble } from '../components/StatusBubble.tsx';
 import { useSession } from '../session.tsx';
+import { createEmailInvitationsApi, type ValidatedInvitationView } from '../email-invitations-api.ts';
+import { INVITE_INVALID_MESSAGE, INVITE_MISMATCH_MESSAGE, inviteFragmentPath, readInviteToken } from '../invite-link.ts';
 import { useContractForm } from '../use-contract-form.ts';
-import { formValues, validateInput, type FieldErrors } from '../validation.ts';
+import { ApiProblem, EMAIL_IN_USE_MESSAGE } from '../api.ts';
+import { EMAIL_HINT, EMAIL_LABEL, registrationEmailError } from '../birth-date.ts';
+import { formValues, validateInput, type FieldErrors, type FormBody } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
 
 /** Marco de autenticación (draft 2, 019, D-B de Neo). Con `titleId` el encabezado es enfocable por programa (`tabIndex=-1`): las pantallas que llegan por navegación del servidor llevan allí el foco. */
-export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeId, aside, back, tabs, googleLead, children }: { readonly aside?: ReactNode; /** «Volver» (REQ-VIS19-005): primer elemento del marco, arriba a la izquierda. */ readonly back?: { readonly to: string; readonly label: string }; /** Control segmentado del draft 2 (019): enlaza las rutas existentes `/login` y `/register`. */ readonly tabs?: 'login' | 'register'; /** Texto de ayuda bajo el título (draft 2). */ readonly subtitle?: string; /** Con valor, el pie del formulario ofrece «Acceso rápido» con Google (el texto va como ayuda oculta visualmente). */ readonly googleLead?: string; readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly notice?: ReactNode; readonly noticeId?: string; readonly children: ReactNode }): JSX.Element {
+export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeId, aside, back, tabs, googleLead, googleInviteToken, children }: { readonly googleInviteToken?: string | null; /* 023 F (4B): con una invitacion vigente, «Continuar con Google» inicia el alta con ese token (POST con el token en el cuerpo). */ readonly aside?: ReactNode; /** «Volver» (REQ-VIS19-005): primer elemento del marco, arriba a la izquierda. */ readonly back?: { readonly to: string; readonly label: string }; /** Control segmentado del draft 2 (019): enlaza las rutas existentes `/login` y `/register`. */ readonly tabs?: 'login' | 'register'; /** Texto de ayuda bajo el título (draft 2). */ readonly subtitle?: string; /** Con valor, el pie del formulario ofrece «Acceso rápido» con Google (el texto va como ayuda oculta visualmente). */ readonly googleLead?: string; readonly title: string; readonly titleId?: string; readonly titleRef?: Ref<HTMLHeadingElement>; readonly notice?: ReactNode; readonly noticeId?: string; readonly children: ReactNode }): JSX.Element {
   // Draft 2 (019, REQ-ACC19-001): tarjeta de dos mitades. La mitad oscura (solo desde 1024 px, como el draft) lleva la foto local de Neo (`/brand/tipi-login.jpg`, sin recursos externos por la CSP de 018),
   // el logo Tipi (imagen), la insignia, el titular y las cifras públicas. El orden del DOM es: mitad oscura, formulario.
   return (
@@ -37,7 +41,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
       <main id="main-content" className="flex min-h-[800px] w-full max-w-[1280px] flex-col overflow-hidden rounded-[3rem] border border-white/80 bg-white/50 shadow-2xl lg:flex-row">
         <div className="relative hidden overflow-hidden bg-hero-gradient-radial lg:flex lg:w-1/2">
           <div className="absolute inset-0">
-            <img src="/brand/tipi-login.jpg" alt="Un perro y un gato corriendo felices sobre el pasto" className="h-full w-full object-cover opacity-60 mix-blend-overlay" />
+            <img src="/brand/tipi-login.jpg" alt="Un perro y un gato corriendo felices sobre el pasto" loading="lazy" decoding="async" className="h-full w-full object-cover opacity-60 mix-blend-overlay" />
           </div>
           <div className="relative z-10 flex w-full flex-col justify-start p-16">
             <div className="flex items-center gap-2">
@@ -103,7 +107,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
                   <span className="text-[10px] font-bold tracking-widest text-midnight/60">Acceso rápido</span>
                   <div className="h-px flex-1 bg-midnight/5" />
                 </div>
-                <GoogleAccess lead={googleLead} />
+                <GoogleAccess lead={googleLead} inviteToken={googleInviteToken ?? null} />
               </>
             )}
             {/* REQ-ACC19-001 y D-B: logo Tipi gris centrado debajo de Google (imagen; es el nombre accesible de la marca en móvil, donde la mitad oscura no se muestra). */}
@@ -140,12 +144,21 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
  * «Continuar con Google»: es una navegación (`startGoogleLogin` responde 302 a Google), por eso es un enlace con aspecto de botón y no un `button` con script. No guarda
  * nada en el cliente: el estado del flujo vive en el servidor (cookie `HttpOnly`). Botón h-14 centrado del draft 2; `lead` queda como texto de ayuda para lectores de pantalla.
  */
-function GoogleAccess({ lead }: { readonly lead: string }): JSX.Element {
+function GoogleAccess({ lead, inviteToken = null }: { readonly lead: string; readonly inviteToken?: string | null }): JSX.Element {
+  const [inviteFailed, setInviteFailed] = useState(false);
+  const startWithInvite = (): void => {
+    createEmailInvitationsApi()
+      .startGoogleInvite(inviteToken!)
+      .then((url) => window.location.assign(url))
+      .catch(() => setInviteFailed(true));
+  };
   return (
     <>
       <p className="sr-only">{lead}</p>
+      {inviteFailed ? <StatusBubble variant="warning">{INVITE_INVALID_MESSAGE}</StatusBubble> : null}
       <a
         href={GOOGLE_START_PATH}
+        {...(inviteToken === null ? {} : { href: '#google-invite', role: 'button', onClick: (event: { preventDefault(): void }) => { event.preventDefault(); startWithInvite(); } })}
         className="inline-flex h-14 items-center justify-center gap-3 rounded-2xl border border-midnight/10 bg-white px-8 text-sm font-semibold text-midnight shadow-sm transition hover:bg-clay focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
       >
         {/* Icono de Google local (SVG en línea, decorativo): sin CDN (DIF-19-25, CSP 018). */}
@@ -209,6 +222,11 @@ export function LoginPage(): JSX.Element {
           </span>
         </button>
         <p className="text-center text-xs leading-relaxed text-midnight/60">Si no puedes entrar con tu correo, usa tu usuario.</p>
+        <p className="text-center text-sm">
+          <Link to="/restablecer-clave" className="inline-flex min-h-12 items-center font-semibold text-primary underline">
+            Olvidé mi contraseña
+          </Link>
+        </p>
       </form>
       <p className="mt-6 text-center text-sm text-slate-800">
         ¿No tienes cuenta?{' '}
@@ -284,6 +302,10 @@ export function TermsAcceptanceField({ id, checked, onChange, errors }: { readon
   );
 }
 
+/** Casilla de Novedades del registro (023 R4, T3764; prototipo aprobado `registro-novedades.html`): texto exacto de REQ-INV23-021; separada de los Terminos y de la Politica; no condiciona el registro. */
+export const NEWSLETTER_CHECKBOX_LABEL = 'Quiero recibir las novedades de Tipi';
+export const NEWSLETTER_CHECKBOX_HINT = 'Opcional. Te escribiremos desde tipi.pet. Puedes darte de baja cuando quieras desde cualquier correo o en Mi cuenta.';
+
 /** Leyenda de campos obligatorios (Neo, 022): explica el asterisco «*» de las etiquetas. */
 export const REQUIRED_LEGEND = 'Los campos marcados con * son obligatorios.';
 export function RequiredLegend(): JSX.Element {
@@ -316,45 +338,136 @@ export function AiConsentField({ id, checked, onChange }: { readonly id: string;
   );
 }
 
+/** 023 (T3803, REQ-AUT23-009; R1 T3740): con «El correo seleccionado ya está en uso» se ofrece iniciar sesión y «Olvidé mi contraseña» (el flujo de restablecimiento ya existe). */
+export function EmailInUseLink({ message }: { readonly message: string | null | undefined }): JSX.Element | null {
+  if (message !== EMAIL_IN_USE_MESSAGE) return null;
+  return (
+    <p className="text-sm text-slate-800">
+      <Link to="/login" className="inline-flex min-h-12 items-center font-semibold text-primary underline">
+        Iniciar sesión
+      </Link>
+      {' · '}
+      <Link to="/restablecer-clave" className="inline-flex min-h-12 items-center font-semibold text-primary underline">
+        Olvidé mi contraseña
+      </Link>
+    </p>
+  );
+}
+
+/** Errores del alta que el esquema no cubre (023): correo obligatorio con su formato. Sin fecha de nacimiento (E2, D23-23: es opcional en «Mi cuenta»). Los del esquema (sin `email`) se conservan. */
+export function registrationErrors(body: FormBody): FieldErrors {
+  const schemaErrors = validateInput('RegisterUserInput', body);
+  const { email: _schemaEmail, ...rest } = schemaErrors;
+  const email = registrationEmailError(typeof body['email'] === 'string' ? body['email'] : undefined);
+  return { ...rest, ...(email === undefined ? {} : { email }) };
+}
+
 export function RegisterPage(): JSX.Element {
   const session = useSession();
   const navigate = useNavigate();
-  // 010 (REQ-MEN10-001, REQ-MEN10-003): solo la casilla «Soy mayor de edad (18+)»; ni fecha de nacimiento ni documento. La versión del texto la fija el servidor.
+  // 010 (REQ-MEN10-001): casilla «Soy mayor de edad (18+)» (023 E2, D23-23: sin fecha de nacimiento; es opcional en «Mi cuenta»). La versión del texto la fija el servidor.
   const [adult, setAdult] = useState(false);
   // 021 (REQ-REG21-001): casilla de Términos y Condiciones; la versión aceptada la fija el servidor.
   const [terms, setTerms] = useState(false);
   // 022 (E1, D22-19): casilla única de IA; opcional y nunca premarcada.
   const [ai, setAi] = useState(false);
+  // 023 F R4 (T3764, auth-registration 0.6.0): casilla de Novedades; opcional, NUNCA premarcada; solo viaja `newsletterOptIn: true` cuando se marca.
+  const [newsletter, setNewsletter] = useState(false);
+  // 023 F (T3631, REQ-INV23-006): `/register?invite=<token>`. El token se lee una vez, pasa al fragmento y vive solo en memoria; el correo NO se precarga (la persona lo escribe y el servidor valida contra el hash).
+  const location = useLocation();
+  const invitesApi = useMemo(() => createEmailInvitationsApi(), []);
+  const [inviteToken, setInviteToken] = useState<string | null>(() => readInviteToken(location.search, location.hash));
+  const [invite, setInvite] = useState<{ readonly state: 'none' } | { readonly state: 'checking' } | { readonly state: 'valid'; readonly view: ValidatedInvitationView } | { readonly state: 'invalid' }>(() => (inviteToken === null ? { state: 'none' } : { state: 'checking' }));
+  const [inviteMessage, setInviteMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (inviteToken === null) return;
+    if (location.search !== '') navigate(inviteFragmentPath(location.pathname, inviteToken), { replace: true });
+    let live = true;
+    invitesApi
+      .validate(inviteToken)
+      .then((view) => live && setInvite({ state: 'valid', view }))
+      .catch(() => live && setInvite({ state: 'invalid' }));
+    return () => {
+      live = false;
+    };
+  }, [inviteToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dropInvite = (): void => {
+    setInviteToken(null);
+    setInvite({ state: 'none' });
+    setInviteMessage(null);
+    navigate(location.pathname, { replace: true });
+  };
   const form = useContractForm({
     schema: 'RegisterUserInput',
     initial: { username: '', displayName: '', email: '', password: '', confirmPassword: '' },
+    validateOverride: (body) => registrationErrors(body),
     extraErrors: () => ({ ...(adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }), ...(terms ? {} : { termsAccepted: TERMS_REQUIRED_MESSAGE }) }),
     send: async (body) => {
-      const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true, ...registerAiFields(ai) } as unknown as Schemas['RegisterUserInput']);
-      navigate(pending === null ? '/' : ACCOUNT_STATUS_ROUTE[pending], { replace: true });
+      const withInvite = invite.state === 'valid' && inviteToken !== null ? { inviteToken } : {};
+      try {
+        const pending = await session.register({ ...(body as Schemas['RegisterUserInput']), adultDeclaration: true, termsAccepted: true, ...registerAiFields(ai), ...(newsletter ? { newsletterOptIn: true } : {}), ...withInvite } as unknown as Schemas['RegisterUserInput']);
+        navigate(pending === null ? '/' : ACCOUNT_STATUS_ROUTE[pending], { replace: true });
+      } catch (cause) {
+        // 404 uniforme: enlace inservible o correo distinto del invitado (no se distingue cual); el usuario puede corregir el correo o seguir sin invitacion.
+        if (cause instanceof ApiProblem && cause.problem.code === 'ERR-INV23-NOT-FOUND') {
+          setInviteMessage(INVITE_MISMATCH_MESSAGE);
+          return;
+        }
+        throw cause;
+      }
     },
   });
   const onSubmit = (e: FormEvent): void => {
-    const missing = firstMissingCheckbox(validateInput('RegisterUserInput', formValues(form.values, [], [])), adult, terms);
-    if (missing === 'adult') document.getElementById('register-adultDeclaration')?.focus();
+    const body = formValues(form.values, [], []);
+    const fieldErrors = registrationErrors(body);
+    // 023: el foco va primero al correo (error propio del Bloque A); las casillas conservan su regla.
+    const missing = firstMissingCheckbox(validateInput('RegisterUserInput', body), adult, terms);
+    if (fieldErrors['email'] !== undefined) document.getElementById('register-email')?.focus();
+    else if (missing === 'adult') document.getElementById('register-adultDeclaration')?.focus();
     else if (missing === 'terms') document.getElementById('register-termsAccepted')?.focus();
     void form.onSubmit(e);
   };
   return (
-    <AuthLayout tabs="register" title="Crear cuenta" subtitle="Comienza a trackear la salud de tus mascotas." googleLead="O crea tu cuenta con Google, sin contraseña.">
+    <AuthLayout tabs="register" googleInviteToken={invite.state === 'valid' ? inviteToken : null} title="Crear cuenta" subtitle="Comienza a trackear la salud de tus mascotas." googleLead="O crea tu cuenta con Google, sin contraseña.">
+      {invite.state === 'valid' ? (
+        <div className="mb-3 grid gap-1">
+          <p className="font-semibold text-slate-900">
+            {invite.view.inviter.displayName} (@{invite.view.inviter.username}) te invitó a Tipi
+          </p>
+          <p className="text-sm text-slate-800">Crea tu cuenta con el correo al que llegó la invitación.</p>
+        </div>
+      ) : null}
+      {invite.state === 'invalid' ? (
+        <div className="mb-3 grid gap-2">
+          <StatusBubble variant="warning">{INVITE_INVALID_MESSAGE}</StatusBubble>
+          <button type="button" onClick={dropInvite} className="justify-self-start text-sm font-semibold text-primary underline">
+            Crear cuenta sin invitación
+          </button>
+        </div>
+      ) : null}
+      {inviteMessage === null ? null : (
+        <div className="mb-3 grid gap-2">
+          <StatusBubble variant="error">{inviteMessage}</StatusBubble>
+          <button type="button" onClick={dropInvite} className="justify-self-start text-sm font-semibold text-primary underline">
+            Crear cuenta sin invitación
+          </button>
+        </div>
+      )}
       <form noValidate aria-label="Crear cuenta" onSubmit={onSubmit} className="grid gap-3">
         <RequiredLegend />
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField auth="register" id="register-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" placeholder="user.name" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
           <TextField auth="register" id="register-displayName" label="Nombre visible" name="displayName" autoComplete="off" placeholder="Tu nombre" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
         </div>
-        <TextField auth="register" id="register-email" label="Correo (opcional)" name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
+        <TextField auth="register" id="register-email" label={EMAIL_LABEL} hint={EMAIL_HINT} errorIcon required name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
+        <EmailInUseLink message={form.errors['email']} />
         <PasswordField auth="register" placeholder="Mínimo 10 caracteres" id="register-password" label="Contraseña (10 a 128, con mayúscula, número y símbolo)" name="password" autoComplete="new-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
         <PasswordStrengthMeter id="register-password" value={form.values.password ?? ''} />
         <PasswordField auth="register" placeholder="Repite tu contraseña" id="register-confirmPassword" label="Confirmar contraseña" name="confirmPassword" autoComplete="new-password" required value={form.values.confirmPassword ?? ''} onChange={form.onChange} errors={form.errors} />
         <CheckboxField id="register-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => setAdult(checked)} errors={adultErrorsFor(form.errors, adult)} />
         <TermsAcceptanceField id="register-termsAccepted" checked={terms} onChange={setTerms} errors={form.errors} />
         <AiConsentField id="register-aiConsentAccepted" checked={ai} onChange={setAi} />
+        <CheckboxField id="register-newsletterOptIn" label={NEWSLETTER_CHECKBOX_LABEL} name="newsletterOptIn" checked={newsletter} onChange={(_name, checked) => setNewsletter(checked)} errors={{}} hint={NEWSLETTER_CHECKBOX_HINT} />
         <FormError errors={form.errors} message={form.message} />
         <button type="submit" disabled={form.busy} className="group mt-2 flex min-h-12 w-full items-center justify-center gap-3 rounded-[2rem] bg-midnight py-4 text-lg font-bold text-white shadow-xl shadow-midnight/20 transition-all hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
           Registrarme

@@ -1,0 +1,42 @@
+[
+  {
+    "version": "1.4.0",
+    "date": "2026-12-13",
+    "headline": "Fotos en las acciones de cuidado, verificación de tu correo y más seguridad",
+    "summary": "Ahora tu hogar ve la foto de cada acción de cuidado, puedes verificar tu correo desde Mi cuenta y las invitaciones llegan con más protección.",
+    "sections": [
+      {
+        "heading": "Qué hay de nuevo",
+        "items": [
+          "La foto que adjuntas a una acción de cuidado ahora la ven también las demás personas de tu hogar.",
+          "Puedes verificar tu correo cuando quieras desde «Mi cuenta».",
+          "Si das de baja una cuenta, ahora puedes indicar el motivo.",
+          "Las invitaciones por correo ahora guardan la dirección de forma cifrada, para protegerla mejor.",
+          "Si olvidas tu contraseña, el proceso para recuperarla es más claro y sencillo."
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-12-09",
+    "headline": "La foto de tu mascota desde el primer día y novedades que llegarán pronto",
+    "summary": "Ahora puedes poner la foto de tu mascota al crearla y compartir con el veterinario un enlace con su resumen. Pronto habrá un asistente para tus dudas y un espacio para dejar tus sugerencias.",
+    "sections": [
+      {
+        "heading": "Qué hay de nuevo",
+        "items": [
+          "Elige la foto de tu mascota en el mismo momento en que la creas.",
+          "Comparte con el veterinario un enlace para que vea el resumen de tu mascota."
+        ]
+      },
+      {
+        "heading": "Próximamente",
+        "items": [
+          "Cuando esté activo, podrás preguntarle al asistente lo que quieras saber sobre tu mascota.",
+          "Cuando esté disponible, podrás dejar tus sugerencias desde la aplicación."
+        ]
+      }
+    ]
+  }
+]

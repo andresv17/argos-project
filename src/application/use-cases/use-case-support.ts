@@ -5,10 +5,13 @@
  *   visible pero sin la acción, ERR-ACC-FORBIDDEN (403).
  * - Fechas e identificadores salen solo de ClockPort e IdGeneratorPort (INV-ARCH-001, INV-ARCH-002).
  *
- * @implements REQ-COV18-001, REQ-COV18-002, REQ-COV18-003, SC-018-006, INV-ACC-001, INV-ACC-002, INV-PET-003, INV-ARCH-001, INV-ARCH-002, INV-ARCH-004, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, REQ-FAL7-004, REQ-FAL7-007, EDGE-007-019
+ * @implements REQ-COV18-001, REQ-COV18-002, REQ-COV18-003, SC-018-006, INV-ACC-001, INV-ACC-002, INV-PET-003, INV-ARCH-001, INV-ARCH-002, INV-ARCH-004, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, REQ-FAL7-004, REQ-FAL7-007, EDGE-007-019, REQ-INV23-001
  */
 
 import type { AiAssistantPort } from '../ports/ai-assistant.port.ts';
+import type { EmailListsServices } from './email-lists.ts';
+import type { EmailSenderPort } from '../ports/email-sender.port.ts';
+import type { EmailSuppressionPort, NotificationUnsubscribePort } from '../ports/notification-email.port.ts';
 import type { EmbeddingPort } from '../ports/embedding.port.ts';
 import type { AvatarFocus } from '../../domain/media/avatar-focus.ts';
 import type { PromptBlocks } from '../../domain/scene/prompt-blocks.ts';
@@ -48,6 +51,7 @@ import type { SceneGlobalQuotaPort } from '../ports/scene-global-quota.port.ts';
 import type { SceneQuotaKeyPort } from '../ports/scene-quota-key.port.ts';
 import type { SceneImageGeneratorPort } from '../ports/scene-image-generator.port.ts';
 import type { SceneJobDispatcherPort } from '../ports/scene-job-dispatcher.port.ts';
+import type { InviteEmailCipherPort } from '../ports/invite-email-cipher.port.ts';
 import type { ScenePrivacyHooksPort } from '../ports/scene-privacy-hooks.port.ts';
 import type { SecureTokenPort } from '../ports/secure-token.port.ts';
 import type { ShareTokenGeneratorPort } from '../ports/share-link.port.ts';
@@ -124,6 +128,24 @@ export interface AiServices {
   readonly noticeVersion: string;
   /** Plazo de la llamada al proveedor, en segundos. */
   readonly timeoutSeconds: number;
+}
+
+/**
+ * Correo transaccional (023, Bloque F, T3625; REQ-INV23-001). Ausente: el correo esta desconectado (sin `EMAIL_DRIVER`) y el envio de invitaciones responde 503 `ERR-INV23-SENDING-PAUSED`.
+ * En runtime el emisor es el adaptador HTTP de Resend; nulo y memoria son solo de vitest.
+ */
+export interface EmailServices {
+  readonly sender: EmailSenderPort;
+  /** Origen publico sin barra final para armar enlaces (`ARGOS_PUBLIC_BASE_URL`). */
+  readonly publicBaseUrl: string;
+  /** Destinatarios del aviso opcional de solicitudes pendientes (`ARGOS_ADMIN_EMAILS`, 023 R2 T3745). Ausente o vacio: no hay aviso. */
+  readonly adminNoticeRecipients?: readonly string[];
+  /** Direcciones suprimidas (rebote o queja); la tabla real llega en R4 (T3761). Ausente: ninguna suprimida (023 R3, T3753). */
+  readonly suppression?: EmailSuppressionPort;
+  /** Enlace de baja en un clic de los correos de notificacion (R4, T3761/T3774). Ausente: el pie remite a Mi cuenta (023 R3, T3753). */
+  readonly unsubscribe?: NotificationUnsubscribePort;
+  /** `true` en runtime (Resend): un correo de notificacion o de lista sin enlace de baja no sale (R4, D-R4-04). Ausente en pruebas: se mantiene el pie de R3. */
+  readonly requireUnsubscribe?: boolean;
 }
 
 export interface SceneServices {
@@ -271,6 +293,24 @@ export interface ApplicationDeps {
   readonly scene?: SceneServices;
   /** Asistente de IA del dueno (022, T3269). Ausente: sin rutas (404 uniforme). */
   readonly ai?: AiServices;
+  /**
+   * Foto opcional del cuidador (023, Bloque I, T3693, [GH:#112]): interruptor de disponibilidad, APAGADO por defecto (fail-closed). Solo `true` exacto activa los cuatro endpoints (`/care-actions/{id}/photo`, `/pets/{id}/care-photos`, `/care-links/photo`);
+   * apagado, todos responden el 404 uniforme de su espacio. Lo fija la composicion desde `ARGOS_CARE_PHOTO_ENABLED` (decision de Neo, Nivel 2: activarlo en produccion exige antes la decision sobre la Politica de Privacidad, H-RAMA-FOT-03).
+   */
+  readonly carePhotoEnabled?: boolean;
+  /**
+   * Catalogo de Novedades publicadas (023, Bloque J, T3712, B-1/B-2; `content/novedades.json`): la composicion lo inyecta y el aviso por correo (`POST /api/admin/email/novedades-notice`) solo envia una version que EXISTE en el catalogo
+   * y usa el titular de la pagina (no el tecleado). Obligatorio: la composicion de produccion no puede omitirlo (omitirlo no compila; nunca hay validacion silenciosa); `null` es la opcion EXPLICITA de las pruebas ajenas (sin validacion; el titular del cuerpo manda, como en 0.1.0).
+   */
+  readonly novedadesCatalog: ReadonlyArray<{ readonly version: string; readonly headline: string }> | null;
+  /** Clave HMAC dedicada del correo de invitaciones y verificacion (023, Bloque F, C-4). Ausente (pruebas): cae a `auditHmacSecret`, version 1. */
+  readonly inviteHmac?: { readonly secret: string; readonly version: number };
+  /** Cifrado del correo de invitaciones PENDIENTES (023, Bloque F, D23-27; email-invitations 0.2.0). Ausente (sin `ARGOS_INVITE_EMAIL_ENC_KEY` en desarrollo): crear una invitacion falla cerrado y la lista responde un 5xx generico. */
+  readonly inviteEmailCipher?: InviteEmailCipherPort;
+  /** Claves de baja y supresion y verificador del webhook del proveedor (023, Bloque F, R4). Ausente (pruebas): claves fijas de desarrollo y webhook cerrado (401). */
+  readonly emailLists?: EmailListsServices;
+  /** Correo transaccional (023, Bloque F). Ausente: el envio de invitaciones por correo responde 503. */
+  readonly email?: EmailServices;
   /** Acceso con Google (feature 008, T1121). Ausente: las operaciones de Google fallan cerrado. */
   readonly google?: GoogleServices;
   /** Portal de administración (feature 009, Fase 3). Ausente: no hay rutas de administración (404 uniforme). */

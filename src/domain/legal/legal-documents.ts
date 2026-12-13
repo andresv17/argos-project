@@ -21,7 +21,8 @@ export interface LegalDocumentMeta {
 
 export const LEGAL_DOCUMENTS = {
   terms: {
-    version: '0.1.0',
+    // 023 (D23-06 A, T3519): 0.2.0 menciona que la fecha de nacimiento se pide solo para confirmar la edad. Un solo paquete legal (021): `privacy` sube a 0.2.0 solo por el numero; su TEXTO no cambia (lo fija t3519).
+    version: '0.2.0',
     updatedAt: '[FECHA DE ÚLTIMA ACTUALIZACIÓN]',
     owner: '[NOMBRE DEL RESPONSABLE O PROYECTO]',
     jurisdiction: '[PAÍS / JURISDICCIÓN]',
@@ -29,7 +30,7 @@ export const LEGAL_DOCUMENTS = {
     validationStatus: 'PENDING_LEGAL_VALIDATION',
   },
   privacy: {
-    version: '0.1.0',
+    version: '0.2.0',
     updatedAt: '[FECHA DE ÚLTIMA ACTUALIZACIÓN]',
     owner: '[NOMBRE DEL RESPONSABLE O PROYECTO]',
     jurisdiction: '[PAÍS / JURISDICCIÓN]',

@@ -32,9 +32,33 @@ export function postgresAiUsageRepository(client: PoolClientLike): AiUsageReposi
       const { rows } = await client.query("SELECT COALESCE(SUM(cost_micros), 0) AS total FROM ai_usage WHERE scope = 'COST' AND day >= $1 AND day < $2", [`${m}-01`, `${m}-32`]);
       return Number(rows[0]?.['total'] ?? 0);
     },
+    async usedInMonth(userId, m) {
+      const { rows } = await client.query("SELECT COALESCE(SUM(count), 0) AS total FROM ai_usage WHERE scope = 'OWNER' AND kind = 'CALL' AND subject_key = $1 AND day >= $2 AND day < $3", [userId, `${m}-01`, `${m}-32`]);
+      return Number(rows[0]?.['total'] ?? 0);
+    },
     async deleteOwner(userId) {
-      const result = await client.query("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key IN ($1, 'sug:' || $1)", [userId]);
+      const result = await client.query("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key IN ($1, 'sug:' || $1, 'win:' || $1, 'sm:' || $1)", [userId]);
       return result.rowCount ?? 0;
+    },
+    async resetOwner(subjectKey, fromDay) {
+      const result = await client.query("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key = $1 AND day >= $2", [subjectKey, fromDay]);
+      return result.rowCount ?? 0;
+    },
+    async setCount(k, count) {
+      await ensure(k.scope, k.subjectKey, k.day, k.kind);
+      await client.query('UPDATE ai_usage SET count = $1 WHERE scope = $2 AND subject_key = $3 AND day = $4 AND kind = $5', [Math.max(Math.floor(count), 0), k.scope, k.subjectKey, k.day, k.kind]);
+    },
+    async consumeLinkTotal(linkId, max) {
+      await client.query('INSERT INTO share_link_ai_usage (link_id, count) VALUES ($1, 0) ON CONFLICT (link_id) DO NOTHING', [linkId]);
+      const result = await client.query('UPDATE share_link_ai_usage SET count = count + 1 WHERE link_id = $1 AND count < $2', [linkId, max]);
+      return (result.rowCount ?? 0) === 1;
+    },
+    async releaseLinkTotal(linkId) {
+      await client.query('UPDATE share_link_ai_usage SET count = count - 1 WHERE link_id = $1 AND count > 0', [linkId]);
+    },
+    async usedLinkTotal(linkId) {
+      const { rows } = await client.query('SELECT count FROM share_link_ai_usage WHERE link_id = $1', [linkId]);
+      return rows[0] === undefined ? 0 : Number(rows[0]['count']);
     },
     async purgeBefore(day) {
       const result = await client.query('DELETE FROM ai_usage WHERE day < $1', [day]);

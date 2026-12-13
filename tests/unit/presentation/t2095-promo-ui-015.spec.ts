@@ -100,9 +100,11 @@ describe('T2095 editores de umbral y fuentes (Q15-12, Q15-13)', () => {
     expect(canonicalSources(Array.from({ length: 21 }, (_, i) => `s${i}`).join(','))).toBeNull();
     expect(canonicalSources('')).toBeNull();
   });
-  it('vista del editor con ayuda y error asociados', () => {
+  it('vista del editor con el error asociado, «Nuevo valor» y sin ayuda bajo la fila (T3618)', () => {
     const html = renderToStaticMarkup(h(PromoFieldView, { testId: 't', idPrefix: 'x', heading: 'H', label: 'L', help: 'Ayuda', draft: 'a', busy: false, fieldError: 'Error', message: null, onDraft: () => undefined, onSubmit: () => undefined, inputRef: { current: null } }));
     expect(html).toContain('aria-invalid="true"');
-    expect(html).toContain('aria-describedby="x-help x-error"');
+    expect(html).toContain('aria-describedby="x-error"');
+    expect(html).toContain('Nuevo valor');
+    expect(html).not.toContain('Ayuda');
   });
 });

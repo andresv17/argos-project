@@ -83,3 +83,13 @@
 - 006: 159 [x] y 1 [ ] (T900 [HUM], N/A pendiente de confirmación de Neo, T959). Sin decisiones pendientes de 006 según Neo en logos.json.
 - Neo confirma en logos.json: 006 desplegada (PR #52 @2862bed en origin/main), aviso v2 liquidado en T958, Vertex real activo en Cloud Run.
 - 007: en worktree argos-007, Bloque C sin commitear (41 modificados, 3 nuevos). Turno de Logos pasado a morpheus.
+
+## 2026-12-03 — /neb: descripción de Tipi para beta cerrada
+- Pedido: 1-2 frases para presentar Tipi a conocidos en la beta cerrada.
+- Fuentes leídas (solo lectura): README.md (propósito: mascotas perros/gatos, historial clínico, hogares compartidos), specs/001 spec.md, specs/010 spec.md (Tipi = nombre visible de marca sobre Argos, D10-01), specs/016 spec.md (centro de notificaciones).
+- Respuesta: texto de 2 frases entregado en chat; sin cambios en repositorio.
+
+## 2026-12-03 — /neb: Neo amplía la visión de Tipi
+- Neo: Tipi no es solo tracker; será espacio/red social: compartir datos con veterinarios, rutinas para cuidadores, fundaciones que muestren mascotas, amigos, registro de cuidadores, paseadores, veterinarias.
+- Verificado en disco: fundaciones ya en inbox-feature-025 (#104, fase 1 contacto directo, fase 2 adopción); cuidador en 015; paseador solo en 015/025 como mención; amigos y red social sin rastro en specs.
+- Respuesta: texto de 2 frases con visión ampliada; sin cambios en repositorio.

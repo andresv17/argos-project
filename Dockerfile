@@ -11,6 +11,7 @@ RUN npm ci --ignore-scripts
 COPY tsconfig.json vite.config.ts vitest.thresholds.ts postcss.config.js tailwind.config.ts index.html admin.html ./
 COPY scripts/build-server.mjs scripts/build-server.mjs
 COPY public public
+COPY content content
 COPY src src
 RUN node scripts/build-server.mjs --outdir dist-server && ./node_modules/.bin/vite build
 

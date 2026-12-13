@@ -45,8 +45,8 @@ describe('T2073 GET /api/admin/parameters: la clave del catálogo (REQ-ADM15-001
     const r = await g.call(g.root, 'GET', PATHS.parameters);
     expect(r.status).toBe(200);
     const items = (r.json as { items: View[] }).items;
-    expect(items.at(-22)!.key).toBe(ABSENCE_KEY); // 022 (T3271): le siguen las 9 claves ai.*; 015 Bloque G (D-G1): le siguen public.stats_threshold y public.promo_sources (antes at(-1))
-    expect(items.at(-22)).toMatchObject({ valueType: 'INTEGER', default: '30', value: '30', writable: true, constraints: { min: 14, max: 180 } });
+    expect(items.at(-46)!.key).toBe(ABSENCE_KEY); // 022 (T3271): le siguen las 9 claves ai.* (+ cupo mensual de 023, T3533; +2 claves de 023 posteriores, T3616/T3617/T3618, que desplazan el offset de -23 a -25; +7 de admin 1.15.1 (T3618): -32; las claves de correo/invitaciones de T3630/T3772/T3810 lo llevan a -46); 015 Bloque G (D-G1): le siguen public.stats_threshold y public.promo_sources (antes at(-1))
+    expect(items.at(-46)).toMatchObject({ valueType: 'INTEGER', default: '30', value: '30', writable: true, constraints: { min: 14, max: 180 } });
   });
 });
 

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental023",
+  "x-sdd-metadata": {
+    "version": "0.2.1",
+    "status": "APPROVED",
+    "approval": "0.2.1 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3823",
+    "previous_approval": "0.2.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3799",
+    "supersedes": "0.2.0",
+    "change_type": "MINOR",
+    "extends": "catalogos de 001..022 (sin editar)",
+    "change_note": "0.2.1 DRAFT (Architect 2026-12-10, orden de Neo en Logos, opcion a): ERR-AUTH23-EMAIL-IN-USE corrige la tilde de detailTemplate (\"El correo seleccionado ya está en uso.\") y su trazabilidad pasa de REQ-AUT23-009 a INV-023-010; el resto de codigos no cambia. 0.2.0 APPROVED sigue vigente hasta la firma de Neo (T3823). El estado lo fija solo Neo.",
+    "traceability": ["REQ-CUP23-001", "REQ-ADM23-001", "REQ-USR23-009", "REQ-INV23-009", "REQ-FOT23-002", "REQ-AUT23-009", "REQ-AUT23-010"]
+  },
+  "errors": [
+    { "code": "ERR-AI-MONTHLY-QUOTA-EXCEEDED", "http_status": 429, "title": "Cupo mensual del Asistente IA agotado", "detailTemplate": "Alcanzaste tu cupo mensual del Asistente IA.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-CUP23-001"] },
+    { "code": "ERR-ADM23-CONFIRM-REQUIRED", "http_status": 400, "title": "Falta confirmacion", "detailTemplate": "Confirma la accion para continuar.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-ADM23-001"] },
+    { "code": "ERR-USR23-NOT-FOUND", "http_status": 404, "title": "Usuario no encontrado", "detailTemplate": "No se encontro el usuario.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-USR23-002"] },
+    { "code": "ERR-USR23-GOOGLE-ONLY", "http_status": 409, "title": "Cuenta solo con Google", "detailTemplate": "Esta cuenta no tiene contrasena local.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-USR23-009"] },
+    { "code": "ERR-INV23-LIMIT-REACHED", "http_status": 429, "title": "Limite de invitaciones", "detailTemplate": "Alcanzaste el limite de invitaciones activas.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-INV23-009"] },
+    { "code": "ERR-INV23-SENDING-PAUSED", "http_status": 503, "title": "Envio de correos en pausa", "detailTemplate": "El envio de invitaciones esta en pausa por ahora.", "surface": "HTTP", "retryable": true, "traceability": ["REQ-INV23-009"] },
+    { "code": "ERR-INV23-NOT-FOUND", "http_status": 404, "title": "Invitacion no encontrada", "detailTemplate": "No se encontro la invitacion.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-INV23-005"] },
+    { "code": "ERR-FOT23-ALREADY-ATTACHED", "http_status": 409, "title": "La accion ya tiene foto", "detailTemplate": "Esta accion ya tiene una foto adjunta.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-FOT23-003"] },
+    { "code": "ERR-FOT23-TOO-LARGE", "http_status": 413, "title": "Foto demasiado grande", "detailTemplate": "La foto supera el peso permitido.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-FOT23-002"] },
+    { "code": "ERR-FOT23-UNSUPPORTED-TYPE", "http_status": 415, "title": "Formato no admitido", "detailTemplate": "El formato de la foto no es admitido.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-FOT23-002"] },
+    { "code": "ERR-FOT23-DAILY-LIMIT", "http_status": 429, "title": "Limite diario de fotos", "detailTemplate": "Alcanzaste el limite diario de fotos.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-FOT23-005"] }
+    ,
+    { "code": "ERR-AUTH23-EMAIL-IN-USE", "http_status": 409, "title": "Correo ya en uso", "detailTemplate": "El correo seleccionado ya está en uso.", "surface": "HTTP", "retryable": false, "traceability": ["INV-023-010"] },
+    { "code": "ERR-AUTH23-EMAIL-NOT-VERIFIED", "http_status": 409, "title": "Correo sin verificar", "detailTemplate": "El correo de la cuenta aun no esta verificado.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-AUT23-010"] }
+  ]
+}

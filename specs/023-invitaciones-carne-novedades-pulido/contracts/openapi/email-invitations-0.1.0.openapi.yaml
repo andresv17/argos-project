@@ -1,0 +1,83 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (invitar por correo al portal; #76 alcance base D23-01 A)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO. Invitacion por correo a quien no tiene cuenta. Respuesta neutra 202 sin importar si el correo ya existe. Token opaco de un solo uso; solo se guarda su hash. El correo en claro no aparece en logs ni auditoria. El interruptor email.sending_paused detiene el envio sin redeploy (la invitacion se rechaza con 503 ERR-INV23-SENDING-PAUSED solo para el invitador; el 202 sigue siendo neutro para el invitado).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3622"
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-09; nota E1 2026-12-10 en x-sdd-derived d). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
+    traceability: [REQ-INV23-002, REQ-INV23-003, REQ-INV23-004, REQ-INV23-005, REQ-INV23-006, REQ-INV23-007, REQ-INV23-008, REQ-INV23-009, REQ-INV23-010, INV-023-003, INV-023-004, EDGE-023-001, EDGE-023-002, EDGE-023-003, EDGE-023-007]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+paths:
+  /invitations/email:
+    post:
+      operationId: sendEmailInvitation
+      summary: Invita por correo a unirse al portal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                contextKind: { type: string, enum: [HOUSEHOLD, CO_OWNER, CAREGIVER] }
+                contextRef: { type: string }
+      responses:
+        '202': { description: Aceptada; cuerpo identico exista o no la cuenta }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED }
+        '429': { description: ERR-RATE-LIMITED o ERR-INV23-LIMIT-REACHED }
+    get:
+      operationId: listEmailInvitations
+      summary: Invitaciones propias pendientes
+      responses:
+        '200': { description: Lista con correo enmascarado, estado y vencimiento }
+  /invitations/email/{id}/resend:
+    post:
+      operationId: resendEmailInvitation
+      summary: Reenvia rotando el token (el anterior queda invalido)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '202': { description: Reenviada }
+        '404': { description: ERR-INV23-NOT-FOUND }
+  /invitations/email/{id}:
+    delete:
+      operationId: revokeEmailInvitation
+      summary: Revoca antes de ser usada
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '204': { description: Revocada }
+  /invitations/email/validate:
+    post:
+      operationId: validateInvitationToken
+      summary: Publico, sin sesion; precarga el correo para /registro?invite=
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [token], properties: { token: { type: string } } }
+      responses:
+        '200': { description: Correo enmascarado y nombre de quien invita; Cache-Control no-store }
+        '404': { description: Uniforme para invalido, vencido, usado o revocado }
+        '429': { description: ERR-RATE-LIMITED }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+x-sdd-derived:
+  - "(a) El registro con invitacion usa auth-registration 0.1.0 con campo opcional inviteToken (en cuerpo, no en la ruta de la API); el token viaja en el query de la pagina /registro y se mueve a fragmento tras leerlo."
+  - "(b) Consumir el token ocurre en la misma transaccion que el alta; el invitado entra PENDING marcado «Invitado por X» (D23-02 A)."
+  - "(c) EmailSenderPort: sin proveedor real hasta firma de D23-03."
+  - "(d) E1 (2026-12-10, aun DRAFT 0.1.0): el mismo puerto envia el enlace de verificacion de correo de los registros nuevos (auth-registration 0.2.0, D23-19). Invitar un correo ya en uso sigue respondiendo 202 neutro (INV-023-004: la excepcion de Neo cubre solo registro y vinculacion). El registro con inviteToken aplica la unicidad global: correo en uso = 409 ERR-AUTH23-EMAIL-IN-USE."

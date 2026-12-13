@@ -11,12 +11,12 @@ import { apiCall, apiPost, createPetViaApi, registerViaApi, VIEWPORT_WIDTHS } fr
  */
 const PW = 'ClaveE2E2026!';
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
-// Bloque I (T2443): HCARE_INTRO ya no se pinta; la descripcion de Modo cuidador es la finalidad (parrafo central + frase de la Manada).
+// Bloque I (T2443): HCARE_INTRO ya no se pinta; la descripcion de Modo cuidador es la finalidad (parrafo central + frase del Tipi).
 const HCARE_PURPOSE_TITLE = 'Para qué sirve el Modo cuidador';
 const HCARE_PURPOSE_BODY = 'El Modo cuidador sirve para cuidar juntos a una mascota.';
-const HCARE_PURPOSE_TIPI = 'Aquí ves las mascotas de esta Manada.';
+const HCARE_PURPOSE_TIPI = 'Aquí ves las mascotas de este Tipi.';
 // J3 (T2463): copy nuevo del acta sati Bloque J §4.2; la descripción vive en la tarjeta «Para qué sirve compartir con tu veterinario», arriba. El nombre de la mascota se interpola (t1404: sin «Argos» fijo).
-const SHARE_TIPI = 'Compartir sirve para que tu veterinario consulte las mascotas de esta Manada que elijas, sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
+const SHARE_TIPI = 'Compartir sirve para que tu veterinario consulte las mascotas de este Tipi que elijas, sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
 const SHARE = 'Compartir sirve para que tu veterinario consulte la información de Nube sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.';
 
 async function axeSerious(page: Page): Promise<string[]> {
@@ -116,7 +116,7 @@ for (const width of VIEWPORT_WIDTHS) {
       await saveButton(page).click();
       await expect(page.getByRole('status').filter({ hasText: 'Teléfono guardado.' })).toBeVisible();
       await page.goto('/');
-      await page.getByRole('tab', { name: 'Compartir', exact: true }).click();
+      await page.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
       await expect(page.getByText(SHARE, { exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Activar ficha QR' }).click();
       await expect(page.getByLabel(/^Mostrar mi teléfono en la ficha QR de /)).toBeVisible();
@@ -125,7 +125,7 @@ for (const width of VIEWPORT_WIDTHS) {
       expect(await axeSerious(page), 'axe en Ficha QR').toEqual([]);
     });
 
-    test(`${width} px: descripciones de Modo cuidador, Compartir y Escena en el detalle de la Manada (sin desborde, axe)`, async ({ page }, info) => {
+    test(`${width} px: descripciones de Modo cuidador, Compartir y Escena en el detalle del Tipi (sin desborde, axe)`, async ({ page }, info) => {
       await page.setViewportSize({ width, height: 900 });
       await registerViaApi(page.request, `t2365.tipi.${width}.${info.project.name}`, 'Dueña Tipi F', PW);
       const created = await apiPost<{ household: { id: string } }>(page.request, '/households', { name: 'Casa F' });
@@ -138,12 +138,12 @@ for (const width of VIEWPORT_WIDTHS) {
       await expect(page.getByText(HCARE_PURPOSE_TIPI)).toBeVisible();
       await noHScroll(page);
       expect(await axeSerious(page), 'axe Modo cuidador').toEqual([]);
-      await page.getByRole('tab', { name: 'Compartir', exact: true }).click();
+      await page.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
       await expect(page.getByText(SHARE_TIPI, { exact: true })).toBeVisible(); // J3: descripcion de hogar arriba (SHARE_INTRO_HOUSEHOLD)
       await noHScroll(page);
       expect(await axeSerious(page), 'axe Compartir').toEqual([]);
       await page.getByRole('tab', { name: 'Escena', exact: true }).click();
-      await expect(page.getByRole('region', { name: 'Para qué sirve la escena' }).getByText(/ilustración en pixel art de las mascotas de esta Manada, creada con inteligencia artificial/)).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Para qué sirve la escena' }).getByText(/ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial/)).toBeVisible();
       await noHScroll(page);
       expect(await axeSerious(page), 'axe Escena').toEqual([]);
     });

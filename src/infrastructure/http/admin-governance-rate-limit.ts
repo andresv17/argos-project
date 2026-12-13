@@ -7,13 +7,20 @@
  * @implements TRI-F-28, TRI-F-29, TRI-F-30, ERR-RATE-LIMITED, INV-ARCH-001
  */
 import { ipLimitKey } from '../../domain/sharing/ip-limit-key.ts';
+import { ADMIN_USER_DEACTIVATE_LIMIT } from '../../domain/platform/feature-023-limits.ts';
 import { ADMIN_GOVERNANCE_STEPUP_LIMIT, ADMIN_PERSON_ID_WRITE_LIMIT, ADMIN_SOLO_ACTION_LIMIT, ADMIN_SOLO_CANCEL_LIMIT } from '../../domain/platform/feature-015-limits.ts';
 import { DEFAULT_MAX_TRACKED, setBounded } from './bounded-map.ts';
 import { CareRateLimitedError } from './care-rate-limit.ts';
 
-export type GovernanceRateScope = 'STEP_UP' | 'PERSON_ID' | 'SOLO_ACTION' | 'SOLO_CANCEL';
+export type GovernanceRateScope = 'STEP_UP' | 'PERSON_ID' | 'SOLO_ACTION' | 'SOLO_CANCEL' | 'USER_DEACTIVATE' | 'USER_PASSWORD_RESET' | 'USER_SESSIONS_REVOKE' | 'USER_UNLOCK' | 'USER_QUOTA_RESET';
 
-const LIMITS: Readonly<Record<GovernanceRateScope, { readonly maxAttempts: number; readonly windowMinutes: number }>> = { STEP_UP: ADMIN_GOVERNANCE_STEPUP_LIMIT, PERSON_ID: ADMIN_PERSON_ID_WRITE_LIMIT, SOLO_ACTION: ADMIN_SOLO_ACTION_LIMIT, SOLO_CANCEL: ADMIN_SOLO_CANCEL_LIMIT };
+const LIMITS: Readonly<Record<GovernanceRateScope, { readonly maxAttempts: number; readonly windowMinutes: number }>> = { STEP_UP: ADMIN_GOVERNANCE_STEPUP_LIMIT, PERSON_ID: ADMIN_PERSON_ID_WRITE_LIMIT, SOLO_ACTION: ADMIN_SOLO_ACTION_LIMIT, SOLO_CANCEL: ADMIN_SOLO_CANCEL_LIMIT, USER_DEACTIVATE: ADMIN_USER_DEACTIVATE_LIMIT,
+  // 023 (hallazgos trinity MEDIA-1 y B-1): las cuatro acciones mutantes de la gestion de usuarios comparten el cupo de la baja (10/15 min) con cubo propio por accion y administrador.
+  USER_PASSWORD_RESET: ADMIN_USER_DEACTIVATE_LIMIT,
+  USER_SESSIONS_REVOKE: ADMIN_USER_DEACTIVATE_LIMIT,
+  USER_UNLOCK: ADMIN_USER_DEACTIVATE_LIMIT,
+  USER_QUOTA_RESET: ADMIN_USER_DEACTIVATE_LIMIT,
+};
 
 export class AdminGovernanceRateLimiter {
   private readonly events = new Map<string, number[]>();

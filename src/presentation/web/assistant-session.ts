@@ -5,7 +5,7 @@
  *
  * @implements REQ-IAD22-001, REQ-IAD22-013, REQ-IAD22-014, INV-022-001, INV-022-002, INV-022-007
  */
-import { AssistantApiError, type AssistantApi } from './assistant-api.ts';
+import { AssistantApiError, type AssistantApi, type AssistantStatusData } from './assistant-api.ts';
 import { QUESTION_INVALID_TEXT, askErrorView, validateDraft, type AskErrorView, type AssistantScope, type Turn } from './assistant-view.ts';
 
 export interface Conversation {
@@ -29,17 +29,31 @@ export type AskOutcome =
   /** `remaining`: 0 con cuota agotada; `null` = la cuota no cambió (el fallo no la gasta). */
   | { readonly kind: 'FAILED'; readonly conv: Conversation; readonly failure: AskErrorView; readonly remaining: number | null };
 
+/** 023 (M1): tras una respuesta, el estado (cupo mensual incluido) se relee del servidor en vez de recalcular su regla en el cliente; si la reconsulta falla devuelve `null` y quien llama conserva el ultimo estado conocido. */
+export async function refreshStatus(api: Pick<AssistantApi, 'status'>): Promise<AssistantStatusData | null> {
+  try {
+    return await api.status();
+  } catch {
+    return null;
+  }
+}
+
 export interface AskInput {
   readonly pet: { readonly id: string; readonly name: string };
   readonly scope: AssistantScope;
   /** Conversación de ESTA mascota (usar `conversationFor`), con el borrador a enviar. */
   readonly conv: Conversation;
   readonly dailyLimit: number;
+  /** 023 (T3535): limite mensual y su fecha de renovacion para el texto del 429 mensual. */
+  readonly monthly?: { readonly limit: number; readonly resetsLabel: string };
+  /** 023 (T3618, ai-assistant 0.5.2): periodo de la cuota personal y su fecha de reinicio para el texto del 429 de cupo. */
+  readonly window?: { readonly period: import('./assistant-view.ts').QuotaPeriod; readonly resetsLabel: string };
   readonly currentPetId: () => string | null;
 }
 
 export async function askOnce(api: AssistantApi, input: AskInput): Promise<AskOutcome> {
-  const { pet, scope, dailyLimit, currentPetId } = input;
+  const { pet, scope, dailyLimit, monthly, currentPetId } = input;
+  const window = input.window;
   const conv = conversationFor(input.conv, pet.id);
   const check = validateDraft(conv.draft);
   if (!check.ok) return { kind: 'INVALID', conv: { ...conv, fieldError: QUESTION_INVALID_TEXT } };
@@ -54,7 +68,7 @@ export async function askOnce(api: AssistantApi, input: AskInput): Promise<AskOu
   } catch (error) {
     if (currentPetId() !== pet.id) return { kind: 'STALE' };
     const err = error instanceof AssistantApiError ? error : new AssistantApiError('ERR-INTERNAL-UNEXPECTED', 0);
-    const failure = askErrorView({ code: err.code, status: err.status, ...(err.scope === undefined ? {} : { scope: err.scope }) }, pet.name, scope, dailyLimit);
+    const failure = askErrorView({ code: err.code, status: err.status, ...(err.scope === undefined ? {} : { scope: err.scope }) }, pet.name, scope, dailyLimit, monthly, window);
     const next: Conversation = failure.kind === 'PET_GONE' ? emptyConversation(null) : { ...conv, failure, fieldError: failure.kind === 'QUESTION' ? failure.body : null };
     return { kind: 'FAILED', conv: next, failure, remaining: failure.kind === 'QUOTA' ? 0 : null };
   }

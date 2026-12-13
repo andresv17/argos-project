@@ -1,0 +1,100 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (catalogo de plantillas de correo de Tipi; #76 R2/R3/R5, D23-26)"
+  version: 0.1.3
+  description: >
+    Enmienda MINOR DRAFT sobre email-transactional 0.1.2 APPROVED (Architect 2026-12-11, R5 de #76, prerrequisito de T3767/T3768): cierra los campos y el mapa tipo de 016 -> plantilla de los once tipos de R5 (invitaciones a usuarios existentes, recordatorios sanitarios y de cuidador, microchip, disputas y Novedades), corrige dos desvios frente a la tabla de params de 016 (CARE_ROUTINE_OVERDUE no admite routineName; la vigencia de CARE_LINK_EXPIRING viaja en occurredAt) y declara username (saludo) en todas las plantillas NOTIFICATION y en NEWS_PUBLISHED. Resto identico a 0.1.2. Enmienda previa 0.1.2: Enmienda PATCH DRAFT sobre email-transactional 0.1.1 APPROVED (Architect 2026-12-11, drift P1 de R3): QR_CONTACT_LEFT, QR_SCANNED y QR_AUTO_DEACTIVATED declaran `username` (nombre de usuario del titular de la cuenta, saludo del correo; dato minimo de cuenta, no del lector). Resto identico a 0.1.1. Enmienda previa 0.1.1 (BAJA-1 del oracle R1/R2): PASSWORD_CHANGED declara el campo de entrada `scope` (ALL | OTHERS) y retira `supportHint`. Resto identico a 0.1.0. Contrato original (0.1.0): Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Sin endpoints: declara el CATALOGO CERRADO de plantillas de correo que EmailSenderPort puede emitir, su familia (TRANSACTIONAL, NOTIFICATION, LIST),
+    los campos permitidos por tipo y las reglas de baja y de modo de envio. Fija que ningun correo lleva datos clinicos, microchip, identidad de la contraparte ni datos del lector del QR (INV-023-011). No edita
+    contratos firmados. El estado lo fija solo Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.3
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, R5"
+    supersedes: email-transactional 0.1.2
+    change_type: MINOR
+    change_note: "0.1.3 DRAFT (Architect 2026-12-11, R5 de #76): (1) INVITE_EXISTING_USER pasa de [appLink] a [username, inviteKind, appLink] con inviteKind HOUSEHOLD|CO_OWNER (nuevo esquema InviteKind) y absorbe CO_OWNER_INVITE_RECEIVED y HOUSEHOLD_INVITE_RECEIVED de 016 (params NONE: sin mascota, sin hogar, sin invitador); (2) CHIP_CLAIM_RECEIVED, DISPUTE_OPENED y DISPUTE_RESOLVED [username, petName, appLink]; (3) VACCINE_DUE_SOON y DEWORMING_DUE_SOON [username, petName, occurredAt, petLink]; (4) CARE_ROUTINE_OVERDUE [username, petName, occurredAt, petLink] (se retira routineName: 016 solo lo admite en CARE_ROUTINE_DONE) y CARE_LINK_EXPIRING [username, petName, occurredAt, petLink] (expiresAt se renombra occurredAt, clave de 016); (5) NEWS_PUBLISHED [username, version, headline, newsLink]; (6) mapa tipo de 016 -> plantilla y reglas de deduplicacion en x-sdd-derived (i)(j)(k). Ningun tipo se anade ni se retira del enum: los once tipos ya estaban declarados y ninguno esta implementado, por eso no es ruptura. Sin otro cambio sobre 0.1.2 APPROVED, que no se edita. Historia 0.1.2: 0.1.2 DRAFT (Architect 2026-12-11, drift P1 R3): se anade `username` como campo permitido de QR_CONTACT_LEFT [username, petName, petLink], QR_SCANNED [username, petName, occurredAt] y QR_AUTO_DEACTIVATED [username, petName]; es el nombre de usuario del destinatario (titular de la cuenta) para el saludo «Hola, {username}», aprobado en el prototipo R3; no es dato del lector del QR (INV-023-011, REQ-INV23-020 intactos). Sin otro cambio sobre 0.1.1 APPROVED, que no se edita. Historia: 0.1.1 DRAFT (Architect 2026-12-11, BAJA-1 oracle R1/R2). 0.1.1 DRAFT (Architect 2026-12-11, BAJA-1 oracle R1/R2). PASSWORD_CHANGED: fields [changedAt, scope] (scope ALL|OTHERS, obligatorio; ALL = reset, se cerraron todas las sesiones; OTHERS = cambio en Mi cuenta, la sesion actual sigue abierta) y se retira supportHint (la plantilla no lo usa; el texto de ayuda es fijo). Sin otro cambio sobre 0.1.0 APPROVED, que no se edita."
+    traceability: [REQ-INV23-015, REQ-INV23-016, REQ-INV23-017, REQ-INV23-019, REQ-INV23-020, REQ-INV23-022, REQ-INV23-025, REQ-INV23-026, REQ-INV23-027, REQ-INV23-028, REQ-INV23-029, INV-023-011, INV-023-013, EDGE-023-026, EDGE-023-029]
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas:
+    EmailTemplateType:
+      type: string
+      description: "Catalogo cerrado de tipos de plantilla. Un tipo fuera de la lista falla cerrado en EmailSenderPort."
+      enum:
+        - INVITATION_NEW_USER
+        - EMAIL_VERIFICATION
+        - PASSWORD_RESET_LINK
+        - PASSWORD_RESET_GOOGLE_ONLY
+        - PASSWORD_CHANGED
+        - GOOGLE_LINKED
+        - ACCOUNT_DELETED
+        - ACCOUNT_APPROVED
+        - ACCOUNT_REJECTED
+        - ADMIN_PENDING_REQUESTS
+        - QR_CONTACT_LEFT
+        - QR_SCANNED
+        - QR_AUTO_DEACTIVATED
+        - INVITE_EXISTING_USER
+        - CHIP_CLAIM_RECEIVED
+        - DISPUTE_OPENED
+        - DISPUTE_RESOLVED
+        - VACCINE_DUE_SOON
+        - DEWORMING_DUE_SOON
+        - CARE_ROUTINE_OVERDUE
+        - CARE_LINK_EXPIRING
+        - NEWS_PUBLISHED
+      x-sdd-catalog:
+        - { type: INVITATION_NEW_USER, family: TRANSACTIONAL, mode: ALL, fields: [inviterUsername, inviteLink], note: "Existente (Bloque F base): sin mascotas ni datos clinicos; no es critico." }
+        - { type: EMAIL_VERIFICATION, family: TRANSACTIONAL, mode: CRITICAL, fields: [verifyLink, expiresInHours], note: "Existente (T3810)." }
+        - { type: PASSWORD_RESET_LINK, family: TRANSACTIONAL, mode: CRITICAL, fields: [resetLink, expiresInMinutes], note: "R1: enlace /restablecer-clave#token=...; vigencia 30 min." }
+        - { type: PASSWORD_RESET_GOOGLE_ONLY, family: TRANSACTIONAL, mode: CRITICAL, fields: [loginLink], note: "R1: «ingresa con Google»; sin enlace de restablecimiento." }
+        - { type: PASSWORD_CHANGED, family: TRANSACTIONAL, mode: CRITICAL, fields: [changedAt, scope], note: "R1/R2: aviso al cambiar la clave (reset o Mi cuenta); sin la clave ni su pista. scope (ALL|OTHERS) elige el texto de sesiones; ausente cae en OTHERS (falla seguro hacia el texto menos afirmativo)." }
+        - { type: GOOGLE_LINKED, family: TRANSACTIONAL, mode: CRITICAL, fields: [linkedAt], note: "R2: aviso de vinculacion de Google; no repite el correo de Google." }
+        - { type: ACCOUNT_DELETED, family: TRANSACTIONAL, mode: CRITICAL, fields: [deletedAt], note: "R2: se envia ANTES de borrar el correo; no repite datos de la cuenta." }
+        - { type: ACCOUNT_APPROVED, family: TRANSACTIONAL, mode: ALL, fields: [username, loginLink], note: "R2." }
+        - { type: ACCOUNT_REJECTED, family: TRANSACTIONAL, mode: ALL, fields: [], note: "R2: texto fijo; no revela el motivo interno." }
+        - { type: ADMIN_PENDING_REQUESTS, family: TRANSACTIONAL, mode: ALL, fields: [pendingCount, adminLink], note: "R2: solo conteo y enlace a /admin → Solicitudes; sin datos de solicitantes; destinos ARGOS_ADMIN_EMAILS; tope de frecuencia." }
+        - { type: QR_CONTACT_LEFT, family: NOTIFICATION, mode: ALL, topic: QR_CONTACT_LEFT, fields: [username, petName, petLink], note: "R3 (0.1.2: username = titular de la cuenta, saludo): «alguien dejo un mensaje»; SIN nombre, medio de contacto ni nota del lector (REQ-INV23-020)." }
+        - { type: QR_SCANNED, family: NOTIFICATION, mode: ALL, topic: QR_SCANNED, fields: [username, petName, occurredAt], note: "016 (0.1.2: username = titular de la cuenta): solo fecha y hora." }
+        - { type: QR_AUTO_DEACTIVATED, family: NOTIFICATION, mode: ALL, topic: QR_SCANNED, fields: [username, petName], note: "016 (0.1.2: username = titular de la cuenta)." }
+        - { type: INVITE_EXISTING_USER, family: NOTIFICATION, mode: ALL, topic: ACTION_REQUIRED, fields: [username, inviteKind, appLink], note: "R5 (0.1.3): invitacion a usuario existente. inviteKind (HOUSEHOLD = Manada, CO_OWNER = co-propiedad) elige texto fijo; SIN nombre de mascota, de hogar ni del invitador (016 declara params NONE para sus dos tipos de origen); el detalle vive en Solicitudes." }
+        - { type: CHIP_CLAIM_RECEIVED, family: NOTIFICATION, mode: ALL, topic: ACTION_REQUIRED, fields: [username, petName, appLink], note: "R5 (0.1.3): aviso de reclamo de microchip; SIN microchip ni identidad de la contraparte (INV-NOT16-001, INV-023-011)." }
+        - { type: DISPUTE_OPENED, family: NOTIFICATION, mode: ALL, topic: ACTION_REQUIRED, fields: [username, petName, appLink], note: "R5 (0.1.3): se abrio una disputa; SIN identidad de la contraparte." }
+        - { type: DISPUTE_RESOLVED, family: NOTIFICATION, mode: ALL, topic: ACTION_REQUIRED, fields: [username, petName, appLink], note: "R5 (0.1.3): la disputa se resolvio; SIN resultado detallado ni contraparte (el detalle vive en Solicitudes)." }
+        - { type: VACCINE_DUE_SOON, family: NOTIFICATION, mode: ALL, topic: HEALTH_REMINDERS, fields: [username, petName, occurredAt, petLink], note: "R5 (0.1.3): occurredAt = fecha de vencimiento (016). SIN nombre ni valor de la vacuna, sin dato clinico." }
+        - { type: DEWORMING_DUE_SOON, family: NOTIFICATION, mode: ALL, topic: HEALTH_REMINDERS, fields: [username, petName, occurredAt, petLink], note: "R5 (0.1.3): occurredAt = fecha de vencimiento (016). SIN producto ni dosis." }
+        - { type: CARE_ROUTINE_OVERDUE, family: NOTIFICATION, mode: ALL, topic: CAREGIVER, fields: [username, petName, occurredAt, petLink], note: "R5 (0.1.3): occurredAt = instante en que la rutina quedo vencida. Se RETIRA routineName: 016 solo lo admite en CARE_ROUTINE_DONE; medicationName y doseText siguen prohibidos." }
+        - { type: CARE_LINK_EXPIRING, family: NOTIFICATION, mode: ALL, topic: CAREGIVER, fields: [username, petName, occurredAt, petLink], note: "R5 (0.1.3): occurredAt = instante de vencimiento del enlace de cuidador (clave de 016; antes expiresAt). Enlace revocado: no se envia (EDGE-023-029)." }
+        - { type: NEWS_PUBLISHED, family: LIST, mode: ALL, list: NOVEDADES, fields: [username, version, headline, newsLink], note: "R5 (0.1.3): version = numero de la version publicada; headline = titulo de la version; SIN texto del aviso y sin otros datos del usuario. Envio manual de un SUPER_ADMIN con tope de destinatarios (REQ-INV23-028); baja RFC 8058." }
+    EmailTemplateFamily:
+      type: string
+      enum: [TRANSACTIONAL, NOTIFICATION, LIST]
+      description: "TRANSACTIONAL = siempre se envia segun el modo (sin baja de lista). NOTIFICATION = opt-in por tema (notification-email-preferences) con baja RFC 8058. LIST = opt-in por lista (email-subscriptions) con baja RFC 8058."
+    InviteKind:
+      type: string
+      enum: [HOUSEHOLD, CO_OWNER]
+      description: "Campo de entrada inviteKind de INVITE_EXISTING_USER. HOUSEHOLD = invitacion a una Manada (tipo 016 HOUSEHOLD_INVITE_RECEIVED); CO_OWNER = invitacion de co-propiedad (tipo 016 CO_OWNER_INVITE_RECEIVED). Solo selecciona texto fijo; no se sustituye en el correo."
+    PasswordChangedScope:
+      type: string
+      enum: [ALL, OTHERS]
+      description: "Campo de entrada scope de PASSWORD_CHANGED. ALL = restablecimiento por enlace: se cerraron todas las sesiones. OTHERS = cambio desde Mi cuenta: se cerraron las otras sesiones y la actual sigue abierta. Solo selecciona texto fijo; no se sustituye en el correo."
+    EmailSendingMode:
+      type: string
+      enum: [ALL, CRITICAL_ONLY, PAUSED]
+      description: "email.sending_mode (admin-parameters 1.16.0). CRITICAL_ONLY envia solo las plantillas con mode CRITICAL; PAUSED no envia nada (email.sending_paused=true equivale a PAUSED)."
+x-sdd-derived:
+  - "(a) Catalogo cerrado. 22 tipos en tres familias; el puerto rechaza (falla cerrado) cualquier tipo o campo fuera de la tabla. Cada plantilla es texto fijo con campos sustituidos; sin HTML libre del usuario."
+  - "(b) Prohibido en todo correo (INV-023-011): datos clinicos (vacuna concreta, medicamento, dosis, diagnostico), microchip, identidad de la contraparte, texto de IA o sugerencias, y cualquier dato del lector del QR (nombre, medio de contacto, nota). Solo los params permitidos por 016 y enlaces a la app."
+  - "(c) Baja. Las familias NOTIFICATION y LIST llevan List-Unsubscribe, List-Unsubscribe-Post: List-Unsubscribe=One-Click y pie con enlace visible a /baja-correo#token=... (REQ-INV23-022, email-subscriptions 0.1.0). Las TRANSACTIONAL no llevan baja de lista."
+  - "(d) Modo de envio. mode CRITICAL = sale en ALL y CRITICAL_ONLY; mode ALL = solo en ALL; en PAUSED no sale ninguna."
+  - "(e) Destinatario. Siempre el correo PRINCIPAL de la cuenta (D23-20, resolvePrimaryEmail); sin correo verificado o sin correo, la plantilla NOTIFICATION/LIST no se envia (EDGE-023-026). Supresion (rebote o queja) y bajas se consultan antes de cada envio (INV-023-013)."
+  - "(f) Remitente y dominio: el de T3637 (tipi.pet); el adaptador real depende de T3624."
+  - "(g) 0.1.1 PASSWORD_CHANGED. Campos permitidos: changedAt (instante, se muestra en hora de Colombia) y scope (PasswordChangedScope). supportHint se retira: el codigo no lo usa y la ayuda es texto fijo. El resto del catalogo no cambia."
+  - "(h) 0.1.2 username en QR_*. Campo permitido de QR_CONTACT_LEFT, QR_SCANNED y QR_AUTO_DEACTIVATED: el nombre de usuario del destinatario (cuenta que recibe el aviso), usado solo en el saludo. Es dato minimo de cuenta ya presente en ACCOUNT_APPROVED e INVITATION_NEW_USER; no es dato del lector, de la contraparte ni clinico. El resto del catalogo no cambia."
+  - "(i) 0.1.3 mapa tipo de 016 -> plantilla (tema de correo). ACTION_REQUIRED: CO_OWNER_INVITE_RECEIVED -> INVITE_EXISTING_USER (inviteKind=CO_OWNER); HOUSEHOLD_INVITE_RECEIVED -> INVITE_EXISTING_USER (inviteKind=HOUSEHOLD); CHIP_CLAIM_RECEIVED -> CHIP_CLAIM_RECEIVED; DISPUTE_OPENED -> DISPUTE_OPENED; DISPUTE_RESOLVED -> DISPUTE_RESOLVED. HEALTH_REMINDERS: VACCINE_DUE_SOON -> VACCINE_DUE_SOON; DEWORMING_DUE_SOON -> DEWORMING_DUE_SOON. CAREGIVER: CARE_ROUTINE_OVERDUE -> CARE_ROUTINE_OVERDUE; CARE_LINK_EXPIRING -> CARE_LINK_EXPIRING. Lista NOVEDADES (sin tipo de 016): NEWS_PUBLISHED, disparada por el SUPER_ADMIN. Los tipos de 016 fuera del mapa (OWNER_REQUEST_PENDING, ABSENCE_DISPUTE_AGAINST_ME, PROMOTED_TO_PRINCIPAL, CARE_DOSE_LOGGED, CARE_ROUTINE_DONE, CARE_DOSE_REVERTED, CARE_LINK_FIRST_USE y los seis ACTIVITY) no tienen plantilla: el despachador falla cerrado y quedan solo in-app."
+  - "(j) 0.1.3 tema ACTION_REQUIRED. Agrupa INVITE_EXISTING_USER, CHIP_CLAIM_RECEIVED, DISPUTE_OPENED y DISPUTE_RESOLVED; defecto false (notification-email-preferences 0.1.0); el correo SI se puede apagar aunque ACTION_REQUIRED no sea silenciable in-app (INV-NOT16-005). Texto de las cuatro: aviso generico «tienes una accion pendiente en Tipi» con boton a Solicitudes; el detalle (quien, que microchip, que mascota del hogar) vive solo dentro de la app. username es el destinatario (saludo), no la contraparte ni el invitador."
+  - "(k) 0.1.3 campos y deduplicacion. (1) Todos los params provienen de la tabla cerrada de 016 (petName, occurredAt) mas username del destinatario y enlaces del origen de la app; ninguna plantilla admite microchip, valor o nombre de vacuna, dosis, medicamento, contraparte, invitador, nombre de hogar ni dato del lector (INV-023-011, REQ-INV23-026). (2) Enlaces: appLink = origen de la app (Solicitudes); petLink = /?pet=<id> (ruta autenticada, sin token); newsLink = /novedades; el constructor falla cerrado si el enlace sale del origen. (3) dedupeKey del despachador (EDGE-023-029): una vez por (usuario, tipo de 016, mascota u objeto, ventana de la fila in-app); un recordatorio del barrido diario repetido, de una cuenta en baja o con tema apagado en vuelo no se envia; CARE_LINK_EXPIRING de un enlace ya revocado no se envia. (4) NEWS_PUBLISHED no usa notification_email_dispatch: el envio manual se acota por el tope de destinatarios y por suscripcion activa (email-subscriptions 0.1.0)."

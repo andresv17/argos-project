@@ -67,8 +67,8 @@ describe('T3269 interruptor y estado [REQ-IAD22-005, INV-022-005]', () => {
     const s = await setup();
     const status = bodyOf(await api.call('GET', '/api/assistant/status', { cookie: s.andres, contract: false }));
     expect(status).toEqual({
-      enabled: true, consentRequired: true, noticeVersion: AI_NOTICE_VERSION, globalCapReached: false,
-      quota: { dailyLimit: 20, remaining: 20, resetsAt: '2026-11-06T05:00:00.000Z' },
+      enabled: true, consentRequired: true, noticeVersion: AI_NOTICE_VERSION, globalCapReached: false, globalCapWindow: null, monthlyQuota: 200, monthlyRemaining: 200, monthlyResetsAt: '2026-12-01T05:00:00.000Z', // 023 (T3534; 0.5.2/0.5.3)
+      quota: { dailyLimit: 20, remaining: 20, resetsAt: '2026-11-06T05:00:00.000Z', period: 'DAY' },
       limits: { maxQuestionChars: 500, maxOutputTokens: 512, maxTurns: 6 },
     });
   });
@@ -190,7 +190,7 @@ describe('T3269 cuotas por usuario, global y USD [REQ-IAD22-004, REQ-IAD22-011]'
     expect(bodyOf(await s.ask(s.andres, '¿peso?'))['remainingQuota']).toBe(0);
     const over = await s.ask(s.andres, '¿peso?');
     expect([over.status, problemOf(over).code, bodyOf(over)['scope'], bodyOf(over)['resetsAt']]).toEqual([429, 'ERR-AI-QUOTA-EXCEEDED', 'USER', '2026-11-06T05:00:00.000Z']);
-    expect(String(bodyOf(over)['detail'])).toContain('(hora de Bogotá)');
+    expect(String(bodyOf(over)['detail'])).toContain('(hora local)');
     expect(String(bodyOf(over)['detail'])).not.toContain('{resetsAtLocal}');
     expect(s.fake.calls).toHaveLength(2);
     api.clock.setClock('2026-11-06', '2026-11-06T09:00:00.000Z');
@@ -199,7 +199,7 @@ describe('T3269 cuotas por usuario, global y USD [REQ-IAD22-004, REQ-IAD22-011]'
   });
   it('tope global: agotado por otro usuario, el siguiente recibe 429 scope GLOBAL sin consumir su cuota personal; el estado lo indica', async () => {
     const s = await setup();
-    await s.setParam('ai.global_daily_cap', '1');
+    await s.setParam('ai.global_quota_max', '1');
     await s.consent(s.andres);
     expect((await s.ask(s.andres, '¿peso?')).status).toBe(200);
     const maria = await api.login(username(MARIA));

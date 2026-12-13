@@ -6,6 +6,7 @@
  * @implements INV-ARCH-004, INV-ARCH-006, INV-AUTH-003, INV-AUTH-006
  */
 
+import { withNotificationEmail } from '../../application/use-cases/notification-email-dispatch.ts';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -43,13 +44,22 @@ import { installShutdownHandlers } from './graceful-shutdown.ts';
 import { createGoogleOidcPort } from './google-oidc-verify.ts';
 import { createRouteOidcVerifier, type OidcVerifierOptions } from './oidc-verify.ts';
 import { composeSceneServices, type SceneCompositionOptions } from './scene-composition.ts';
-import { createSceneGlobalQuotaMaxReader, createSceneProviderParametersReader, createScenePromptBlocksReader, loadSceneProviderParameters } from '../config/scene-provider-parameters.ts';
+import { createSceneGlobalQuotaMaxReader, createSceneGlobalPeriodQuotaMaxReader, createSceneProviderParametersReader, createScenePromptBlocksReader, loadSceneProviderParameters } from '../config/scene-provider-parameters.ts';
 import type { SceneGlobalQuotaPort } from '../../application/ports/scene-global-quota.port.ts';
 import type { SqlSceneGlobalQuotaDeps } from '../persistence/scene-global-quota.ts';
 import { registerMaintenanceRoute } from './routes/maintenance-routes.ts';
 import { registerSceneWorkerRoute } from './routes/scene-worker.routes.ts';
 import { loadAiConfig, loadLocalAiAccessToken } from '../config/ai-config.ts';
+import { loadEmailConfig } from '../config/email-config.ts';
+import { loadEmailListsConfig } from '../config/email-lists-config.ts';
+import { HmacUnsubscribeLinks, RepositoryEmailSuppression } from '../../application/use-cases/email-lists.ts';
+import { ResendWebhookVerifier } from '../adapters/resend-webhook-verifier.adapter.ts';
+import { loadInviteHmacConfig } from '../config/invite-hmac-config.ts';
+import { loadInviteEmailEncConfig } from '../config/invite-email-enc-config.ts';
+import { AesGcmInviteEmailCipher } from '../adapters/aes-gcm-invite-email-cipher.adapter.ts';
+import { ResendEmailSender } from '../adapters/resend-email-sender.adapter.ts';
 import { composeAiServices } from './ai-composition.ts';
+import { NOVEDADES } from '../../domain/novedades/novedades-content.ts';
 
 /**
  * Opciones del logger de producción: `cookie` de la petición y `set-cookie` de la respuesta se ocultan (INV-AUTH-003).
@@ -170,15 +180,17 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     // T1314 (D9-30 (7)): en local con `gemini-api` rige tambien el contador `scene.global_quota_max` (excepcion 006-bis); sin Vertex no hay lector de region.
     const providerParameters = await loadSceneProviderParameters(persistence.parameters, config.scene);
     const readMax = createSceneGlobalQuotaMaxReader(persistence.parameters, providerParameters.globalQuotaMax);
-    Object.assign(sceneProvider, { providerParameters, globalQuota: persistence.sceneGlobalQuota({ readMax, now: () => clock.nowIsoTimestamp() }), ...(options.sceneFetch === undefined ? {} : { fetch: options.sceneFetch }) });
+    const readPeriodMax = createSceneGlobalPeriodQuotaMaxReader(persistence.parameters);
+    Object.assign(sceneProvider, { providerParameters, globalQuota: persistence.sceneGlobalQuota({ readMax, readPeriodMax, now: () => clock.nowIsoTimestamp() }), ...(options.sceneFetch === undefined ? {} : { fetch: options.sceneFetch }) });
   }
   if (config.scene.driver === 'real' && mediaStorage !== null) {
     const providerParameters = await loadSceneProviderParameters(persistence.parameters, config.scene);
     const readMax = createSceneGlobalQuotaMaxReader(persistence.parameters, providerParameters.globalQuotaMax);
+    const readPeriodMax = createSceneGlobalPeriodQuotaMaxReader(persistence.parameters);
     Object.assign(sceneProvider, {
       providerParameters,
       readProviderParameters: createSceneProviderParametersReader({ repository: persistence.parameters, env: config.scene, now: () => Date.parse(clock.nowIsoTimestamp()) }),
-      globalQuota: persistence.sceneGlobalQuota({ readMax, now: () => clock.nowIsoTimestamp() }),
+      globalQuota: persistence.sceneGlobalQuota({ readMax, readPeriodMax, now: () => clock.nowIsoTimestamp() }),
       ...(options.sceneFetch === undefined ? {} : { fetch: options.sceneFetch }),
     });
   }
@@ -190,8 +202,26 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   const emergency = loadEmergencyServicesFromProcess(config.publicBaseUrl);
   // 022/006 (orden de Neo 2026-12-09): respaldo de DESARROLLO del token de Vertex, universal (Asistente y Escenas); `null` con NODE_ENV=production o sin variable (entonces rige el metadata server).
   const localAccessToken = loadLocalAiAccessToken();
+  // 023 (Bloque F, T3625): correo real por Resend (fetch directo). Sin `EMAIL_DRIVER` el correo queda DESCONECTADO y se avisa aqui, en voz alta (no hay adaptador nulo en runtime); `resend` sin clave o remitente no arranca.
+  const emailConfig = loadEmailConfig();
+  if (emailConfig === null) console.warn('[email] EMAIL_DRIVER no definido: el correo esta DESCONECTADO; las invitaciones por correo responden 503 hasta configurar EMAIL_DRIVER=resend, RESEND_API_KEY y EMAIL_FROM.');
+  const auditHmacSecret = config.auditHmacSecret ?? DEVELOPMENT_AUDIT_HMAC_SECRET;
+  // 023 F (C-4): clave dedicada del correo de invitaciones; obligatoria con Resend, distinta de la de auditoria.
+  const inviteHmac = loadInviteHmacConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret });
+  // 023 F R4 (T3761/T3763): claves PROPIAS de la baja en un clic y de la supresion (distintas entre si, de invitaciones y de auditoria) y secreto del webhook de Resend; solo por entorno.
+  const emailLists = loadEmailListsConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret, inviteSecret: inviteHmac.secret });
+  // 023 F (email-invitations 0.2.0, D23-27): clave de CIFRADO del correo de las invitaciones pendientes; secreto NUEVO, distinto de todas las claves HMAC. Obligatoria con Resend y en produccion (arranque cerrado); sin ella en desarrollo la creacion falla cerrado.
+  const inviteEmailEnc = loadInviteEmailEncConfig({
+    emailConnected: emailConfig !== null,
+    forbiddenSecrets: [auditHmacSecret, inviteHmac.secret, emailLists.unsubscribeKey.secret, emailLists.suppressionKey.secret, emailLists.previousUnsubscribeKey?.secret ?? '', emailLists.previousSuppressionKey?.secret ?? ''],
+  });
+  if (inviteEmailEnc === null) console.warn('[email] ARGOS_INVITE_EMAIL_ENC_KEY no definida: crear invitaciones por correo falla y la lista de pendientes no se muestra hasta definirla (openssl rand -hex 32).');
+  const publicBaseUrl = config.publicBaseUrl ?? `http://127.0.0.1:${config.port}`;
+  // B-R4-03: con Resend, una base no https hace que el correo de notificacion y de lista no salga (falla cerrado: sin List-Unsubscribe https); se avisa en voz alta, sin imprimir la URL.
+  if (emailConfig !== null && !publicBaseUrl.startsWith('https://')) console.warn('[email] ARGOS_PUBLIC_BASE_URL no es https: los correos de notificacion y de lista (List-Unsubscribe https obligatorio) NO se enviaran hasta usar una base https.');
   const deps: ApplicationDeps = {
-    uow: persistence.uow,
+    // 023 F R3 (T3753): el despachador del correo de notificaciones se suscribe a la UoW (entrega tras el commit, fuera de la ruta crítica); sin `deps.email` no entrega nada.
+    uow: withNotificationEmail(persistence.uow, () => deps),
     clock,
     ids,
     tokens,
@@ -201,7 +231,10 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     backupTokens: new Sha256BackupTokenAdapter(tokens),
     auditLog: new RepositoryAuditLogAdapter(),
     auditPseudonym: new HmacAuditPseudonymAdapter(),
-    auditHmacSecret: config.auditHmacSecret ?? DEVELOPMENT_AUDIT_HMAC_SECRET,
+    auditHmacSecret,
+    inviteHmac,
+    ...(inviteEmailEnc === null ? {} : { inviteEmailCipher: new AesGcmInviteEmailCipher(inviteEmailEnc.current, inviteEmailEnc.previous) }),
+    emailLists: { unsubscribeKey: emailLists.unsubscribeKey, suppressionKey: emailLists.suppressionKey, previousUnsubscribeKey: emailLists.previousUnsubscribeKey, previousSuppressionKey: emailLists.previousSuppressionKey, webhook: new ResendWebhookVerifier(emailLists.webhookSecret) },
     // 017 (AD-17-30): clave de la cuota por correo con el secreto DEDICADO (arranque cerrado fuera de test; solo con NODE_ENV=test cae a la clave fija de pruebas).
     sceneQuotaKey: new HmacSceneQuotaKeyAdapter(config.scene.quotaHmacSecret ?? TEST_SCENE_QUOTA_HMAC_SECRET),
     auditIds: ids,
@@ -247,6 +280,9 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     // 006 (T862..T868): ganchos de privacidad de la escena en la transacción de la causa; sin escena no hay efecto (INV-ESC6-019).
     sceneHooks: new SceneLifecycleHooks(),
     // 022 (T3269): asistente de IA del dueno; `fake` por defecto y apagado (`ai.owner.enabled=false`) hasta que Neo lo encienda; el driver real no arranca sin el acta de T3275.
+    ...(emailConfig === null ? {} : { email: { sender: new ResendEmailSender({ apiKey: emailConfig.apiKey, from: emailConfig.from }), publicBaseUrl, adminNoticeRecipients: config.adminEmails, suppression: new RepositoryEmailSuppression(persistence.uow, () => emailLists.suppressionKey, () => emailLists.previousSuppressionKey), unsubscribe: new HmacUnsubscribeLinks(publicBaseUrl, () => emailLists.unsubscribeKey), requireUnsubscribe: true } }),
+    novedadesCatalog: NOVEDADES, // 023 Bloque J (B-1/B-2): el aviso de Novedades solo envia versiones del contenido y con su titular
+    carePhotoEnabled: config.carePhotoEnabled, // 023 Bloque I: foto opcional del cuidador; defecto ON (orden de Neo); solo ARGOS_CARE_PHOTO_ENABLED=false la apaga
     ai: composeAiServices(loadAiConfig(), persistence.parameters, () => Date.parse(clock.nowIsoTimestamp()), localAccessToken),
     ...(mediaStorage === null ? {} : { scene: composeSceneServices(config, { run: runScene, ...(localAccessToken === null ? {} : { getAccessToken: async (): Promise<string> => localAccessToken, localInProcessDispatch: true }), readPromptBlocks: createScenePromptBlocksReader({ repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) }), ...sceneProvider, selectionSource: { repository: persistence.parameters, now: () => Date.parse(clock.nowIsoTimestamp()) } }) }),
     ...(shareSecret === null ? {} : { sharing: { tokens: new CryptoTokenGenerator(), ipHmacSecret: shareSecret, limiter: new SharedAccessLimiter(), petsCreateEnabled: config.sharePetsCreateEnabled } }),

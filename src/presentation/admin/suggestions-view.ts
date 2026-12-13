@@ -85,7 +85,7 @@ export function validatePublicTitleDraft(raw: string): PublicTitleCheck {
 
 /* ---------- Personajes de presentacion y cabecera (022, T3314) ---------- */
 
-export const TEAM_HEADING = 'Personajes y cabecera del botón de sugerencias';
+export const TEAM_HEADING = 'Cabecera y operadores'; // 023 (T3618, prototipo T3614): una sola zona con la cabecera (texto y foto) y los operadores (agregar y eliminar)
 export const TEAM_PURPOSE = 'Quiénes responden al enviar una sugerencia y la foto de la cabecera. Son personajes de presentación (texto y foto): no representan a nadie real ni se guarda cuál vio cada persona. Debe quedar al menos uno activo.';
 export const TEAM_LOADING = 'Cargando personajes…';
 export const TEAM_LOAD_FAILED = 'No se pudieron cargar los personajes.';
@@ -125,9 +125,9 @@ export function checkPhotoFile(file: { readonly size: number; readonly type: str
 
 /** Limpieza de la bandeja (suggestions 0.3.0): texto en español de la tarjeta y su confirmación. La frase la exige el servidor. */
 export const CLEANUP_PHRASE = 'VACIAR SUGERENCIAS';
-export const CLEANUP_HEADING = 'Limpiar la bandeja';
+export const CLEANUP_HEADING = 'Limpieza de bandeja';
 export const CLEANUP_HINT = 'Elimina todas las sugerencias y grupos, y libera de inmediato los cupos de las personas. No toca los personajes ni la foto de la cabecera. No se puede deshacer.';
-export const CLEANUP_BUTTON = 'Vaciar la bandeja';
+export const CLEANUP_BUTTON = 'Vaciar sugerencias';
 export const CLEANUP_CONFIRM_TITLE = '¿Vaciar toda la bandeja de sugerencias?';
 export const CLEANUP_PHRASE_LABEL = `Escribe ${CLEANUP_PHRASE} para confirmar`;
 export const CLEANUP_CONFIRM_YES = 'Confirmar vaciado';

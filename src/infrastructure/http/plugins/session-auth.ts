@@ -25,9 +25,10 @@ declare module 'fastify' {
 export const sessionTokenOf = (request: FastifyRequest): string | null => request.cookies[SESSION_COOKIE] ?? null;
 
 /** @implements REQ-AUTH-004 */
-export function requireSession(authenticate: AuthenticateRequestUseCase): onRequestAsyncHookHandler {
+export function requireSession(authenticate: AuthenticateRequestUseCase, restriction: 'DENY' | 'REQUIRE' = 'DENY'): onRequestAsyncHookHandler {
   return async (request) => {
-    request.userId = await authenticate.execute(sessionTokenOf(request));
+    // 023 (T3579): una sesion restringida por clave temporal responde 403 ERR-ACC-FORBIDDEN en toda ruta salvo la que declara `restriction: 'REQUIRE'` (changeTemporaryPassword).
+    request.userId = await authenticate.execute(sessionTokenOf(request), { restriction });
   };
 }
 

@@ -5,7 +5,7 @@
  * o fue expulsado, 403 ERR-ACC-FORBIDDEN y no se escribe nada. Asignar es idempotente (sin cambio, sin fila). Cada alta o
  * baja efectiva escribe una fila ASSIGN/UNASSIGN con entityId = HMAC de "<petId>:<householdId>" (REQ-AUD-001, T262).
  *
- * @implements REQ-HOUSE2-003, INV-HOUSE-004, INV-OWN2-001, ERR-ACC-FORBIDDEN, ERR-PET-NOT-FOUND, INV-ARCH-001
+ * @implements REQ-HOUSE2-003, INV-HOUSE-004, INV-OWN2-001, ERR-ACC-FORBIDDEN, ERR-PET-NOT-FOUND, INV-ARCH-001, REQ-FOT23-003
  */
 
 import { purgeAssistantHistoryOnAccessLoss } from './ai-history-access.ts';

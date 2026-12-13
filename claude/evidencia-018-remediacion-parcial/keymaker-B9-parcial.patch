@@ -1,0 +1,313 @@
+diff --git a/src/application/ports/password-hasher.port.ts b/src/application/ports/password-hasher.port.ts
+index cf9b3d4..0d38c03 100644
+--- a/src/application/ports/password-hasher.port.ts
++++ b/src/application/ports/password-hasher.port.ts
+@@ -8,4 +8,6 @@
+ export interface PasswordHasherPort {
+   hash(plain: string): Promise<string>;
+   verify(plain: string, hash: string): Promise<boolean>;
++  /** 018 (H18-B-12): `true` si el hash guardado usa un coste inferior al vigente y debe regenerarse tras una verificación correcta (opcional: los dobles de prueba no lo implementan). */
++  needsRehash?(hash: string): boolean;
+ }
+diff --git a/src/application/use-cases/auth-use-cases.ts b/src/application/use-cases/auth-use-cases.ts
+index 530d83b..cabb150 100644
+--- a/src/application/use-cases/auth-use-cases.ts
++++ b/src/application/use-cases/auth-use-cases.ts
+@@ -149,6 +149,10 @@ export class LoginUseCase {
+       // ADR-008-14: una cuenta sin contraseña (centinela) nunca entra por contraseña, aunque un hasher distinto del scrypt respondiera `true`.
+       if (account !== null && matches && hasPassword(account.passwordHash)) {
+         await repositories.loginAttempts.replaceFailures(identifier, []);
++        // 018 (H18-B-12): rehash al iniciar sesión cuando el hash guardado usa un N anterior (la contraseña ya fue verificada; no cambia la semántica de la cuenta).
++        if (account.passwordHash !== undefined && this.deps.hasher.needsRehash?.(account.passwordHash) === true) {
++          await repositories.users.update({ ...account, passwordHash: await this.deps.hasher.hash(credentials.password) });
++        }
+         // EDGE-009-005: credenciales válidas de una cuenta PENDING o REJECTED = estado en el cuerpo, sin sesión ni cookie (el fallo con credenciales inválidas sigue siendo el uniforme).
+         if (!isAccountActive(account.accountStatus)) return { accountStatus: account.accountStatus! };
+         return startSession(this.deps, repositories, account, now);
+diff --git a/src/domain/auth/password-policy.ts b/src/domain/auth/password-policy.ts
+index 99057e2..c9a6116 100644
+--- a/src/domain/auth/password-policy.ts
++++ b/src/domain/auth/password-policy.ts
+@@ -20,7 +20,23 @@ const UPPERCASE_LETTER = /\p{Lu}/u;
+ const ASCII_DIGIT = /[0-9]/;
+ 
+ /**
+- * true si la contraseña cumple INV-AUTH2-001.
++ * 018 (B9, H-S4-03, ASVS V2.1.7): lista local, pura y sin red, de bases de diccionario muy comunes. Se compara la contraseña SIN dígitos ni símbolos y en minúsculas
++ * (`Password123!` -> `password`), de modo que la variante con sufijo numérico/simbólico que cumple la composición tampoco pasa. Lista mínima y cerrada; ampliarla es decisión de producto.
++ */
++const COMMON_PASSWORD_BASES: ReadonlySet<string> = new Set([
++  'password', 'passw0rd', 'qwerty', 'qwertyuiop', 'welcome', 'letmein', 'iloveyou', 'admin', 'administrator', 'abc', 'abcdef', 'monkey', 'dragon', 'football', 'baseball',
++  'master', 'sunshine', 'princess', 'shadow', 'superman', 'trustno', 'login', 'changeme', 'secret', 'contrasena', 'contraseña', 'bienvenido', 'bienvenida', 'hola', 'holamundo', 'qazwsx', 'asdfgh', 'asdfghjkl', 'zxcvbn', 'zxcvbnm', 'argos',
++]);
++
++const NON_LETTERS = /[^\p{L}]/gu;
++
++/** true si la contraseña es una base de diccionario común con sufijos de dígitos o símbolos. */
++export function isCommonPassword(password: string): boolean {
++  return COMMON_PASSWORD_BASES.has(password.replace(NON_LETTERS, '').toLowerCase());
++}
++
++/**
++ * true si la contraseña cumple INV-AUTH2-001 (y no es una contraseña común, H-S4-03).
+  * @implements INV-AUTH2-001, ERR-AUTH-WEAK-PASSWORD
+  */
+ export function isPasswordCompliant(password: string): boolean {
+@@ -30,7 +46,8 @@ export function isPasswordCompliant(password: string): boolean {
+     characters.length <= PASSWORD_MAX_LENGTH &&
+     UPPERCASE_LETTER.test(password) &&
+     ASCII_DIGIT.test(password) &&
+-    characters.some((character) => PASSWORD_SYMBOLS.includes(character))
++    characters.some((character) => PASSWORD_SYMBOLS.includes(character)) &&
++    !isCommonPassword(password)
+   );
+ }
+ 
+diff --git a/src/domain/media/media-names.ts b/src/domain/media/media-names.ts
+index 36d27e0..88e35ae 100644
+--- a/src/domain/media/media-names.ts
++++ b/src/domain/media/media-names.ts
+@@ -15,7 +15,7 @@ import { canonicalExtension, type MediaKind, type MediaMime } from './media-sign
+ export const MEDIA_NAME_MAX_CODE_POINTS = 120;
+ export const DEFAULT_MEDIA_NAME = 'archivo';
+ 
+-const FORBIDDEN_NAME_CHARS = /[\u0000-\u001f\u007f-\u009f/\\‪-‮⁦-⁩﻿]/gu;
++const FORBIDDEN_NAME_CHARS = /[\u0000-\u001f\u007f-\u009f/\\<>"‪-‮⁦-⁩﻿]/gu;
+ const ONLY_DOTS_OR_SPACES = /^[.\s]*$/u;
+ const LAST_EXTENSION = /\.[A-Za-z0-9]{1,8}$/;
+ 
+diff --git a/src/infrastructure/adapters/scrypt-password-hasher.adapter.ts b/src/infrastructure/adapters/scrypt-password-hasher.adapter.ts
+index 14744cd..2333819 100644
+--- a/src/infrastructure/adapters/scrypt-password-hasher.adapter.ts
++++ b/src/infrastructure/adapters/scrypt-password-hasher.adapter.ts
+@@ -20,7 +20,8 @@ export interface ScryptParameters {
+   readonly p: number;
+ }
+ 
+-export const DEFAULT_SCRYPT_PARAMETERS: ScryptParameters = { N: 16384, r: 8, p: 1 };
++/** Constitución (Stack, Autenticación): N=2^15, r=8, p=1. Subir a OWASP (2^17) exige enmienda de Nivel 2 (018, H18-B-12 / H-S4-02). */
++export const DEFAULT_SCRYPT_PARAMETERS: ScryptParameters = { N: 32768, r: 8, p: 1 };
+ export const SCRYPT_SALT_BYTES = 16;
+ export const SCRYPT_KEY_BYTES = 64;
+ /** Sal fija de la verificación dummy: su resultado se descarta, solo importa el coste. */
+@@ -66,6 +67,15 @@ export class ScryptPasswordHasherAdapter implements PasswordHasherPort {
+     }
+   }
+ 
++  /** 018 (H18-B-12): `true` si el hash es parseable y fue generado con un coste menor que el vigente (se re-hashea al iniciar sesión con la contraseña ya verificada). */
++  public needsRehash(hash: string): boolean {
++    const match = HASH_FORMAT.exec(hash);
++    if (match === null) return false;
++    const [N, r, p] = [Number(match[1]), Number(match[2]), Number(match[3])];
++    const current = this.parameters;
++    return N < current.N || r < current.r || p < current.p;
++  }
++
+   private async dummyVerify(plain: string): Promise<void> {
+     try {
+       await scrypt(plain, DUMMY_SALT, SCRYPT_KEY_BYTES, this.parameters);
+diff --git a/src/infrastructure/config/app-config.ts b/src/infrastructure/config/app-config.ts
+index 3a2a35f..134290e 100644
+--- a/src/infrastructure/config/app-config.ts
++++ b/src/infrastructure/config/app-config.ts
+@@ -427,6 +427,8 @@ export const ADMIN_START_LIMIT = { maxStarts: 20, windowMinutes: 15 } as const;
+  * (elegir username). Solo aquí viven los números (INV-ARCH-006).
+  */
+ export const REGISTRATION_LIMIT = { maxNewAccounts: 5, windowMinutes: 24 * 60 } as const;
++/** 018 (B9, EDGE-018-014): tope de inicios de sesión FALLIDOS por IP efectiva y ventana (antes de scrypt); independiente del bloqueo por identificador (INV-AUTH-005). */
++export const LOGIN_IP_LIMIT = { maxFailures: 30, windowMinutes: 15 } as const;
+ /**
+  * Umbral de aviso de solicitudes `PENDING` (feature 009, T1289, EDGE-009-040, REQ-APR9-005, D9-25 aprobado por Neo): con MÁS de este número el operador recibe el aviso (el contador
+  * de `/admin` lo muestra; T1247/T1250 lo conectan). Solo aquí vive el número (INV-ARCH-006).
+@@ -576,8 +578,10 @@ export function loadAppConfig(env: EnvironmentSource = process.env, options: Loa
+   // T2515 (018, REQ-IAC18-007, Q18-01 = A): fail-closed; obligatorio en production y staging, opcional en development/test.
+   const originVerifyRequired = env['NODE_ENV'] === 'production' || env['NODE_ENV'] === 'staging';
+   const invalidOriginVerifySecret = originVerifySecret === null ? originVerifyRequired : (!ORIGIN_VERIFY_SECRET_PATTERN.test(originVerifySecret) || originVerifySecret.includes(','));
+-  if (invalid.size > 0 || sceneInvalid.length > 0 || googleInvalid.length > 0 || adminInvalid || invalidMediaBucket || invalidSecret || invalidQuotaSecret || invalidOriginVerifySecret || invalidDatabaseUrl || invalidSchedulerEmail || invalidOidcAudience || invalidPublicBase) {
+-    throw new AppConfigError([...keys.filter((key) => invalid.has(key)), ...(invalidDatabaseUrl ? [DATABASE_URL_NAME] : []), ...(invalidSchedulerEmail ? [SCHEDULER_EMAIL_NAME] : []), ...(invalidOidcAudience ? [OIDC_AUDIENCE_NAME] : []), ...(invalidMediaBucket ? [MEDIA_BUCKET_NAME] : []), ...sceneInvalid, ...googleInvalid, ...(adminInvalid ? [ADMIN_EMAILS_NAME] : []), ...(invalidPublicBase ? [PUBLIC_BASE_URL_NAME] : []), ...(invalidSecret ? [AUDIT_SECRET_NAME] : []), ...(invalidQuotaSecret ? [SCENE_QUOTA_SECRET_NAME] : []), ...(invalidOriginVerifySecret ? [ORIGIN_VERIFY_SECRET_NAME] : [])]);
++  // 018 (B9, H-S4-04, ASVS V3.4.1): en production/staging la cookie de sesión DEBE ser Secure; ausente o distinto de 'true' no arranca (fail-closed, sin default permisivo).
++  const invalidCookieSecure = originVerifyRequired && env['COOKIE_SECURE'] !== 'true';
++  if (invalid.size > 0 || invalidCookieSecure || sceneInvalid.length > 0 || googleInvalid.length > 0 || adminInvalid || invalidMediaBucket || invalidSecret || invalidQuotaSecret || invalidOriginVerifySecret || invalidDatabaseUrl || invalidSchedulerEmail || invalidOidcAudience || invalidPublicBase) {
++    throw new AppConfigError([...keys.filter((key) => invalid.has(key)), ...(invalidCookieSecure && !invalid.has('COOKIE_SECURE') ? ['COOKIE_SECURE'] : []), ...(invalidDatabaseUrl ? [DATABASE_URL_NAME] : []), ...(invalidSchedulerEmail ? [SCHEDULER_EMAIL_NAME] : []), ...(invalidOidcAudience ? [OIDC_AUDIENCE_NAME] : []), ...(invalidMediaBucket ? [MEDIA_BUCKET_NAME] : []), ...sceneInvalid, ...googleInvalid, ...(adminInvalid ? [ADMIN_EMAILS_NAME] : []), ...(invalidPublicBase ? [PUBLIC_BASE_URL_NAME] : []), ...(invalidSecret ? [AUDIT_SECRET_NAME] : []), ...(invalidQuotaSecret ? [SCENE_QUOTA_SECRET_NAME] : []), ...(invalidOriginVerifySecret ? [ORIGIN_VERIFY_SECRET_NAME] : [])]);
+   }
+   const scene: SceneConfig = Object.defineProperty(
+     {
+diff --git a/src/infrastructure/http/app.ts b/src/infrastructure/http/app.ts
+index 2cb9a6a..7721156 100644
+--- a/src/infrastructure/http/app.ts
++++ b/src/infrastructure/http/app.ts
+@@ -21,6 +21,7 @@ import { registerAuthRoutes } from './routes/auth.routes.ts';
+ import { registerGoogleAuthRoutes } from './routes/google-auth.routes.ts';
+ import { GoogleRateLimiter } from './google-rate-limit.ts';
+ import { AdminAccessLimiter } from './admin-rate-limit.ts';
++import { LoginIpRateLimiter } from './login-rate-limit.ts';
+ import { RegistrationRateLimiter } from './registration-rate-limit.ts';
+ import { registerAdminAboutRoutes, registerPublicAboutRoutes } from './routes/about.routes.ts';
+ import { registerVersionRoutes } from './routes/version.routes.ts';
+@@ -123,7 +124,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
+   const context = { useCases: createUseCases(deps), cookieSecure, publicBaseUrl: publicBaseUrl ?? 'http://localhost' };
+   // Un solo límite de registros nuevos por IP efectiva (EDGE-009-040) compartido por el alta con contraseña y el primer acceso con Google.
+   const registrationLimiter = new RegistrationRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
+-  registerAuthRoutes(app, context, registrationLimiter);
++  registerAuthRoutes(app, context, registrationLimiter, new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
+   registerGoogleAuthRoutes(app, context, new GoogleRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), registrationLimiter);
+   // Métricas públicas y visitas por fuente (015, Bloque G, T2094): casos de uso compartidos por la parte pública y la de /admin.
+   const publicMetrics = createPublicMetricsUseCases(deps);
+diff --git a/src/infrastructure/http/oidc-verify.ts b/src/infrastructure/http/oidc-verify.ts
+index 6fdaf4d..e5cd6d1 100644
+--- a/src/infrastructure/http/oidc-verify.ts
++++ b/src/infrastructure/http/oidc-verify.ts
+@@ -51,7 +51,7 @@ export function createOidcVerifier(options: OidcVerifierOptions): VerifyOidc {
+ 
+   return async (token: string): Promise<Identity> => {
+     if (keySource === null) throw new Error('verificador OIDC no configurado');
+-    const { payload } = await jwtVerify(token, keySource, { issuer: issuers, audience, algorithms: ['RS256'] });
++    const { payload } = await jwtVerify(token, keySource, { issuer: issuers, audience, algorithms: ['RS256'], requiredClaims: ['exp', 'iss', 'aud', 'sub'] }); // 018 (H-S4-01): un token sin caducidad no se acepta
+     if (payload['email_verified'] !== true) throw new Error('email no verificado');
+     const email = payload['email'];
+     const sub = payload.sub;
+diff --git a/src/infrastructure/http/plugins/csrf-guard.ts b/src/infrastructure/http/plugins/csrf-guard.ts
+index 354e111..84c3140 100644
+--- a/src/infrastructure/http/plugins/csrf-guard.ts
++++ b/src/infrastructure/http/plugins/csrf-guard.ts
+@@ -10,7 +10,8 @@ import type { FastifyInstance } from 'fastify';
+ import { DomainError } from '../../../generated/index.ts';
+ 
+ export const CSRF_HEADER = 'x-argos-request';
+-const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
++/** 018 (H-S2-01): lista de verbos SEGUROS; todo otro verbo (incluido QUERY u otro registrado con `route`) se trata como mutante. */
++const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+ 
+ /** @implements INV-AUTH-007, ERR-AUTH-CSRF-REJECTED */
+ /** Rutas internas autenticadas con Bearer OIDC, sin cookies; excluidas de CSRF (H-MERO-017): el Planificador y la cola de la escena (006, REQ-ESC6-033). */
+@@ -25,7 +26,7 @@ export function registerCsrfGuard(app: FastifyInstance): void {
+     const path = request.url.split('?')[0] ?? '';
+     if (path === PUBLIC_SHARED_PREFIX || path.startsWith(`${PUBLIC_SHARED_PREFIX}/`)) return;
+     if (PUBLIC_EMERGENCY_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return;
+-    if (MUTATING_METHODS.has(request.method) && !CSRF_EXEMPT_PATHS.has(path) && request.headers[CSRF_HEADER] !== '1') {
++    if (!SAFE_METHODS.has(request.method) && !CSRF_EXEMPT_PATHS.has(path) && request.headers[CSRF_HEADER] !== '1') {
+       throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'X-Argos-Request');
+     }
+   });
+diff --git a/src/infrastructure/http/plugins/static-assets.ts b/src/infrastructure/http/plugins/static-assets.ts
+index 892b81f..662e74d 100644
+--- a/src/infrastructure/http/plugins/static-assets.ts
++++ b/src/infrastructure/http/plugins/static-assets.ts
+@@ -21,6 +21,8 @@ const NO_CACHE = 'no-cache';
+ // Incluye cualquier segmento que empiece por punto (dotfiles): 404 uniforme; @fastify/static con dotfiles:'deny' lanzaría un 403 sin código FST_* que acabaría en 500.
+ const SUSPICIOUS = /%2e|%2f|%5c|%00|\\|\/\/|\.\.|\/\./i;
+ 
++const ENCODED_TRAVERSAL = /%2e|%2f|%5c|%00/i;
++
+ export async function registerStaticAssets(app: FastifyInstance, { root }: StaticAssetsOptions): Promise<void> {
+   const hasAdminEntry = existsSync(join(root, 'admin.html'));
+   const assetsDir = `${root}${sep}assets${sep}`;
+@@ -31,6 +33,8 @@ export async function registerStaticAssets(app: FastifyInstance, { root }: Stati
+     // SEN-T1238-01: la API de administración no admite rutas no canónicas (porcentaje, punto y coma, barras dobles, puntos): 404 uniforme, nunca la respuesta de la ruta canónica.
+     if ((lower === '/api/admin' || lower.startsWith('/api/admin/')) && (/[%;]/.test(path) || SUSPICIOUS.test(path))) return reply.status(404).type('text/plain; charset=utf-8').send('Not Found');
+     if (!lower.startsWith('/api/') && SUSPICIOUS.test(path)) return reply.status(404).type('text/plain; charset=utf-8').send('Not Found');
++    // 018 (B9, H-018-B3-01): un traversal con codificación porcentual bajo /api/ (`..%2f`, `%2e%2e`, `%5c`, `%00`) caía en el comodín de @fastify/static y acababa en 500; ahora es el mismo 404 uniforme.
++    if (lower.startsWith('/api/') && ENCODED_TRAVERSAL.test(path)) return reply.status(404).type('text/plain; charset=utf-8').send('Not Found');
+     return undefined;
+   });
+ 
+diff --git a/src/infrastructure/http/routes/admin.routes.ts b/src/infrastructure/http/routes/admin.routes.ts
+index 0738e3d..ea74b36 100644
+--- a/src/infrastructure/http/routes/admin.routes.ts
++++ b/src/infrastructure/http/routes/admin.routes.ts
+@@ -166,6 +166,8 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
+     app.post<{ Params: { registrationId: string } }>(`/api/admin/registrations/:registrationId/${action}`, async (request, reply) => {
+       const session = await requireAdminSession(request, reply, true);
+       if (session === null) return reply;
++      // 018 (B9, H-S1-01, REQ-ADM9-005): como el resto de las mutaciones de /admin, un Origin ajeno se rechaza antes del efecto.
++      if (hasForeignOrigin(request)) throw new DomainError('ERR-AUTH-CSRF-REJECTED', undefined, 'Origin');
+       const decision = await useCases.adminDecideRegistration.execute({ adminId: session.adminId, registrationId: request.params.registrationId, event });
+       return noStore(reply).status(200).send(decision);
+     });
+diff --git a/src/infrastructure/http/routes/auth.routes.ts b/src/infrastructure/http/routes/auth.routes.ts
+index 1477554..d484ff8 100644
+--- a/src/infrastructure/http/routes/auth.routes.ts
++++ b/src/infrastructure/http/routes/auth.routes.ts
+@@ -3,18 +3,19 @@
+  * Rutas `auth` del OpenAPI: registro (201), login (200), logout idempotente (204, también sin sesión, D-04) y
+  * sesión actual (200). Registro y login envían la cookie `argos_session`; logout la borra.
+  *
+- * @implements REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH-003, REQ-AUTH-004, REQ-APR9-002, EDGE-009-040, ERR-ACCOUNT-REGISTRATION-RATE-LIMITED
++ * @implements REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH-003, REQ-AUTH-004, REQ-APR9-002, EDGE-009-040, ERR-ACCOUNT-REGISTRATION-RATE-LIMITED, EDGE-018-014
+  */
+ 
+ import type { FastifyInstance } from 'fastify';
+ import { isAccountStatusResult } from '../../../application/use-cases/auth-use-cases.ts';
+ import { jsonBody } from '../request-input.ts';
+ import { clearSessionCookie, requireSession, sessionTokenOf, setSessionCookie } from '../plugins/session-auth.ts';
++import type { LoginIpRateLimiter } from '../login-rate-limit.ts';
+ import type { RegistrationRateLimiter } from '../registration-rate-limit.ts';
+ import type { RouteContext } from './use-cases.ts';
+ 
+ /** @implements REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, REQ-APR9-002, EDGE-009-040, ERR-ACCOUNT-REGISTRATION-RATE-LIMITED */
+-export function registerAuthRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, registrationLimiter: RegistrationRateLimiter): void {
++export function registerAuthRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, registrationLimiter: RegistrationRateLimiter, loginLimiter: LoginIpRateLimiter): void {
+   app.post('/api/auth/register', async (request, reply) => {
+     // 009 (REQ-APR9-001, REQ-APR9-002): la cuenta nace PENDING; el cuerpo es solo el estado y NO hay Set-Cookie ni fila de sesión.
+     // EDGE-009-040: el tope por IP efectiva se consulta ANTES (sin consumir) y solo cuenta la cuenta ya creada; un 409/400 no gasta cupo.
+@@ -25,7 +26,15 @@ export function registerAuthRoutes(app: FastifyInstance, { useCases, cookieSecur
+   });
+ 
+   app.post('/api/auth/login', async (request, reply) => {
+-    const result = await useCases.login.execute(jsonBody(request.body));
++    // 018 (B9, EDGE-018-014): el tope por IP efectiva se consulta ANTES de scrypt y de escribir `login_attempts`; solo un fallo de credenciales gasta cupo.
++    loginLimiter.assertAllowed(request.ip);
++    let result;
++    try {
++      result = await useCases.login.execute(jsonBody(request.body));
++    } catch (error) {
++      if ((error as { code?: unknown }).code === 'ERR-AUTH-INVALID-CREDENTIALS') loginLimiter.recordFailure(request.ip);
++      throw error;
++    }
+     // EDGE-009-005: una cuenta PENDING o REJECTED con credenciales válidas recibe su estado, sin cookie.
+     if (isAccountStatusResult(result)) return reply.status(200).send(result);
+     setSessionCookie(reply, result.sessionToken, cookieSecure);
+diff --git a/tests/security/exploits/credentials.security.spec.ts b/tests/security/exploits/credentials.security.spec.ts
+index f6d4d20..5b122d0 100644
+--- a/tests/security/exploits/credentials.security.spec.ts
++++ b/tests/security/exploits/credentials.security.spec.ts
+@@ -16,7 +16,7 @@ async function enter(a: ScryptApi, username: string, password: string): Promise<
+   return login.cookie!;
+ }
+ 
+-const SCRYPT_FORMAT = /^scrypt\$16384\$8\$1\$[A-Za-z0-9+/]{22}==\$[A-Za-z0-9+/]{86}==$/;
++const SCRYPT_FORMAT = /^scrypt\$32768\$8\$1\$[A-Za-z0-9+/]{22}==\$[A-Za-z0-9+/]{86}==$/;
+ 
+ /** Respuesta comparable de un login fallido: estado, cabeceras relevantes y cuerpo completo. */
+ const failure = (r: ApiResponse) => ({ status: r.status, contentType: r.headers['content-type'], setCookie: r.setCookie, body: r.json });
+@@ -134,7 +134,7 @@ describe('alta de usuarios y secreto de credenciales (tests/security/exploits)',
+     const a = await scryptApi.call('POST', '/api/auth/register', { adultDeclaration: true, username: 'uno', password, confirmPassword: password, displayName: 'Uno' });
+     const b = await scryptApi.call('POST', '/api/auth/register', { adultDeclaration: true, username: 'dos', password, confirmPassword: password, displayName: 'Dos' });
+     const dump = scryptApi.dump();
+-    const hashes = [...dump.matchAll(/scrypt\$16384\$8\$1\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+/g)].map((m) => m[0]);
++    const hashes = [...dump.matchAll(/scrypt\$32768\$8\$1\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+/g)].map((m) => m[0]);
+     const tokens = [(await enter(scryptApi, 'uno', password)).split('=')[1]!, (await enter(scryptApi, 'dos', password)).split('=')[1]!];
+     expect([a.cookie, b.cookie]).toEqual([null, null]); // 009: el alta no inicia sesión
+     const dumpAfter = scryptApi.dump();
+diff --git a/tests/unit/infrastructure-adapters.spec.ts b/tests/unit/infrastructure-adapters.spec.ts
+index 8187ddd..e508299 100644
+--- a/tests/unit/infrastructure-adapters.spec.ts
++++ b/tests/unit/infrastructure-adapters.spec.ts
+@@ -80,7 +80,7 @@ describe('ScryptPasswordHasherAdapter (src/infrastructure/adapters/scrypt-passwo
+       Buffer.from(parts[5]!, 'base64').length,
+       first.includes(plain),
+       first === second,
+-    ]).toEqual([['scrypt', '16384', '8', '1'], 16, 64, false, false]);
++    ]).toEqual([['scrypt', '32768', '8', '1'], 16, 64, false, false]);
+   });
+ 
+   it('[INV-AUTH-003] verify acepta la contraseña correcta (también en otra normalización Unicode) y rechaza cualquier otra', async () => {
+@@ -108,7 +108,7 @@ describe('ScryptPasswordHasherAdapter (src/infrastructure/adapters/scrypt-passwo
+   it('[INV-AUTH-006] createDummyHash produce un hash scrypt real con el mismo coste, que no verifica ninguna contraseña conocida', async () => {
+     const dummy = await hasher.createDummyHash();
+     expect([dummy.split('$').slice(0, 4), await hasher.verify('', dummy), await hasher.verify('Contraseña-Segura-123', dummy)]).toEqual([
+-      ['scrypt', '16384', '8', '1'],
++      ['scrypt', '32768', '8', '1'],
+       false,
+       false,
+     ]);

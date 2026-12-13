@@ -127,6 +127,12 @@ const E164 = /^\+[1-9][0-9]{7,14}$/;
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const IANA_ZONE = /^[A-Za-z]+(?:[_+\-][A-Za-z0-9]+)*(?:\/[A-Za-z0-9_+\-]+){0,2}$/;
 
+// 023 (T3819, E3 D23-24): `user.emails` (SelfEmailsDelta de auth-registration 0.4.0, APPROVED) es aditivo en el perfil propio de 002 (`UserSelfProfile` es cerrado y no lo conoce). Se valida contra
+// `components.schemas.SelfEmailsDelta` de ese contrato (misma forma que `v45`) y se retira antes del esquema base, sin editar el contrato firmado.
+const AUTH_REGISTRATION_023 = 'specs/023-invitaciones-carne-novedades-pulido/contracts/openapi/auth-registration-0.1.0.openapi.yaml';
+const selfEmailsDelta = parseYaml(readFileSync(AUTH_REGISTRATION_023, 'utf8')) as { components: { schemas: { SelfEmailsDelta: object } } };
+const validateSelfEmailsDelta = ajv.compile(selfEmailsDelta.components.schemas.SelfEmailsDelta);
+
 /**
  * Anexo aditivo de la 012 (`emergency-additive-annex.md` §1, APPROVED): `phone` (E.164 o `null`) en el perfil propio de cuenta (002) y `criticalAllergies` (0 a 5 textos de 1 a 60) en el perfil de la
  * mascota (004) son opcionales y NO editan los contratos cerrados de 001..011. Se validan aquí con su forma propia y se retiran del cuerpo antes de validar contra el esquema base; cualquier otra
@@ -159,6 +165,10 @@ function withoutAnnexFields(node: unknown, errors: string[]): unknown {
       // 020 (T2801, REQ-LOC20-002): `occurredTimeZone` = zona IANA (patron y 64 max de symptom-time-zone.schema.json) o null; solo con SYMPTOM. Se valida su forma y se retira antes del esquema base cerrado.
       const valid = value === null || (typeof value === 'string' && value.length <= 64 && IANA_ZONE.test(value) && source['category'] === 'SYMPTOM');
       if (!valid) errors.push('020 REQ-LOC20-002: occurredTimeZone debe ser una zona IANA (solo con SYMPTOM) o null');
+      continue;
+    }
+    if (key === 'emails' && isSelfProfile) {
+      if (!validateSelfEmailsDelta(value)) errors.push(`023 SelfEmailsDelta: ${(validateSelfEmailsDelta.errors ?? []).map((e) => `${e.instancePath} ${e.message}`).join('; ')}`);
       continue;
     }
     if (key === 'phone' && isSelfProfile) {

@@ -36,6 +36,8 @@ const GOVERNANCE_ROUTES = [
   '/api/admin/governance/step-up',
   '/api/admin/disputes/:disputeId/solo-arbitration',
   '/api/admin/disputes/:disputeId/solo-arbitration/execute',
+  '/api/admin/users/:userRef/deactivate', // 023 (T3578): baja administrativa con el step-up `deactivate_user`
+  '/api/admin/users/:userRef/password-reset', // 023 (T3579, admin-users 0.1.2): clave temporal con el step-up `reset_password`
 ];
 
 /** Objeto JSON sin campos fuera de la lista (`additionalProperties: false`); cuerpo ausente o no objeto = 422 (sin repetir el valor recibido). */
@@ -76,7 +78,7 @@ export function registerAdminGovernanceRoutes(
   /** 429 `ERR-RATE-LIMITED` con `Retry-After`, sin caché y con `instance` constante. */
   const sendRateLimited = (reply: FastifyReply, limited: CareRateLimitedError): FastifyReply =>
     noStore(reply).header('retry-after', String(limited.retryAfterSeconds)).status(429).type(PROBLEM_CONTENT_TYPE).send(limited.toProblemDetails(RATE_LIMITED_INSTANCE));
-  const consume = (reply: FastifyReply, scope: 'STEP_UP' | 'PERSON_ID', actor: GovernanceActor, ip: string): boolean => {
+  const consume = (reply: FastifyReply, scope: 'STEP_UP' | 'PERSON_ID' | 'USER_DEACTIVATE' | 'USER_PASSWORD_RESET', actor: GovernanceActor, ip: string): boolean => {
     try {
       limiter.consume(scope, actor.adminId, ip); // M-2: ANTES de la reverificación y del consumo del grant, contando los intentos fallidos
       return true;
@@ -129,6 +131,45 @@ export function registerAdminGovernanceRoutes(
     return guarded(request, reply, async () => {
       await useCases.adminAuthorizeGovernanceStepUp.execute(actor, action as GovernanceStepUpAction, targetId);
       return stepUps.issue({ adminId: actor.adminId, targetId, action: action as GovernanceStepUpAction, sessionHash: sessionHashOf(request) }, useCases.nowIso(), newGrantId);
+    });
+  });
+
+  /**
+   * `deactivateUser` (023, T3578; admin-users 0.1.0 + admin-governance 0.4.0): baja administrativa con el step-up `deactivate_user`. Mismo orden de la frontera que `setAdministratorPersonId`: sesión (404) -> rol/raíz (403, el grant solo lo emite la
+   * raíz) -> límite 429 ANTES de leer el cuerpo ni consumir el grant (cuenta los fallidos) -> origen ajeno / grant (403 genérico, UN solo uso, consumido aunque falle la precondición) -> esquema (422) -> cuenta (404) -> bloqueo (409).
+   */
+  app.post<{ Params: { userRef: string }; Body: unknown }>('/api/admin/users/:userRef/deactivate', async (request, reply) => {
+    const actor = rootActor(request);
+    if (actor === null) return uniformNotFound(reply);
+    if (!consume(reply, 'USER_DEACTIVATE', actor, request.ip)) return reply;
+    if (hasForeignOrigin(request)) return forbidden(request, reply);
+    const targetId = request.params.userRef;
+    const body = strictBody(request.body, ['stepUpGrantId', 'confirm', 'confirmUsername', 'reason']);
+    const grantId = body['stepUpGrantId'];
+    if (typeof grantId !== 'string' || !OPAQUE_ID.test(grantId)) throw invalid('stepUpGrantId');
+    return guarded(request, reply, async () => {
+      stepUps.claim(grantId, { adminId: actor.adminId, targetId, action: 'deactivate_user', sessionHash: sessionHashOf(request) }, useCases.nowIso());
+      await useCases.adminDeactivateUser.execute({ adminId: actor.adminId, role: actor.role }, targetId, { confirm: body['confirm'], confirmUsername: body['confirmUsername'], reason: body['reason'] });
+      return {};
+    });
+  });
+
+  /**
+   * `adminResetUserPassword` (023, T3579; admin-users 0.1.2 + admin-governance 0.4.1): clave temporal con el step-up `reset_password`. Mismo orden que `deactivateUser`: sesion (404) -> rol/raiz (403) -> limite 429 (cuenta los fallidos) -> origen ajeno / grant
+   * (403 generico, UN solo uso, ligado a (adminId, users.id, reset_password)) -> esquema (422) -> cuenta (404) -> sin contrasena local (409).
+   */
+  app.post<{ Params: { userRef: string }; Body: unknown }>('/api/admin/users/:userRef/password-reset', async (request, reply) => {
+    const actor = rootActor(request);
+    if (actor === null) return uniformNotFound(reply);
+    if (!consume(reply, 'USER_PASSWORD_RESET', actor, request.ip)) return reply;
+    if (hasForeignOrigin(request)) return forbidden(request, reply);
+    const targetId = request.params.userRef;
+    const body = strictBody(request.body, ['stepUpGrantId']);
+    const grantId = body['stepUpGrantId'];
+    if (typeof grantId !== 'string' || !OPAQUE_ID.test(grantId)) throw invalid('stepUpGrantId');
+    return guarded(request, reply, async () => {
+      stepUps.claim(grantId, { adminId: actor.adminId, targetId, action: 'reset_password', sessionHash: sessionHashOf(request) }, useCases.nowIso());
+      return useCases.adminResetUserPassword.execute({ adminId: actor.adminId, role: actor.role }, targetId);
     });
   });
 

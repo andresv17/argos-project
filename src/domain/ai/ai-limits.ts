@@ -9,7 +9,22 @@ export const AI_QUESTION_MAX_CHARS = 500;
 export const AI_ANSWER_MAX_OUTPUT_TOKENS = 512;
 export const AI_CONVERSATION_MAX_TURNS = 6;
 export const AI_OWNER_DAILY_QUOTA_DEFAULT = 20;
-export const AI_GLOBAL_DAILY_CAP_DEFAULT = 150;
+/** Consultas personales por PERIODO (023, T3618, admin 1.15.1 APPROVED, decision 3 B): reemplaza a `ai.owner.daily_quota` (DEPRECATED). Rango 1..150, defecto 20; el periodo es `ai.global_quota_period`. */
+export const AI_OWNER_PERIOD_QUOTA_DEFAULT = 20;
+export const AI_OWNER_PERIOD_QUOTA_RANGE = { min: 1, max: 150 } as const;
+/** Tope global de consultas del asistente por MES (023, T3618, admin 1.15.1): defecto 3000, rango 1..1 000 000. */
+export const AI_GLOBAL_MONTHLY_QUOTA_DEFAULT = 3000;
+export const AI_GLOBAL_MONTHLY_QUOTA_RANGE = { min: 1, max: 1_000_000 } as const;
+/** Tope global de consultas por periodo (023, T3615, D23-25 b; reemplaza el tope diario `ai.global_daily_cap`): defecto 150 y periodo DAY (hereda el valor migrado). */
+export const AI_GLOBAL_QUOTA_MAX_DEFAULT = 150;
+export const AI_GLOBAL_QUOTA_PERIOD_DEFAULT = 'DAY' as const;
+export const AI_GLOBAL_QUOTA_PERIODS = ['DAY', 'WEEK', 'MONTH'] as const;
+export type AiGlobalQuotaPeriod = (typeof AI_GLOBAL_QUOTA_PERIODS)[number];
+/** Tope de consultas de VIDA del enlace del veterinario (023, T3616, D23-25 a): defecto 10, rango 1..1000. */
+export const AI_VET_LINK_TOTAL_CAP_DEFAULT = 10;
+/** Cupo mensual por persona (023, T3533; D23-09 A, valor fijado por Neo 2026-12-09): 200; rango 0..100000 (0 = sin preguntas el mes). El mes es el civil de Bogota. */
+export const AI_OWNER_MONTHLY_QUOTA_DEFAULT = 200;
+export const AI_OWNER_MONTHLY_QUOTA_RANGE = { min: 0, max: 100_000 } as const;
 /** Tope propio de rechazos de dominio = 3x la cuota diaria del usuario (REQ-IAD22-010). */
 export const AI_REFUSAL_CAP_FACTOR = 3;
 /** Tope de caracteres del resumen clinico que viaja al modelo (EDGE-022-010); la ventana por lista acota ademas el numero de registros. */
@@ -21,10 +36,8 @@ export const AI_HISTORY_MAX_TURNS_DEFAULT = 10;
 export const AI_HISTORY_MAX_TURNS_RANGE = { min: 1, max: 50 } as const;
 export const AI_HISTORY_RETENTION_DAYS_DEFAULT = 30;
 export const AI_HISTORY_RETENTION_DAYS_RANGE = { min: 1, max: 365 } as const;
-/** Retencion de `ai_usage` (REQ-IAD22-007, D22-14): 35 dias; el mantenimiento borra lo anterior. */
-export const AI_USAGE_RETENTION_DAYS = 35;
-/** Dia civil de la cuota (D22-09). */
-export const AI_QUOTA_DAY_TIMEZONE = 'America/Bogota';
+/** Retencion de `ai_usage` (REQ-IAD22-007; 023 T3534, REQ-CUP23-001, INV-023-001): 62 dias (cubre el mes civil del cupo mensual; recomendacion de /rama T3539, orden de Neo); el mantenimiento borra lo anterior. */
+export const AI_USAGE_RETENTION_DAYS = 62;
 
 export interface AssistantTurn {
   readonly question: string;

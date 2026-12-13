@@ -23,7 +23,7 @@ import { parseInputsSnapshot, type InputsSnapshot } from '../../domain/scene/inp
 import { applyPublication, quotaWindowOf } from '../../domain/scene/quota-window.ts';
 import { buildScenePayload } from '../../domain/scene/scene-payload.ts';
 import { referenceLabel, type ReferenceSlotKind } from '../../domain/scene/reference-labels.ts';
-import { isSpendCapReached } from '../../domain/scene/scene-limits.ts';
+import { isSpendCapReached, userMonthlyWindow, userQuotaWindow } from '../../domain/scene/scene-limits.ts';
 import { shiftIsoTimestamp } from '../../domain/shared/date-utils.ts';
 import type { AssetRef, SceneErrorCode } from '../../generated/v34/schemas/types.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
@@ -33,7 +33,7 @@ import { notifySceneChanged } from './activity-notifications.ts';
 import { purgeObjects, requireMedia } from './media-use-cases.ts';
 import { recordSceneAttemptAudit } from './scene-audit.ts';
 import { sceneQuotaKeyOf } from './scene-email-quota-support.ts';
-import { activeSceneModel, effectiveCapOf, isSceneGenerationUnavailable, monthSpendOf, readSceneLimits } from './scene-limits-runtime.ts';
+import { activeSceneModel, alertSceneSpendThreshold, effectiveCapOf, isSceneGenerationUnavailable, monthSpendOf, readSceneLimits } from './scene-limits-runtime.ts';
 import { hasActiveConsent, loadLiveInputs, requireScene } from './scene-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
@@ -188,6 +188,7 @@ export class RunSceneGenerationUseCase {
       const selection = await svc.providerRouting.resolve().catch(() => null);
       if (selection === null || !selection.configured) return this.close(scene.id, attempt, 'FAILED', 'ERR-SCENE-GENERATION-FAILED', degraded);
     }
+    let periodWindow: string | null = null;
     if (svc.globalQuota !== undefined) {
       if (!(await deps.uow.runInTransaction(stillCurrent))) return this.close(scene.id, attempt, 'CANCELLED', null, degraded);
       let allowed = false;
@@ -197,6 +198,23 @@ export class RunSceneGenerationUseCase {
         allowed = false;
       }
       if (!allowed) return this.close(scene.id, attempt, 'FAILED', 'ERR-SCENE-GENERATION-FAILED', degraded);
+      // 023 (T3618, admin-parameters 1.15.2 (c1)): cupo GLOBAL por ventana del periodo (`scene.global_period_quota_max`), en el mismo punto y con la misma garantia: agotado = fallo estable sin llamada ni marca
+      // y se devuelve la unidad mensual ya descontada.
+      if (svc.globalQuota.tryConsumePeriod !== undefined) {
+        const limits = await deps.uow.runInTransaction((r) => readSceneLimits(r, svc));
+        const periodKey = userQuotaWindow(limits.userQuotaPeriod, deps.clock.todayIsoDate(), svc.utcOffsetMinutes).windowKey;
+        let periodAllowed = false;
+        try {
+          periodAllowed = await svc.globalQuota.tryConsumePeriod(periodKey);
+        } catch {
+          periodAllowed = false;
+        }
+        if (!periodAllowed) {
+          await svc.globalQuota.refund(window);
+          return this.close(scene.id, attempt, 'FAILED', 'ERR-SCENE-GENERATION-FAILED', degraded);
+        }
+        periodWindow = periodKey;
+      }
     }
 
     // T1296 (h): el par registrado es el EFECTIVO (misma lectura en caliente que el adaptador); si la lectura falla se registra null/null (coste maximo en la regla).
@@ -219,10 +237,12 @@ export class RunSceneGenerationUseCase {
       const cap = effectiveCapOf(limits);
       if (costMicroUsd === null || cap === null || isSceneGenerationUnavailable(limits, costModel) || isSpendCapReached(await monthSpendOf(deps, r), cap, costMicroUsd)) return { kind: 'CAP' } as const;
       await r.scenes.markProviderCall(attempt.id, deps.clock.nowIsoTimestamp(), { ...providerCall, costMicroUsd });
+      await alertSceneSpendThreshold(deps, r, limits);
       return { kind: 'MARKED' } as const;
     });
     if (marked.kind !== 'MARKED') {
       if (svc.globalQuota !== undefined) await svc.globalQuota.refund(window);
+      if (svc.globalQuota?.refundPeriod !== undefined && periodWindow !== null) await svc.globalQuota.refundPeriod(periodWindow);
       return marked.kind === 'STALE' ? this.close(scene.id, attempt, 'CANCELLED', null, degraded) : this.close(scene.id, attempt, 'FAILED', 'ERR-SCENE-GENERATION-FAILED', degraded);
     }
 
@@ -278,10 +298,17 @@ export class RunSceneGenerationUseCase {
       // 017 A2 (REQ-BUG17-008, INV-BUG17-007): la cuota de T2 es la PROPIA del usuario que genero (publicaciones exitosas suyas en la ventana y con el maximo fijados en T1, EDGE-ESC6-031);
       // lo publicado por otro usuario de la escena no cuenta. El contador por escena (`consumedGenerations`, mes) solo se conserva como arrastre de recreacion del hogar (EDGE-ESC6-033).
       // 017 AD-17-30: la cuota propia es la del CORREO de quien genero (`scene_email_quota_usage`, incremento atomico hasta el maximo fijado en T1): el consumo sobrevive al hogar, a las escenas y a los intentos.
-      if (!(await r.sceneEmailQuota.consume({ emailKey: await sceneQuotaKeyOf(deps, r, attempt.actorUserId), windowKey: attempt.quotaWindow, max: attempt.quotaMax, now }))) {
+      // 023 (T3618, admin-parameters 1.15.2 (c2)): ademas del periodo rige el cupo PERSONAL MENSUAL (ventana `M`+YYYY-MM, tope leido de la fila en este momento). Se verifica ANTES de descontar el del periodo
+      // para no dejar una unidad del periodo sin imagen; ambos descuentos son atomicos y viven en esta transaccion.
+      const actorKey = await sceneQuotaKeyOf(deps, r, attempt.actorUserId);
+      const monthlyWindow = userMonthlyWindow(deps.clock.todayIsoDate(), svc.utcOffsetMinutes).windowKey;
+      const monthlyMax = (await readSceneLimits(r, svc)).userMonthlyQuotaMax;
+      if ((await r.sceneEmailQuota.used(actorKey, monthlyWindow)) >= monthlyMax) return finish('FAILED', 'ERR-SCENE-GENERATION-FAILED', 'SCENE_MONTHLY_QUOTA_AT_T2');
+      if (!(await r.sceneEmailQuota.consume({ emailKey: actorKey, windowKey: attempt.quotaWindow, max: attempt.quotaMax, now }))) {
         // H-KEY-F5-7: el código visible es el estable; el motivo interno (no es un ERR-*) solo va a la auditoría.
         return finish('FAILED', 'ERR-SCENE-GENERATION-FAILED', 'SCENE_QUOTA_AT_T2');
       }
+      if (!(await r.sceneEmailQuota.consume({ emailKey: actorKey, windowKey: monthlyWindow, max: monthlyMax, now }))) return finish('FAILED', 'ERR-SCENE-GENERATION-FAILED', 'SCENE_MONTHLY_QUOTA_AT_T2');
       const bookWindow = /^\d{4}-\d{2}$/.test(attempt.quotaWindow) ? attempt.quotaWindow : quotaWindowOf(deps.clock.todayIsoDate());
       const quota = applyPublication({ consumed: current.consumedGenerations, window: current.quotaWindow, attemptWindow: bookWindow, attemptMax: Number.MAX_SAFE_INTEGER });
       const previous = await r.scenes.publishImage({

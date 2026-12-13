@@ -54,6 +54,29 @@ export function isEmailIdentifier(identifier: string): boolean {
 }
 
 /**
+ * 023 (REQ-AUT23-001, REQ-AUT23-002): el correo del alta es OBLIGATORIO y de cualquier dominio (el formato y el máximo de 254 ya los validó el esquema). Devuelve el correo normalizado
+ * (recorte + minúsculas, la misma forma que `normalizeLoginIdentifier`). Ausente, `null` o vacío dan el mismo 422 `ERR-SCHEMA-VALIDATION-FAILED` (campo `email`), sin reflejar el valor.
+ * @implements REQ-AUT23-001, REQ-AUT23-002, INV-023-004
+ */
+export function requireRegistrationEmail(email: string | null | undefined): string {
+  const normalized = typeof email === 'string' ? normalizeLoginIdentifier(email) : '';
+  if (normalized === '') throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'RegisterUserInput: email es obligatorio.', 'email');
+  return normalized;
+}
+
+/**
+ * 023 (REQ-AUT23-007, contrato `auth-registration` 0.1.0): el cuerpo del login acepta `identifier` (usuario o correo) y conserva `username` como alias previo. `identifier` se traslada al campo
+ * `username` del esquema cerrado vigente (LoginInput 3.1.0). Si llegan ambos, o `identifier` no es texto, se deja el cuerpo tal cual para que el esquema cerrado lo rechace (422 uniforme).
+ * @implements REQ-AUT23-007
+ */
+export function withLoginIdentifier(input: unknown): unknown {
+  if (typeof input !== 'object' || input === null || Array.isArray(input) || !('identifier' in input)) return input;
+  const { identifier, ...rest } = input as Record<string, unknown>;
+  if ('username' in rest || typeof identifier !== 'string') return input;
+  return { ...rest, username: identifier };
+}
+
+/**
  * REQ-AUTH2-001 / REQ-LOG-002: valida RegisterUserInput tal como llega: el username no se recorta ni se pasa a minúsculas (con
  * espacios, `@` u otro carácter fuera de `[A-Za-z0-9._-]`, el esquema lo rechaza; las mayúsculas se aceptan y se guardan como se escribieron). Según la regla 4, un fallo sobre el valor de password da
  * ERR-AUTH-WEAK-PASSWORD (x-sdd-error del contrato); un campo obligatorio ausente, una propiedad no autorizada o

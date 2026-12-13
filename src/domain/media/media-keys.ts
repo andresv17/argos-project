@@ -11,7 +11,7 @@ import type { MediaKind } from './media-signatures.ts';
 
 const UUID_V4 = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const UUID_V4_ONLY = new RegExp(`^${UUID_V4}$`);
-const OBJECT_KEY = new RegExp(`^(?:pets/${UUID_V4}/(?:files|photos|avatar)|scenes/${UUID_V4}/images|households/${UUID_V4}/photo|users/${UUID_V4}/avatar|admins/${UUID_V4}/avatar|about/photo|suggestions/operators/${UUID_V4}|suggestions/header|claims/${UUID_V4})/${UUID_V4}$`);
+const OBJECT_KEY = new RegExp(`^(?:pets/${UUID_V4}/(?:files|photos|avatar)|scenes/${UUID_V4}/images|households/${UUID_V4}/photo|users/${UUID_V4}/avatar|admins/${UUID_V4}/avatar|about/photo|suggestions/operators/${UUID_V4}|suggestions/header|claims/${UUID_V4}|care/${UUID_V4}/photo)/${UUID_V4}$`);
 
 function requireUuid(value: string): string {
   if (!UUID_V4_ONLY.test(value)) throw new RangeError('Identificador de medio no válido.');
@@ -70,6 +70,14 @@ export function adminAvatarObjectKey(adminId: string, objectId: string): string 
 }
 
 /**
+ * Foto opcional del cuidador como evidencia de una accion de cuidado (023, Bloque I, T3693, [GH:#112], B3): `care/<petId>/photo/<objectId>`, prefijo PROPIO (no es `pet_media`: no cuenta en el album ni en la cuota del
+ * dueno). Lanza si algun identificador no es UUID v4 en minusculas. @implements INV-ARC-003, REQ-FOT23-002
+ */
+export function careActionPhotoObjectKey(petId: string, objectId: string): string {
+  return `care/${requireUuid(petId)}/photo/${requireUuid(objectId)}`;
+}
+
+/**
  * true si `key` es exactamente `pets/<uuid>/(files|photos|avatar)/<uuid>`, `scenes/<uuid>/images/<uuid>`, `households/<uuid>/photo/<uuid>`, `users/<uuid>/avatar/<uuid>` o `about/photo/<uuid>`.
  * @implements INV-ARC-003
  */
@@ -86,7 +94,7 @@ export function disputeEvidenceObjectKey(requestId: string, objectId: string): s
 }
 
 /** Prefijos que recorre la conciliación diaria de `REQ-GCS-006` (una sola rutina; los de la 006 los añade `N2-06` (b)). */
-export const RECONCILED_PREFIXES: readonly string[] = ['pets/', 'scenes/', 'households/', 'about/', 'users/', 'admins/'];
+export const RECONCILED_PREFIXES: readonly string[] = ['pets/', 'scenes/', 'households/', 'about/', 'users/', 'admins/', 'care/'];
 /** Prefijos de la evidencia de disputa: NO entran en la conciliación diaria (la purga y el barrido del área de espera tienen su propia rutina, T1641). */
 export const DISPUTE_EVIDENCE_PREFIXES: readonly string[] = ['claims/'];
 

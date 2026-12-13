@@ -1,0 +1,55 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (Parametros: claves nuevas exigidas por el prototipo aprobado T3614)"
+  version: 1.15.1
+  description: >
+    APPROVED 1.15.1 (firmado por Neo, Nivel 2, 2026-12-10, orden soberana). Enmienda PATCH sobre 1.15.0 (APPROVED, no se edita). Agrega SOLO claves de
+    parametro que el prototipo aprobado claude/prototipos-023-parametros/parametros.html muestra y que no existian en el catalogo, y deprecia
+    ai.owner.daily_quota. No cambia paths ni operaciones. Las claves se leen/escriben por el mecanismo vigente de /admin/parameters (1.14.0);
+    este delta solo fija catalogo, rango, defecto, audiencia y deprecacion.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 1.15.1
+    status: APPROVED
+    approval: "1.15.1 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, orden soberana (decisiones 1-6)"
+    supersedes: null
+    amends: "admin-parameters 1.15.0 (APPROVED; sin cambios de paths)"
+    change_type: PATCH
+    change_note: "1.15.1 (Architect 2026-12-10, orden de Neo: Parametros sigue exacto el prototipo). 7 claves nuevas (6 del prototipo + ai.owner.period_quota_max), ai.owner.daily_quota DEPRECATED, INV-BUG17-006 enmendada a 14 claves de Escena. Firmado por Neo."
+    traceability: [REQ-ADM23-009, REQ-ADM23-013, REQ-CUP23-002]
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas:
+    AdminParameterKeyDelta1151:
+      type: string
+      enum:
+        - scene.global_period_quota_max
+        - scene.user_monthly_quota_max
+        - scene.usd_alert_threshold
+        - ai.global_monthly_quota_max
+        - suggestions.global_monthly_quota_max
+        - suggestions.user_monthly_limit
+        - ai.owner.period_quota_max
+      x-sdd-catalog:
+        - { key: scene.global_period_quota_max, type: INTEGER, range: "1..5000000", default: 80, unit: imagenes por periodo (plataforma), audience: "ADMIN/SUPER_ADMIN; escritura SUPER_ADMIN como el resto de scene.*", period: "el de scene.user_quota.period" }
+        - { key: scene.user_monthly_quota_max, type: INTEGER, range: "1..50", default: 5, unit: generaciones por usuario y mes calendario, audience: ADMIN/SUPER_ADMIN }
+        - { key: scene.usd_alert_threshold, type: INTEGER, range: "1..100", default: 80, unit: "% de scene.monthly_cap_micro_usd", audience: ADMIN/SUPER_ADMIN }
+        - { key: ai.global_monthly_quota_max, type: INTEGER, range: "1..1000000", default: 3000, unit: consultas del asistente por mes (plataforma), audience: ADMIN/SUPER_ADMIN }
+        - { key: suggestions.global_monthly_quota_max, type: INTEGER, range: "1..1000000", default: 500, unit: sugerencias por mes (plataforma), audience: ADMIN/SUPER_ADMIN }
+        - { key: suggestions.user_monthly_limit, type: INTEGER, range: "1..100", default: 5, unit: sugerencias por usuario y mes, audience: ADMIN/SUPER_ADMIN }
+        - { key: ai.owner.period_quota_max, type: INTEGER, range: "1..150", default: 20, unit: "consultas personales del Asistente por periodo (DAY/WEEK/MONTH)", audience: ADMIN/SUPER_ADMIN, period: "ai.global_quota_period (DAY|WEEK|MONTH)" }
+      x-sdd-deprecated:
+        - { key: ai.owner.daily_quota, since: 1.15.1, replacedBy: ai.owner.period_quota_max, apiBehavior: "sigue legible y escribible sin romper la API vigente; ya no se muestra en la pantalla", removal: "retiro en la primera enmienda MINOR posterior a 1.15.1 (propuesta: 1.16.0) una vez migrado el dato" }
+x-sdd-derived:
+  - "(a) Reutilizadas sin cambio de clave: scene.global_quota_max = 'Escenas globales al mes'; scene.user_quota.max = 'Escenas personales por periodo'; scene.user_quota.period = 'Periodo de la cuota' (Escena, gobierna ambas filas 'por periodo'); ai.global_quota_max = 'Consultas globales por periodo'; ai.global_quota_period = 'Periodo de la cuota' (Asistente); ai.owner.monthly_quota = 'Consultas personales al mes'; suggestions.daily_limit = 'Sugerencias personales al dia'."
+  - "(b) 'Alerta de gasto' del Asistente = ai.usd_alert_threshold (YA EXISTE, AI, INTEGER 1..100, defecto 80); NO se crea clave. La de Escena es distinta (scene.usd_alert_threshold, nueva) porque el catalogo scene.* es independiente del de ai.*."
+  - "(c) DECIDIDO por Neo (decision 3, opcion B): 'Consultas personales por periodo' (Asistente) = clave NUEVA ai.owner.period_quota_max (INTEGER 1..150, defecto 20), gobernada por el periodo ai.global_quota_period (DAY/WEEK/MONTH). No existia un nombre equivalente (verificado en src y contratos). Razon: si el periodo puede ser semana, el nombre 'daily' deja de describir la clave."
+  - "(c2) DEPRECACION de ai.owner.daily_quota (INTEGER 1..1000, defecto 20, vigente en src/domain/ai/ai-parameters.ts y la API de /admin/parameters): se marca DEPRECATED desde 1.15.1 SIN romper la API vigente (sigue aceptando lectura y escritura). Plan de retiro: (1) keymaker migra la lectura del runtime a ai.owner.period_quota_max, con respaldo a daily_quota mientras la nueva clave no tenga valor guardado; (2) la pantalla solo muestra la clave nueva; (3) tras una feature sin consumidores de daily_quota, una enmienda MINOR posterior (propuesta 1.16.0) la elimina del catalogo y del codigo; hasta entonces no se borra el dato. El tope diario ya no se aplica por la clave vieja cuando exista valor de la nueva."
+  - "(d) INVARIANTE ENMENDADA por Neo (decision 2): INV-BUG17-006 (catalogo cerrado de scene.*; origen 017 spec.md y contracts/schemas/scene-limits.schema.json) pasa de 11 a 14 claves. Texto vigente desde 1.15.1: 'solo existen las 14 claves de Escena: las 11 originales de scene-limits mas scene.global_period_quota_max, scene.user_monthly_quota_max y scene.usd_alert_threshold; T_GEN y T_LEASE no son claves; escribir otra clave es 422 ERR-SCHEMA-VALIDATION-FAILED sin escribir'. Los documentos de 017 no se editan ni cambian de estado; este contrato prevalece sobre la cifra de 11 (el 017 spec.md dice 12 y el schema dice 11: ambas cifras quedan reemplazadas por 14). scene-limits.ts debe reflejar las 14 claves (keymaker)."
+  - "(e) Sin codigos de error nuevos: valor fuera de rango o tipo -> ERR-ADM15-PARAM-OUT-OF-RANGE / ERR-SCHEMA-VALIDATION-FAILED vigentes; precondicion -> ERR-ADMIN-PARAMETER-PRECONDITION-FAILED. error-catalog 0.2.3 no cambia."
+  - "(f) Contadores nuevos (uso mensual/por periodo) son filas de contador aparte (patron scene.global_quota_used.YYYY-MM); el reinicio de SUPER_ADMIN de 1.15.0 debe cubrirlos (decision keymaker en el plan)."
+  - "(g) DECIDIDO por Neo (decision 4): costos de imagen fijos scene.cost_micro_usd.gemini-2.5-flash-image = 0,039 USD (39000 micro-USD) y scene.cost_micro_usd.gemini-3.1-flash-image = 0,067 USD (67000 micro-USD); la interfaz muestra USD, nunca micro-USD. El resto de defaults sigue como esta en el codigo (los demas valores del prototipo son datos de ejemplo). Sin mas consultas sobre defaults."
+  - "(h) DECIDIDO por Neo (decision 5): las claves existentes sin fila en el prototipo (suggestions.pending_cap, suggestions.header_text, ai.owner.system_prompt, ai.vet.system_prompt, scene.prompt.blocks, ai.owner.enabled, etc.) NO se muestran en la pantalla de Parametros; NO se borran del sistema (catalogo, API y valores se conservan)."

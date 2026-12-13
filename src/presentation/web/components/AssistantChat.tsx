@@ -4,7 +4,7 @@
  * (consentimiento ÚNICO de IA `ai-1`; sin él no hay llamada al proveedor y la pantalla solo explica que falta activar la IA y abre el aviso único; NO tiene aviso ni retiro propios), pregunta sobre UNA mascota (`POST /api/pets/{petId}/assistant`) y
  * muestra el historial GUARDADO EN EL SERVIDOR de la mascota elegida (`GET`/`DELETE …/assistant/history`; «Borrar mi historial»). Sin texto en el almacenamiento del navegador: el historial vive en el servidor; el texto de la respuesta se pinta únicamente como texto; nada va a ningún almacén del navegador. Interruptor apagado = estado en gris igual que «Escena».
  *
- * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-007
+ * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-007, REQ-UXP23-003
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createAssistantApi, type AssistantApi, type AssistantStatusData } from '../assistant-api.ts';
@@ -27,19 +27,26 @@ import {
   LOAD_FAILED_TEXT,
   TYPING_TEXT,
   YOU_LABEL,
+  AVAILABILITY_TITLE,
+  globalCapNoticeFor,
+  periodResetLabel,
+  type QuotaPeriod,
+  availabilityRows,
   disabledTexts,
   panelHeading,
   placeholderQuestion,
   questionHint,
   questionLabel,
   quotaExhaustedTexts,
-  quotaLine,
+  monthResetLabel,
+  monthlyExhaustedTexts,
   refusalTexts,
   type AskErrorView,
   type AssistantScope,
+  type QuotaView,
   type Turn,
 } from '../assistant-view.ts';
-import { askOnce, conversationFor, emptyConversation, type Conversation } from '../assistant-session.ts';
+import { askOnce, conversationFor, emptyConversation, refreshStatus, type Conversation } from '../assistant-session.ts';
 import { AiNoticePanel } from './AiNoticePanel.tsx';
 import { Button } from './Field.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
@@ -63,7 +70,11 @@ export interface AssistantChatViewProps {
   readonly petName: string | null;
   readonly phase: AssistantPhase;
   readonly noticeOutdated: boolean;
-  readonly quota: { readonly dailyLimit: number; readonly remaining: number };
+  readonly quota: QuotaView;
+  /** Estado D: el tope diario de la plataforma ya se alcanzo (`status.globalCapReached`). */
+  readonly globalCapReached?: boolean;
+  /** Ventana del tope global que bloquea (`status.globalCapWindow`, ai-assistant 0.5.3); ausente = periodo de la cuota. */
+  readonly globalCapWindow?: QuotaPeriod | null;
   readonly turns: readonly Turn[];
   readonly draft: string;
   readonly pending: boolean;
@@ -120,17 +131,17 @@ function InfoIcon(): JSX.Element {
   );
 }
 
-function TurnView({ turn, petName }: { readonly turn: Turn; readonly petName: string | null }): JSX.Element {
-  const refusal = turn.refused ? refusalTexts(petName ?? 'tu mascota') : null;
+function TurnView({ turn, petName, period }: { readonly turn: Turn; readonly petName: string | null; readonly period: 'DAY' | 'WEEK' | 'MONTH' }): JSX.Element {
+  const refusal = turn.refused ? refusalTexts(petName ?? 'tu mascota', period) : null;
   return (
     <>
       <div className="ml-auto grid max-w-[85%] gap-1">
         <span className="text-xs font-semibold text-text-muted">{YOU_LABEL}</span>
-        <p className="whitespace-pre-wrap rounded-block rounded-tr-md bg-primary px-4 py-3 text-sm text-cream [overflow-wrap:anywhere]">{turn.question}</p>
+        <p className="whitespace-pre-wrap rounded-block rounded-tr-md bg-midnight px-4 py-3 text-sm text-white [overflow-wrap:anywhere]">{turn.question}</p>
       </div>
       <div className="mr-auto grid max-w-[90%] gap-1">
         <span className="text-xs font-semibold text-text-muted">{ASSISTANT_NAME_LABEL}</span>
-        <div className="rounded-block rounded-tl-md border border-hairline bg-accent-soft px-4 py-3 text-sm text-slate-800">
+        <div className="rounded-block rounded-tl-md border border-hairline bg-white px-4 py-3 text-sm text-text-primary shadow-sm">
           <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{refusal === null ? turn.answer : refusal.answer}</p>
           {refusal === null ? null : <p className="mt-2 text-xs text-text-muted">{refusal.note}</p>}
         </div>
@@ -187,8 +198,10 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
     );
   }
 
-  const exhausted = failure?.kind === 'QUOTA' || quota.remaining === 0;
-  const exhaustedTexts = quotaExhaustedTexts(scope, petName, quota.dailyLimit);
+  const monthExhausted = failure?.kind === 'MONTHLY_QUOTA' || quota.monthlyRemaining === 0;
+  const exhausted = failure?.kind === 'QUOTA' || monthExhausted || quota.remaining === 0;
+  // El mensual manda sobre el diario (prototipo T3531, caso C).
+  const exhaustedTexts = monthExhausted ? monthlyExhaustedTexts(scope, petName, quota.monthlyLimit, quota.monthResetsLabel) : quotaExhaustedTexts(scope, petName, quota.dailyLimit, quota.period ?? 'DAY', quota.periodResetsLabel);
   const noticePhase = phase === 'NOTICE';
   const fieldDisabled = noticePhase || pending || !canWrite || exhausted;
   const hint = noticePhase ? CONSENT_REASON : exhausted ? exhaustedTexts.hint : !canWrite ? (props.noEligible === true ? HERD_TEXT.noEligibleQuestionHint : questionHint(null)) : questionHint(petName);
@@ -268,23 +281,23 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
       ) : null}
 
       {/* Orden de Neo (2026-12-08): la conversacion (burbujas, estados y caja de pregunta) vive en su propia tarjeta, aislada de avisos y encabezados. */}
-      <div data-testid="assistant-chat-card" className="grid min-w-0 gap-3 rounded-block border border-hairline bg-cream/60 p-3 sm:p-4">
+      <div data-testid="assistant-chat-card" className="grid min-w-0 gap-3 rounded-block border border-hairline bg-slate-50 p-3 sm:p-4">
         <div id={`${id}-log`} role="log" aria-live="polite" aria-relevant="additions" aria-label={ASSISTANT_LOG_LABEL} className="grid min-h-[3rem] gap-3">
           {logLine === null ? null : <p className="text-sm text-slate-800">{logLine}</p>}
           {turns.map((turn, index) => (
-            <TurnView key={index} turn={turn} petName={petName} />
+            <TurnView key={index} turn={turn} petName={petName} period={quota.period ?? 'DAY'} />
           ))}
         </div>
 
         {pending ? <StatusBubble variant="guide">{TYPING_TEXT}</StatusBubble> : null}
 
-        {failure === null || failure.kind === 'QUOTA' || failure.kind === 'QUESTION' ? null : (
+        {failure === null || failure.kind === 'QUOTA' || failure.kind === 'MONTHLY_QUOTA' || failure.kind === 'QUESTION' ? null : (
           <StatusBubble variant={failure.kind === 'UNAVAILABLE' ? 'error' : 'warning'}>
             <span className="block font-semibold">{failure.title}</span>
             <span className="block">{failure.body}</span>
           </StatusBubble>
         )}
-        {failure?.kind === 'QUOTA' || (failure === null && exhausted && !noticePhase) ? (
+        {failure?.kind === 'QUOTA' || failure?.kind === 'MONTHLY_QUOTA' || (failure === null && exhausted && !noticePhase) ? (
           <StatusBubble variant="warning">
             <span className="block font-semibold">{exhaustedTexts.title}</span>
             <span className="block">{exhaustedTexts.body}</span>
@@ -332,9 +345,17 @@ export function AssistantChatView(props: AssistantChatViewProps): JSX.Element {
             ) : null}
           </div>
           {noticePhase || props.noEligible === true ? null : (
-            <p id={quotaId} className="text-sm text-text-muted">
-              {quotaLine(quota.remaining, quota.dailyLimit)}
-            </p>
+            <div id={quotaId} role="group" aria-labelledby={`${quotaId}-title`} className="grid gap-1 text-sm text-text-muted">
+              <p id={`${quotaId}-title`} className="font-semibold text-slate-800">
+                {AVAILABILITY_TITLE}
+              </p>
+              {availabilityRows(quota).map((row) => (
+                <p key={row.label}>
+                  <span className="font-semibold text-slate-800">{row.label}</span> {row.text}
+                </p>
+              ))}
+              {props.globalCapReached === true ? <p>{globalCapNoticeFor(props.globalCapWindow, quota)}</p> : null}
+            </div>
           )}
         </form>
       </div>
@@ -444,19 +465,24 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
   });
 
   const mine = conversationFor(conv, pet?.id ?? null);
-  const quota = status === null ? { dailyLimit: 0, remaining: 0 } : { dailyLimit: status.quota.dailyLimit, remaining: status.quota.remaining };
+  const quota: QuotaView = status === null
+    ? { dailyLimit: 0, remaining: 0, monthlyLimit: 0, monthlyRemaining: 0, monthResetsLabel: monthResetLabel('') }
+    : { dailyLimit: status.quota.dailyLimit, remaining: status.quota.remaining, monthlyLimit: status.monthlyQuota, monthlyRemaining: status.monthlyRemaining, monthResetsLabel: monthResetLabel(status.monthlyResetsAt ?? status.quota.resetsAt), period: status.quota.period ?? 'DAY', periodResetsLabel: periodResetLabel(status.quota.period ?? 'DAY', status.quota.resetsAt) };
 
   const submit = async (): Promise<void> => {
     if (pet === null || pending) return;
     setConv({ ...mine, failure: null, fieldError: null });
     setPending(true);
     try {
-      const out = await askOnce(api, { pet, scope, conv: { ...mine, failure: null, fieldError: null }, dailyLimit: quota.dailyLimit, currentPetId: () => currentPet.current });
+      const out = await askOnce(api, { pet, scope, conv: { ...mine, failure: null, fieldError: null }, dailyLimit: quota.dailyLimit, monthly: { limit: quota.monthlyLimit, resetsLabel: quota.monthResetsLabel }, window: { period: quota.period ?? 'DAY', resetsLabel: quota.periodResetsLabel ?? periodResetLabel(quota.period ?? 'DAY') }, currentPetId: () => currentPet.current });
       if (out.kind === 'STALE') return; // se cambió de mascota mientras respondía: nada cruza (REQ-IAD22-014)
       setConv(out.conv);
       if (out.kind === 'ANSWERED') {
         setStatus((s) => (s === null ? s : { ...s, quota: { ...s.quota, remaining: out.remaining } }));
         focusField.current = true;
+        // El cupo mensual lo calcula el servidor (rechazos no lo gastan): se relee; si falla, queda el ultimo estado conocido.
+        const fresh = await refreshStatus(api);
+        if (fresh !== null) setStatus(fresh);
         return;
       }
       if (out.kind === 'INVALID') return;
@@ -466,6 +492,7 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
       else if (kind === 'CONSENT') setPhase('NOTICE');
       else if (kind === 'NOTICE_OUTDATED') setNoticeOutdated(true);
       else if (kind === 'QUOTA') setStatus((s) => (s === null ? s : { ...s, quota: { ...s.quota, remaining: 0 } }));
+      else if (kind === 'MONTHLY_QUOTA') setStatus((s) => (s === null ? s : { ...s, monthlyRemaining: 0 }));
       focusField.current = out.failure.retry;
     } finally {
       setPending(false);
@@ -515,6 +542,8 @@ export function AssistantChat({ idPrefix, scope, headingLevel = 3, pet, herd, no
       phase={phase}
       noticeOutdated={noticeOutdated}
       quota={quota}
+      globalCapReached={status?.globalCapReached === true}
+      globalCapWindow={status?.globalCapWindow ?? null}
       turns={mine.turns}
       draft={mine.draft}
       pending={pending}

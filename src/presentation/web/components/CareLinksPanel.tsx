@@ -114,7 +114,7 @@ export function CreateLinkForm(p: CreateLinkFormProps): JSX.Element {
       <div className="flex flex-col gap-1">
         <label htmlFor="care-link-name" className="text-sm font-medium text-slate-800">
           {t.CARE_LINK_NAME_LABEL}
-          <span aria-hidden="true"> *</span>
+          <span aria-hidden="true" className="text-danger"> *</span>
         </label>
         <input
           id="care-link-name"

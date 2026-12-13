@@ -78,3 +78,28 @@ export function scheduleQrAutoDeactivated(deps: ApplicationDeps, petId: string, 
     });
   });
 }
+
+/**
+ * Contacto dejado por el lector del QR (023, Bloque G, T3654; REQ-QRC23-002, INV-023-005): avisa a los titulares ACTIVE (propietario y co-propietarios) SOLO dentro de la app, DESPUÉS de la respuesta y en UoW propia
+ * (best-effort: un fallo nunca altera el 202 al lector). `dedupeKey` = id del contacto: una fila por contacto y destinatario, SIN coalescer (cada contacto es distinto). `params` solo `petName` y `occurredAt`: ni el nombre,
+ * ni el medio de contacto, ni la nota del lector llegan a la notificación (el detalle se abre en la ficha); tampoco IP, token ni hash.
+ */
+export function scheduleQrContactLeft(deps: ApplicationDeps, petId: string, contactId: string, now: string): void {
+  emitAfterResponse(deps, async () => {
+    await deps.uow.runInTransaction(async (repositories) => {
+      const petName = await petNameOf(repositories, petId);
+      if (petName === null) return;
+      await emitNotifications(deps, repositories, {
+        type: 'QR_CONTACT_LEFT',
+        now,
+        actorUserId: null,
+        recipients: asMembers(await titularsOf(repositories, petId)),
+        target: { kind: 'PET_QR', ref: petId },
+        petId,
+        sourceId: null,
+        dedupeKey: contactId,
+        params: { petName, occurredAt: now },
+      });
+    });
+  });
+}

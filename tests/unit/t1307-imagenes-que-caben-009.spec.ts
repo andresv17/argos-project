@@ -59,7 +59,7 @@ describe('T1307 GET /api/admin/parameters: el caso de uso devuelve sceneImagesFi
 
   it('devuelve items (9: D9-29 sin region, T1314 con scene.provider_driver, 015 con care.absence_min_inactive_days, public.stats_threshold y public.promo_sources) y sceneImagesFit solo de pares Vertex', async () => {
     const out = await build([], new Date('2026-11-23T12:00:00.000Z')).execute();
-    expect(out.items).toHaveLength(28); // 022 (T3271, T3312, Bloque G): +9 claves ai.*, +4 suggestions.* y +2 ai.vet.*
+    expect(out.items).toHaveLength(52); // 023 F (T3772, admin 1.16.0): +8 claves de modo de envio y limites del correo; 023 F (T3810): +2 claves de verificacion de correo; 023 F (T3630): +4 claves de invitaciones por correo; // 023 (T3618, admin 1.15.1): +7 claves (3 scene.*, 2 suggestions.*, ai.global_monthly_quota_max, ai.owner.period_quota_max); 023 (T3615/T3616): +ai.global_quota_period y +ai.vet.link_total_cap; // 022 (T3271, T3312, Bloque G): +9 claves ai.*, +4 suggestions.* y +2 ai.vet.*
     expect(out.sceneImagesFit).toEqual([
       { model: FLASH, location: LOC, imagesFit: 111 },
       { model: FLASH31, location: LOC31, imagesFit: 66 },

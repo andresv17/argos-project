@@ -16,8 +16,6 @@ import {
   BLOCK_LABEL,
   BLOCK_NAMES,
   DEPRECATED_MODEL,
-  KEY_LABEL,
-  MODEL_DEPRECATION,
   MODEL_SAVED,
   PROPAGATION_NOTICE,
   REGION_NOTICE,
@@ -32,28 +30,14 @@ import {
   SELECTABLE_DRIVERS,
   SELECTABLE_MODELS,
   SELECTABLE_MODELS_GEMINI_API,
-  authorLabel,
   blockProblem,
-  formatEditedAt,
-  NEVER_EDITED,
   parseBlocks,
   selectableOptions,
   serializeBlocks,
   type BlockName,
 } from './parameters-view.ts';
 
-const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-midnight bg-midnight px-5 text-sm font-semibold text-cream shadow-sm hover:bg-forest sm:w-auto ${FOCUS_RING}`;
-const CARD = 'min-w-0 max-w-full rounded-2xl border border-slate-200 bg-slate-50 p-5 [overflow-wrap:anywhere]';
-const CONTROL = `min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
-// WebKit ignora min-height en el select nativo: sin apariencia nativa, altura fija en px y flecha propia (NFR-009-001, >= 44 px).
-const SELECT_CONTROL = `${CONTROL} h-12 min-h-[48px] appearance-none bg-no-repeat py-2 pr-10`;
-const SELECT_ARROW = {
-  backgroundImage: 'linear-gradient(45deg, transparent 50%, #334155 50%), linear-gradient(135deg, #334155 50%, transparent 50%)',
-  backgroundPosition: 'calc(100% - 1.25rem) center, calc(100% - 0.9rem) center',
-  backgroundSize: '0.4rem 0.4rem, 0.4rem 0.4rem',
-  backgroundRepeat: 'no-repeat',
-} as const;
+import { Chips, FIELD_LABEL, OUTLINE, PRIMARY, ROW, ROW_TITLE, SELECT_FIELD, FIELD, resetText } from './param-ui.tsx';
 
 export type EditorScope = 'model' | 'driver' | 'quota' | 'blocks';
 export interface EditorMessage {
@@ -76,31 +60,6 @@ export interface EditorProps {
 }
 
 const fitText = (n: number): string => `Imágenes que aún caben: ${n}`;
-
-function Facts({ param, viewerId }: { readonly param: ParameterView; readonly viewerId: string | null }): JSX.Element {
-  const never = param.lastEditedAt === null && param.lastEditedBy === null;
-  return (
-    <dl className="mt-2 grid gap-1 text-sm text-text-muted">
-      {never ? (
-        <div>
-          <dt className="inline">Última edición: </dt>
-          <dd className="inline">{NEVER_EDITED}</dd>
-        </div>
-      ) : (
-        <>
-          <div>
-            <dt className="inline">Última edición: </dt>
-            <dd className="inline">{formatEditedAt(param.lastEditedAt)}</dd>
-          </div>
-          <div>
-            <dt className="inline">Editado por: </dt>
-            <dd className="inline">{authorLabel(param.lastEditedBy, viewerId)}</dd>
-          </div>
-        </>
-      )}
-    </dl>
-  );
-}
 
 /** Guarda una clave y traduce el resultado a mensajes en línea; devuelve `true` si se guardó. */
 function useSave(props: EditorProps, okText: string, invalidText: string): { readonly busy: boolean; readonly save: (value: string) => Promise<boolean> } {
@@ -127,51 +86,69 @@ function useSave(props: EditorProps, okText: string, invalidText: string): { rea
   return { busy, save };
 }
 
-function SelectEditor(props: EditorProps & { readonly heading: string; readonly selectable: readonly string[]; readonly id: string; readonly notes: readonly JSX.Element[]; readonly okText: string; readonly submitLabel: string; readonly optionText: (v: string) => string; readonly fitFor: (v: string) => number | null }): JSX.Element {
-  const { param, viewerId, heading, selectable, id, notes, okText, submitLabel, optionText, fitFor, feedback, feedbackId } = props;
+function SelectEditor(props: EditorProps & { readonly heading: string; readonly selectable: readonly string[]; readonly id: string; readonly notes: readonly JSX.Element[]; readonly okText: string; readonly submitLabel: string; readonly optionText: (v: string) => string; readonly shownText?: (v: string) => string; readonly fitFor: (v: string) => number | null }): JSX.Element {
+  const { param, heading, selectable, id, notes, okText, optionText, shownText, fitFor, feedback, feedbackId, notify, scope } = props;
   const options = selectableOptions(param.constraints, selectable);
   const inList = options.includes(param.value);
   const [draft, setDraft] = useState(inList ? param.value : (options[0] ?? ''));
   const { busy, save } = useSave(props, okText, SAVE_INVALID);
   useEffect(() => setDraft(options.includes(param.value) ? param.value : (options[0] ?? '')), [param.value, param.etag]); // eslint-disable-line react-hooks/exhaustive-deps
-  const describedBy = [`${id}-hint`, feedbackId].filter((v) => v !== null).join(' ');
+  const shown = shownText ?? ((v: string): string => v);
+  const describedBy = [notes.length > 0 ? `${id}-hint` : null, feedbackId].filter((v) => v !== null).join(' ');
   return (
-    <div data-testid={`param-${param.key}`} className={CARD}>
-      <h5 className="break-words text-base font-semibold text-text-primary">{heading}</h5>
-      <p className="mt-1 break-words text-sm text-text-primary">Valor vigente: {param.value}{inList ? '' : ' (no seleccionable)'}</p>
-      <Facts param={param} viewerId={viewerId} />
+    <div data-testid={`param-${param.key}`} className={ROW}>
+      <h5 id={`${id}-title`} className={ROW_TITLE}>
+        {heading}
+      </h5>
+      <Chips title={heading} current={`${shown(param.value)}${inList ? '' : ' (no seleccionable)'}`} fallback={shown(param.default)} />
       <form
-        className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2"
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           if (draft !== '' && draft !== param.value) void save(draft);
         }}
       >
-        <label htmlFor={id} className="text-sm font-semibold text-text-primary">
-          {KEY_LABEL[param.key]}
-        </label>
-        <select id={id} value={draft} aria-describedby={describedBy} aria-invalid={feedbackId !== null ? 'true' : undefined} onChange={(e) => setDraft(e.target.value)} className={`${SELECT_CONTROL} min-w-0 max-w-full truncate sm:max-w-xs`} style={SELECT_ARROW}>
-          {options.map((o) => (
-            <option key={o} value={o}>
-              {`${optionText(o)}${fitFor(o) === null ? '' : ` · ${fitText(fitFor(o)!)}`}`}
-            </option>
-          ))}
-        </select>
+        <div className="grid gap-1">
+          <label id={`${id}-label`} htmlFor={id} className={FIELD_LABEL}>
+            Nuevo valor
+          </label>
+          <select id={id} value={draft} aria-labelledby={`${id}-label ${id}-title`} aria-describedby={describedBy === '' ? undefined : describedBy} aria-invalid={feedbackId !== null ? 'true' : undefined} onChange={(e) => setDraft(e.target.value)} className={`${SELECT_FIELD} min-w-0 max-w-full truncate`}>
+            {options.map((o) => (
+              <option key={o} value={o}>
+                {`${optionText(o)}${fitFor(o) === null ? '' : ` · ${fitText(fitFor(o)!)}`}`}
+              </option>
+            ))}
+          </select>
+        </div>
         {fitFor(draft) === null ? null : (
-          <p data-testid="images-fit" className="text-sm font-medium text-text-primary">
+          <p data-testid="images-fit" className="text-sm font-semibold text-text-primary">
             {fitText(fitFor(draft)!)}
           </p>
         )}
-        <div id={`${id}-hint`} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 break-words text-sm text-text-muted">
-          {notes.map((n, i) => (
-            <p key={i}>{n}</p>
-          ))}
-          <p>{PROPAGATION_NOTICE}.</p>
-        </div>
-        <div>
-          <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
-            {busy ? 'Guardando…' : submitLabel}
+        {notes.length === 0 ? null : (
+          <div id={`${id}-hint`} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 break-words text-sm text-text-muted">
+            {notes.map((n, i) => (
+              <p key={i}>{n}</p>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" aria-describedby={`${id}-title`} aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
+            {busy ? 'Guardando…' : 'Guardar'}
+          </button>
+          <button
+            type="button"
+            aria-describedby={`${id}-title`}
+            aria-disabled={busy ? 'true' : undefined}
+            className={OUTLINE}
+            onClick={() => {
+              if (busy) return;
+              setDraft(options.includes(param.default) ? param.default : (options[0] ?? ''));
+              notify(scope, { kind: 'ok', text: resetText(shown(param.default)) });
+            }}
+          >
+            Restablecer al valor por defecto
           </button>
         </div>
       </form>
@@ -188,8 +165,9 @@ export function DriverEditor(props: EditorProps): JSX.Element {
       heading={DRIVER_HEADING}
       selectable={SELECTABLE_DRIVERS}
       okText={DRIVER_SAVED}
-      submitLabel="Guardar proveedor"
+      submitLabel="Guardar"
       optionText={(v) => DRIVER_LABEL[v] ?? v}
+      shownText={(v) => DRIVER_LABEL[v] ?? v}
       fitFor={() => null}
       notes={[<>{DRIVER_NOTICE}</>]}
     />
@@ -201,19 +179,19 @@ export function ModelEditor(props: EditorProps & { readonly driver?: string | un
     <SelectEditor
       {...props}
       id="scene-model"
-      heading="Modelo de imagen"
+      heading="Modelo de generador de imágenes"
       selectable={props.driver === 'gemini-api' ? SELECTABLE_MODELS_GEMINI_API : SELECTABLE_MODELS}
       okText={MODEL_SAVED}
-      submitLabel="Guardar modelo"
+      submitLabel="Guardar"
       optionText={(v) => (v === DEPRECATED_MODEL ? `${v} (se retira el 15 de marzo de 2027)` : v)}
       fitFor={(v) => props.imagesFit?.find((f) => f.model === v)?.imagesFit ?? null}
-      notes={[<>{MODEL_DEPRECATION}</>, <>{REGION_NOTICE}</>, <>Solo se pueden elegir los modelos de esta lista.</>]}
+      notes={[<>{REGION_NOTICE}</>]}
     />
   );
 }
 
 export function BlocksEditor(props: EditorProps): JSX.Element {
-  const { param, viewerId, feedback, feedbackId } = props;
+  const { param, feedback, feedbackId } = props;
   const max = param.constraints.maxBlockLength ?? 1000;
   const current = parseBlocks(param.value);
   const [draft, setDraft] = useState<Readonly<Record<BlockName, string>> | null>(current);
@@ -228,7 +206,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
   if (draft === null) {
     return (
       <div data-testid={`param-${param.key}`} className="min-w-0">
-        <p role="alert" className="mt-1 text-sm font-medium text-red-300">
+        <p role="alert" className="mt-1 text-sm font-semibold text-danger">
           {BLOCKS_BROKEN}
         </p>
       </div>
@@ -252,12 +230,11 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
     void save(serializeBlocks(draft));
   };
   return (
-    <div data-testid={`param-${param.key}`} className="min-w-0 text-white [&_dd]:text-white/80 [&_dt]:text-white/80">
-      <Facts param={param} viewerId={viewerId} />
-      <p id="blocks-hint" className="mt-2 text-sm text-white/80">
+    <div data-testid={`param-${param.key}`} className="grid min-w-0 gap-3">
+      <p id="blocks-hint" className="text-sm text-text-muted">
         {BLOCKS_HINT} {PROPAGATION_NOTICE}.
       </p>
-      <form className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" noValidate onSubmit={submit} aria-describedby={['blocks-hint', feedbackId].filter((v) => v !== null).join(' ')}>
+      <form className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" noValidate onSubmit={submit} aria-describedby={['blocks-hint', feedbackId].filter((v) => v !== null).join(' ')}>
         {BLOCK_NAMES.map((name) => {
           const text = draft[name];
           const over = text.length > max;
@@ -266,7 +243,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
           const describedBy = [error !== undefined ? `${id}-error` : null, `${id}-count`, name === 'HOUSEHOLD_WITH_PHOTO' || name === 'PRESERVATION_BLOCK' ? `${id}-ref` : null].filter((v) => v !== null).join(' ');
           return (
             <div key={name} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
-              <label htmlFor={id} className="text-sm font-semibold text-white">
+              <label htmlFor={id} className={FIELD_LABEL}>
                 {BLOCK_LABEL[name]}
               </label>
               <textarea
@@ -274,6 +251,7 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
                 ref={(el) => {
                   refs.current[name] = el;
                 }}
+                lang="en"
                 rows={5}
                 value={text}
                 aria-invalid={error !== undefined ? 'true' : undefined}
@@ -282,18 +260,18 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
                   setDraft({ ...draft, [name]: e.target.value });
                   setErrors({ ...errors, [name]: undefined });
                 }}
-                className={`${CONTROL} min-h-32 rounded-2xl !border-white/10 !bg-black/40 py-3 font-mono text-sm leading-relaxed !text-emerald-300`}
+                className={`${FIELD} min-h-36 resize-y py-2 leading-relaxed`}
               />
-              <p id={`${id}-count`} className={`text-sm ${over ? 'font-medium text-red-300' : 'text-white/70'}`}>
+              <p id={`${id}-count`} className={`text-sm ${over ? 'font-semibold text-danger' : 'text-text-muted'}`}>
                 {text.length} de {max} caracteres
               </p>
               {name === 'HOUSEHOLD_WITH_PHOTO' || name === 'PRESERVATION_BLOCK' ? (
-                <p id={`${id}-ref`} className="break-words text-sm text-white/70">
+                <p id={`${id}-ref`} className="break-words text-sm text-text-muted">
                   {name === 'HOUSEHOLD_WITH_PHOTO' ? BLOCKS_PHOTOREF_HINT : BLOCKS_PHOTOREF_PRESERVATION_HINT}
                 </p>
               ) : null}
               {error !== undefined ? (
-                <p role="alert" id={`${id}-error`} className="text-sm font-medium text-red-300">
+                <p role="alert" id={`${id}-error`} className="text-sm font-semibold text-danger">
                   {error}
                 </p>
               ) : null}
@@ -301,12 +279,12 @@ export function BlocksEditor(props: EditorProps): JSX.Element {
           );
         })}
         <div>
-          <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} !border-white !bg-white !text-midnight hover:!bg-lime ${busy ? 'opacity-70' : ''}`}>
-            {busy ? 'Guardando…' : 'Guardar texto base'}
+          <button type="submit" aria-disabled={busy ? 'true' : undefined} className={`${PRIMARY} ${busy ? 'opacity-70' : ''}`}>
+            {busy ? 'Guardando…' : 'Guardar texto'}
           </button>
         </div>
       </form>
-      {feedback === null ? null : <div className="mt-3 rounded-xl bg-white px-3 pb-3">{feedback}</div>}
+      {feedback}
     </div>
   );
 }

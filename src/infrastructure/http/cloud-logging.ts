@@ -93,6 +93,12 @@ const SENSITIVE_FIELDS: ReadonlySet<string> = new Set(['original_name', 'origina
   'email', 'password', 'passwordhash', 'authorization', 'cookie', 'ip', 'remoteaddress', 'phone', 'petids', 'cursor', 'q', 'accesstoken', 'refreshtoken', 'recoverytoken', 'medicationname', 'dosetext',
   // 021 (Bloque O, H-RAMA-021O-01): credenciales de administrador con contrasena.
   'temporarypassword', 'currentpassword', 'newpassword', 'sessiontoken',
+  // 023 (Bloque A, INV-023-001, INV-023-004): la fecha de nacimiento y el identificador de inicio de sesion (usuario o correo) nunca se registran.
+  'birthdate', 'birth_date', 'identifier',
+  // 023 (Bloque G, T3653, REQ-QRC23-004): datos de un TERCERO (el lector del QR): medio de contacto, nombre o apodo y nota nunca se registran.
+  'contact', 'displayname', 'note',
+  // 023 (Bloque F, email-invitations 0.2.0, D23-27): el correo cifrado de una invitacion y su blob nunca se registran (el correo en claro ya cae por `email` y por forma).
+  'emailciphertext', 'email_ciphertext', 'ciphertext',
 ]);
 
 /** Elimina de `text` toda URL `postgres(ql)://` y, si se conoce, la `DATABASE_URL` configurada y sus partes, más las formas sensibles de los medios. */

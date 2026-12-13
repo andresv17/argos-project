@@ -73,14 +73,17 @@ describe('cliente público', () => {
 describe('/admin: tarjeta «Asistente para veterinarios»', () => {
   const base = (key: string, valueType: ParameterView['valueType'], value: string, def: string, constraints: ParameterView['constraints'] = {}): ParameterView =>
     ({ key, valueType, value, default: def, source: value === def ? 'DEFAULT' : 'DATABASE', constraints, writable: true, lastEditedAt: null, lastEditedBy: null, etag: '"abcdefgh12345678"' }) as ParameterView;
-  const params = [base('ai.vet.enabled', 'BOOLEAN', 'false', 'false', { allowed: ['true', 'false'] }), base('ai.vet.daily_quota', 'INTEGER', '10', '10', { min: 1, max: 1000 })];
+  const params = [base('ai.vet.enabled', 'BOOLEAN', 'false', 'false', { allowed: ['true', 'false'] }), base('ai.vet.daily_quota', 'INTEGER', '5', '5', { min: 1, max: 1000 }), base('ai.vet.link_total_cap', 'INTEGER', '10', '10', { min: 1, max: 1000 })];
   const card = (): string => renderToStaticMarkup(h(VetParametersCard, { params, viewerId: null, onSaved: noop, onPrecondition: noop, onSessionLost: noop }));
   it('interruptor apagado por defecto, independiente, y el cupo con su valor vigente', () => {
     const html = card();
-    expect(html).toMatch(/<h3 id="vet-heading"[^>]*>Asistente para veterinarios<\/h3>/);
-    expect(html).toContain('Asistente para veterinarios deshabilitado');
-    expect(html).toContain('Habilitar el asistente para veterinarios');
+    expect(html).toMatch(/<h3 id="vet-heading"[^>]*>Asistente IA veterinario<\/h3>/);
+    expect(html).toContain('>Apagado</b>'); // 023 (T3618): bloque «Interruptor» del prototipo
+    expect(html).toContain('>Encender<');
     expect(html).toContain('data-testid="param-ai.vet.daily_quota"');
+    expect(html).toContain('data-testid="param-ai.vet.link_total_cap"'); // 023 (T3616)
+    expect(html).toContain('>Consultas al día</h5>');
+    expect(html).toContain('>Consultas por enlace</h5>');
     expect(html).toContain('Valor vigente');
   });
   it('validador espejo: entero canónico de 1 a 1000', () => {
@@ -89,7 +92,7 @@ describe('/admin: tarjeta «Asistente para veterinarios»', () => {
   });
   it('el menú «En esta pantalla» enlaza la tarjeta y la tarjeta no aparece en «Otros parámetros»', () => {
     const src = readFileSync('src/presentation/admin/ParametersPanel.tsx', 'utf8');
-    expect(src).toContain("jump('vet-heading')");
+    expect(src).toContain('vet-heading'); // 023 (T3618): la tarjeta es una de las seis contraíbles (sin menú de anclas)
     expect(src).toContain('!isVetKey(p.key)');
   });
   it('[orden Neo] el chat vive en una tarjeta propia: historial con scroll, burbujas de pregunta y respuesta, y el campo dentro del mismo contenedor', () => {

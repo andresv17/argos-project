@@ -1,0 +1,28 @@
+# Acta oracle — Bloque E, parte CLIENTE (#27) — 2026-12-07
+
+HEAD auditado: 82f7e91. Commits: 1895ecc (T3270), ca1cdc9 + 8e73ae9 (T3271), 89cd5d3 (T3279), de269ba (T3280), a6607e1, 061ab2c (E2E, NO ejecutado aqui), 82f7e91. Sin ediciones de src/tests/specs por oracle.
+
+## Gates (etapa 1, ejecutados literalmente)
+- `npx tsc --noEmit`: 0 errores.
+- `npx vitest run tests/unit/ai tests/unit/presentation tests/integration/ai tests/security/ai-assistant-022.security.spec.ts`: 265 archivos / 2980 pruebas, todo verde.
+- `verify-oracles.sh`: 0 oraculos debiles (1097 archivos). `verify-traceability.sh --feature 022`: CUMPLE (purity 0).
+- No se corrio test:gate, Docker ni Playwright.
+
+## Verificacion en disco
+1. Seguridad de la respuesta: CUMPLE. `TurnView` pinta `{turn.answer}` como hijo de `<p whitespace-pre-wrap>`; grep en assistant-*.ts y Assistant*.tsx = 0 de dangerouslySetInnerHTML/innerHTML/href/<a/markdown/linkify/localStorage/sessionStorage/indexedDB. Registro `role="log" aria-live="polite" aria-relevant="additions"` con etiqueta. E2E (no ejecutado) asevera 0 img/script/iframe y 0 storage.
+2. Turnos: CUMPLE. `trimTurns` filtra `refused` y envia `slice(-6)`; el estado vive en `useState` (Conversation). `conversationFor` deriva por petId (otra mascota = vacia); `askOnce` descarta `STALE` si cambia la mascota en vuelo; el cuerpo lleva un solo `petId` en la ruta. 404 uniforme -> `PET_GONE` vacia conversacion y quita la mascota del selector. Observacion BAJA: en pantalla la lista de turnos no se acota a 6 (solo lo enviado); es memoria de sesion, sin riesgo.
+3. Interruptor apagado: CUMPLE. Fase `DISABLED` renderiza panel en gris (`bg-slate-100`) con boton inactivo; solo se llama `GET /assistant/status`; no hay `ask` posible (sin formulario). Un `ERR-AI-DISABLED` en vuelo tambien pasa a gris.
+4. Aviso: textos CUMPLEN contra `specs/022-.../ai-notice-retention.md` §2.A y §3.2 (cuerpo ampliado, «Tipi no ha dado ese permiso», «Estados Unidos (Ohio)», us-central1, 90 dias). Unico marcador pendiente = H-08 (`pendingNoticeMarkers()` = ['H-08'], afirmado por prueba t3270-vista). Version `assistant-1` en cliente y servidor. HALLAZGO ALTA-1 (publicacion): la linea «Copias de seguridad» se renderiza al usuario como `[H-08 PENDIENTE: «…en un plazo de X días.»]` dentro del desplegable de retencion (RetentionDetails, visible en aviso y en el chat). No hay barrera en build/CI que impida publicar con el marcador: `pendingNoticeMarkers` solo lo consume una prueba que EXIGE que sea ['H-08'] (no bloquea publicacion). No afecta desarrollo; si bloquea salida a produccion (orden de Neo: no publicar con el marcador; T3275). Notese tambien que el spec §3.2 exige no afirmar 14/30 dias: cumplido (el cliente no los cita).
+5. Retiro del consentimiento: PENDIENTE DE SERVIDOR (no fallo de UI). Boton + confirmacion + `POST /api/assistant/consent/withdraw` (contrato `ai-assistant-0.2.0` DRAFT; no hay ruta en src; grep = solo cliente/spec). La UI muestra error honesto `WITHDRAW_FAILED` y no vacia el estado ni finge exito (solo limpia turnos tras 2xx). Clasificacion: la UI de retiro NO es entrega completa de punta a punta (T3270 queda incompleta hasta que servidor + contrato 0.2.0 existan). El aviso promete retiro «desde este mismo panel»: MEDIA-1 (hasta que haya servidor, la promesa del aviso no se cumple; ALTA para publicacion).
+6. Panel admin: CUMPLE. Catalogo con las 9 claves ai.* en orden de la enmienda, sin `ai.max_output_tokens`; interruptor nace `false`; tope USD entero 1..AI_MONTHLY_USD_CAP_MAX (sin fijar por defecto); tarifas editables (0..1e9); modelo/embedding sin fijar con patron anti-SSRF; 422 sin escribir al encender con `deps.ai.realDriver===true` sin `ai.model` o `ai.monthly_usd_cap` efectivos (decision 4), 200 con fake; pruebas de integracion cubren ambos casos. Pendiente architect: `specs/009-.../admin.openapi.yaml` sigue en 1.7.1 (la copia 011 ya dice 1.8.0; la enmienda 1.8.0 esta APPROVED pero la integracion del YAML 009 no se hizo). BAJA/escalada. Arrastre del bloque servidor: M-1 (tope USD ineficaz con tarifas 0; el 422 no exige tarifas > 0). La parte de ca1cdc9 que reescribe expectativas de pruebas antiguas (9 -> 18 claves, `slice(6,9)`, `at(-12)`) es consecuencia directa del catalogo, no relaja oraculos.
+7. Pruebas antiguas: t3241 anade a la lista blanca `/([Aa]sistente|el) de Tipi/` y `/Tipi guarda/`. No oculta «Tipi» funcional del hogar (marca/operador), pero el patron `el de Tipi` es amplio (cualquier «...el de Tipi» en cualquier archivo escaneado pasa). BAJA-1: acotar a «el de Tipi» solo en assistant-*.ts. t3014: sin cambios desde 7e5b6e2 (cero excepciones nuevas).
+8. Tareas: T3270, T3271, T3272, T3279, T3280 siguen `[ ]` (verificado en tasks.md lineas 101-111).
+
+## Hallazgos
+- ALTA-1 (publicacion, no desarrollo): marcador `[H-08 PENDIENTE]` visible al usuario; sin gate de publicacion. Recomendado: gate (test o `verify`) que falle en build de produccion si `pendingNoticeMarkers().length>0`, o ocultar la linea hasta cerrar H-08 (decision de Neo/architect; no se edita aqui).
+- MEDIA-1: retiro del consentimiento sin servidor (0.2.0 DRAFT); aviso promete el retiro en el panel.
+- MEDIA-2 (heredada M-1): tope USD ineficaz con tarifas 0.
+- BAJA-1: patron t3241 `el de Tipi` amplio. BAJA-2: turnos en pantalla sin tope de 6 (solo en envio). BAJA-3: YAML admin 009 en 1.7.1 vs enmienda 1.8.0 (architect). INFO: E2E 7/7 del keymaker no verificados aqui; PG real/manual de Neo pendientes.
+
+## Veredicto
+CUMPLE CON ESCALADA (codigo cliente correcto y verde; escaladas: retiro pendiente de servidor/contrato 0.2.0, H-08 para publicacion, YAML admin 1.8.0). Sin CRIT. Ninguna tarea se marca.

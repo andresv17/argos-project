@@ -5,16 +5,17 @@
  *
  * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-012, REQ-IAD22-013, INV-022-007, INV-AUTH-007
  */
+import type { components } from '../../generated/v46/api/openapi-types.ts';
 import { notifyActivity } from './activity.ts';
 
-export interface AssistantStatusData {
-  readonly enabled: boolean;
-  readonly consentRequired: boolean;
-  readonly noticeVersion: string;
-  readonly quota: { readonly dailyLimit: number; readonly remaining: number; readonly resetsAt: string };
-  readonly globalCapReached: boolean;
+/** 023 (T3534/T3824): forma de `GET /assistant/status` tomada de `ai-assistant` 0.5.3 compilado (v45); incluye monthlyQuota, monthlyRemaining, quota.period y globalCapWindow. `limits` se ensancha a `number` porque el contrato los fija como constantes (500/512/6) y el cliente solo los lee del servidor. */
+export type AssistantStatusData = Omit<components['schemas']['AssistantStatusDelta'], 'limits' | 'quota' | 'monthlyResetsAt'> & {
+  /** `period` es requerido en ai-assistant 0.5.2+ (v45 compilado), pero el cliente tolera servidores anteriores: ausente = DAY. */
+  readonly quota: Omit<components['schemas']['AssistantStatusDelta']['quota'], 'period'> & { readonly period?: 'DAY' | 'WEEK' | 'MONTH' };
+  /** Inicio del mes siguiente (0.5.2+); ausente en servidores anteriores, y entonces se deriva de `quota.resetsAt`. */
+  readonly monthlyResetsAt?: string;
   readonly limits: { readonly maxQuestionChars: number; readonly maxOutputTokens: number; readonly maxTurns: number };
-}
+};
 export interface AssistantStoredTurnData {
   readonly id: string;
   readonly question: string;
@@ -64,14 +65,19 @@ function parseStatus(raw: unknown): AssistantStatusData | null {
   if (!isRecord(raw) || typeof raw['enabled'] !== 'boolean' || typeof raw['consentRequired'] !== 'boolean' || typeof raw['noticeVersion'] !== 'string' || typeof raw['globalCapReached'] !== 'boolean') return null;
   const q = raw['quota'];
   const l = raw['limits'];
+  if (!isCount(raw['monthlyQuota']) || !isCount(raw['monthlyRemaining'])) return null;
   if (!isRecord(q) || !isCount(q['dailyLimit']) || !isCount(q['remaining']) || typeof q['resetsAt'] !== 'string') return null;
   if (!isRecord(l) || !isCount(l['maxQuestionChars']) || !isCount(l['maxOutputTokens']) || !isCount(l['maxTurns'])) return null;
   return {
     enabled: raw['enabled'],
     consentRequired: raw['consentRequired'],
     noticeVersion: raw['noticeVersion'],
-    quota: { dailyLimit: q['dailyLimit'], remaining: q['remaining'], resetsAt: q['resetsAt'] },
+    quota: { dailyLimit: q['dailyLimit'], remaining: q['remaining'], resetsAt: q['resetsAt'], ...(q['period'] === 'DAY' || q['period'] === 'WEEK' || q['period'] === 'MONTH' ? { period: q['period'] } : {}) },
+    ...(typeof raw['monthlyResetsAt'] === 'string' ? { monthlyResetsAt: raw['monthlyResetsAt'] } : {}),
     globalCapReached: raw['globalCapReached'],
+    ...(raw['globalCapWindow'] === 'DAY' || raw['globalCapWindow'] === 'WEEK' || raw['globalCapWindow'] === 'MONTH' || raw['globalCapWindow'] === null ? { globalCapWindow: raw['globalCapWindow'] } : {}),
+    monthlyQuota: raw['monthlyQuota'],
+    monthlyRemaining: raw['monthlyRemaining'],
     limits: { maxQuestionChars: l['maxQuestionChars'], maxOutputTokens: l['maxOutputTokens'], maxTurns: l['maxTurns'] },
   };
 }

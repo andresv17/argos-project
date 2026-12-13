@@ -81,8 +81,6 @@ export function downloadBlobAs(blob: Blob, fileName: string): void {
 /** `data:` URI del SVG: la CSP de producción (`img-src 'self' data:`) NO admite `blob:`. Solo tras `isSafeQrSvg`; devuelve `null` si el SVG no es seguro. */
 export const svgDataUri = (svg: string): string | null => (isSafeQrSvg(svg) ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null);
 
-export const svgBlob = (svg: string): Blob => new Blob([svg], { type: 'image/svg+xml' });
-
 /**
  * Dibuja los módulos del QR (`viewBox="0 0 N N"` y `M<x> <y>h1v1h-1z`) directamente en un `<canvas>` con `fillRect`,
  * sin pasar el SVG por `new Image()` ni por el rasterizador SVG del navegador (evita bloqueos de CPU/Safari y toma < 1 ms).
@@ -114,6 +112,24 @@ function drawQrSvgToCanvas(svg: string, size: number): HTMLCanvasElement | null 
   return drawn > 0 ? canvas : null;
 }
 
+/**
+ * Módulos oscuros del QR (`viewBox="0 0 N N"` y `M<x> <y>h1v1h-1z`) como datos, para dibujarlos con `fillRect` sobre un canvas ajeno (carné digital, T3672).
+ * `null` si el SVG no es seguro, no es cuadrado o no trae módulos.
+ */
+export function parseQrModules(svg: string): { readonly dim: number; readonly modules: ReadonlyArray<readonly [number, number]> } | null {
+  if (!isSafeQrSvg(svg)) return null;
+  const vb = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
+  const dim = vb !== null ? Number(vb[1]) : 0;
+  if (!Number.isInteger(dim) || dim <= 0 || Number(vb?.[2]) !== dim) return null;
+  const modules: Array<readonly [number, number]> = [];
+  for (const match of svg.matchAll(/M(\d+) (\d+)h1v1h-1z/g)) {
+    const x = Number(match[1]);
+    const y = Number(match[2]);
+    if (x >= 0 && x < dim && y >= 0 && y < dim) modules.push([x, y]);
+  }
+  return modules.length > 0 ? { dim, modules } : null;
+}
+
 /** Genera `data:image/png;base64,...` de forma síncrona (< 1 ms) desde los módulos del QR, sin `blob:` ni `new Image()`. */
 export function svgToPngDataUrl(svg: string, size = 490): string | null {
   try {
@@ -126,20 +142,25 @@ export function svgToPngDataUrl(svg: string, size = 490): string | null {
   }
 }
 
-/** PNG en el cliente desde los módulos del QR (canvas directo, sin `new Image()` ni `canvas.toBlob`); devuelve `null` si el SVG no es seguro o no es un QR válido. */
-export async function svgToPngBlob(svg: string, size = 490): Promise<Blob | null> {
-  const dataUrl = svgToPngDataUrl(svg, size);
-  if (dataUrl === null) return null;
+/** Helper único base64 → bytes → `Blob` para un `data:image/png;base64,...` (mismo camino síncrono `atob`; lección 2026-11-28: sin `toBlob` ni `new Image()`); `null` si no es un PNG en data URI o no decodifica. */
+export function pngDataUrlToBlob(dataUrl: string, type = 'image/png'): Blob | null {
+  const prefix = 'data:image/png;base64,';
+  if (!dataUrl.startsWith(prefix)) return null;
   try {
-    const bin = atob(dataUrl.slice('data:image/png;base64,'.length));
+    const bin = atob(dataUrl.slice(prefix.length));
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-    return new Blob([bytes], { type: 'image/png' });
+    return new Blob([bytes as BlobPart], { type });
   } catch {
     return null;
   }
 }
 
+/** PNG en el cliente desde los módulos del QR (canvas directo, sin `new Image()` ni `canvas.toBlob`); devuelve `null` si el SVG no es seguro o no es un QR válido. */
+export async function svgToPngBlob(svg: string, size = 490): Promise<Blob | null> {
+  const dataUrl = svgToPngDataUrl(svg, size);
+  return dataUrl === null ? null : pngDataUrlToBlob(dataUrl);
+}
 
 const octetBlob = (bytes: Uint8Array): Blob => new Blob([bytes as BlobPart], { type: 'application/octet-stream' });
 
@@ -151,13 +172,5 @@ export function svgDownloadBlob(svg: string): Blob | null {
 /** Bytes del PNG (canvas directo, < 1 ms) como `Blob` genérico para `downloadBlobAs`; `null` si el SVG no es seguro o no es un QR válido. */
 export function pngDownloadBlob(svg: string, size = 490): Blob | null {
   const dataUrl = svgToPngDataUrl(svg, size);
-  if (dataUrl === null) return null;
-  try {
-    const bin = atob(dataUrl.slice('data:image/png;base64,'.length));
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-    return octetBlob(bytes);
-  } catch {
-    return null;
-  }
+  return dataUrl === null ? null : pngDataUrlToBlob(dataUrl, 'application/octet-stream');
 }

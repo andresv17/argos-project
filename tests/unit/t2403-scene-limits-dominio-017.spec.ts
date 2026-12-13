@@ -18,14 +18,17 @@ const COSTS = { 'gemini-2.5-flash-image': 45_000, 'gemini-3.1-flash-image': 75_0
 const saveRule = async (input: SaveRuleInput): Promise<SaveRule> => (await fn<SaveRule>(M, 'evaluateSceneSaveRule'))(input as never);
 const base: SaveRuleInput = { monthlyCapMicroUsd: 5_000_000, globalQuotaMax: 80, activeModel: 'gemini-2.5-flash-image', costs: COSTS };
 
-describe('T2403 catalogo cerrado de 11 claves (INV-BUG17-006, SC-017-012)', () => {
-  it('[INV-BUG17-006][REQ-BUG17-009] el catalogo tiene EXACTAMENTE las 11 claves del contrato, sin T_GEN ni T_LEASE, cada una con unidad, alcance, defecto y rango', async () => {
+/** Semilla vigente del codigo desde 023 (admin-parameters 1.15.1 (g)): el cupo global pasa a 66 y los costos quedan en 45 000 y 75 000 (Anexo A verificado). */
+const CODE_SEED = { ...SEED_VALUES, 'scene.global_quota_max': 66, 'scene.cost_micro_usd.gemini-2.5-flash-image': 45_000, 'scene.cost_micro_usd.gemini-3.1-flash-image': 75_000 };
+
+describe('T2403 catalogo cerrado de 14 claves (INV-BUG17-006 enmendada por admin-parameters 1.15.1, SC-017-012)', () => {
+  it('[INV-BUG17-006][REQ-BUG17-009] el catalogo tiene EXACTAMENTE las 14 claves del contrato (11 originales + 3 de 1.15.1), sin T_GEN ni T_LEASE, cada una con unidad, alcance, defecto y rango', async () => {
     const catalog = await constant<readonly CatalogEntry[]>(M, 'SCENE_LIMIT_CATALOG');
     expect(catalog.map((e) => e.key).sort()).toEqual([...LIMIT_KEYS].sort());
     expect(catalog.map((e) => e.key).filter((k) => /t_gen|t_lease|gen_timeout|lease/i.test(k))).toEqual([]);
     for (const entry of catalog) {
       expect(entry.scope, entry.key).toBe(LIMIT_SCOPE[entry.key as keyof typeof LIMIT_SCOPE]);
-      expect(entry.defaultValue, entry.key).toEqual(SEED_VALUES[entry.key as keyof typeof SEED_VALUES]);
+      expect(entry.defaultValue, entry.key).toEqual(CODE_SEED[entry.key as keyof typeof CODE_SEED]);
     }
   });
 
@@ -45,11 +48,11 @@ describe('T2403 catalogo cerrado de 11 claves (INV-BUG17-006, SC-017-012)', () =
     expect(mod['SCENE_MONTHLY_CAP_ABSOLUTE_MICRO_USD']).toBeUndefined();
   });
 
-  it('[EDGE-017-008][REQ-BUG17-006] la semilla unica SCENE_LIMITS_SEED es la de Neo (cupo 80, techo 5 USD, costos 45 000 y 75 000) y cumple la propia regla de guardado', async () => {
+  it('[EDGE-017-008][REQ-BUG17-006] la semilla unica SCENE_LIMITS_SEED es la de Neo (cupo 66, techo 5 USD, costos 45 000 y 75 000) y cumple la propia regla de guardado', async () => {
     const seed = await constant<Record<string, number | string>>(M, 'SCENE_LIMITS_SEED');
-    expect(seed).toEqual(SEED_VALUES);
-    const result = await saveRule({ monthlyCapMicroUsd: 5_000_000, globalQuotaMax: Number(seed['scene.global_quota_max']), activeModel: 'gemini-2.5-flash-image', costs: COSTS });
-    expect(result).toMatchObject({ accepted: true, capacityMicroUsd: 3_600_000 });
+    expect(seed).toEqual(CODE_SEED);
+    const result = await saveRule({ monthlyCapMicroUsd: 5_000_000, globalQuotaMax: Number(seed['scene.global_quota_max']), activeModel: 'gemini-2.5-flash-image', costs: { 'gemini-2.5-flash-image': 45_000, 'gemini-3.1-flash-image': 75_000 } });
+    expect(result).toMatchObject({ accepted: true, capacityMicroUsd: 2_970_000 });
   });
 });
 

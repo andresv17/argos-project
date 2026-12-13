@@ -6,6 +6,7 @@
  * @implements REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH-003, REQ-AUTH-004, REQ-APR9-002, EDGE-009-040, ERR-ACCOUNT-REGISTRATION-RATE-LIMITED, EDGE-018-014
  */
 
+import { EmailInUseError } from '../../../domain/auth/email-in-use.ts';
 import type { FastifyInstance } from 'fastify';
 import { isAccountStatusResult } from '../../../application/use-cases/auth-use-cases.ts';
 import { jsonBody } from '../request-input.ts';
@@ -15,12 +16,20 @@ import type { RegistrationRateLimiter } from '../registration-rate-limit.ts';
 import type { RouteContext } from './use-cases.ts';
 
 /** @implements REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, REQ-APR9-002, EDGE-009-040, ERR-ACCOUNT-REGISTRATION-RATE-LIMITED, EDGE-018-014 */
-export function registerAuthRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, registrationLimiter: RegistrationRateLimiter, loginLimiter: LoginIpRateLimiter): void {
+export function registerAuthRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, registrationLimiter: RegistrationRateLimiter, loginLimiter: LoginIpRateLimiter, emailProbeLimiter: LoginIpRateLimiter): void {
   app.post('/api/auth/register', async (request, reply) => {
     // 009 (REQ-APR9-001, REQ-APR9-002): la cuenta nace PENDING; el cuerpo es solo el estado y NO hay Set-Cookie ni fila de sesión.
     // EDGE-009-040: el tope por IP efectiva se consulta ANTES (sin consumir) y solo cuenta la cuenta ya creada; un 409/400 no gasta cupo.
     registrationLimiter.assertAllowed(request.ip);
-    const result = await useCases.register.execute(jsonBody(request.body));
+    // 023 (MEDIA-1 /trinity T3805, INV-023-010): limitador PROPIO por IP de sondeos «correo en uso»; solo el 409 ERR-AUTH23-EMAIL-IN-USE gasta cupo (independiente del de cuentas creadas).
+    emailProbeLimiter.assertAllowed(request.ip);
+    let result;
+    try {
+      result = await useCases.register.execute(jsonBody(request.body));
+    } catch (error) {
+      if (error instanceof EmailInUseError) emailProbeLimiter.recordFailure(request.ip);
+      throw error;
+    }
     registrationLimiter.recordCreated(request.ip);
     return reply.status(201).send(result);
   });
@@ -38,7 +47,7 @@ export function registerAuthRoutes(app: FastifyInstance, { useCases, cookieSecur
     // EDGE-009-005: una cuenta PENDING o REJECTED con credenciales válidas recibe su estado, sin cookie.
     if (isAccountStatusResult(result)) return reply.status(200).send(result);
     setSessionCookie(reply, result.sessionToken, cookieSecure);
-    return reply.status(200).send(result.session);
+    return reply.header('cache-control', 'no-store').status(200).send(result.session);
   });
 
   app.post('/api/auth/logout', async (request, reply) => {

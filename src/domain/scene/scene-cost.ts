@@ -16,7 +16,7 @@ export const SCENE_MONTHLY_CAP_MICRO_USD = 5_000_000;
 export type SceneCostTable = Readonly<Record<string, Readonly<Record<string, number>>>>;
 
 /**
- * Pares VALIDOS con coste de fuente (D9-27, enmienda 2026-11-24 de Neo, Nivel 2): `gemini-2.5-flash-image` + `us-central1` = 45_000 µUSD (se conserva) y `gemini-3.1-flash-image` + `global`
+ * Pares VALIDOS con coste de fuente (D9-27, enmienda 2026-11-24 de Neo, Nivel 2): `gemini-2.5-flash-image` + `us-central1` = 45_000 µUSD (Anexo A verificado) y `gemini-3.1-flash-image` + `global`
  * = 75_000 µUSD (el sufijo `-preview` se retiro: ya no es un modelo valido). Cualquier otro par sin coste con fuente es INVALIDO (INV-CFG9-001).
  */
 export const SCENE_COST_TABLE_MICRO_USD: SceneCostTable = {

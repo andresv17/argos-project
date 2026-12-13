@@ -6,6 +6,7 @@
  * @implements REQ-APR9-001, REQ-APR9-002, NFR-009-001; SC-009-001, SC-009-002
  */
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { ACCOUNT_STATUS_TITLE, type PendingAccountStatus } from '../account-status.ts';
 import { AuthLayout } from './AuthPages.tsx';
 import { StatusBubble } from '../components/StatusBubble.tsx';
@@ -23,6 +24,14 @@ export function AccountStatusPage({ status }: { readonly status: PendingAccountS
   return (
     <AuthLayout title={ACCOUNT_STATUS_TITLE[status]} titleId="account-status-title" titleRef={titleRef} back={{ to: '/login', label: 'Volver al acceso' }}>
       {status === 'REJECTED' ? <StatusBubble variant="warning">{LEAD[status]}</StatusBubble> : <p className="text-sm text-slate-800">{LEAD[status]}</p>}
+      {status === 'PENDING' ? (
+        <p className="mt-3 text-sm text-slate-800">
+          Si te pedimos confirmar tu correo, revisa tu bandeja y abre el enlace.{' '}
+          <Link to="/verificar-correo" className="font-semibold text-primary underline">
+            Reenviar enlace
+          </Link>
+        </p>
+      ) : null}
       <section aria-labelledby="account-status-privacy" className="mt-4 grid gap-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-glass">
         <h3 id="account-status-privacy" className="text-base font-semibold text-primary">
           Tus datos

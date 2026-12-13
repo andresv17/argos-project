@@ -50,6 +50,7 @@ async function appWithCapturedStdout(): Promise<{ app: FastifyInstance; lines: s
   const tokens = new CryptoSecureTokenAdapter();
   const deps: ApplicationDeps = {
     uow: new SqliteUnitOfWork(db),
+    novedadesCatalog: null, // 023: pruebas ajenas, sin validacion de Novedades (explicito)
     clock: new FixedClockAdapter(),
     ids,
     tokens,

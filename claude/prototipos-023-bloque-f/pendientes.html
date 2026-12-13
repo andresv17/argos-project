@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T3621 · Pendientes</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="proto-head"><p class="tag">Prototipo T3621 [DESIGN] · Bloque F · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1>«Mi cuenta»: invitaciones pendientes por correo</h1><p class="lede">REQ-INV23-005. Lista con reenviar (rota el enlace) y revocar. Por REQ-INV23-010 el correo no se guarda en claro, así que cada fila lleva un código corto en lugar del correo.</p>
+<nav class="proto-nav" aria-label="Prototipos"><a href="invitar-por-correo.html">1. Invitar por correo</a><a href="pendientes.html">2. Pendientes</a><a href="correo-invitacion.html">3. Texto del correo</a><a href="registro-invite.html">4. Registro con invitación</a></nav></header>
+<main id="main" class="proto-main">
+<section class="case" aria-labelledby="b1"><h2 id="b1">1. Lista con tres pendientes</h2>
+<p class="note"><strong>Decisión pendiente de Neo:</strong> como el correo no se guarda en claro, la fila muestra «Invitación por correo · código a3f9c21b» (etiqueta ya usada en 020). Mostrar el correo enmascarado (lu***@ejemplo.com) exigiría guardarlo cifrado o enmascarado.</p>
+<div class="card"><h3 class="card-title">Invitaciones pendientes</h3><p class="sub">Aún no han creado su cuenta. Cada enlace vence a los 7 días.</p>
+<ul class="list">
+<li class="row"><div><p class="who">Invitación por correo · código a3f9c21b</p><span class="pill">Pendiente</span></div><dl><div><dt>Enviada:</dt><dd>8 dic 2026</dd></div><div><dt>Vence:</dt><dd>15 dic 2026</dd></div></dl><div class="actions"><button type="button" class="btn btn-secondary btn-sm">Reenviar</button><button type="button" class="btn btn-danger btn-sm">Revocar</button></div></li>
+<li class="row"><div><p class="who">Invitación por correo · código 7be04d18</p><span class="pill">Pendiente</span></div><dl><div><dt>Enviada:</dt><dd>9 dic 2026</dd></div><div><dt>Vence:</dt><dd>16 dic 2026</dd></div></dl><div class="actions"><button type="button" class="btn btn-secondary btn-sm">Reenviar</button><button type="button" class="btn btn-danger btn-sm">Revocar</button></div></li>
+<li class="row"><div><p class="who">Invitación por correo · código 5c61e2a0</p><span class="pill">Vence hoy</span></div><dl><div><dt>Enviada:</dt><dd>3 dic 2026</dd></div><div><dt>Vence:</dt><dd>10 dic 2026</dd></div></dl><div class="actions"><button type="button" class="btn btn-secondary btn-sm">Reenviar</button><button type="button" class="btn btn-danger btn-sm">Revocar</button></div></li>
+</ul></div></section>
+<section class="case" aria-labelledby="b2"><h2 id="b2">2. Reenviar y revocar</h2><p>Reenviar genera un enlace nuevo y el anterior deja de servir. Revocar pide confirmación y no se puede deshacer.</p>
+<div class="card"><ul class="list"><li class="row"><div><p class="who">Invitación por correo · código a3f9c21b</p></div>
+<div role="status" class="status"><span class="ic" aria-hidden="true">✉</span><div><p class="t">Enlace nuevo enviado</p><p>El enlace anterior ya no funciona. Vence el 17 dic 2026.</p></div></div></li>
+<li class="row"><div><p class="who">Invitación por correo · código 7be04d18</p></div>
+<div class="confirm" role="group" aria-labelledby="rv"><p id="rv"><strong>¿Revocar esta invitación?</strong> El enlace dejará de funcionar y la persona no podrá usarlo para registrarse.</p><div class="actions"><button type="button" class="btn btn-danger btn-sm">Sí, revocar</button><button type="button" class="btn btn-secondary btn-sm">Cancelar</button></div></div></li></ul></div></section>
+<section class="case" aria-labelledby="b3"><h2 id="b3">3. Sin pendientes</h2>
+<div class="card"><h3 class="card-title">Invitaciones pendientes</h3><p class="empty">No tienes invitaciones pendientes por correo.</p></div></section>
+</main></body></html>

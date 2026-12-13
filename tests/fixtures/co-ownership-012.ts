@@ -173,6 +173,7 @@ export function cases(deps: ApplicationDeps) {
           account,
           pseudonym: deps.auditPseudonym.hmacUserId(userId, deps.auditHmacSecret),
           now: deps.clock.nowIsoTimestamp(),
+          channel: 'SELF_PORTAL',
           rejectBlocked: () => new DomainError('ERR-ACCOUNT-OWNS-SHARED-PETS'),
         });
       }),

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T3621 · Registro con invitación</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="proto-head"><p class="tag">Prototipo T3621 [DESIGN] · Bloque F · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1>Registro con invitación (/registro?invite=)</h1><p class="lede">REQ-INV23-006 y REQ-INV23-008. La página muestra quién invita y precarga el correo, sin ningún dato de mascotas.</p>
+<nav class="proto-nav" aria-label="Prototipos"><a href="invitar-por-correo.html">1. Invitar por correo</a><a href="pendientes.html">2. Pendientes</a><a href="correo-invitacion.html">3. Texto del correo</a><a href="registro-invite.html">4. Registro con invitación</a></nav></header>
+<main id="main" class="proto-main">
+<section class="case" aria-labelledby="d1"><h2 id="d1">1. Invitación vigente</h2><p class="note"><strong>Ruta pendiente de decisión de Neo:</strong> /registro?invite= o /register?invite=. El diagnóstico T3620 indica que hoy la ruta real es /register; aquí se usa /registro?invite= tal como pide la tarea.</p>
+<div class="card"><h3 class="card-title">Crear cuenta</h3>
+<div class="ctx" role="note"><p class="t">Mara (@mara.v) te invitó a Tipi</p><p>Crea tu cuenta con el correo al que llegó la invitación.</p></div>
+<form novalidate onsubmit="return false"><p class="hint"><span class="req" aria-hidden="true">*</span> Campo obligatorio</p>
+<div class="field"><label for="r1">Usuario (letras, números, . _ -) <span class="req" aria-hidden="true">*</span></label><input id="r1" type="text" autocomplete="username"></div>
+<div class="field"><label for="r2">Nombre para mostrar <span class="req" aria-hidden="true">*</span></label><input id="r2" type="text" autocomplete="name"></div>
+<div class="field"><label for="r3">Correo <span class="req" aria-hidden="true">*</span></label><input id="r3" type="email" value="lucia@ejemplo.com" readonly aria-describedby="r3h"><p id="r3h" class="hint">Viene de la invitación y no se puede cambiar.</p></div>
+<div class="field"><label for="r4">Contraseña <span class="req" aria-hidden="true">*</span></label><input id="r4" type="password" autocomplete="new-password"></div>
+<div class="field"><label for="r5">Confirmar contraseña <span class="req" aria-hidden="true">*</span></label><input id="r5" type="password" autocomplete="new-password"></div>
+<p class="hint">Las casillas de mayoría de edad, términos y uso de IA son las del registro normal.</p>
+<button type="button" class="btn btn-primary">Crear cuenta</button></form>
+<p class="sep">¿Prefieres Google? El correo de Google debe coincidir con el de la invitación.</p></div></section>
+<section class="case" aria-labelledby="d2"><h2 id="d2">2. Enlace vencido, usado o revocado (un solo mensaje)</h2><p>No se distingue la causa. La persona puede registrarse normal o pedir otra invitación.</p>
+<div class="card"><h3 class="card-title">Crear cuenta</h3>
+<div role="status" class="status warn"><span class="ic" aria-hidden="true">⏳</span><div><p class="t">Este enlace de invitación ya no sirve</p><p>Puede haber vencido o ya haberse usado. Pídele a quien te invitó que te envíe uno nuevo, o crea tu cuenta sin invitación.</p></div></div>
+<a class="btn btn-secondary" href="registro-invite.html#d1">Crear cuenta sin invitación</a></div></section>
+</main></body></html>

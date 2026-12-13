@@ -1,14 +1,14 @@
 /**
- * Término visible del hogar compartido (022, #151, D22-04): única fuente de «Manada» para este portal. `BRAND_NAME` (`brand.ts`) NO cambia.
+ * Término visible del hogar compartido (022, #151, D22-04): única fuente de «Tipi» para este portal. `BRAND_NAME` (`brand.ts`) NO cambia.
  * Copia propia por portal (bundles aparte); `t3241` verifica paridad con el otro portal y con el servidor.
  *
  * @implements REQ-MAN22-001, REQ-MAN22-004, EDGE-022-012
  */
 export const HOUSEHOLD_TERM = {
-  singular: 'Manada',
-  plural: 'Manadas',
-  singularLower: 'manada',
-  pluralLower: 'manadas',
+  singular: 'Tipi',
+  plural: 'Tipis',
+  singularLower: 'tipi',
+  pluralLower: 'tipis',
 } as const;
 
 const S = HOUSEHOLD_TERM.singular;
@@ -25,21 +25,21 @@ export const HOUSEHOLD_PHRASE = {
   p: P,
   sl: SL,
   pl: PL,
-  una: `una ${S}`,
-  Una: `Una ${S}`,
-  la: `la ${S}`,
-  La: `La ${S}`,
-  esta: `esta ${S}`,
-  Esta: `Esta ${S}`,
-  esa: `esa ${S}`,
-  del: `de la ${S}`,
-  al: `a la ${S}`,
-  ninguna: `ninguna ${S}`,
-  otra: `otra ${S}`,
-  nueva: `nueva ${S}`,
-  delNueva: `de la nueva ${S}`,
-  misma: `misma ${S}`,
-  ultima: `última ${S}`,
-  toda: `toda la ${S}`,
-  Toda: `Toda la ${S}`,
+  una: `un ${S}`,
+  Una: `Un ${S}`,
+  la: `el ${S}`,
+  La: `El ${S}`,
+  esta: `este ${S}`,
+  Esta: `Este ${S}`,
+  esa: `ese ${S}`,
+  del: `del ${S}`,
+  al: `al ${S}`,
+  ninguna: `ningún ${S}`,
+  otra: `otro ${S}`,
+  nueva: `nuevo ${S}`,
+  delNueva: `del nuevo ${S}`,
+  misma: `mismo ${S}`,
+  ultima: `último ${S}`,
+  toda: `todo el ${S}`,
+  Toda: `Todo el ${S}`,
 } as const;

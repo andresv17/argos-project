@@ -21,6 +21,7 @@ import {
   type SceneProviderParameters,
 } from '../../domain/scene/provider-parameters.ts';
 import { DEFAULT_PROMPT_BLOCKS, PROMPT_BLOCK_MAX_LENGTH, validatePromptBlocks, type PromptBlocks } from '../../domain/scene/prompt-blocks.ts';
+import { SCENE_LIMITS_SEED } from '../../domain/scene/scene-limits.ts';
 import type { SceneConfig } from './app-config.ts';
 
 type SceneEnvBackup = Pick<SceneConfig, 'globalQuotaMax' | 'model' | 'location'>;
@@ -38,6 +39,17 @@ export function createSceneGlobalQuotaMaxReader(repository: PlatformParameterRep
     if (raw === null) return fallback;
     const parsed = parseSceneGlobalQuotaRuntime(raw);
     if (parsed === null) throw new SceneParameterError([SCENE_PARAM_GLOBAL_QUOTA_MAX_KEY]);
+    return parsed;
+  };
+}
+
+/** Lector del tope global por periodo (`scene.global_period_quota_max`, defecto 80, 1..5 000 000) releido en cada llamada; una fila ilegible lanza (el contador falla cerrado). 023 T3618, 1.15.2 (c1). */
+export function createSceneGlobalPeriodQuotaMaxReader(repository: PlatformParameterRepositoryPort): () => Promise<number> {
+  return async () => {
+    const raw = await repository.findValue('scene.global_period_quota_max');
+    if (raw === null) return SCENE_LIMITS_SEED['scene.global_period_quota_max'] as number;
+    const parsed = parseSceneGlobalQuotaRuntime(raw);
+    if (parsed === null) throw new SceneParameterError(['scene.global_period_quota_max']);
     return parsed;
   };
 }

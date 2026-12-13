@@ -50,12 +50,17 @@ describe('t3075 componente accesible (INV-021-006)', () => {
     const markup = html('Abcdefghij1');
     expect(markup).toContain('aria-live="polite"');
     expect(markup).toContain('Seguridad de la contraseña: Media');
-    expect(markup).toContain('Listo: número');
+    expect(markup).not.toContain('Listo:');
     expect(markup).toMatch(/Falta: símbolo/);
+    expect(markup).not.toContain('Falta: número');
     expect(html('Abcdefghi1!')).toContain('Cumple los requisitos');
   });
   it('vacío no muestra nivel falso y nunca incluye el valor tecleado', () => {
-    expect(html('')).toContain('Escribe tu contraseña');
+    // T3557 (REQ-UXP23-006): con el campo vacío no hay requisitos ni leyenda; al escribir solo se listan los pendientes.
+    expect(html('')).not.toContain('Falta:');
+    expect(html('')).not.toContain('Escribe tu contraseña');
+    expect(html('')).not.toContain('Listo:');
+    expect(html('Abcdefghi1!')).not.toContain('<ul');
     expect(html('Secreta-Clave-77')).not.toContain('Secreta-Clave-77');
   });
   it('sin red, almacenamiento ni consola; montado en RegisterPage tras el campo de contraseña', () => {

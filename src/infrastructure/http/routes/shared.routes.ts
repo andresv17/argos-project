@@ -18,6 +18,7 @@ import { normalizeClientIp } from '../../../domain/sharing/client-ip.ts';
 import { DomainError as DomainErrorV31 } from '../../../generated/v31/index.ts';
 import { DomainError as DomainErrorV33 } from '../../../generated/v33/index.ts';
 import { DomainError as DomainErrorV44 } from '../../../generated/v44/index.ts';
+import { DomainError as DomainErrorV46 } from '../../../generated/v46/index.ts';
 import { VetQuotaExceededError } from '../../../application/use-cases/shared-assistant-use-cases.ts';
 import { jsonBody } from '../request-input.ts';
 import { PROBLEM_CONTENT_TYPE } from '../plugins/problem-details.ts';
@@ -48,7 +49,7 @@ export function applySharedHeaders(reply: { header(name: string, value: string):
 export const isSharedApiPath = (url: string): boolean => url === SHARED_API_PREFIX || url.startsWith(`${SHARED_API_PREFIX}/`) || url.startsWith(`${SHARED_API_PREFIX}?`);
 export const isSharedPagePath = (url: string): boolean => url === SHARED_PAGE_PREFIX || url.startsWith(`${SHARED_PAGE_PREFIX}/`) || url.startsWith(`${SHARED_PAGE_PREFIX}?`);
 
-type AnyDomainError = DomainErrorV31 | DomainErrorV33 | DomainErrorV44;
+type AnyDomainError = DomainErrorV31 | DomainErrorV33 | DomainErrorV44 | DomainErrorV46;
 
 function sendProblem(reply: FastifyReply, error: AnyDomainError): FastifyReply {
   applySharedHeaders(reply);
@@ -122,7 +123,7 @@ export function registerSharedRoutes(app: FastifyInstance, { useCases }: RouteCo
       // Los errores de Fastify y las excepciones de los casos de uso salen por el mismo canal: nunca el cuerpo ni el mensaje por defecto de Fastify.
       shared.setErrorHandler((error, request, reply) => {
         const code = (error as { code?: unknown }).code;
-        if (error instanceof DomainErrorV33 || error instanceof DomainErrorV31 || error instanceof DomainErrorV44) {
+        if (error instanceof DomainErrorV33 || error instanceof DomainErrorV31 || error instanceof DomainErrorV44 || error instanceof DomainErrorV46) {
           // Un error interno de un caso de uso sale genérico: sin detalle personalizado ni mensaje de la excepción.
           return sendProblem(reply, error.code === 'ERR-INTERNAL-UNEXPECTED' ? new DomainErrorV33('ERR-INTERNAL-UNEXPECTED') : error);
         }

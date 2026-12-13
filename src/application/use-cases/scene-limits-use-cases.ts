@@ -1,6 +1,6 @@
 /**
  * Limites de escenas editables desde `/admin` (feature 017, Bloque A2, T2412; ADR-017-09, AD-17-14, AD-17-24, AD-17-25, AD-17-26; contrato `scene-limits.openapi.yaml` 0.1.0 DRAFT).
- * - Lectura (`ListSceneLimitsUseCase`): SIEMPRE las 12 claves del catalogo cerrado de `domain/scene/scene-limits`, en su orden, con valor vigente (fila legible y en rango; si no, el defecto de la semilla),
+ * - Lectura (`ListSceneLimitsUseCase`): SIEMPRE las 14 claves del catalogo cerrado de `domain/scene/scene-limits`, en su orden, con valor vigente (fila legible y en rango; si no, el defecto de la semilla),
  *   defecto, alcance, descripcion, fecha y autor de la ultima edicion (de `admin_audit_entries`, nunca de `updated_by_user_id`) y un `ETag` de TODA la lista. Lee la FILA, sin la cache de <= 60 s.
  * - Escritura (`UpdateSceneLimitUseCase`): orden clave del catalogo -> `If-Match` (ausente o mal formado = 422 ERR-SCHEMA-VALIDATION-FAILED, AD-17-25) -> cuerpo cerrado `{ value }` -> tipo y rango por clave (AD-17-26)
  *   -> precondicion (412 con el etag de la lista desfasado) -> regla de guardado `cupo x costo del modelo activo <= techo` (422 ERR-ADMIN-SCENE-COST-CAP-EXCEEDED con cuantas imagenes caben, sin escribir ni auditar).
@@ -44,6 +44,9 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   'scene.limit.attempts_per_user_day': 'Intentos iniciados por usuario al dia.',
   'scene.limit.cooldown_seconds': 'Segundos de enfriamiento por usuario y escena tras una generacion; 0 lo desactiva. Puede tardar hasta 1 minuto en aplicar.',
   'scene.limit.max_pets': 'Maximo de mascotas por escena.',
+  'scene.global_period_quota_max': 'Cupo global de imagenes de escena por periodo (el de scene.user_quota.period).',
+  'scene.user_monthly_quota_max': 'Generaciones de escena que cada usuario puede crear por mes calendario.',
+  'scene.usd_alert_threshold': 'Porcentaje del techo mensual de gasto en escena que dispara la alerta.',
 };
 
 type LimitValue = number | string;
@@ -88,7 +91,7 @@ export function effectiveSceneLimit(entry: SceneLimitCatalogEntry, raw: string |
   return parsed >= (entry.min as number) && parsed <= (entry.max as number) ? parsed : entry.defaultValue;
 }
 
-/** ETag opaco de TODA la lista: cambia con cualquier escritura de cualquiera de las 11 filas. */
+/** ETag opaco de TODA la lista: cambia con cualquier escritura de cualquiera de las 14 filas. */
 export function sceneLimitsEtag(rows: ReadonlyMap<string, ParameterRowRecord | null>): string {
   const material = SCENE_LIMIT_CATALOG.map((entry) => {
     const row = rows.get(entry.key) ?? null;

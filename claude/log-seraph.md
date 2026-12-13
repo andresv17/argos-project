@@ -74,3 +74,32 @@ Auditoria de acceso del alcance PETS 012: CUMPLE CON RESERVAS. 52 pruebas verdes
 - Auditoria de matriz de roles, grants, person_id, CSRF/cookie, enumeracion, tasa, parametro de ausencia y TOCTOU (HEAD 6213c88): CUMPLE CON RESERVAS. 0 CRIT, 0 ALTA, 0 MEDIA, 3 BAJA, INFO. Sin ediciones en src/tests.
 - Vitest dirigido 4 archivos, 94/94 verdes (security 22, solo 21, personid 25, parameter 26). Sin test:gate.
 - BAJA G-1: en enable/execute solo el grant se consume (routes l.176-180) antes del 429 (gate en use case), se pierde el grant. BAJA G-2: razon del parametro de ausencia solo-espacios cuenta como motivo (admin-parameter-use-cases.ts l.149). BAJA G-3: fallos de grant (403) y 409 del solo no cuentan en el limitador (inconsistente con M-2 de step-up/person-id). INFO: OPERATOR y SUPER_ADMIN no raiz SI editan el parametro (INV-ADM15-002/TRI-F-04), grants en memoria por instancia, limite por adminId+IP.
+
+## 2026-12-02 T2536/T2538/T2542/T2543 (018 Bloque B, GH #30) — /seraph
+- Matriz rol×accion contrastada con el codigo: CUMPLE, 0 hallazgos (tabla dorada de `can()`/`canActOnPet`, barrido anonimo de ~170 rutas `/api/**` = 401 salvo 17 publicas por diseno, analisis estatico de `onRequest`). Acta: claude/seraph-018-bloqueB-2026-12-02.md.
+- Hallazgos con prueba roja (7): ALTA H-S2-02 login sin limitador por IP (auth.routes.ts:27, auth-use-cases.ts:137-160; cierra T2567); MEDIA H-S4-02 scrypt N=2^14 (scrypt-password-hasher.adapter.ts:23), H-S4-04 COOKIE_SECURE default false aceptado en prod (app-config.ts:214,607); BAJA H-S1-01 approve/reject sin Origin (admin.routes.ts:166), H-S2-01 CSRF sin QUERY (csrf-guard.ts:13), H-S4-01 oidc-verify sin exp (oidc-verify.ts:54), H-S4-03 sin lista de contrasenas comunes; BAJA H-S2-03 sin revocacion global (requiere contrato). 0 CRIT.
+- Archivos: tests/security/t2536|t2538|t2542|t2543-*-018.security.spec.ts (55 pruebas: 48 verdes, 7 rojas esperadas). Sin edicion de src/terraform/.github/tasks.md; sin commit. Gates: tsc 0, oraculos 0 debiles, traza 018 CUMPLE. Pendiente T2556 (tras T2555).
+
+## 2026-12-02 Seraph — Caso B1 t2538 b2
+- Edite SOLO el bloque (b2) de t2538: clase CSRF (admin.routes) y clase 403 generico (11 ops gobernanza/disputas/person-id) con aserciones de forma, no-store, sin id/ruta e igualdad.
+- Resultado: 11/12 verdes; 1 roja real: instance con ruta+UUID en forbidden de admin-disputes.routes.ts:47 (H-B1-01 MEDIA, para keymaker). Gates: tsc 0, oraculos 0 debiles, traza 018 CUMPLE. Acta claude/seraph-018-casoB1-2026-12-02.md. Sin commit.
+
+## 2026-12-02 Seraph — Comparación E2E origin/main vs HEAD (DEUDA-018-E2E-PREEXISTENTES)
+- Worktree aislado eaebae7 vs árbol 018, 22 archivos E2E fallidos, workers=1. main: 85 ok/59 fallos; HEAD: 90 ok/56 fallos. 55 fallan en ambos; 1 solo-HEAD (pulido-017-bloque-b:109) falla también aislado en main => preexistente; 4 solo-main (timeouts de carga). Regresiones de 018: 0.
+- Evidencia: claude/evidencia-018-cierre/e2e-comparacion-origin-main.md. Worktree eliminado; sin cambios en src/tests/terraform/.github/specs/tasks.md; sin commit.
+
+## 2026-12-05 T3164 (021 Bloque P, GH #139) aislamiento por sujeto, sin PII, sin cruce entre admins — /seraph
+- Auditoria de 99c4e14, c387ffb, 5e0ab37, f682680, 1ad419d, d5ed46b: CUMPLE, 0 CRIT/ALTA/MEDIA, 0 BAJA, 2 INFO. Sin ediciones en src/tests.
+- Sujeto = session.adminId (admin.routes.ts l.247-268); dominio rechaza adminId/propiedades extra (admin-notification-read.ts l.46-61); 404 uniforme antes de 403 y 422 (onRequest, antes del cuerpo); auditoria objectRef=String(marked) (use-cases l.38); claves REGISTRATION|DISPUTE:<id opaco>; cliente sin localStorage/cookies.
+- Vitest dirigido 4 archivos: 101 pasan, 11 omitidas (PG sin TEST_DATABASE_URL; PG ya verde por /link 18/18 y 115/115). Sin test:gate.
+
+## 2026-12-05 T3146 (021 Bloque I-bis, GH #139) aislamiento de sesion, sujeto, foto, PII — /seraph
+- Auditoria de dd84fcc, e0ced7d, 77888ff, 5ebfd34, 374d1e9, bf6fd4f (servidor en admin-profile.routes.ts y admin-profile-use-cases.ts): CUMPLE, 0 CRIT/ALTA/MEDIA/BAJA, 3 INFO. Sin ediciones en src/tests/contratos.
+- Sujeto = session.adminId en las 6 rutas (routes l.34-85); parseAdminProfileUpdate rechaza adminId/email/role como extra (admin-profile.ts l.63-64); 404 uniforme por puerta unica (admin-gate.ts) y writeGate; auditoria objectRef null salvo conteo de revoke-others; email solo en GET /profile con identidad Google (use-cases l.139); cliente sin storage/cookies (profile-api.ts, credentials same-origin).
+- Vitest dirigido 8 archivos: 99/99 verdes (t3134 24, t3112 26, t3143 19, t3140, t3131 10, t3091 4, t1525 5, idor 2). Sin test:gate.
+- INFO: limites reales de la foto de admin = 512 KiB, cuadrada 64..1024 (contrato admin-profile), no 2 MiB/4096/8 MP (eso es Bloque N, REQ-PRF21-008); DELETE avatar y PUT profile sin limitador propio.
+
+## 2026-12-11 T3742 (023 R1, GH #76) restablecimiento de contraseña — /seraph
+- Auditoría de 873f560/ca5b3c9: CUMPLE CON OBSERVACIONES, 0 CRIT/ALTA, 2 MEDIA, 2 BAJA, 3 INFO. Sin ediciones en src/tests/contracts; mutaciones en worktree desechable.
+- S-R1-01 MEDIA: prueba de carrera débil (cola de SQLite serializa; quitar el CAS sobrevive 14/14). S-R1-02 MEDIA: reset no limpia login_attempts (login con clave nueva = 429 reproducido).
+- Vitest dirigido t3738 14/14 + t3740 6/6. Acta: claude/informe-seraph-R1-restablecer-2026-12-11.md

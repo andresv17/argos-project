@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T3302 · Administración de sugerencias (#34)</title>
+<style>
+:root{--pri:#1f3d36;--soft:#f6f1e4;--ink:#14231f;--mut:#475569;--line:#d6d3c8;--terra:#b4532a;--amb:#7c4a03;--ambbg:#fef3c7;--red:#991b1b;--redbg:#fee2e2;--ok:#166534;--okbg:#dcfce7;--blue:#1e3a8a;--bluebg:#dbeafe}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.5}
+a{color:var(--pri)}
+:focus-visible{outline:2px solid var(--terra);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+header.top{background:var(--pri);color:#fff;padding:12px 16px}
+header.top p{margin:0;font-size:.875rem}
+main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:40px}
+h1{font-size:1.5rem;margin:0}
+h2{font-size:1.125rem;margin:0;color:var(--pri)}
+h3{font-size:1rem;margin:0}
+.note{font-size:.875rem;color:var(--mut);max-width:70ch;margin:4px 0 0}
+.scene{display:grid;gap:12px;min-width:0}
+.card{border:1px solid var(--line);border-radius:20px;padding:16px;background:#fff;min-width:0}
+.soft{background:var(--soft)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--pri);text-decoration:none;font-weight:600;font-size:.875rem}
+.tabs a[aria-current="page"]{background:var(--pri);color:#fff}
+.filters{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:640px){.filters{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1024px){.filters{grid-template-columns:repeat(4,1fr)}}
+label{display:block;font-size:.875rem;font-weight:600;margin-bottom:4px}
+select,input[type=text],textarea{width:100%;min-height:44px;border:1px solid #64748b;border-radius:12px;padding:8px 12px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:96px}
+input[type=file]{width:100%;min-height:44px;padding:8px 12px;border:1px solid #64748b;border-radius:12px;font:inherit}
+.ph>div:last-child{min-width:0;flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--pri);background:var(--pri);color:#fff;font:inherit;font-weight:600;font-size:.875rem;cursor:pointer}
+.btn.sec{background:#fff;color:var(--pri)}
+.btn.dng{background:#fff;color:var(--red);border-color:var(--red)}
+.btn:disabled{background:#e5e7eb;color:#475569;border-color:#9ca3af;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:.75rem;font-weight:700;border:1px solid currentColor}
+.c-pen{color:var(--amb);background:var(--ambbg)}.c-grp{color:var(--blue);background:var(--bluebg)}.c-pla{color:var(--blue);background:var(--bluebg)}.c-cur{color:#3b0764;background:#f3e8ff}.c-don{color:var(--ok);background:var(--okbg)}.c-dec{color:#374151;background:#f3f4f6}.c-unc{color:var(--red);background:var(--redbg)}.c-cat{color:var(--pri);background:var(--soft)}
+.chip svg,.ico{width:14px;height:14px;flex:none}
+.list{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.item{display:grid;gap:8px}
+.item .txt{margin:0;overflow-wrap:anywhere}
+.meta{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:.8125rem;color:var(--mut)}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.two{display:grid;gap:16px}
+@media(min-width:1024px){.two{grid-template-columns:1fr 1fr}}
+.alert{display:flex;gap:8px;align-items:flex-start;border-radius:12px;padding:10px 12px;font-size:.875rem;font-weight:600}
+.alert.warn{background:var(--ambbg);color:var(--amb)}.alert.err{background:var(--redbg);color:var(--red)}.alert.okk{background:var(--okbg);color:var(--ok)}
+.ph{display:flex;align-items:center;gap:12px}
+.ph img,.ph .face{width:56px;height:70px;border-radius:12px;object-fit:cover;background:var(--soft);border:1px solid var(--line);flex:none;display:grid;place-items:center;font-weight:700;color:var(--pri)}
+.field-hint{font-size:.8125rem;color:var(--mut);margin:4px 0 0}
+.originals{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.originals li{border-left:4px solid var(--line);padding:4px 12px;background:#fafaf7;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+.badge{font-size:.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:#fde68a;color:#78350f;border-radius:4px;padding:1px 6px}
+.demand{font-size:1.5rem;font-weight:800;color:var(--pri);line-height:1}
+.empty{text-align:center;padding:24px 16px}
+fieldset{border:1px solid var(--line);border-radius:16px;margin:0;padding:12px 16px}
+legend{font-weight:700;font-size:.875rem;padding:0 6px}
+.check{display:flex;align-items:center;gap:8px;min-height:44px}
+.check input{width:20px;height:20px}
+table{width:100%;border-collapse:collapse;font-size:.875rem}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl{display:none}
+@media(min-width:1024px){.tbl{display:block}.cards{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1" fill="currentColor"/></symbol>
+</defs>
+</svg>
+
+<header class="top"><p>ARGOS · Administración</p></header>
+
+<main id="contenido">
+<div>
+  <h1>Prototipo T3302 · Administración de sugerencias (#34)</h1>
+  <p class="note">Entrega aparte del prototipo público. Cubre REQ-SUG22-006 (bandeja, vista agrupada, edición, operadores). Datos de ejemplo; la sugerencia nunca se muestra con datos del autor.</p>
+  <nav aria-label="Escenas del prototipo" class="note"><ul class="tabs" style="margin-top:8px">
+    <li><a href="#e1">1. Bandeja</a></li><li><a href="#e2">2. Editar sugerencia</a></li><li><a href="#e3">3. Vista agrupada</a></li><li><a href="#e4">4. Operadores</a></li><li><a href="#e5">5. Estados vacíos y errores</a></li></ul></nav>
+</div>
+
+<!-- ESCENA 1 -->
+<section class="scene" id="e1" aria-labelledby="e1-t">
+  <div><h2 id="e1-t">1. Bandeja de sugerencias</h2>
+  <p class="note">Pestañas «Bandeja» y «Agrupadas» y «Operadores» en la sección Sugerencias del panel. Filtros por Estado, Categoría, Prioridad y Antigüedad. Mantiene el filtro al volver del detalle.</p></div>
+  <div class="card">
+    <ul class="tabs" aria-label="Secciones de Sugerencias">
+      <li><a href="#e1" aria-current="page">Bandeja</a></li><li><a href="#e3">Agrupadas</a></li><li><a href="#e4">Operadores</a></li>
+    </ul>
+  </div>
+  <form class="card soft" aria-labelledby="e1-f" onsubmit="return false">
+    <h3 id="e1-f" class="sr">Filtros de la bandeja</h3>
+    <div class="filters">
+      <div><label for="f-est">Estado</label><select id="f-est"><option>Todos</option><option selected>Pendiente de revisión</option><option>Duplicada / agrupada</option><option>Planeada</option><option>En curso</option><option>Hecha</option><option>Descartada</option></select></div>
+      <div><label for="f-cat">Categoría</label><select id="f-cat"><option selected>Todas</option><option>Sin clasificar</option><option>Mejora</option><option>Error</option><option>Idea nueva</option><option>Consulta</option></select></div>
+      <div><label for="f-pri">Prioridad</label><select id="f-pri"><option selected>Todas</option><option>P0 · Crítica</option><option>P1 · Alta</option><option>P2 · Media</option><option>P3 · Baja</option><option>Sin prioridad</option></select></div>
+      <div><label for="f-ant">Antigüedad</label><select id="f-ant"><option selected>Cualquiera</option><option>Últimos 7 días</option><option>Últimos 30 días</option><option>Más de 30 días</option><option>Más de 6 meses</option></select></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn" type="submit">Aplicar filtros</button><button class="btn sec" type="reset">Limpiar filtros</button><span class="note" role="status">24 sugerencias</span></div>
+  </form>
+
+  <div class="tbl card" style="padding:0;overflow:auto">
+    <table>
+      <caption class="sr">Sugerencias recibidas</caption>
+      <thead><tr><th scope="col">Sugerencia</th><th scope="col">Categoría</th><th scope="col">Estado</th><th scope="col">Prioridad</th><th scope="col">Recibida</th><th scope="col">Acción</th></tr></thead>
+      <tbody>
+        <tr><td style="max-width:360px">Quiero poder subir varias fotos del mismo control veterinario sin repetir el registro.</td><td><span class="chip c-cat"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg>Mejora</span></td><td><span class="chip c-pen"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>Pendiente de revisión</span></td><td>P2 · Media</td><td>hace 2 días</td><td><a class="btn sec" href="#e2">Revisar<span class="sr"> sugerencia sobre fotos del control veterinario</span></a></td></tr>
+        <tr><td>La app se cierra cuando agrego el peso con coma decimal.</td><td><span class="chip c-cat"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg>Error</span></td><td><span class="chip c-pen"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>Pendiente de revisión</span></td><td>P1 · Alta</td><td>hace 3 días</td><td><a class="btn sec" href="#e2">Revisar<span class="sr"> sugerencia sobre el peso con coma decimal</span></a></td></tr>
+        <tr><td>Sería genial tener modo oscuro para usarla de noche.</td><td><span class="chip c-unc"><svg class="ico" aria-hidden="true"><use href="#i-help"/></svg>Sin clasificar</span></td><td><span class="chip c-pen"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>Pendiente de revisión</span></td><td>Sin prioridad</td><td>hace 5 días</td><td><a class="btn sec" href="#e2">Clasificar<span class="sr"> sugerencia sobre modo oscuro</span></a></td></tr>
+        <tr><td>Recordatorio de vacunas con aviso por correo.</td><td><span class="chip c-cat"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg>Idea nueva</span></td><td><span class="chip c-grp"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg>Agrupada</span></td><td>P2 · Media</td><td>hace 9 días</td><td><a class="btn sec" href="#e3">Ver grupo<span class="sr"> de recordatorios de vacunas</span></a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="cards">
+    <ul class="list" aria-label="Sugerencias recibidas">
+      <li class="card item"><p class="txt">Quiero poder subir varias fotos del mismo control veterinario sin repetir el registro.</p>
+        <div class="row"><span class="chip c-cat"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg>Mejora</span><span class="chip c-pen"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>Pendiente de revisión</span></div>
+        <div class="meta"><span>Prioridad: P2 · Media</span><span>Recibida hace 2 días</span></div>
+        <a class="btn sec" href="#e2">Revisar<span class="sr"> sugerencia sobre fotos del control veterinario</span></a></li>
+      <li class="card item"><p class="txt">La app se cierra cuando agrego el peso con coma decimal.</p>
+        <div class="row"><span class="chip c-cat"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg>Error</span><span class="chip c-pen"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>Pendiente de revisión</span></div>
+        <div class="meta"><span>Prioridad: P1 · Alta</span><span>Recibida hace 3 días</span></div>
+        <a class="btn sec" href="#e2">Revisar<span class="sr"> sugerencia sobre el peso con coma decimal</span></a></li>
+      <li class="card item"><p class="txt">Sería genial tener modo oscuro para usarla de noche.</p>
+        <div class="row"><span class="chip c-unc"><svg class="ico" aria-hidden="true"><use href="#i-help"/></svg>Sin clasificar</span><span class="chip c-pen"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>Pendiente de revisión</span></div>
+        <div class="meta"><span>Sin prioridad</span><span>Recibida hace 5 días</span></div>
+        <a class="btn sec" href="#e2">Clasificar<span class="sr"> sugerencia sobre modo oscuro</span></a></li>
+    </ul>
+  </div>
+  <nav class="pager" aria-label="Paginación de la bandeja"><button class="btn sec" disabled>Anterior</button><span class="note">Página 1 de 3</span><button class="btn sec">Siguiente</button></nav>
+  <p class="note">Nota de diseño: las sugerencias «Sin clasificar» se resaltan para que el administrador las clasifique a mano; no hay botón «Reclasificar» ni barrido automático (H-03).</p>
+</section>
+
+<!-- ESCENA 2 -->
+<section class="scene" id="e2" aria-labelledby="e2-t">
+  <div><h2 id="e2-t">2. Editar una sugerencia</h2>
+  <p class="note">Detalle con el texto original (como texto plano), edición de estado, prioridad, categoría y destino de agrupación. El título público solo se edita en el grupo (escena 3).</p></div>
+  <div class="two">
+    <article class="card" aria-labelledby="e2-o">
+      <h3 id="e2-o">Texto original</h3>
+      <p style="overflow-wrap:anywhere">Sería genial tener modo oscuro para usarla de noche. Los ojos me duelen con el fondo claro. &lt;b&gt;gracias&lt;/b&gt;</p>
+      <div class="meta"><span>Recibida el 3 dic 2026, 21:14</span><span>Sin clasificar</span></div>
+      <p class="field-hint">El texto se muestra siempre como texto, sin interpretar etiquetas.</p>
+    </article>
+    <form class="card soft" aria-labelledby="e2-f" onsubmit="return false" style="display:grid;gap:12px">
+      <h3 id="e2-f">Gestionar sugerencia</h3>
+      <div><label for="e2-est">Estado</label><select id="e2-est"><option selected>Pendiente de revisión</option><option>Duplicada / agrupada</option><option>Planeada</option><option>En curso</option><option>Hecha</option><option>Descartada</option></select></div>
+      <div><label for="e2-pri">Prioridad</label><select id="e2-pri"><option>Sin prioridad</option><option>P0 · Crítica</option><option>P1 · Alta</option><option selected>P2 · Media</option><option>P3 · Baja</option></select></div>
+      <div><label for="e2-cat">Categoría</label><select id="e2-cat" aria-describedby="e2-cat-h"><option selected>Sin clasificar</option><option>Mejora</option><option>Error</option><option>Idea nueva</option><option>Consulta</option></select><p id="e2-cat-h" class="field-hint">Elígela a mano; no se reclasifica sola.</p></div>
+      <div><label for="e2-grp">Agrupar con</label><select id="e2-grp" aria-describedby="e2-grp-h"><option selected>No agrupar</option><option>Modo oscuro y temas (3 personas)</option><option>Recordatorios de vacunas (7 personas)</option><option>Crear un grupo nuevo con esta sugerencia</option></select><p id="e2-grp-h" class="field-hint">Si la agrupas, pasa a «Duplicada / agrupada» y suma una persona a la demanda del grupo.</p></div>
+      <div class="row"><button class="btn" type="submit">Guardar cambios</button><a class="btn sec" href="#e1">Volver a la bandeja</a></div>
+      <p class="alert okk" role="status"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Cambios guardados.</span></p>
+    </form>
+  </div>
+</section>
+
+<!-- ESCENA 3 -->
+<section class="scene" id="e3" aria-labelledby="e3-t">
+  <div><h2 id="e3-t">3. Vista agrupada</h2>
+  <p class="note">Cada grupo muestra la demanda (número de personas distintas), el título público curado y el estado. Solo los grupos «Planeada» o «En curso» con título público aparecen en la zona pública del portal.</p></div>
+  <ul class="list" aria-label="Grupos de sugerencias">
+    <li class="card">
+      <article aria-labelledby="g1-t" style="display:grid;gap:12px">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div><h3 id="g1-t">Recordatorios de vacunas</h3><div class="row" style="margin-top:6px"><span class="chip c-cat"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg>Idea nueva</span><span class="chip c-cur"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>En curso</span><span class="meta">Prioridad P1 · Alta</span></div></div>
+          <div style="text-align:right"><span class="demand" aria-hidden="true">7</span><span class="sr">Demanda: 7 personas</span><div class="meta" aria-hidden="true">personas</div></div>
+        </div>
+        <p class="alert okk" style="margin:0"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Visible en la zona pública de «En esto estamos trabajando».</span></p>
+        <form onsubmit="return false" style="display:grid;gap:12px" aria-label="Editar grupo Recordatorios de vacunas">
+          <div><label for="g1-ti">Título público</label><input type="text" id="g1-ti" value="Recordatorios de vacunas por correo" aria-describedby="g1-ti-h" maxlength="80"><p id="g1-ti-h" class="field-hint">Es lo que ve toda persona en el portal. Máximo 80 caracteres. Sin nombres ni datos del autor.</p></div>
+          <div class="filters" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+            <div><label for="g1-es">Estado</label><select id="g1-es"><option>Pendiente de revisión</option><option>Planeada</option><option selected>En curso</option><option>Hecha</option><option>Descartada</option></select></div>
+            <div><label for="g1-pr">Prioridad</label><select id="g1-pr"><option>P0 · Crítica</option><option selected>P1 · Alta</option><option>P2 · Media</option><option>P3 · Baja</option></select></div>
+            <div><label for="g1-ca">Categoría</label><select id="g1-ca"><option>Mejora</option><option>Error</option><option selected>Idea nueva</option><option>Consulta</option></select></div>
+          </div>
+          <div class="row"><button class="btn" type="submit">Guardar grupo</button><button class="btn sec" type="button">Fusionar con otro grupo…</button></div>
+        </form>
+        <details>
+          <summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600">Ver los 7 textos originales</summary>
+          <ul class="originals">
+            <li>Quisiera que me avisen cuando toca la vacuna de mi perra.</li>
+            <li>Recordatorio de vacunas con aviso por correo.</li>
+            <li>Que la app me escriba antes de que venza la antirrábica.</li>
+            <li class="note">y 4 más…</li>
+          </ul>
+          <button class="btn sec" type="button" style="margin-top:8px">Quitar una sugerencia del grupo…</button>
+        </details>
+      </article>
+    </li>
+    <li class="card">
+      <article aria-labelledby="g2-t" style="display:grid;gap:8px">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div><h3 id="g2-t">Modo oscuro y temas</h3><div class="row" style="margin-top:6px"><span class="chip c-cat"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg>Mejora</span><span class="chip c-pen"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>Pendiente de revisión</span></div></div>
+          <div style="text-align:right"><span class="demand" aria-hidden="true">3</span><span class="sr">Demanda: 3 personas</span><div class="meta" aria-hidden="true">personas</div></div>
+        </div>
+        <p class="alert warn" style="margin:0"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><span>Sin título público: no se muestra en el portal hasta que lo escribas.</span></p>
+        <div class="row"><a class="btn sec" href="#e2">Editar grupo<span class="sr"> Modo oscuro y temas</span></a></div>
+      </article>
+    </li>
+  </ul>
+</section>
+
+<!-- ESCENA 4 -->
+<section class="scene" id="e4" aria-labelledby="e4-t">
+  <div><h2 id="e4-t">4. Operadores (personajes de presentación)</h2>
+  <p class="note">Gestión de los personajes que firman la confirmación (hoy Mara, Munchies, Pancho y Mota), la foto de cabecera y los textos. Pueden ser 1..n; no se guarda qué operador atendió a quién.</p></div>
+
+  <div class="card soft" style="display:grid;gap:12px">
+    <h3>Cabecera de la pantalla Sugerencias</h3>
+    <form onsubmit="return false" style="display:grid;gap:12px" aria-label="Cabecera de Sugerencias">
+      <div class="ph"><div class="face" aria-hidden="true">Equipo</div><div><label for="h-foto" style="margin:0">Foto del equipo</label><input id="h-foto" type="file" accept="image/*" aria-describedby="h-foto-h"><p id="h-foto-h" class="field-hint">Formato horizontal 16:9. Máximo 2 MB.</p></div></div>
+      <div><label for="h-alt">Descripción de la foto (para lectores de pantalla)</label><input type="text" id="h-alt" value="Foto del equipo de ARGOS"></div>
+      <div><label for="h-txt">Texto de cabecera</label><textarea id="h-txt">Uno de nuestros operadores tomará tu requerimiento (a cambio de pollito)</textarea></div>
+      <div><button class="btn" type="submit">Guardar cabecera</button></div>
+    </form>
+  </div>
+
+  <div class="two">
+    <article class="card" aria-labelledby="op1">
+      <div class="ph"><div class="face" aria-hidden="true">M</div><div><h3 id="op1">Mara</h3><span class="chip c-don"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Activo</span></div></div>
+      <form onsubmit="return false" style="display:grid;gap:12px;margin-top:12px" aria-label="Editar operador Mara">
+        <div><label for="op1-n">Nombre</label><input type="text" id="op1-n" value="Mara"></div>
+        <div><label for="op1-f">Foto (formato 4:5)</label><input type="file" id="op1-f" accept="image/*"></div>
+        <div><label for="op1-m">Mensaje de confirmación</label><textarea id="op1-m">Recibimos tu sugerencia. ¡Gracias por ayudarnos a mejorar!</textarea></div>
+        <div class="check"><input type="checkbox" id="op1-a" checked><label for="op1-a" style="margin:0">Activo (puede atender sugerencias)</label></div>
+        <div class="row"><button class="btn" type="submit">Guardar operador</button><button class="btn dng" type="button">Retirar operador…</button></div>
+      </form>
+    </article>
+    <article class="card" aria-labelledby="op2">
+      <div class="ph"><div class="face" aria-hidden="true">P</div><div><h3 id="op2">Pancho</h3><span class="chip c-dec"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>Inactivo</span></div></div>
+      <form onsubmit="return false" style="display:grid;gap:12px;margin-top:12px" aria-label="Editar operador Pancho">
+        <div><label for="op2-n">Nombre</label><input type="text" id="op2-n" value="Pancho"></div>
+        <div><label for="op2-f">Foto (formato 4:5)</label><input type="file" id="op2-f" accept="image/*"></div>
+        <div><label for="op2-m">Mensaje de confirmación</label><textarea id="op2-m">Tu idea ya está en mi lista. ¡Gracias!</textarea></div>
+        <div class="check"><input type="checkbox" id="op2-a"><label for="op2-a" style="margin:0">Activo (puede atender sugerencias)</label></div>
+        <div class="row"><button class="btn" type="submit">Guardar operador</button><button class="btn dng" type="button">Retirar operador…</button></div>
+      </form>
+    </article>
+  </div>
+  <div class="row"><button class="btn sec" type="button">Agregar operador</button><span class="note">2 de 4 operadores activos</span></div>
+  <p class="alert warn"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><span>Debe quedar al menos un operador activo para confirmar los envíos.</span></p>
+</section>
+
+<!-- ESCENA 5 -->
+<section class="scene" id="e5" aria-labelledby="e5-t">
+  <div><h2 id="e5-t">5. Estados vacíos y errores</h2></div>
+  <div class="two">
+    <div class="card empty"><h3>Bandeja vacía</h3><p>No hay sugerencias con estos filtros.</p><button class="btn sec" type="button">Limpiar filtros</button></div>
+    <div class="card empty"><h3>Sin grupos</h3><p>Todavía no hay grupos. Agrupa sugerencias parecidas desde el detalle de cada una.</p></div>
+  </div>
+  <div class="card" style="display:grid;gap:12px">
+    <p class="alert err" role="alert"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><span>No pudimos guardar los cambios. Revisa tu conexión e inténtalo de nuevo.</span></p>
+    <p class="alert err"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><span>El título público no puede estar vacío para mostrar este grupo en el portal.</span></p>
+    <fieldset><legend>Confirmar retiro de operador</legend>
+      <p>Se retira a Pancho de las confirmaciones. Las sugerencias ya enviadas no cambian.</p>
+      <div class="row"><button class="btn dng" type="button">Retirar a Pancho</button><button class="btn sec" type="button">Cancelar</button></div>
+    </fieldset>
+  </div>
+</section>
+</main>
+</body>
+</html>

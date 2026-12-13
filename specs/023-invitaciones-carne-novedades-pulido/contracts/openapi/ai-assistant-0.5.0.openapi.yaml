@@ -1,0 +1,48 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (cupo mensual del Asistente IA; #163)"
+  version: 0.5.0
+  description: >
+    Enmienda aditiva sobre ai-assistant 0.4.0: GET /api/assistant/status gana monthlyQuota y monthlyRemaining (siempre presentes); la pregunta rechazada por cupo mensual usa ERR-AI-MONTHLY-QUOTA-EXCEEDED (429).
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.5.0
+    status: APPROVED
+    approval: "0.5.0 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3532"
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.5.0 DRAFT (Architect 2026-12-09). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
+    traceability: [REQ-CUP23-001, REQ-CUP23-003, REQ-CUP23-004, EDGE-023-014]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+paths:
+  /assistant/status:
+    get:
+      operationId: getAssistantStatus
+      summary: Estado y limites del Asistente IA del usuario
+      responses:
+        '200':
+          description: Estado propio; Cache-Control no-store
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantStatusDelta' }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+  schemas:
+    AssistantStatusDelta:
+      type: object
+      additionalProperties: false
+      required: [enabled, dailyQuota, dailyRemaining, monthlyQuota, monthlyRemaining]
+      properties:
+        enabled: { type: boolean }
+        dailyQuota: { type: integer, minimum: 0 }
+        dailyRemaining: { type: integer, minimum: 0 }
+        monthlyQuota: { type: integer, minimum: 0, description: "ai.owner.monthly_quota; NUEVO" }
+        monthlyRemaining: { type: integer, minimum: 0, description: "NUEVO; mes civil America/Bogota" }
+x-sdd-derived:
+  - "(a) El rechazo se evalua en orden: funcion apagada, tope global, cupo mensual, cupo diario. Reiniciar el cupo por admin vuelve a cero el contador del periodo (EDGE-023-014)."
+  - "(b) Sin datos de otros usuarios ni de costo en la respuesta."

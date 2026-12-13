@@ -39,7 +39,7 @@ export function parseLimitItem(raw: unknown): LimitItemView | null {
 export function parseLimitsList(body: unknown): SceneLimitsList | null {
   if (typeof body !== 'object' || body === null) return null;
   const b = body as Record<string, unknown>;
-  if (!Array.isArray(b.items) || b.items.length > 12 || !Array.isArray(b.imagesFit) || typeof b.activeModel !== 'string') return null;
+  if (!Array.isArray(b.items) || b.items.length > 14 || !Array.isArray(b.imagesFit) || typeof b.activeModel !== 'string') return null;
   if (!isInt(b.monthSpendMicroUsd) || !isInt(b.monthlyCapMicroUsd)) return null;
   const items: LimitItemView[] = [];
   for (const raw of b.items) {

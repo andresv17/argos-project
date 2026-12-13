@@ -97,7 +97,7 @@ describe('T1120 GET /api/auth/google/callback (SC-008-001..006, EDGE-008-006, AD
     const retired = cookieNamed(r, 'argos_oauth')!;
     expect(retired).toMatch(/Max-Age=0|Expires=Thu, 01 Jan 1970/);
     // La sesión nueva funciona.
-    const me = await api.call('GET', '/api/auth/me', { cookie: `argos_session=${valueOf(session)}` });
+    const me = await api.call('GET', '/api/auth/me', { cookie: `argos_session=${valueOf(session)}`, contract: false }); // 023 E1: `user.emails` (SelfEmailsDelta) llega al esquema generado cuando se compile la 023 (compile-contracts sin rama --feature 023)
     expect(me.status).toBe(200);
     expect((me.json as { user: { username: string } }).user.username).toBe('nueva.persona');
   });
@@ -191,7 +191,7 @@ describe('T1120 POST /api/auth/google/username (SC-008-002, SC-008-062, EDGE-008
     const again = await startFlow(api);
     const entered = await callback(api, again.oauth, `code=${GOOGLE_CODE}&state=${again.state}`);
     expect(cookieNamed(entered, 'argos_session')).toContain('SameSite=Strict');
-    const me = await api.call('GET', '/api/auth/me', { cookie: `argos_session=${valueOf(cookieNamed(entered, 'argos_session'))}` });
+    const me = await api.call('GET', '/api/auth/me', { cookie: `argos_session=${valueOf(cookieNamed(entered, 'argos_session'))}`, contract: false }); // 023 E1: `user.emails` (SelfEmailsDelta) llega al esquema generado cuando se compile la 023 (compile-contracts sin rama --feature 023)
     expect((me.json as { user: { authMethods: unknown; email: string } }).user).toMatchObject({ email: GOOGLE_EMAIL, authMethods: { password: false, google: true } });
     // SC-008-062: no entra por contraseña.
     const login = await api.call('POST', '/api/auth/login', { body: { username: 'Nueva.Persona', password: '!no-password!' }, contract: false });
@@ -270,7 +270,7 @@ describe('T1120 POST /api/auth/google/link (REQ-VIN8-002)', () => {
     expect(cookieNamed(done, 'argos_session')).toBeUndefined();
     expect(cookieNamed(done, 'argos_oauth')).toContain('argos_oauth=;');
     expect((await api.call('GET', '/api/auth/me', { cookie: other })).status).toBe(401);
-    const me = await api.call('GET', '/api/auth/me', { cookie: session });
+    const me = await api.call('GET', '/api/auth/me', { cookie: session, contract: false }); // 023 E1: `user.emails` (SelfEmailsDelta) llega al esquema generado cuando se compile la 023 (compile-contracts sin rama --feature 023)
     expect(me.status).toBe(200);
     expect((me.json as { user: { authMethods: unknown } }).user.authMethods).toEqual({ password: true, google: true });
   });

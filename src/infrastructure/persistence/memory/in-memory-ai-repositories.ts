@@ -23,6 +23,8 @@ export interface AiConsentRow {
 }
 export interface AiMemoryState {
   aiUsage?: AiUsageRow[];
+  /** 023 (T3619): contador de vida por enlace del veterinario (equivale a `share_link_ai_usage`). */
+  vetLinkTotals?: Array<{ readonly linkId: string; readonly count: number }>;
   aiConsents?: AiConsentRow[];
   aiAssistantTurns?: AssistantTurnRow[];
 }
@@ -54,10 +56,38 @@ export function memoryAiUsageRepository(state: AiMemoryState): AiUsageRepository
     async costOfMonth(month) {
       return rows().filter((r) => r.scope === 'COST' && r.day.startsWith(`${month}-`)).reduce((sum, r) => sum + r.costMicros, 0);
     },
+    async usedInMonth(userId, month) {
+      return rows().filter((r) => r.scope === 'OWNER' && r.kind === 'CALL' && r.subjectKey === userId && r.day.startsWith(`${month}-`)).reduce((sum, r) => sum + r.count, 0);
+    },
     async deleteOwner(userId) {
       const before = rows().length;
-      state.aiUsage = rows().filter((r) => !(r.scope === 'OWNER' && (r.subjectKey === userId || r.subjectKey === `sug:${userId}`)));
+      state.aiUsage = rows().filter((r) => !(r.scope === 'OWNER' && (r.subjectKey === userId || r.subjectKey === `sug:${userId}` || r.subjectKey === `win:${userId}` || r.subjectKey === `sm:${userId}`)));
       return before - state.aiUsage.length;
+    },
+    async resetOwner(subjectKey, fromDay) {
+      const before = rows().length;
+      state.aiUsage = rows().filter((r) => !(r.scope === 'OWNER' && r.subjectKey === subjectKey && r.day >= fromDay));
+      return before - state.aiUsage.length;
+    },
+    async setCount(k, count) {
+      const value = Math.max(Math.floor(count), 0);
+      const found = rows().find((r) => same(r, k));
+      state.aiUsage = found === undefined ? [...rows(), { ...k, count: value, costMicros: 0 }] : rows().map((r) => (r === found ? { ...r, count: value } : r));
+    },
+    async consumeLinkTotal(linkId, max) {
+      const totals = (state.vetLinkTotals ??= []);
+      const used = totals.find((t) => t.linkId === linkId)?.count ?? 0;
+      if (used >= max) return false;
+      state.vetLinkTotals = [...totals.filter((t) => t.linkId !== linkId), { linkId, count: used + 1 }];
+      return true;
+    },
+    async releaseLinkTotal(linkId) {
+      const totals = (state.vetLinkTotals ??= []);
+      const used = totals.find((t) => t.linkId === linkId)?.count ?? 0;
+      if (used > 0) state.vetLinkTotals = [...totals.filter((t) => t.linkId !== linkId), { linkId, count: used - 1 }];
+    },
+    async usedLinkTotal(linkId) {
+      return (state.vetLinkTotals ??= []).find((t) => t.linkId === linkId)?.count ?? 0;
     },
     async purgeBefore(day) {
       const before = rows().length;

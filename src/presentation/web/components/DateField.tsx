@@ -113,7 +113,7 @@ export function DateField({ id, label, name, value, onChange, errors, required =
     <fieldset id={id} className="flex min-w-0 flex-col gap-1 border-0 p-0">
       <legend className="mb-1 p-0 text-sm font-medium text-slate-800">
         {label}
-        {required ? <span aria-hidden="true"> *</span> : null}
+        {required ? <span aria-hidden="true" className="text-danger"> *</span> : null}
       </legend>
       <div
         className={`relative flex min-h-12 min-w-0 items-center rounded-2xl border bg-clay/50 pl-3 pr-1 focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 ${error === undefined ? 'border-border-strong' : 'border-danger'}`}

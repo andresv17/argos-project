@@ -1,0 +1,71 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (Aviso de Novedades por correo, envio manual en /admin; #76 R5, T3768, REQ-INV23-028)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO, DRAFT (Architect 2026-12-11, R5 de #76; cierra la desviacion del keymaker en 737ae70: el caso de uso SendNovedadesNoticeUseCase existe sin ruta HTTP porque ningun contrato APPROVED declara el endpoint). Un SUPER_ADMIN publica el aviso de una version a los suscritos a la lista NOVEDADES (email-subscriptions 0.1.0), con tope de destinatarios por invocacion, sin cron nuevo, plantilla NEWS_PUBLISHED (email-transactional 0.1.3/0.1.4) y baja RFC 8058. No edita contratos firmados. El estado lo fija solo Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, R5"
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-11): contrato nuevo de un unico endpoint, POST /admin/email/novedades-notice (operationId sendNovedadesNotice), solo SUPER_ADMIN. Cuerpo cerrado {version, headline, confirm}; 200 {sent, cap, capReached, failed}; 400 ERR-ADM23-CONFIRM-REQUIRED; 401; 403 ERR-ADM11-ROLE-NOT-AUTHORIZED; 422 ERR-SCHEMA-VALIDATION-FAILED; 503 ERR-INV23-SENDING-PAUSED. Auditoria ADMIN_NEWS_NOTICE_SENT sin dato personal. Compila a src/generated solo tras firma de Neo, por /keymaker."
+    traceability: [REQ-INV23-028, REQ-INV23-022, REQ-INV23-026, INV-023-011, INV-023-013, EDGE-023-026]
+servers:
+  - url: /api
+security:
+  - adminSession: []
+paths:
+  /admin/email/novedades-notice:
+    post:
+      operationId: sendNovedadesNotice
+      summary: SUPER_ONLY. Envia el aviso de una version a los suscritos a NOVEDADES, hasta el tope de destinatarios vigente
+      description: "Una invocacion recorre a los suscritos por paginas y envia hasta `cap` correos (clave email.novedades.max_recipients_per_send de admin-parameters 1.16.0, defecto 500; cuenta correos enviados, no filas leidas). Repetir la peticion con la misma version CONTINUA con los que faltan y no duplica a nadie (x-sdd-derived c). Sin cron: lo dispara solo el SUPER_ADMIN, a mano."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NovedadesNoticeRequest' }
+      responses:
+        '200':
+          description: "El envio se proceso (puede haber sido parcial: ver capReached y failed)"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NovedadesNoticeResult' }
+        '400': { description: "ERR-ADM23-CONFIRM-REQUIRED: confirm ausente o distinto de true (el cuerpo es valido en lo demas)" }
+        '401': { description: Sin sesion de admin }
+        '403': { description: "ERR-ADM11-ROLE-NOT-AUTHORIZED (puerta unica de 011: rol distinto de SUPER_ADMIN, p. ej. OPERATOR)" }
+        '422': { description: "ERR-SCHEMA-VALIDATION-FAILED: cuerpo no objeto, propiedad no permitida, version fuera de MAYOR.MENOR.PARCHE o headline vacio o de mas de 120 caracteres" }
+        '503': { description: "ERR-INV23-SENDING-PAUSED: el modo de envio efectivo (email.sending_mode, con PAUSED si email.sending_paused = true) no es ALL, o el correo no esta conectado. No se envia nada y no se audita" }
+components:
+  securitySchemes:
+    adminSession: { type: apiKey, in: cookie, name: argos_admin_session }
+  schemas:
+    NovedadesNoticeRequest:
+      type: object
+      additionalProperties: false
+      required: [version, headline]
+      properties:
+        version: { type: string, pattern: '^\d+\.\d+\.\d+$', description: "Numero de la version publicada, MAYOR.MENOR.PARCHE; va en la clave de no-duplicado NEWS_PUBLISHED:<version> y en el correo." }
+        headline: { type: string, minLength: 1, maxLength: 120, description: "Titulo breve de la version (sin espacios solos). Sin texto largo ni HTML: la plantilla escapa y no admite otros campos." }
+        confirm: { type: boolean, description: "Debe ser true. Ausente o false = 400 ERR-ADM23-CONFIRM-REQUIRED (la validacion de version y headline va antes)." }
+    NovedadesNoticeResult:
+      type: object
+      additionalProperties: false
+      required: [sent, cap, capReached, failed]
+      properties:
+        sent: { type: integer, minimum: 0, description: "Correos entregados al proveedor en esta invocacion." }
+        cap: { type: integer, minimum: 1, description: "Tope de destinatarios vigente por invocacion." }
+        capReached: { type: boolean, description: "true si el envio se corto por el tope: puede quedar gente por avisar; repetir la peticion continua." }
+        failed: { type: integer, minimum: 0, description: "Fallos del proveedor en esta invocacion; solo el conteo, nunca direcciones." }
+x-sdd-derived:
+  - "(a) Rol: solo SUPER_ADMIN (grupo SUPER_ONLY de la puerta unica de 011). Las sesiones del portal de usuario no autorizan la ruta: 401."
+  - "(b) Destinatarios: suscripcion activa a NOVEDADES con consent_at (nunca se escribe ni se inventa), cuenta ACTIVE y correo principal verificado (o de Google). Se excluyen los suprimidos con alcance MARKETING (rebote duro o queja, M-R4-02 y C-2). Sin enlace de baja https valido el correo no sale cuando requireUnsubscribe esta activo. Cabecera List-Unsubscribe de RFC 8058 y pie de baja de la lista (email-subscriptions 0.1.0)."
+  - "(c) No-duplicado: antes de entregar cada correo se reserva en notification_email_dispatch la clave NEWS_PUBLISHED:<version> por usuario (email-transactional 0.1.4 (l)); at-most-once, sin reintento de un fallo. Repetir la misma version continua con los que faltan."
+  - "(d) Respuesta: nunca devuelve correos, nombres de usuario ni identificadores de destinatarios; solo los cuatro conteos. El detalle de fallos vive en logs estructurados sin direcciones."
+  - "(e) Auditoria sin dato personal: accion ADMIN_NEWS_NOTICE_SENT, objeto news:<version>, adminId y fecha; se escribe al terminar un envio procesado (200), no en 400, 403, 422 ni 503. Sin correos, nombres de usuario ni titulo en la auditoria."
+  - "(f) Sin step-up: la accion no destruye ni expone datos, esta acotada por el tope y por confirm: true. Si Neo exige step-up (patron 012/015), se enmienda a 0.1.1 con stepUpGrantId y la accion en admin-governance."
+  - "(g) El codigo 503 reutiliza ERR-INV23-SENDING-PAUSED del catalogo de errores (detailTemplate de invitaciones); no se crea codigo nuevo. El 400 reutiliza ERR-ADM23-CONFIRM-REQUIRED (HTTP 400 del catalogo), por eso el cuerpo valido sin confirm no es 422."

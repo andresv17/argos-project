@@ -288,7 +288,7 @@ describe('T1230 [REQ-ADM9-003] [INV-ADM9-001] [EDGE-009-013] [SC-009-012] el acc
 
   it('el cuerpo de registro con campos de rol o isAdmin no crea administrador (el rol no existe en el modelo de usuarios)', async () => {
     const { a } = await boot();
-    const r = await a.call('POST', '/api/auth/register', { body: { adultDeclaration: true, termsAccepted: true, username: 'intruso', password: 'Contrasena-Segura-123', role: 'PLATFORM_ADMIN', isAdmin: true }, contract: false });
+    const r = await a.call('POST', '/api/auth/register', { body: { email: 'u1@ejemplo.test', adultDeclaration: true, termsAccepted: true, username: 'intruso', password: 'Contrasena-Segura-123', role: 'PLATFORM_ADMIN', isAdmin: true }, contract: false });
     expect([201, 422]).toContain(r.status);
     expect(count(a, 'admin_identities')).toBe(0);
     const cookie = r.cookie;

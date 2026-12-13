@@ -16,7 +16,7 @@ import { useSession } from '../session.tsx';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
 import { registerAiFields } from '../ai-consent-view.ts';
-import { ADULT_DECLARATION_REQUIRED_MESSAGE, AiConsentField, AuthLayout, RequiredLegend, TERMS_REQUIRED_MESSAGE, TermsAcceptanceField, adultErrorsFor } from './AuthPages.tsx';
+import { ADULT_DECLARATION_REQUIRED_MESSAGE, AiConsentField, AuthLayout, EmailInUseLink, RequiredLegend, TERMS_REQUIRED_MESSAGE, TermsAcceptanceField, adultErrorsFor } from './AuthPages.tsx';
 
 interface ChooseUsernameViewProps {
   readonly values: Readonly<Record<string, string>>;
@@ -52,6 +52,7 @@ export function ChooseUsernameView({ values, errors, message, restart, busy, ann
         <TermsAcceptanceField id="choose-termsAccepted" checked={terms} onChange={onTermsChange} errors={errors} />
         <AiConsentField id="choose-aiConsentAccepted" checked={ai} onChange={onAiChange} />
         <FormError message={message} />
+        <EmailInUseLink message={message} />
         <p id="choose-username-announce" aria-live="assertive" aria-atomic="true" className="sr-only">
           {announcement}
         </p>
@@ -104,6 +105,7 @@ export function ChooseUsernamePage(): JSX.Element {
     event.preventDefault();
     submittedInField.current = document.activeElement?.id === 'choose-username';
     setAnnouncement('');
+    // 023 E2 (D23-23): sin fecha de nacimiento en el alta; la mayoría de edad se declara solo con la casilla 18+.
     const body = formValues(values, [], []);
     // 010 (REQ-MEN10-001): la casilla no forma parte del esquema 004 (cuerpo cerrado); se exige aparte y se envía solo si está marcada.
     const clientErrors: FieldErrors = { ...validateInput('GoogleChooseUsernameInput', body), ...(adult ? {} : { adultDeclaration: ADULT_DECLARATION_REQUIRED_MESSAGE }), ...(terms ? {} : { termsAccepted: TERMS_REQUIRED_MESSAGE }) };

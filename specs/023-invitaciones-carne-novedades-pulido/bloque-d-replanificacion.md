@@ -1,0 +1,85 @@
+# Bloque D — Replanificación por la redefinición de Parámetros (BORRADOR, no aplicado a tasks.md)
+Autor: /architect, 2026-12-10. Decisiones A-F de Neo (Nivel 2, producto). Sin firma; ningún `[x]` cambia; `tasks.md` NO se modifica hasta orden de Morpheus/Neo.
+
+## 1. Estado real en disco (afecta la replanificación)
+- T3600, T3601 (prototipo iteración 2), T3607, T3608: `[x]` o cerradas; **no se reabren**. T3607 (sin «Bogotá») ya está comprometida (c17b249) y sigue válida.
+- T3603/T3604: implementación **sin commitear** (`admin-quota-reset-use-cases.ts`, `QuotaResetPanel.tsx`, `quota-reset-*.ts`, t3603 tests). Su alcance (todas las personas) contradice la decisión C: se **reescriben**, no se descartan.
+
+## 2. Nuevos requisitos propuestos para spec.md (Morpheus/Neo aprueba; architect propaga en T3613)
+- **D23-25** (nueva, producto): estructura de Parámetros en 6 tarjetas contraíbles (pares: Escena | Asistente IA usuario; Sugerencias | Asistente IA veterinario; Cuentas estadísticas y visitas; Parámetros generales) con secciones estándar.
+- REQ-ADM23-009 (6 tarjetas y secciones estándar; reemplaza el texto de REQ-ADM23-004), REQ-ADM23-010 (reinicio de cuota de administradores global a todos los SUPER_ADMIN; reemplaza REQ-ADM23-001/002 en su alcance), REQ-ADM23-011 (consultas globales por período del asistente usuario, con período configurable), REQ-ADM23-012 (veterinario: 5 al día y 10 por enlace, ajustables), REQ-ADM23-013 (configuración de Sugerencias reubicada; pestaña Sugerencias solo bandeja recibida).
+
+## 3. Tareas nuevas (9)
+| ID | Tipo | Contenido | Dep | Agente |
+|---|---|---|---|---|
+| T3613 | [ARCH] | Propagar A-F a spec.md (D23-25, REQ-ADM23-009..013; ajustar -001/-002/-003/-004/-008), data-model.md (contador de vida de enlace, claves nuevas) y research.md | — | `/architect` |
+| T3828 | [CONTRACT] | Redactar DRAFT `error-catalog` 0.2.3 (`ERR-VET-LINK-CAP-REACHED`, 429) y enmienda DRAFT de la familia del asistente compartido (respuesta de cuota por enlace); revisar `admin-parameters-1.15.0` | T3613 | `/architect` |
+| T3829 | [CONTRACT] | Neo firma `admin-parameters` 1.15.0 + error-catalog 0.2.3 + enmienda compartida | T3828 | Neo |
+| T3614 | [DESIGN] | `/sati` prototipo iteración 3: 6 tarjetas en pares, secciones estándar, reinicio de administradores, Sugerencias con cabecera/modelo/textos/fotos/limpieza; aprueba Neo | T3613 | `/sati` |
+| T3619 | [IMPL] | Migración (SQLite+PG) del contador de vida de enlace (sin purga a 35 días) y claves nuevas; migrar `ai.global_daily_cap` → `ai.global_quota_max` | T3829 | `/keymaker` |
+| T3615 | [IMPL] | Asistente usuario: «Consultas globales por período» (`ai.global_quota_period/max`), lógica de ventana y chequeo en `ai-assistant-use-cases.ts:104,235,238`; retira «por día en toda la plataforma» | T3619 | `/keymaker` |
+| T3616 | [IMPL] | Veterinario: defecto diario 5, tope 10 por enlace de vida, 429 con el código nuevo (`shared-assistant-use-cases.ts:132`) | T3619 | `/keymaker` |
+| T3617 | [IMPL] | Reinicio de administradores: reescribir `Reset*QuotaUseCase` a alcance SUPER_ADMIN global; reutilizar resets existentes de Escena; ajustar tests t3603 | T3829 | `/keymaker` |
+| T3618 | [IMPL] | UI de 6 tarjetas contraíbles; reubicar a Sugerencias de Parámetros: cabecera, modelo, textos y fotos de operadores, limpieza de bandeja (regla SUPER_ADMIN); pestaña Sugerencias solo bandeja | T3614, T3615, T3616, T3617 | `/keymaker` |
+
+## 4. Tareas existentes
+| ID | Decisión |
+|---|---|
+| T3603 | **Reemplazada por T3617** (alcance C). Código sin commit se reescribe; no cerrar `[x]` previo. |
+| T3604 | **Dividida**: reset de Sugerencias → T3617; vaciado SUPER_ADMIN (D23-18) → se reubica en T3618; intención y prueba se conservan. |
+| T3605 | **Retirada**, absorbida por T3618 (estructura de tarjetas). |
+| T3606 | **Retirada**, absorbida por T3618 (texto base contraíble es sección estándar). |
+| T3609 | **Retirada** como estaba («pulir pestaña»); sustituida por T3618 (la pestaña queda solo bandeja). |
+| T3610 | Se conserva; retargetear a suites nuevas (global por período, vet por enlace, reset administradores, reubicación); Dep: T3618. |
+| T3611 | Se conserva; añadir revisión del alcance SUPER_ADMIN del reinicio y del tope por enlace (abuso); Dep: T3610. |
+| T3612 | Se conserva sin cambios; Dep: T3611. |
+| T3601, T3607, T3608, T3600, T3602 | Sin cambio. |
+
+Resumen: 9 nuevas, 3 retiradas (T3605, T3606, T3609), 2 reemplazadas/divididas (T3603, T3604), 3 retargeteadas (T3610-T3612).
+IDs: T3613-T3619 (libres, sin colisión con Bloque E T3620+) y T3828-T3829 (libres tras T3827).
+Orden de gate: T3829 firma antes de T3619/T3617; `test:gate` completo solo en el cierre final (CLAUDE.md §7).
+
+## 5. Decisiones CERRADAS por Neo (2026-12-10) — aplicadas a spec.md y data-model.md por `/architect`
+- Spec: creada D23-25 (a-e) y REQ-ADM23-009..013; ajustadas D23-09, D23-11, D23-18 y REQ-ADM23-001..006 y 008. data-model.md: sección «Parámetros rediseñado». T3613 queda cumplida en spec y data-model; solo falta research.md (opcional) y su marca, que decide Morpheus (no se tocó tasks.md).
+- Cerrado, sin más preguntas: el asistente de usuario tiene Período; la clave `ai.global_daily_cap` se migra y retira (la nota de «decisión de Neo» del borrador 1.15.0 queda resuelta: se retira); veterinario 5 al día y 10 por enlace, cuentan las rechazadas; reinicio de administradores global a todos los `SUPER_ADMIN`.
+- Pendiente de Neo/keymaker solo: valores exactos del enum de período (copiar los de Escena).
+
+### Tareas que quedan y orden (contra tasks.md, sin cambiarlo)
+1. T3613 [ARCH] (hecha en spec/data-model; falta research.md y marca) → 2. T3828 [CONTRACT] (error-catalog 0.2.3 + enmienda compartida; revisar admin-parameters 1.15.0 y quitar su nota de «retiro por decidir») → 3. T3829 [CONTRACT] firma de Neo → 4. T3614 [DESIGN] prototipo iteración 3 (puede ir en paralelo a T3828/T3829) → 5. T3619 [IMPL] migraciones → 6. T3615, T3616, T3617 [IMPL] (en paralelo entre sí) → 7. T3618 [IMPL] UI de seis tarjetas y reubicación de Sugerencias (dep: T3614-T3617) → 8. T3610, T3611, T3612 (pruebas, revisión de seguridad, cierre) con los retargets de la sección 4.
+Retiradas: T3605, T3606, T3609. Reemplazada: T3603 (por T3617). Dividida: T3604 (T3617 y T3618). Sin cambio: T3600-T3602, T3607, T3608.
+
+## 6. Plan de cierre de T3618 sin deuda (H-1, H-2, INFO, BAJA) — Architect 2026-12-10, orden soberana de Neo
+Base: veredicto `claude/veredicto-oracle-T3618-64b5b45-a78672e-2026-12-10.md`. Contrato: `admin-parameters-1.15.2.openapi.yaml` (DRAFT; apartados (a)-(h)). Solo se empieza a codificar cuando Neo firme 1.15.2. Sin migraciones de esquema (ver D-2 para datos). `/keymaker` ejecuta; gates de etapa 1 (CLAUDE.md §7), sin `test:gate`.
+
+### Pasos
+1. **Dominio, constantes y defectos (BAJA + default 66 + INFO).** `src/domain/scene/scene-limits.ts` (`'scene.global_quota_max': 66`; `ANNEX_A_REFERENCE_MICRO_USD` 45_000/75_000), `src/domain/scene/provider-parameters.ts:19` (`SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 66`), `src/domain/scene/scene-cost.ts:23-24` (pares validos a 45_000/75_000; comentarios D9-27), `src/domain/platform/admin-parameter-catalog.ts:109-110` (comentario) y `:277` (consume la constante), comentario de `src/infrastructure/config/app-config.ts:39,135`. `src/domain/ai/ai-parameters.ts` (~l.102-108): el respaldo desde `ai.owner.daily_quota` solo se acepta en 1..150; fuera de rango = defecto 20 (no recorta). Pruebas: `scene-cost` (floor(5 000 000/45 000)=111, floor(5 000 000/75 000)=66), regla de guardado 66 pasa y 67 falla con el modelo 3.1, respaldo 150 vale y 151 cae a 20.
+2. **H-1 ventana personal del Asistente.** `src/domain/ai/ai-days.ts` ya tiene `periodStartDay`/`nextPeriodStartDay`. `src/application/use-cases/ai-assistant-use-cases.ts`: crear `ownerWindowKey(userId, params, today, kind)` y `ownerResetsAtOf(params, today)`; reemplazar `ownerKey(userId, today)` en las l.107, 114, 236, 241-243, 259, 269-272 y 300; `resetsAtOf(today)` (l.64, 114, 205) -> ventana siguiente; `refusalCapFor(params.dailyQuota)` -> `refusalCapFor(params.ownerPeriodQuota)`. Mantener la fila diaria CALL (la usa `usedInMonth` de `ai.owner.monthly_quota`): en DAY la ventana ES la fila diaria; en WEEK/MONTH se consume ademas la fila de ventana (subject `win:`+userId, `day` = inicio de ventana) con el maximo del periodo y la diaria con tope `monthlyQuota`; ambas se devuelven juntas si falla el proveedor. `shared-assistant-use-cases.ts` (veterinario) NO cambia su contador propio (`vetDailyQuota`) pero comparte `globalWindowKey`. Renombrar en `AiParameters` el campo `dailyQuota` -> `ownerPeriodQuota` (ver `src/domain/ai/ai-parameters.ts`) con consumidores en `src/presentation/web/assistant-view.ts` y `assistant-session.ts` (el campo de API `quota.dailyLimit` NO cambia: es contrato 0.5.1).
+3. **H-1 textos de usuario coherentes.** `src/presentation/web/assistant-view.ts:97-100` dice «Hoy… mañana a las 00:00» y `ERR-AI-QUOTA-EXCEEDED` dice «Por hoy…»: con WEEK/MONTH son falsos. Requiere la pregunta D-4 a Neo (contrato aditivo `quota.period` y plantillas por periodo) antes de tocarlos; mientras no se firme, el keymaker NO cambia esas cadenas y la prueba de aceptacion 11 queda abierta. El texto de la fila de Parametros se fija en 1.15.2 (f) y se aplica en `src/presentation/admin/ai-parameters-view.ts:52` (ayuda) y `:79`.
+4. **H-2 Escena: las 3 claves.** (c1) generalizar `src/application/ports/scene-global-quota.port.ts` (`tryConsume/refund/isExhausted(window)`) con un segundo contador por ventana de periodo (`scene.global_period_used.<ventana>`), su adaptador en `src/infrastructure` (buscar el implementador de `SceneGlobalQuotaPort`; `src/infrastructure/http/server.ts:170` lo conecta) y el punto de descuento `src/application/use-cases/scene-run-use-case.ts:175-195`; `src/application/use-cases/scene-allowances-use-case.ts:71-72` (lectura de agotamiento para la interfaz) y `src/application/use-cases/scene-use-cases.ts:279` (`globalExhausted`). (c2) `src/application/use-cases/scene-use-cases.ts:199-200,288,571` y `scene-run-use-case.ts:281`: segunda llamada a `sceneEmailQuota.consume` con `windowKey = 'M'+YYYY-MM` y `max = userMonthlyQuotaMax`; `src/application/use-cases/scene-email-quota-support.ts` (`currentSceneQuotaWindows`, purga) reconoce el formato `M`; `src/domain/scene/scene-limits.ts` (`userQuotaWindow` y nuevo `userMonthlyWindow`) y el orden de `GenerationBlockInput` (l.143-151) suma el motivo mensual sin codigo nuevo. (c3) `src/application/use-cases/scene-use-cases.ts:549` / `scene-limits-runtime.ts` (`monthSpendOf`, `effectiveCapOf`): tras registrar costo, `structuredLog.warn('scene-usd-threshold', ...)` si `gasto*100 >= tope*umbral`, igual que `ai-assistant-use-cases.ts:315`. Todas las tres leidas de `readSceneLimits` (`scene-limits-runtime.ts:83-91`), que hoy declara que no se aplican: quitar ese comentario.
+5. **H-2 Asistente y Sugerencias.** (c4) `ai.global_monthly_quota_max`: en `ai-assistant-use-cases.ts:235-243` y `shared-assistant-use-cases.ts:202` consumir `{scope:'GLOBAL', subjectKey:'m:ai', day:'YYYY-MM-01'}` antes del global por periodo, con `release` simetrico (l.179, 243, 260). (c5)(c6) `src/application/use-cases/suggestions-use-cases.ts` (`readSuggestionParameters`, l.41-60: leer `suggestions.global_monthly_quota_max` y `suggestions.user_monthly_limit` con los rangos del contrato) y `src/application/use-cases/suggestion-core.ts:85-125` (`submitSuggestionCore`: contadores `m:sug` y `sm:`+userId; agotado -> `SuggestionQuotaError('DAILY'…)` con resetsAt = dia 1 del mes siguiente); `SuggestionQuotaError` y su mapeo en `src/infrastructure/http`. Los nuevos parametros entran en `SuggestionParameters` y en `ai-parameters.ts` (`AI_PARAMETER_KEYS`, claves ya en el catalogo).
+6. **Reinicio SUPER_ADMIN y por usuario (contrato (e)).** `src/application/use-cases/admin-users-use-cases.ts:200-210`: `resetAssistantCounters` borra desde `min(dia 1 del mes, inicio de la ventana vigente)` e incluye `win:`+userId; `resetSuggestionCounters` suma `r.aiUsage.resetOwner('sm:'+userId, dia 1 del mes)`. `admin-administrators-quota-reset-use-cases.ts:73` y `resetUserQuota` (l.234-236) lo heredan sin cambios. Escena: `ResetAdminSceneQuotaUseCase` (`admin-parameter-use-cases.ts`) ya borra todas las filas del correo (`deleteByKey`), incluida `M…`; agregar la prueba. Globales NO se reinician (documentarlo en la ayuda de cada fila).
+7. **Pantalla.** `src/presentation/admin/ai-parameters-view.ts`, `scene` y `suggestions` vistas: ayudas = (c1)-(c6) del contrato; test `tests/.../t3618-*` actualizado con los textos literales.
+8. **Gates y entrega.** `npx tsc --noEmit`; vitest dirigido (suites nuevas + `t3618-*`, `admin-governance-parameter-015`, ai-assistant, suggestions, scene-limits, admin-users reset); `bash scripts/verify-oracles.sh`; `bash scripts/verify-traceability.sh --feature 023`. Un commit de codigo; `/oracle` valida una vez (MAX_RETRY = 1). Sin `[x]`: el techo es REVIEW.
+
+### Pruebas que demuestran que cada clave frena algo (valor-1 / valor / valor+1, y cambio de la clave sin reinicio)
+| Clave | Prueba (nivel) | Demuestra |
+|---|---|---|
+| ai.owner.period_quota_max | unidad + API, reloj fijo: DAY, WEEK (lunes y domingo), MONTH (dia 1 y ultimo); cambio de DAY a WEEK | N consultas pasan, la N+1 da 429 `ERR-AI-QUOTA-EXCEEDED` con `resetsAt` = inicio de la ventana siguiente; en WEEK el martes sigue bloqueado; rechazos usan la ventana |
+| scene.global_period_quota_max | integracion con puerto real: dos usuarios, ventana de `scene.user_quota.period` | el cupo N+1 de la plataforma falla con `ERR-SCENE-GLOBAL-QUOTA-EXHAUSTED` sin llamar al proveedor; refund devuelve la unidad |
+| scene.user_monthly_quota_max | integracion: periodo DAY, una persona genera en 6 dias distintos del mes | el dia con generacion N+1 mensual falla `ERR-SCENE-QUOTA-EXHAUSTED` aunque la cuota diaria este libre; el mes siguiente parte de cero |
+| scene.usd_alert_threshold | unidad con `structuredLog` espia | no emite al 79 %, emite `scene-usd-threshold` al 80 % y no bloquea; subir el umbral a 90 deja de emitir |
+| ai.global_monthly_quota_max | integracion con dos personas y periodo DAY | pasan N consultas del mes entre ambas, la N+1 da error GLOBAL aunque el diario este libre; el dia 1 del mes siguiente reabre |
+| suggestions.global_monthly_quota_max | API: N envios de varias personas | el N+1 da `ERR-SUG-DAILY-LIMIT` con `resetsAt` del mes siguiente |
+| suggestions.user_monthly_limit | API con reloj avanzando dia a dia | el envio N+1 del mes falla aunque `daily_limit` no se haya agotado; devolucion si el envio no se guarda |
+| ai.owner.daily_quota (respaldo) | unidad | 150 vale, 151 y 1000 caen a 20 |
+| Reinicio | integracion SUPER_ADMIN y por usuario | tras el reinicio cada contador personal nuevo vuelve a cero (ventana WEEK que empezo el mes anterior incluida); los globales no cambian |
+| Costos / default | unidad | `scene-cost` y Anexo A = 45 000/75 000; defecto 66; 66 cabe con el modelo 3.1 y 67 no |
+
+### Criterio de aceptacion de T3618 (todos)
+1. 1.15.2 firmada por Neo antes del codigo. 2. Las 7 claves de 1.15.1 tienen consumidor en `src/application` (grep distinto de cero para cada una) y una prueba de la tabla en verde. 3. Con periodo WEEK o MONTH el contador personal del Asistente no es diario. 4. Reinicio SUPER_ADMIN y por usuario cubre cada contador personal nuevo y no toca los globales. 5. Una sola cifra de costo por modelo (45 000/75 000) en seed, `scene-cost.ts`, `scene-limits.ts` y comentarios; defecto 66. 6. Respaldo de `ai.owner.daily_quota` 1..150. 7. Ninguna ayuda de pantalla dice algo distinto del motor (prueba de textos literales). 8. Gates de etapa 1 verdes y `verify-traceability --feature 023` CUMPLE. 9. Sin migracion de esquema nueva (si aparece una, parar y escalar a Neo). 10. `/oracle` sin hallazgos MEDIA o superior. 11. Textos de usuario del Asistente coherentes con el periodo (depende de D-4).
+
+### Preguntas de contrato para Neo (Nivel 2)
+- **D-1** `scene.global_period_quota_max` conserva 80 (Neo solo nombro `scene.global_quota_max`); recomendacion: dejar 80 (no limita el gasto, que lo frena el techo de 5 USD).
+- **D-2** Datos: la fila `scene.global_quota_max = '80'` ya sembrada por la migracion 0049/0045 NO cambia con el nuevo defecto. Para llevarla a 66 en bases existentes se necesita una migracion de datos aditiva (UPDATE solo si sigue en '80' y sin edicion de un administrador), Nivel 2 con `/rama`. Recomendacion: aprobarla.
+- **D-3** Intentos antiguos sin costo guardado se reestiman a 45 000/75 000 (antes 39 000/67 000 en 1.15.2; se vuelve al Anexo A): confirmar que no se conserva la cifra vieja para ellos.
+- **D-4** Textos de usuario «hoy / mañana» del Asistente con periodo WEEK/MONTH: aprobar una enmienda aditiva `ai-assistant 0.5.2` (`quota.period` en el estado) y plantillas de `ERR-AI-QUOTA-EXCEEDED` por periodo (`error-catalog 0.2.4`). Recomendacion: aprobar; el Architect las redacta al recibir el si. La alternativa es limitar el selector de periodo a DAY, lo que retira la funcionalidad.

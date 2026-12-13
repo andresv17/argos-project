@@ -10,7 +10,7 @@
  */
 import { shiftIsoDate } from '../../domain/ai/ai-days.ts';
 import { SUGGESTION_HEADER_TEXT_MAX_CHARS } from '../../domain/platform/admin-parameter-catalog.ts';
-import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_HEADER_DEFAULT_TEXT, SUGGESTION_PENDING_CAP_DEFAULT, SUGGESTION_TEXT_MAX_CHARS, SUGGESTIONS_NOTICE_VERSION, validateSuggestionText } from '../../domain/suggestions/suggestion-limits.ts';
+import { SUGGESTION_GLOBAL_MONTHLY_DEFAULT, SUGGESTION_GLOBAL_MONTHLY_RANGE, SUGGESTION_USER_MONTHLY_DEFAULT, SUGGESTION_USER_MONTHLY_RANGE, SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_HEADER_DEFAULT_TEXT, SUGGESTION_PENDING_CAP_DEFAULT, SUGGESTION_TEXT_MAX_CHARS, SUGGESTIONS_NOTICE_VERSION, validateSuggestionText } from '../../domain/suggestions/suggestion-limits.ts';
 import { countPendingForUser, type SuggestionCategory } from '../../domain/suggestions/suggestion-groups.ts';
 import { bogotaDayBounds } from '../../domain/suggestions/suggestion-quota.ts';
 import { DomainError } from '../../generated/v44/index.ts';
@@ -46,7 +46,14 @@ export interface SuggestionParameters {
   readonly dailyLimit: number;
   readonly pendingCap: number;
   readonly headerText: string;
+  /** 023 (T3618, admin-parameters 1.15.2 (c5)): tope GLOBAL de envios por mes civil (1..1 000 000, defecto 500). */
+  readonly globalMonthlyMax: number;
+  /** 023 (T3618, 1.15.2 (c6)): limite PERSONAL de envios por mes civil (1..100, defecto 5), ademas del diario. */
+  readonly userMonthlyLimit: number;
 }
+
+/** Entero canonico dentro de rango; ausente, ilegible o fuera de rango = defecto (INV-CFG9-003). */
+const boundedInt = (raw: string | undefined, fallback: number, min: number, max: number): number => (raw !== undefined && /^[1-9][0-9]{0,6}$/.test(raw) && Number(raw) >= min && Number(raw) <= max ? Number(raw) : fallback);
 
 /** Parametros vigentes de las filas EN CADA peticion; fila ausente o ilegible = defecto del codigo (INV-CFG9-003). */
 export async function readSuggestionParameters(r: RepositorySet): Promise<SuggestionParameters> {
@@ -56,6 +63,8 @@ export async function readSuggestionParameters(r: RepositorySet): Promise<Sugges
     enabled: (await raw('suggestions.enabled')) === 'true',
     dailyLimit: positiveInt(await raw('suggestions.daily_limit'), SUGGESTION_DAILY_LIMIT_DEFAULT, 1, 20),
     pendingCap: positiveInt(await raw('suggestions.pending_cap'), SUGGESTION_PENDING_CAP_DEFAULT, 1, 50),
+    globalMonthlyMax: boundedInt(await raw('suggestions.global_monthly_quota_max'), SUGGESTION_GLOBAL_MONTHLY_DEFAULT, SUGGESTION_GLOBAL_MONTHLY_RANGE.min, SUGGESTION_GLOBAL_MONTHLY_RANGE.max),
+    userMonthlyLimit: boundedInt(await raw('suggestions.user_monthly_limit'), SUGGESTION_USER_MONTHLY_DEFAULT, SUGGESTION_USER_MONTHLY_RANGE.min, SUGGESTION_USER_MONTHLY_RANGE.max),
     headerText: header !== undefined && header.trim().length > 0 && header.length <= SUGGESTION_HEADER_TEXT_MAX_CHARS ? header : SUGGESTION_HEADER_DEFAULT_TEXT,
   };
 }
@@ -147,6 +156,8 @@ export class CreateSuggestionUseCase {
       day: deps.clock.todayIsoDate(),
       dailyLimit: params.dailyLimit,
       pendingCap: params.pendingCap,
+      globalMonthlyMax: params.globalMonthlyMax,
+      userMonthlyLimit: params.userMonthlyLimit,
       newId: () => deps.ids.nextId(),
       random: unit,
     });

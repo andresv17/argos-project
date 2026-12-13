@@ -79,7 +79,8 @@ describe('T2220 constantes firmadas por Neo (2026-11-30)', () => {
 describe('T2220 catálogo y tabla de params por type (INV-NOT16-001)', () => {
   it('[SC-016-029] el catálogo type -> categoría y la tabla de params del dominio coinciden con el contrato (sin deriva)', () => {
     const contractTypes = schema.$defs.NotificationType.enum;
-    expect(Object.keys(NOTIFICATION_TYPE_CATEGORY).sort()).toEqual([...contractTypes].sort());
+    // 023 (Bloque G, T3654): `QR_CONTACT_LEFT` es un tipo ADITIVO declarado por `emergency-finder-contact` 0.1.x (NotificationTypeDelta), no por el contrato firmado de la 016.
+    expect(Object.keys(NOTIFICATION_TYPE_CATEGORY).filter((type) => type !== 'QR_CONTACT_LEFT').sort()).toEqual([...contractTypes].sort());
     expect([...NOTIFICATION_TARGET_KINDS].sort()).toEqual([...schema.$defs.NotificationTargetKind.enum].sort());
     const table = schema.$defs.NotificationParams['x-sdd-params-by-type'];
     for (const type of contractTypes) {

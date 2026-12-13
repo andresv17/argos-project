@@ -45,7 +45,7 @@ interface Confirming {
   readonly action: DecisionAction;
 }
 
-export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { readonly onSessionLost: () => void }): JSX.Element {
+export function RegistrationsPanel({ onSessionLost: onSessionLostProp, onApproved }: { readonly onSessionLost: () => void; readonly onApproved?: () => void }): JSX.Element {
   // Referencia estable: una función nueva en cada render del padre no debe volver a pedir los datos.
   const lostRef = useRef(onSessionLostProp);
   lostRef.current = onSessionLostProp;
@@ -142,6 +142,8 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
     setItems((current) => current.filter((candidate) => candidate.registrationId !== item.registrationId));
     setMessage(result.kind === 'OK' ? { kind: 'ok', text: decisionDone(action, item.username) } : { kind: 'error', text: DECISION_NOT_FOUND });
     void loadCount();
+    // Solo una aprobacion real agrega a «Últimos aceptados»: el padre vuelve a cargar esa lista.
+    if (result.kind === 'OK' && action === 'approve') onApproved?.();
     headingRef.current?.focus();
   };
 
@@ -150,7 +152,7 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
   };
 
   return (
-    <section aria-labelledby="registrations-heading" className="max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
+    <section aria-labelledby="registrations-heading" className="mt-6 max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div className="min-w-0">
           <h2 id="registrations-heading" ref={headingRef} tabIndex={-1} className="break-words font-display text-3xl text-midnight focus:outline-none">
@@ -206,6 +208,8 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp }: { reado
                   <p className="mt-1 text-sm text-text-muted">
                     Método: {METHOD_LABEL[item.method]} · Solicitada el <time dateTime={item.requestedAt}>{formatRequestedAt(item.requestedAt)}</time>
                   </p>
+                  {item.emailVerified === undefined ? null : <p className="mt-1 text-sm text-text-muted">Correo verificado: {item.emailVerified ? 'sí' : 'no'}</p>}
+                  {item.invitedBy === undefined ? null : <p className="mt-1 text-sm font-semibold text-midnight">Invitado por @{item.invitedBy}</p>}
                   </div>
                   {active === null ? (
                     <div className="grid shrink-0 gap-2 sm:flex sm:flex-wrap">

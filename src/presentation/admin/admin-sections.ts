@@ -9,7 +9,7 @@ import { useCallback, useRef } from 'react';
 import { useUrlTabState, type TabAllowance } from './admin-url-tab-state.ts';
 import { canSeeAdministrators, canSeeParameters, type SelfView } from './administrators-view.ts';
 
-export type AdminSectionId = 'solicitudes' | 'parametros' | 'promocion' | 'perfiles' | 'sugerencias' | 'legal' | 'acerca-de' | 'mi-perfil';
+export type AdminSectionId = 'solicitudes' | 'usuarios' | 'parametros' | 'promocion' | 'perfiles' | 'sugerencias' | 'legal' | 'acerca-de' | 'mi-perfil';
 
 export interface AdminSection {
   readonly id: AdminSectionId;
@@ -22,6 +22,8 @@ const ALWAYS = (): boolean => true;
 /** Orden y etiquetas de la navegación; el valor de `?tab=` de cada sección es su `id`. */
 export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { id: 'solicitudes', label: 'Solicitudes', visible: ALWAYS },
+  // 023 (Bloque C, D23-11): lectura para SUPER_ADMIN y OPERATOR (el servidor autoriza; SUPPORT no la ve); las acciones se muestran solo al SUPER_ADMIN.
+  { id: 'usuarios', label: 'Gestión de usuarios', visible: canSeeParameters },
   { id: 'parametros', label: 'Parámetros', visible: canSeeParameters },
   { id: 'promocion', label: 'Visitas y QR', visible: ALWAYS },
   { id: 'perfiles', label: 'Perfiles y roles', visible: canSeeAdministrators },

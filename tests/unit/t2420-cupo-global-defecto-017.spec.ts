@@ -11,7 +11,7 @@ import { loadAppConfig } from '../../src/infrastructure/config/app-config.ts';
 import { createSceneGlobalQuotaMaxReader, createSceneProviderParametersReader, loadSceneProviderParameters } from '../../src/infrastructure/config/scene-provider-parameters.ts';
 
 /**
- * T2420 (Feature 017, Bloque A2, GH #119; ROJAS hasta T2421/T2417; `/keymaker`): cupo global con DEFECTO 80 en codigo y rango `1..5 000 000` (AD-17-29, decision de Neo T2414 (e); corrige MEDIA-1
+ * T2420 (Feature 017, Bloque A2, GH #119; ROJAS hasta T2421/T2417; `/keymaker`): cupo global con DEFECTO 66 en codigo y rango `1..5 000 000` (AD-17-29, decision de Neo T2414 (e); corrige MEDIA-1
  * de `/oracle` T2414): lo que muestra `/admin` (la fila o la semilla 80) es lo que aplica el servidor; una fila valida mayor que 111 NO bloquea ni cae a 5. La ruta `/api/admin/parameters` de la 009
  * conserva su techo derivado (111) y no se toca aqui.
  *
@@ -28,18 +28,18 @@ const NO_DB = { globalQuotaMax: null, model: null } as const;
 const NO_ENV = { globalQuotaMax: null, model: null, location: null } as const;
 const KEY = SCENE_PARAM_GLOBAL_QUOTA_MAX_KEY;
 
-describe('T2420 (e) defecto 80 en codigo (AD-17-29)', () => {
-  it('[AD-17-29] SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 80, igual que la semilla de A2, y la configuracion de entorno sin variable resuelve 80', () => {
-    expect(SCENE_DEFAULT_GLOBAL_QUOTA_MAX).toBe(80);
-    expect(SCENE_LIMITS_SEED[KEY]).toBe(80);
-    expect(loadAppConfig({ NODE_ENV: 'test' }).scene.globalQuotaMax).toBe(80);
-    expect(resolveSceneProviderParameters({ db: NO_DB, env: NO_ENV }).globalQuotaMax).toBe(80);
+describe('T2420 (e) defecto 66 en codigo (AD-17-29)', () => {
+  it('[AD-17-29] SCENE_DEFAULT_GLOBAL_QUOTA_MAX = 66, igual que la semilla de A2, y la configuracion de entorno sin variable resuelve 66', () => {
+    expect(SCENE_DEFAULT_GLOBAL_QUOTA_MAX).toBe(66);
+    expect(SCENE_LIMITS_SEED[KEY]).toBe(66);
+    expect(loadAppConfig({ NODE_ENV: 'test' }).scene.globalQuotaMax).toBe(66);
+    expect(resolveSceneProviderParameters({ db: NO_DB, env: NO_ENV }).globalQuotaMax).toBe(66);
   });
 
-  it('[AD-17-29] fila ausente en el lector del contador = defecto 80 (fallback del arranque), no 5', async () => {
+  it('[AD-17-29] fila ausente en el lector del contador = defecto 66 (fallback del arranque), no 5', async () => {
     const load = await loadSceneProviderParameters(repo({}), loadAppConfig({ NODE_ENV: 'test' }).scene);
-    expect(load.globalQuotaMax).toBe(80);
-    expect(await createSceneGlobalQuotaMaxReader(repo({}), load.globalQuotaMax)()).toBe(80);
+    expect(load.globalQuotaMax).toBe(66);
+    expect(await createSceneGlobalQuotaMaxReader(repo({}), load.globalQuotaMax)()).toBe(66);
   });
 });
 

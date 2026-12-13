@@ -36,6 +36,9 @@ export function memoryEmergencyCardRepository(state: EmergencyMemoryState): Emer
     async findByTokenHash(tokenHash) {
       return copy(rows().find((r) => r.tokenHash === tokenHash) ?? null);
     },
+    async lockByTokenHash(tokenHash) {
+      return copy(rows().find((r) => r.tokenHash === tokenHash) ?? null);
+    },
     async save(record) {
       assertCoherent(record);
       if (!petExists(record.petId)) throw constraint('FOREIGN KEY constraint failed: pet_emergency_cards');

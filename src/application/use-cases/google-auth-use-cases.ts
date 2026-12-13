@@ -7,9 +7,11 @@
  * - El alta es insertar-o-recuperar sobre `(provider, provider_subject)` (EDGE-008-030): la cuenta nace con correo verificado y la contraseña centinela (ADR-008-14).
  * - No hay autovinculación por correo (INV-VIN8-005): una identidad se añade a una cuenta existente solo desde su sesión activa con la contraseña actual.
  *
- * @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, REQ-VIN8-004, EDGE-008-001, EDGE-008-002, EDGE-008-027, EDGE-008-030, INV-VIN8-001, INV-VIN8-002, INV-VIN8-003, INV-VIN8-005, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005
+ * @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, REQ-VIN8-004, EDGE-008-001, EDGE-008-002, EDGE-008-027, EDGE-008-030, INV-VIN8-001, INV-VIN8-002, INV-VIN8-003, INV-VIN8-005, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005, EDGE-023-018
  */
 
+import { scheduleAdminPendingNotice } from './admin-pending-notice.ts';
+import { deliverTransactional, pendingForPrimaryEmail, type PendingTransactional } from './transactional-email.ts';
 import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
 import {
   constantTimeEqual,
@@ -21,10 +23,12 @@ import {
 } from '../../domain/auth/one-time-token.ts';
 import { ADULT_NOTICE_VERSION, requireAdultDeclaration } from '../../domain/auth/adult-declaration.ts';
 import { TERMS_VERSION, requireTermsAcceptance } from '../../domain/auth/terms-acceptance.ts';
+import { rejectBirthDateAtSignup } from '../../domain/auth/birth-date.ts';
 import { assertUsernameAvailable, invalidCredentialsError } from '../../domain/auth/auth-policies.ts';
 import { ACCOUNT_DELETE_REAUTH_MAX_AGE_SECONDS, isRecentAuthentication } from '../../domain/auth/reauthentication-policy.ts';
 import { hashSessionToken, sessionStateAt } from '../../domain/auth/session-policy.ts';
 import { NO_PASSWORD_SENTINEL, authMethodsOf, hasPassword } from '../../domain/auth/password-sentinel.ts';
+import { usernameKeyOf } from '../../domain/account/user-existence-trace.ts';
 import { DomainError } from '../../generated/index.ts';
 import {
   validateGoogleChooseUsernameInput,
@@ -37,10 +41,15 @@ import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import { verifyCurrentPassword } from './account-use-cases.ts';
 import { recordAudit } from './audit-support.ts';
 import { INITIAL_ACCOUNT_STATUS, isAccountActive, type AccountStatus } from '../../domain/account/account-status.ts';
-import { startSession, type AccountStatusResult, type AuthenticatedSession } from './auth-use-cases.ts';
+import { isTemporaryPasswordExpired, startSession, type AccountStatusResult, type AuthenticatedSession } from './auth-use-cases.ts';
 import { googleFailed, googleLinkConflict } from './google-errors.ts';
 import { mapUsernameViolation } from './username-violation.ts';
+import { EmailInUseError } from '../../domain/auth/email-in-use.ts';
+import { mapEmailViolation } from './email-violation.ts';
 import { assertMatchesSchema, type ApplicationDeps, type GoogleServices } from './use-case-support.ts';
+import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
+import { findLiveInvitation } from './email-invitation-use-cases.ts';
+import { consumeInvitationAtSignup, requireInvitationById, splitInviteToken } from './email-invitation-signup.ts';
 
 /** Inicio de un flujo: la URL a la que navega la SPA y el identificador opaco que la capa HTTP entrega en la cookie `argos_oauth` (nunca se guarda en claro). */
 export interface GoogleAuthorizationStart {
@@ -94,6 +103,7 @@ export async function beginAuthorization(
   userId: string | null,
   originSessionHash: string | null,
   maxAgeSeconds?: number,
+  invitationId: string | null = null,
 ): Promise<GoogleAuthorizationStart> {
   await repositories.oauthFlows.purgeExpired(now);
   const issued = issueOneTimeToken(google.entropy, now);
@@ -111,6 +121,7 @@ export async function beginAuthorization(
     originSessionHash,
     pendingSubject: null,
     pendingEmail: null,
+    invitationId,
     createdAt: now,
     expiresAt: issued.expiresAt,
     consumedAt: null,
@@ -118,7 +129,7 @@ export async function beginAuthorization(
   return { oauthToken: issued.token, authorizationUrl: google.oidc.authorizationUrl({ state, nonce, codeVerifier, ...(maxAgeSeconds === undefined ? {} : { maxAgeSeconds }) }) };
 }
 
-async function insertUsernameStep(repositories: RepositorySet, issued: IssuedOneTimeToken, now: string, sub: string, email: string): Promise<void> {
+async function insertUsernameStep(repositories: RepositorySet, issued: IssuedOneTimeToken, now: string, sub: string, email: string, invitationId: string | null = null): Promise<void> {
   await repositories.oauthFlows.insert({
     tokenHash: issued.tokenHash,
     phase: 'USERNAME',
@@ -130,6 +141,7 @@ async function insertUsernameStep(repositories: RepositorySet, issued: IssuedOne
     originSessionHash: null,
     pendingSubject: sub,
     pendingEmail: email,
+    invitationId,
     createdAt: now,
     expiresAt: issued.expiresAt,
     consumedAt: null,
@@ -141,6 +153,16 @@ async function authMethodsFor(repositories: RepositorySet, account: UserAccount)
   return authMethodsOf(account.passwordHash, (await repositories.authIdentities.listByUser(account.id)).length);
 }
 
+/** 023 (T3579): cuenta con marca de clave temporal vencida = clave local retirada (centinela) y marca limpia; sin marca vencida devuelve la cuenta intacta. */
+async function retireExpiredTemporaryPassword(repositories: RepositorySet, account: UserAccount, now: string): Promise<UserAccount> {
+  if (account.mustChangePassword !== true || !isTemporaryPasswordExpired(account.temporaryPasswordIssuedAt ?? null, now)) return account;
+  const { mustChangePassword: _mark, temporaryPasswordIssuedAt: _issuedAt, ...rest } = account;
+  const retired: UserAccount = { ...rest, passwordHash: NO_PASSWORD_SENTINEL };
+  await repositories.users.update(retired);
+  await repositories.users.setTemporaryPasswordState(account.id, null);
+  return retired;
+}
+
 /** @implements REQ-SSO8-001, REQ-SSO8-004, ADR-008-03 */
 export class StartGoogleLoginUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
@@ -149,6 +171,29 @@ export class StartGoogleLoginUseCase {
     const google = requireGoogle(this.deps, serverMisconfigured);
     const now = this.deps.clock.nowIsoTimestamp();
     return this.deps.uow.runInTransaction((repositories) => beginAuthorization(google, repositories, now, 'LOGIN', null, null));
+  }
+}
+
+/**
+ * 023 F (4B, REQ-INV23-006, EDGE-023-003): inicio del alta con Google desde `/register?invite=`. El token llega en el CUERPO (nunca en la URL), debe estar vigente (404 uniforme si no) y el estado del flujo solo
+ * guarda el id opaco de la invitacion. El correo de Google se compara con el hash al volver: otro correo = el mismo 404 y no se crea cuenta.
+ * @implements REQ-INV23-006, REQ-INV23-010, EDGE-023-002, EDGE-023-003
+ */
+export class StartGoogleInviteUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(input: unknown): Promise<GoogleAuthorizationStart> {
+    const body = typeof input === 'object' && input !== null && !Array.isArray(input) ? (input as Record<string, unknown>) : null;
+    if (body === null || Object.keys(body).some((k) => k !== 'inviteToken')) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'El cuerpo debe llevar solo inviteToken.', 'inviteToken');
+    const { token } = splitInviteToken(body);
+    if (token === undefined) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'Falta inviteToken.', 'inviteToken');
+    const google = requireGoogle(this.deps, serverMisconfigured);
+    const now = this.deps.clock.nowIsoTimestamp();
+    return this.deps.uow.runInTransaction(async (repositories) => {
+      const row = await findLiveInvitation(repositories, token, now);
+      if (row === null) throw new DomainErrorV46('ERR-INV23-NOT-FOUND');
+      return beginAuthorization(google, repositories, now, 'LOGIN', null, null, undefined, row.id);
+    });
   }
 }
 
@@ -200,10 +245,15 @@ export class CompleteGoogleLoginUseCase {
     if (typeof identity.sub !== 'string' || identity.sub === '' || typeof identity.email !== 'string' || identity.email.trim() === '') throw googleFailed();
     const email = normalizeEmail(identity.email);
 
-    return this.deps.uow.runInTransaction((repositories) => {
+    // 023 F R2 (T3746, REQ-INV23-017): el aviso de vinculacion se resuelve DENTRO de la transaccion (correo principal) y se envia despues del commit.
+    const sink: { notice: PendingTransactional | null } = { notice: null };
+    const result = await this.deps.uow.runInTransaction((repositories) => {
+      sink.notice = null;
       if (flow.intent === 'DELETE') return this.proveOwnership(repositories, flow, identity.sub, identity.authTime, now);
-      return flow.intent === 'LINK' ? this.link(repositories, flow, identity.sub, now) : this.login(google, repositories, identity.sub, email, now);
+      return flow.intent === 'LINK' ? this.link(repositories, flow, identity.sub, email, now, sink) : this.login(google, repositories, identity.sub, email, now, flow.invitationId ?? null);
     });
+    deliverTransactional(this.deps, sink.notice);
+    return result;
   }
 
   /**
@@ -226,23 +276,29 @@ export class CompleteGoogleLoginUseCase {
     return { kind: 'REAUTHENTICATED' };
   }
 
-  private async login(google: GoogleServices, repositories: RepositorySet, sub: string, email: string, now: string): Promise<GoogleCallbackResult> {
+  private async login(google: GoogleServices, repositories: RepositorySet, sub: string, email: string, now: string, invitationId: string | null): Promise<GoogleCallbackResult> {
     const identity = await repositories.authIdentities.findBySubject('GOOGLE', sub);
     if (identity !== null) {
       const account = await repositories.users.findById(identity.userId);
       if (account === null) throw googleFailed();
       // 009 (REQ-APR9-002, EDGE-009-005, EDGE-009-038): solo una cuenta ACTIVE recibe sesión; PENDING y REJECTED no crean fila de sesión ni cookie (el estado se muestra tras Google verificado).
       if (!isAccountActive(account.accountStatus)) return { kind: 'ACCOUNT_STATUS', accountStatus: account.accountStatus as Exclude<AccountStatus, 'ACTIVE'> };
-      return { kind: 'SESSION', ...(await startSession(this.deps, repositories, account, now, await authMethodsFor(repositories, account))) };
+      // 023 (T3579): la clave temporal vencida (24 h) no bloquea el acceso con Google. Se retira la clave local (centinela: el login local con ella sigue dando 401) y se limpia la marca, para que la sesion no quede restringida por una clave ya muerta.
+      const sessionAccount = await retireExpiredTemporaryPassword(repositories, account, now);
+      const started = await startSession(this.deps, repositories, sessionAccount, now, await authMethodsFor(repositories, sessionAccount));
+      // Orden de Neo: las sesiones restringidas previas (login local con la clave temporal antes de las 24 h) se revocan en la misma transaccion; solo queda abierta la de Google.
+      if (sessionAccount !== account) await repositories.sessions.revokeOthersByTokenHash(account.id, hashSessionToken(started.sessionToken), now);
+      return { kind: 'SESSION', ...started };
     }
-    // REQ-SSO8-005 / EDGE-008-003: el correo de una cuenta con correo VERIFICADO no se reclama ni se vincula; solo una cuenta sin verificar lo libera (al elegir usuario).
-    if ((await repositories.users.findVerifiedByEmail(email)) !== null) throw googleFailed();
+    // 023 (D23-20, REQ-AUT23-009): el correo de Google ya no se «reclama» ni se libera: si ya es de otra cuenta, el paso de elegir usuario responde 409 ERR-AUTH23-EMAIL-IN-USE sin cambiar nada.
+    // 023 F (4B, EDGE-023-003): con invitacion, el correo de Google debe ser el invitado (hash); si no, el mismo 404 uniforme y no hay paso de usuario ni cuenta.
+    if (invitationId !== null) await requireInvitationById(this.deps, repositories, invitationId, email, now);
     const issued = issueOneTimeToken(google.entropy, now);
-    await insertUsernameStep(repositories, issued, now, sub, email);
+    await insertUsernameStep(repositories, issued, now, sub, email, invitationId);
     return { kind: 'CHOOSE_USERNAME', oauthToken: issued.token };
   }
 
-  private async link(repositories: RepositorySet, flow: OAuthFlowStateRecord, sub: string, now: string): Promise<GoogleCallbackResult> {
+  private async link(repositories: RepositorySet, flow: OAuthFlowStateRecord, sub: string, email: string, now: string, sink: { notice: PendingTransactional | null }): Promise<GoogleCallbackResult> {
     const userId = flow.userId;
     if (userId === null) throw googleFailed();
     const originHash = flow.originSessionHash;
@@ -254,12 +310,22 @@ export class CompleteGoogleLoginUseCase {
     const account = await repositories.users.findById(userId);
     if (account === null || !hasPassword(account.passwordHash)) throw googleFailed();
     if ((await repositories.authIdentities.listByUser(userId)).length > 0) throw googleFailed();
-    // El correo de Google no tiene que coincidir con el de la cuenta; un `sub` que ya pertenece a otra cuenta (o a esta) no se vincula.
-    if (!(await repositories.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: sub, userId, createdAt: now }))) throw googleFailed();
+    // 023 (D23-20, EDGE-023-018/019): el correo de Google se GUARDA aparte (nunca borra ni sobrescribe `users.email`). Si es de OTRA cuenta (local o de Google): 409 sin cambios. Si coincide con el correo local de
+    // la MISMA cuenta, se acepta y ese correo queda verificado. Un `sub` que ya pertenece a otra cuenta (o a esta) no se vincula.
+    // SC-008-014: un `sub` que ya tiene cuenta se rechaza ANTES de mirar el correo (fallo uniforme, sin revelar a quien pertenece).
+    if ((await repositories.authIdentities.findBySubject('GOOGLE', sub)) !== null) throw googleFailed();
+    if (await repositories.users.isEmailInUse(email, userId)) throw new EmailInUseError();
+    const linked = await mapEmailViolation(() => repositories.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: sub, userId, createdAt: now, email }));
+    if (!linked) throw googleFailed();
+    if (account.email !== null && account.email.toLowerCase() === email.toLowerCase()) await repositories.users.markEmailVerified(userId, now);
     // REQ-VIN8-004: se conserva la sesión de origen (la actual) y se revocan las demás; no se emite sesión nueva ni Set-Cookie.
     await repositories.sessions.revokeOthersByTokenHash(userId, originHash, now);
+    // 023 R1 (MEDIA-1 /trinity, EDGE-023-024): vincular Google deja sin efecto un enlace de restablecimiento pendiente.
+    await repositories.passwordResets.invalidateForUser(userId, now);
     // La auditoría no lleva correo ni `sub` (la vista canónica de USER excluye el hash y los datos de Google no entran).
     await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: account });
+    // 023 F R2 (T3746): aviso de seguridad al correo PRINCIPAL; lleva solo el instante (no repite el correo ni el nombre de la cuenta de Google).
+    sink.notice = await pendingForPrimaryEmail(this.deps, repositories, account, 'GOOGLE_LINKED', { linkedAt: now });
     return { kind: 'LINKED' };
   }
 }
@@ -267,7 +333,7 @@ export class CompleteGoogleLoginUseCase {
 /** Señal interna: otra transacción ganó el insertar-o-recuperar de la identidad; se revierte y se recupera la cuenta ganadora. */
 class SubjectAlreadyClaimed extends Error {}
 
-/** @implements REQ-SSO8-003, REQ-LOG-002, EDGE-008-027, EDGE-008-030, ADR-008-14, INV-AUTH-001 */
+/** @implements REQ-SSO8-003, REQ-LOG-002, EDGE-008-027, EDGE-008-030, ADR-008-14, INV-AUTH-001, REQ-AUT23-003, REQ-AUT23-005, INV-023-001, EDGE-023-004 */
 export class ChooseGoogleUsernameUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
@@ -277,13 +343,18 @@ export class ChooseGoogleUsernameUseCase {
     // Regla 4: el esquema (cuerpo cerrado: ni correo, ni rol, ni estado de cuenta) se valida antes de tocar el estado del flujo.
     // 022 E1 (D22-19): la casilla opcional de IA se separa antes del esquema cerrado de 021 (orden de validacion intacto).
     const ai = splitAiConsentFields(input);
-    const valid = assertMatchesSchema<GoogleChooseUsernameInput>('GoogleChooseUsernameInput', validateGoogleChooseUsernameInput, requireTermsAcceptance(requireAdultDeclaration(ai.rest)));
+    // 023 E2 (D23-23, REQ-AUT23-003): el alta NO acepta fecha de nacimiento (solo adultDeclaration); si llega, 422 uniforme tras 18+ y Terminos y antes de toda consulta.
+    const checked = requireTermsAcceptance(requireAdultDeclaration(ai.rest));
+    rejectBirthDateAtSignup(checked);
+    const valid = assertMatchesSchema<GoogleChooseUsernameInput>('GoogleChooseUsernameInput', validateGoogleChooseUsernameInput, checked);
     requireGoogle(this.deps);
     const now = this.deps.clock.nowIsoTimestamp();
     const tokenHash = hashOfCookie(oauthToken);
     if (tokenHash === null) throw googleFailed();
     try {
-      return await this.deps.uow.runInTransaction((repositories) => this.createAccount(repositories, tokenHash, valid.username, now, ai.aiConsentAccepted));
+      const created = await this.deps.uow.runInTransaction((repositories) => this.createAccount(repositories, tokenHash, valid.username, now, ai.aiConsentAccepted));
+      scheduleAdminPendingNotice(this.deps); // 023 F R2 (T3745): aviso opcional a administradores por la solicitud nueva (apagado por defecto)
+      return created;
     } catch (error) {
       if (!(error instanceof SubjectAlreadyClaimed)) throw error;
     }
@@ -316,10 +387,14 @@ export class ChooseGoogleUsernameUseCase {
       return this.outcomeFor(repositories, account, now);
     }
     const sameUsername = await repositories.users.findByUsername(username);
+    // 023 (Bloque C, T3586, D23-05 b, INV-023-004): reserva de 30 dias del nombre de una cuenta eliminada; mismo error uniforme que un usuario ocupado.
+    const reserved = await repositories.userExistenceTrace.isUsernameReserved(usernameKeyOf(username), now);
     if (sameUsername !== null) assertUsernameAvailable(username, [sameUsername.username]);
-    // D8-14: el correo verificado por Google libera el de una cuenta antigua SIN verificar (conserva usuario y contraseña); si otro titular verificado apareció, se rechaza.
-    await repositories.users.releaseUnverifiedEmail(email);
-    if ((await repositories.users.findVerifiedByEmail(email)) !== null) throw googleFailed();
+    if (reserved) throw new DomainError('ERR-AUTH-USERNAME-TAKEN', undefined, 'username');
+    // 023 (D23-20, REQ-AUT23-009): el correo verificado por Google ya no libera el de otra cuenta (retirado D8-14); si es de otra cuenta (local o de Google) = 409 ERR-AUTH23-EMAIL-IN-USE y no cambia nada.
+    if (await repositories.users.isEmailInUse(email, null)) throw new EmailInUseError();
+    // 023 F (4B): invitacion vigente con el mismo correo (hash) o 404 uniforme; se consume en esta misma transaccion tras el alta.
+    const invitation = flow.invitationId == null ? null : await requireInvitationById(this.deps, repositories, flow.invitationId, email, now);
     const account: UserAccount = {
       id: this.deps.ids.nextId(),
       username,
@@ -336,10 +411,11 @@ export class ChooseGoogleUsernameUseCase {
       termsAcceptedAt: now,
       termsVersion: TERMS_VERSION,
     };
-    await mapUsernameViolation(() => repositories.users.insert(account));
-    if (!(await repositories.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: sub, userId: account.id, createdAt: now }))) throw new SubjectAlreadyClaimed();
+    await mapEmailViolation(() => mapUsernameViolation(() => repositories.users.insert(account)));
+    if (!(await mapEmailViolation(() => repositories.authIdentities.insertIfAbsent({ provider: 'GOOGLE', providerSubject: sub, userId: account.id, createdAt: now, email })))) throw new SubjectAlreadyClaimed();
     await recordAudit(this.deps, repositories, { executorUserId: account.id, mutationType: 'CREATE', entityType: 'USER', entityId: account.id, previous: null, next: account });
     if (aiConsentAccepted) await grantUnifiedAiConsent(this.deps, repositories, account.id); // 022 E1: misma transaccion que la cuenta
+    if (invitation !== null) await consumeInvitationAtSignup(this.deps, repositories, invitation, account, now);
     return { accountStatus: INITIAL_ACCOUNT_STATUS }; // 009 (EDGE-009-006): la cuenta nace PENDING sin sesión
   }
 }

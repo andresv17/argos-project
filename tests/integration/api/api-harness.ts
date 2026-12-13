@@ -1,8 +1,10 @@
 import type { FastifyInstance, FastifyServerOptions, LightMyRequestResponse } from 'fastify';
+import { withNotificationEmail } from '../../../src/application/use-cases/notification-email-dispatch.ts';
 import { expect } from 'vitest';
 import type { PlatformParameterPort } from '../../../src/application/ports/platform-parameter.port.ts';
 import type { UnitOfWorkPort } from '../../../src/application/ports/unit-of-work.port.ts';
-import type { AdminServices, AiServices, ApplicationDeps, EmergencyServices, GoogleServices, MediaServices, SceneServices } from '../../../src/application/use-cases/use-case-support.ts';
+import type { AdminServices, AiServices, ApplicationDeps, EmailServices, EmergencyServices, GoogleServices, MediaServices, SceneServices } from '../../../src/application/use-cases/use-case-support.ts';
+import type { EmailListsServices } from '../../../src/application/use-cases/email-lists.ts';
 import { FixedClockAdapter } from '../../../src/infrastructure/adapters/fixed-clock.adapter.ts';
 import { buildApp } from '../../../src/infrastructure/http/app.ts';
 import type { MemoryState } from '../../../src/infrastructure/persistence/memory/in-memory-unit-of-work.ts';
@@ -59,7 +61,7 @@ export const username = (id: string) => USERS.find((u) => u.id === id)!.username
 
 export async function createApi(
   state: MemoryState = canonicalState(),
-  options: { readonly cookieSecure?: boolean; readonly rateLimits?: RateLimits; readonly media?: MediaServices; readonly platformParameters?: PlatformParameterPort; readonly scene?: SceneServices; readonly google?: GoogleServices; readonly admin?: AdminServices; readonly emergency?: EmergencyServices; readonly ai?: AiServices; readonly staticRoot?: string; readonly wrapUow?: (uow: UnitOfWorkPort) => UnitOfWorkPort; readonly logger?: FastifyServerOptions['logger'] } = {},
+  options: { readonly cookieSecure?: boolean; readonly rateLimits?: RateLimits; readonly media?: MediaServices; readonly platformParameters?: PlatformParameterPort; readonly scene?: SceneServices; readonly google?: GoogleServices; readonly admin?: AdminServices; readonly emergency?: EmergencyServices; readonly ai?: AiServices; readonly email?: EmailServices; readonly emailLists?: EmailListsServices; readonly carePhotoEnabled?: boolean; readonly staticRoot?: string; readonly wrapUow?: (uow: UnitOfWorkPort) => UnitOfWorkPort; readonly logger?: FastifyServerOptions['logger'] } = {},
 ): Promise<Api> {
   const db = openSqliteDatabase(IN_MEMORY_DATABASE);
   const uow = new SqliteUnitOfWork(db);
@@ -68,7 +70,9 @@ export async function createApi(
   db.exec("DELETE FROM audit_log WHERE mutation_type = 'MIGRATION'");
   const clock = new FixedClockAdapter();
   const hasher = new SpyPasswordHasher();
-  const base = createDeps(options.wrapUow === undefined ? uow : options.wrapUow(uow), clock, hasher, options.rateLimits ?? TEST_RATE_LIMITS);
+  const plainUow = options.wrapUow === undefined ? uow : options.wrapUow(uow);
+  // 023 F R3 (T3753): con correo conectado el despachador de notificaciones se suscribe a la UoW, como en la composición real.
+  const base = createDeps(options.email === undefined ? plainUow : withNotificationEmail(plainUow, () => deps), clock, hasher, options.rateLimits ?? TEST_RATE_LIMITS);
   const deps: ApplicationDeps = {
     ...base,
     ...(options.media === undefined ? {} : { media: options.media }),
@@ -78,6 +82,9 @@ export async function createApi(
     ...(options.admin === undefined ? {} : { admin: options.admin }),
     ...(options.emergency === undefined ? {} : { emergency: options.emergency }),
     ...(options.ai === undefined ? {} : { ai: options.ai }),
+    ...(options.email === undefined ? {} : { email: options.email }),
+    ...(options.emailLists === undefined ? {} : { emailLists: options.emailLists }),
+    ...(options.carePhotoEnabled === undefined ? {} : { carePhotoEnabled: options.carePhotoEnabled }), // 023 I: foto del cuidador (apagada por defecto)
   };
   const app = await buildApp({ deps, cookieSecure: options.cookieSecure ?? false, ...(options.logger === undefined ? {} : { logger: options.logger }), ...(options.staticRoot === undefined ? {} : { staticRoot: options.staticRoot }) });
 
@@ -141,7 +148,7 @@ export async function createApi(
 }
 
 /** API con el estado de identidad de la Rebanada 1 y el reloj en el instante de referencia de los fixtures 3.0.0 (2026-11-11T12:00:00Z). */
-export async function createIdentityApi(options: { readonly cookieSecure?: boolean; readonly rateLimits?: RateLimits; readonly media?: MediaServices } = {}): Promise<Api> {
+export async function createIdentityApi(options: { readonly cookieSecure?: boolean; readonly rateLimits?: RateLimits; readonly media?: MediaServices; readonly email?: EmailServices } = {}): Promise<Api> {
   const api = await createApi(identityState(), options);
   api.clock.setClock(REFERENCE_TODAY, REFERENCE_NOW);
   return api;

@@ -4,7 +4,7 @@
  * El shell (013, Bloque D) muestra una sola sección a la vez, elegida por `?tab=` (`admin-sections.ts`, `admin-url-tab-state.ts`): solicitudes de registro (T1250), parámetros (T1269), visitas y QR (015, T2095), perfiles y roles, sugerencias, términos y privacidad y Acerca de; más el aviso de caducidad a los 25 min (LCK-25).
  * Sin enlaces a la app de usuarios (salvo páginas legales públicas, `/terminos` y `/privacidad`, en «Términos y privacidad»); no pinta identificadores ni correo.
  *
- * @implements REQ-ADM9-001, REQ-APR9-005, NFR-009-001, EDGE-009-008, INV-ADM9-001, REQ-ADM13-001, REQ-ADM13-002, REQ-ADM13-003, REQ-ADM13-004, NFR-013-002, SC-013-005, EDGE-013-003, REQ-ADM19-001, REQ-VIS19-003, REQ-VIS19-004, REQ-PUL22-002
+ * @implements REQ-ADM9-001, REQ-APR9-005, NFR-009-001, EDGE-009-008, INV-ADM9-001, REQ-ADM13-001, REQ-ADM13-002, REQ-ADM13-003, REQ-ADM13-004, NFR-013-002, SC-013-005, EDGE-013-003, REQ-ADM19-001, REQ-VIS19-003, REQ-VIS19-004, REQ-PUL22-002, REQ-ADM23-003, SC-023-004
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutPanel } from './AboutPanel.tsx';
@@ -25,6 +25,8 @@ import { BetaBadge } from './BetaBadge.tsx';
 import { ParametersPanel } from './ParametersPanel.tsx';
 import { PromoPanel } from './PromoPanel.tsx';
 import { RegistrationsPanel } from './RegistrationsPanel.tsx';
+import { UsersPanel } from './UsersPanel.tsx';
+import { AcceptedHistory } from './AcceptedHistory.tsx';
 import { SessionExpiryNotice } from './SessionExpiryNotice.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 import { NotificationBell } from './NotificationBell.tsx';
@@ -134,19 +136,30 @@ function AdminFooter(): JSX.Element {
   );
 }
 
+/** `/admin → Solicitudes`: al aprobar una solicitud se refresca «Últimos aceptados» sin recargar la página (el panel hermano recibe una nueva `refreshKey`). */
+export function SolicitudesSection({ onSessionLost, showDisputes, isRoot }: { readonly onSessionLost: () => void; readonly showDisputes: boolean; readonly isRoot: boolean }): JSX.Element {
+  const [acceptedKey, setAcceptedKey] = useState(0);
+  return (
+    <>
+      <RegistrationsPanel onSessionLost={onSessionLost} onApproved={() => setAcceptedKey((key) => key + 1)} />
+      <AcceptedHistory onSessionLost={onSessionLost} refreshKey={acceptedKey} />
+      {showDisputes ? <DisputesPanel onSessionLost={onSessionLost} isRoot={isRoot} /> : null}
+    </>
+  );
+}
+
 /** Monta solo la sección activa; cada panel conserva su lógica y su autorización en el servidor. */
 export function ActiveSection(props: { readonly active: AdminSectionId; readonly self: SelfView | null; readonly viewerId: string | null; readonly selfResolved?: boolean; readonly onSessionLost: () => void; readonly onProfileChanged?: () => void }): JSX.Element | null {
   const { active, self, viewerId, onSessionLost, onProfileChanged, selfResolved = true } = props;
   switch (active) {
     case 'solicitudes':
       return (
-        <>
-          <RegistrationsPanel onSessionLost={onSessionLost} />
-          {selfResolved && canSeeParameters(self) ? <DisputesPanel onSessionLost={onSessionLost} isRoot={self !== null && self.isRoot} /> : null}
-        </>
+        <SolicitudesSection onSessionLost={onSessionLost} showDisputes={selfResolved && canSeeParameters(self)} isRoot={self !== null && self.isRoot} />
       );
+    case 'usuarios':
+      return selfResolved && canSeeParameters(self) ? <UsersPanel self={self} onSessionLost={onSessionLost} /> : null;
     case 'parametros':
-      return canSeeParameters(self) ? <ParametersPanel viewerId={viewerId} onSessionLost={onSessionLost} /> : null;
+      return canSeeParameters(self) ? <ParametersPanel viewerId={viewerId} onSessionLost={onSessionLost} self={self} /> : null;
     case 'promocion':
       return <PromoPanel self={self} onSessionLost={onSessionLost} />;
     case 'perfiles':

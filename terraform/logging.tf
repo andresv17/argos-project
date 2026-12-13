@@ -147,6 +147,47 @@ resource "google_logging_project_exclusion" "notifications_id_cursor_requests" {
   depends_on = [google_project_service.apis]
 }
 
+# Enlace de verificación de invitación por correo (023, Bloque F, T3637; INV-023-003, hallazgo M-4 de /rama y T-1 de /trinity).
+# El token viaja en la consulta de /register?invite=<token> en los correos ya enviados; el registro de solicitudes de Cloud Run lo guardaría
+# en claro en _Default. TRANSICIÓN: la plantilla debe pasar a /register#invite=<token> (fragmento, nunca llega al servidor); mientras existan
+# correos antiguos con la consulta, esta exclusión descarta esas solicitudes. Retirarla cuando no queden correos con `?invite=` (plazo de vencimiento).
+# Pendiente de aplicación por Neo (Nivel 2) tras revisar `terraform plan`.
+resource "google_logging_project_exclusion" "register_invite_requests" {
+  project     = var.project_id
+  name        = "${var.project_prefix}-exclude-register-invite-requests"
+  description = "Excluye del sumidero _Default las solicitudes a /register?invite= (el token de invitación no debe quedar en el registro)."
+  filter      = "resource.type=\"cloud_run_revision\" AND httpRequest.requestUrl =~ \"/register[?]([^&]*&)?invite=\""
+
+  depends_on = [google_project_service.apis]
+}
+
+# Baja de correo en un clic (023, Bloque F, R4, T3774; D-R4-02, H-R4-01, REQ-INV23-022, INV-023-013). La cabecera List-Unsubscribe
+# (RFC 8058) lleva el token en la CONSULTA de POST /api/email/unsubscribe?token=...; el registro de solicitudes de Cloud Run lo guardaría
+# en claro en _Default. La exclusión descarta solo las solicitudes POST con consulta a esa ruta: el botón «Confirmar baja» envía el token
+# en el cuerpo JSON (la URL no lleva consulta) y se conserva. Cloud Logging no redacta: descarta la entrada entera (riesgo residual asumido, contrato, nota (h)).
+# Aplicar solo tras revisar `terraform plan` (lo ejecuta Neo).
+resource "google_logging_project_exclusion" "email_unsubscribe_query_requests" {
+  project     = var.project_id
+  name        = "${var.project_prefix}-exclude-email-unsubscribe-query-requests"
+  description = "Excluye del sumidero _Default las solicitudes POST a /api/email/unsubscribe con consulta (el token de baja no debe quedar en el registro)."
+  filter      = "resource.type=\"cloud_run_revision\" AND httpRequest.requestMethod=\"POST\" AND httpRequest.requestUrl =~ \"^https?://[^/]+/api/email/unsubscribe[?]\""
+
+  depends_on = [google_project_service.apis]
+}
+
+# Página de baja y de restablecimiento (023, R1 y R4; REQ-INV23-014, REQ-INV23-022). El token viaja en el fragmento (#token=), que el navegador
+# nunca envía al servidor; esta exclusión cubre igualmente cualquier enlace malformado con ?token= o con ruta de token, para que no quede en _Default.
+# Ruta de la SPA: /baja-correo y /restablecer-clave (ambas excluidas de los logs de acceso, contrato email-subscriptions nota (f)).
+# Aplicar solo tras revisar `terraform plan` (lo ejecuta Neo).
+resource "google_logging_project_exclusion" "baja_correo_restablecer_clave_requests" {
+  project     = var.project_id
+  name        = "${var.project_prefix}-exclude-baja-restablecer-clave-requests"
+  description = "Excluye del sumidero _Default las solicitudes a /baja-correo y /restablecer-clave (un token de baja o de restablecimiento no debe quedar en el registro)."
+  filter      = "resource.type=\"cloud_run_revision\" AND httpRequest.requestUrl =~ \"^https?://[^/]+/(baja-correo|restablecer-clave)([?/]|$)\""
+
+  depends_on = [google_project_service.apis]
+}
+
 # Retención explícita del sumidero _Default (018, resolución 7, T2516; REQ-IAC18-004). El valor se fija en código para que el plan
 # no dependa de la retención por defecto del proyecto. retentionDays actual: verificar en T2595a (paso 2) antes del apply; no se aplica aquí.
 resource "google_logging_project_bucket_config" "default_bucket_retention" {

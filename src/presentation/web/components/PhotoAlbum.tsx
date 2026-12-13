@@ -20,7 +20,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { lightboxAlt, lightboxTriggerLabel, neighborIndex } from '../image-lightbox.ts';
 import { BackLink } from './BackNav.tsx';
 import { Icon } from './icons.tsx';
-import { HERO_TITLE, PortalHero } from './PortalHero.tsx';
+import { HERO_BUBBLE, HERO_TITLE, PortalHero } from './PortalHero.tsx';
 import { Button } from './Field.tsx';
 import { UploadListView, type UploadListViewProps } from './UploadList.tsx';
 import { ImageLightbox } from './ImageLightbox.tsx';
@@ -111,12 +111,7 @@ export function PhotoAlbumView(props: PhotoAlbumViewProps): JSX.Element {
       {headingLevel === 1 ? (
         <PortalHero
           tone="midnight"
-          bubble={
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/[.1] bg-white/[.1] px-4 py-1.5 text-xs font-semibold tracking-wider text-white backdrop-blur-md">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lime" />
-              Álbum de fotos
-            </span>
-          }
+          bubble={<span className={HERO_BUBBLE}>Álbum de fotos</span>}
           heading={
             <Heading id={`${idPrefix}-title`} ref={headingRef} tabIndex={-1} className={`${HERO_TITLE} focus:outline-none focus-visible:ring-2 focus-visible:ring-lime`}>
               Álbum de {petName}

@@ -6,8 +6,9 @@
  * H-08 CERRADO (Neo, 2026-12-08, §3.2 de `ai-notice-retention.md`): copias de respaldo 14 días, registros 30 días, historial de recuperación de Neon 6 horas; la versión del aviso sigue `assistant-1`.
  * `pendingNoticeMarkers()` sigue reportando cualquier marcador `[X-nn PENDIENTE…]` futuro para que ninguna publicación lo pase por alto. N-5 también está cerrado (Neon `aws-us-east-2`, Ohio, EE. UU.).
  *
- * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-007
+ * @implements REQ-IAD22-001, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-012, REQ-IAD22-013, REQ-IAD22-014, INV-022-007, REQ-CUP23-003, REQ-CUP23-004
  */
+import { MONTH_NAMES } from './date-calendar.ts';
 
 /** Versión vigente del aviso (T3281, decisión 1 de Neo); el servidor comunica la suya en `getAssistantStatus` y, si difiere, la interfaz pide recargar. */
 export const ASSISTANT_NOTICE_VERSION = 'ai-1';
@@ -58,24 +59,109 @@ export const questionLabel = (petName: string | null): string => (petName === nu
 export const questionHint = (petName: string | null): string => (petName === null ? 'Elige una mascota arriba para poder escribir.' : `Máximo 500 caracteres. Solo respondo sobre ${petName}: su historial, peso, vacunas y evolución.`);
 export const panelHeading = (scope: AssistantScope, petName: string | null): string => (scope === 'HERD' ? 'Asistente IA de la Manada' : `Pregúntale al asistente sobre ${petName ?? 'tu mascota'}`);
 
-export function quotaLine(remaining: number, limit: number): string {
-  const lead = remaining === 1 ? `Te queda 1 de ${limit} pregunta hoy.` : `Te quedan ${remaining} de ${limit} preguntas hoy.`;
-  return remaining === 0 ? lead : `${lead} Se reinician mañana a las 00:00.`;
+/**
+ * «Tu disponibilidad» (023, T3535, REQ-CUP23-003; prototipo T3531 firmado por Neo): dos filas, «Hoy» y «Este mes», con el mismo patron que Escena (cuanto queda y cuando se renueva, hora de Bogota).
+ * El estado se dice con texto «Agotado», no solo con color. Sin cifras de plataforma ni de otras personas (REQ-CUP23-004).
+ */
+export const AVAILABILITY_TITLE = 'Tu disponibilidad';
+/** Periodo de la cuota personal (`quota.period` de ai-assistant 0.5.2 = `ai.global_quota_period`). */
+export type QuotaPeriod = 'DAY' | 'WEEK' | 'MONTH';
+/** Palabra de ventana W (ai-assistant 0.5.2 (f)): «hoy» | «esta semana» | «este mes». Prohibido «hoy» o «mañana» con periodo distinto de DAY. */
+export const periodWord = (period: QuotaPeriod): string => (period === 'DAY' ? 'hoy' : period === 'WEEK' ? 'esta semana' : 'este mes');
+/** Rotulo de la fila del periodo y primera palabra del titulo del cupo agotado. */
+export const periodLabel = (period: QuotaPeriod): 'Hoy' | 'Esta semana' | 'Este mes' => (period === 'DAY' ? 'Hoy' : period === 'WEEK' ? 'Esta semana' : 'Este mes');
+/** Fecha de reinicio R sin la hora (ai-assistant 0.5.2 (f)): DAY «mañana», WEEK «el lunes», MONTH «el 1 de <mes>» (de `resetsAt`, ver `monthResetLabel`). */
+export function periodResetLabel(period: QuotaPeriod, resetsAt?: string): string {
+  if (period === 'DAY') return 'mañana';
+  if (period === 'WEEK') return 'el lunes';
+  return monthResetLabel(resetsAt ?? '');
+}
+/** Estado D del prototipo T3531 (REQ-CUP23-004): limite de TODA la plataforma alcanzado; sin cifras globales ni de otras personas. Version DAY; ver `globalCapNotice`. */
+export const GLOBAL_CAP_NOTICE = 'El asistente llegó hoy a su límite de consultas para todos. Vuelve mañana a las 00:00.';
+/** Aviso de tope global por periodo (ai-assistant 0.5.2 (f)); DAY es identico a `GLOBAL_CAP_NOTICE`. */
+export const globalCapNotice = (period: QuotaPeriod, resetsLabel: string): string => `El asistente llegó ${periodWord(period)} a su límite de consultas para todos. Vuelve ${resetsLabel} a las 00:00.`;
+/** Aviso de tope global segun la ventana que bloquea (ai-assistant 0.5.3 (i)): W y R salen de `globalCapWindow`; MONTH usa la fecha del mes (`monthResetsLabel`), DAY|WEEK la del periodo. Sin ventana (servidor 0.5.2) cae al periodo de la cuota. */
+export function globalCapNoticeFor(window: QuotaPeriod | null | undefined, quota: Pick<QuotaView, 'period' | 'monthResetsLabel' | 'periodResetsLabel'>): string {
+  const w: QuotaPeriod = window ?? quota.period ?? 'DAY';
+  return globalCapNotice(w, w === 'MONTH' ? quota.monthResetsLabel : (quota.periodResetsLabel ?? periodResetLabel(w)));
+}
+export interface QuotaView {
+  /** Limite por PERIODO (nombre heredado de 0.1.0: con WEEK o MONTH no es diario). */
+  readonly dailyLimit: number;
+  readonly remaining: number;
+  readonly monthlyLimit: number;
+  readonly monthlyRemaining: number;
+  /** «el 1 de enero» (derivado de `monthlyResetsAt` del servidor). */
+  readonly monthResetsLabel: string;
+  /** Ventana de la cuota personal (`quota.period`); ausente = DAY. */
+  readonly period?: QuotaPeriod;
+  /** Reinicio de la ventana del periodo («mañana», «el lunes», «el 1 de enero»); ausente = el del periodo sin fecha. */
+  readonly periodResetsLabel?: string;
+}
+export interface AvailabilityRow {
+  readonly label: 'Hoy' | 'Esta semana' | 'Este mes' | 'Tope del mes';
+  readonly text: string;
+  readonly exhausted: boolean;
+}
+/** `resetsAt` diario del servidor (medianoche de Bogota del dia siguiente, `YYYY-MM-DDT05:00:00.000Z`) -> «el 1 de <mes siguiente>». */
+export function monthResetLabel(dailyResetsAt: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T/.exec(dailyResetsAt);
+  if (match === null) return 'el día 1 del mes siguiente';
+  // Hoy es el dia anterior al reinicio: si el reinicio cae en dia 1, hoy es el ultimo dia del mes anterior y el mes que viene es el del reinicio; si no, es el siguiente. Sin `Date` (REQ-UI-002).
+  const resetMonth = Number(match[2]);
+  const next = Number(match[3]) === 1 ? resetMonth : resetMonth + 1;
+  return `el 1 de ${MONTH_NAMES[(next - 1) % 12]!}`;
+}
+const questionsOf = (n: number): string => (n === 1 ? '1 pregunta' : `${n} preguntas`);
+export function availabilityRows(q: QuotaView): readonly AvailabilityRow[] {
+  const period = q.period ?? 'DAY';
+  const word = periodWord(period);
+  const reset = q.periodResetsLabel ?? periodResetLabel(period);
+  const monthExhausted = q.monthlyRemaining === 0;
+  const periodExhausted = q.remaining === 0;
+  const left = (remaining: number, limit: number): string => `${remaining === 1 ? 'Te queda' : 'Te quedan'} ${remaining} de ${limit} ${limit === 1 ? 'pregunta' : 'preguntas'}`;
+  const label = periodLabel(period);
+  const first: AvailabilityRow = periodExhausted
+    ? { label, text: `Agotado. Hiciste tus ${questionsOf(q.dailyLimit)} de ${word}. Vuelves a preguntar ${reset} a las 00:00.`, exhausted: true }
+    : monthExhausted
+      ? { label, text: `${left(q.remaining, q.dailyLimit)}, pero el límite del mes ya se cumplió.`, exhausted: false }
+      : { label, text: `${left(q.remaining, q.dailyLimit)}. Se renuevan ${reset} a las 00:00.`, exhausted: false };
+  // Con periodo MONTH conviven dos filas de mes: la del tope mensual se rotula «Tope del mes» para no repetir «Este mes» (0.5.2 (g)).
+  const monthLabel = period === 'MONTH' ? 'Tope del mes' : 'Este mes';
+  const month: AvailabilityRow = monthExhausted
+    ? { label: monthLabel, text: `Agotado. Hiciste tus ${questionsOf(q.monthlyLimit)} de este mes. Vuelves a preguntar ${q.monthResetsLabel} a las 00:00.`, exhausted: true }
+    : { label: monthLabel, text: `${left(q.monthlyRemaining, q.monthlyLimit)}. Se renuevan ${q.monthResetsLabel} a las 00:00.`, exhausted: false };
+  return [first, month];
 }
 
-export function quotaExhaustedTexts(scope: AssistantScope, petName: string | null, limit: number): { readonly title: string; readonly body: string; readonly hint: string } {
+/** Cupo mensual agotado (023, T3534/T3535): mismo patron que el diario, con la fecha de renovacion del mes. */
+export function monthlyExhaustedTexts(scope: AssistantScope, petName: string | null, limit: number, resetsLabel: string): { readonly title: string; readonly body: string; readonly hint: string } {
   const history = scope === 'HERD' ? 'el historial de tus mascotas sigue a tu disposición en sus fichas' : `el historial de ${petName ?? 'tu mascota'} sigue a tu disposición en «Historial / archivos»`;
   return {
-    title: 'Hoy ya has hecho todas tus preguntas',
-    body: `El asistente descansa hasta mañana a las 00:00 y entonces vuelves a tener tus ${limit} preguntas. Mientras tanto, ${history}.`,
-    hint: 'Vuelve mañana a partir de las 00:00 para hacer otra pregunta.',
+    title: 'Este mes ya has hecho todas tus preguntas',
+    body: `El asistente descansa hasta ${resetsLabel} a las 00:00 y entonces vuelves a tener tus ${limit} preguntas del mes. Mientras tanto, ${history}.`,
+    hint: `Vuelve ${resetsLabel} a partir de las 00:00 para hacer otra pregunta.`,
   };
 }
 
-export function refusalTexts(petName: string): { readonly answer: string; readonly note: string } {
+export function quotaLine(remaining: number, limit: number, period: QuotaPeriod = 'DAY', resetsLabel: string = periodResetLabel(period)): string {
+  const lead = remaining === 1 ? `Te queda 1 de ${limit} pregunta ${periodWord(period)}.` : `Te quedan ${remaining} de ${limit} preguntas ${periodWord(period)}.`;
+  return remaining === 0 ? lead : `${lead} Se reinician ${resetsLabel} a las 00:00.`;
+}
+
+export function quotaExhaustedTexts(scope: AssistantScope, petName: string | null, limit: number, period: QuotaPeriod = 'DAY', resetsLabel: string = periodResetLabel(period)): { readonly title: string; readonly body: string; readonly hint: string } {
+  const history = scope === 'HERD' ? 'el historial de tus mascotas sigue a tu disposición en sus fichas' : `el historial de ${petName ?? 'tu mascota'} sigue a tu disposición en «Historial / archivos»`;
+  return {
+    title: `${periodLabel(period)} ya has hecho todas tus preguntas`,
+    body: `El asistente descansa hasta ${resetsLabel} a las 00:00 y entonces vuelves a tener tus ${limit} preguntas. Mientras tanto, ${history}.`,
+    hint: `Vuelve ${resetsLabel} a partir de las 00:00 para hacer otra pregunta.`,
+  };
+}
+
+export function refusalTexts(petName: string, period: QuotaPeriod = 'DAY'): { readonly answer: string; readonly note: string } {
   return {
     answer: `De eso no sé, ¡yo solo entiendo de ${petName}! Pregúntame por su peso, sus vacunas o cómo le fue en su última visita, y te ayudo encantado.`,
-    note: 'Esta pregunta no ha gastado ninguna de tus preguntas de hoy.',
+    note: `Esta pregunta no ha gastado ninguna de tus preguntas de ${periodWord(period)}.`,
   };
 }
 
@@ -113,7 +199,7 @@ export function validateDraft(raw: string): DraftCheck {
 }
 export const QUESTION_INVALID_TEXT = 'Escribe una pregunta de hasta 500 caracteres para el asistente.';
 
-export type AskErrorKind = 'UNAVAILABLE' | 'QUOTA' | 'DISABLED' | 'PET_GONE' | 'CONSENT' | 'NOTICE_OUTDATED' | 'FORBIDDEN' | 'QUESTION' | 'RATE_LIMITED';
+export type AskErrorKind = 'UNAVAILABLE' | 'QUOTA' | 'MONTHLY_QUOTA' | 'DISABLED' | 'PET_GONE' | 'CONSENT' | 'NOTICE_OUTDATED' | 'FORBIDDEN' | 'QUESTION' | 'RATE_LIMITED';
 export interface AskErrorView {
   readonly kind: AskErrorKind;
   readonly title: string;
@@ -128,12 +214,16 @@ export interface AskFailure {
 }
 
 /** Mensaje de un fallo al preguntar: sin códigos, cifras del proveedor ni jerga. Lo desconocido cae a «No hemos podido responder ahora». */
-export function askErrorView(failure: AskFailure, petName: string | null, scope: AssistantScope, dailyLimit: number): AskErrorView {
+export function askErrorView(failure: AskFailure, petName: string | null, scope: AssistantScope, dailyLimit: number, monthly?: { readonly limit: number; readonly resetsLabel: string }, window?: { readonly period: QuotaPeriod; readonly resetsLabel: string }): AskErrorView {
   const unavailable: AskErrorView = { kind: 'UNAVAILABLE', title: 'No hemos podido responder ahora', body: 'El asistente no está disponible en este momento. Tu pregunta sigue en el campo; prueba de nuevo en unos minutos.', retry: true };
   switch (failure.code) {
     case 'ERR-AI-QUOTA-EXCEEDED': {
-      const q = quotaExhaustedTexts(scope, petName, dailyLimit);
+      const q = quotaExhaustedTexts(scope, petName, dailyLimit, window?.period ?? 'DAY', window?.resetsLabel);
       return { kind: 'QUOTA', title: q.title, body: q.body, retry: false };
+    }
+    case 'ERR-AI-MONTHLY-QUOTA-EXCEEDED': {
+      const q = monthlyExhaustedTexts(scope, petName, monthly?.limit ?? 0, monthly?.resetsLabel ?? 'el día 1 del mes siguiente');
+      return { kind: 'MONTHLY_QUOTA', title: q.title, body: q.body, retry: false };
     }
     case 'ERR-AI-DISABLED': {
       const d = disabledTexts(scope, petName);

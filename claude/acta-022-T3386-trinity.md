@@ -1,0 +1,23 @@
+# Acta /trinity — Revision de seguridad Bloque G (#28, T3386) — 2026-12-08
+Alcance: commits 5d8e545 y 6b3ec08 (solo lectura, sin cambios de codigo). Veredicto: **APTO CON 1 MEDIA y 2 BAJA** (sin CRIT/ALTA).
+
+## Verificado sin hallazgo
+1. Token solo en ruta; sin `petId` en el cuerpo: `shared-assistant-use-cases.ts:111-114` rechaza cualquier clave distinta de `question`/`turns` (422 igual para cualquier token). Resolucion con `resolveShare` (`shared-view-use-cases.ts:58`), 404 uniforme por `access.fail()` (:149); token valido de otra mascota resuelve solo el alcance de su propio enlace.
+2. INV-022-002: `resolveShare` se ejecuta en CADA pregunta (:140-141) y re-evalua autoridad del creador (`shared-view-use-cases.ts:91-96`, :75, :82).
+3. Cuota 10/dia por hash de token e IP ANTES de resolver (:129-137), para cualquier token (indistinguible); clave = SHA-256 del texto crudo, igual que `resolveShare`, sin variantes de normalizacion que evadan la cuota por token (tope por IP igualmente).
+4. `ai.vet.enabled` apagado => `access.fail()` 404 (:126) y status 404 (:89); sin reintento automatico; tests con `FakeAiAssistant`, `realDriver:false` (spec :28-34), sin Vertex/Gemini.
+5. Inyeccion: pregunta, turnos y resumen pasan por `inertText` y bloques `<DATOS>/<TURNOS>/<PREGUNTA>` (`ai-prompt.ts`); salida esquema cerrado `{answer,refused}`, sin HTML/controles, filtro de eco (`ai-output.ts`). Sin persistencia de texto (solo contadores); logger redacta `/shared/<token>` (`cloud-logging.ts:59,108`); el handler de errores no devuelve mensajes de excepcion.
+6. XSS: respuesta y pregunta como texto React con `whitespace-pre-wrap` (`SharedAssistant.tsx:60-61`); sin `dangerouslySetInnerHTML`; cliente `credentials:'omit'`, `no-referrer`, `no-store`; CSP y cabeceras de `applySharedHeaders` en todas las respuestas.
+7. Consentimiento: flujo anonimo no registra consentimiento; aviso visible siempre antes del campo (`SharedAssistant.tsx:52-58`); 404 oculta la seccion.
+
+## Hallazgos
+- **MEDIA M-1 — Reembolso de cuota por rechazo del modelo sin tope (abuso de costo anonimo).** `shared-assistant-use-cases.ts:186` libera la unidad del token e IP cuando `output.refused`, y el costo se suma (:185). El asistente del dueno limita esto con un contador `REFUSAL` (`ai-assistant-use-cases.ts:194,224`, `refusalCapFor`); el del veterinario no. Un visitante con un token valido puede enviar preguntas que pasen `localGuard` pero el modelo rechace y repetirlas sin agotar las 10/dia; el limitador de `PublicAccess` solo cuenta fallos 404, no exitos. Impacto: elude la cuota de 10, consume el tope global/USD compartido con el dueno (DoS del asistente del dueno y gasto hasta el tope). Mitigacion: contador `vet:*` de tipo REFUSAL con `refusalCapFor(vetDailyQuota)` comprobado antes de consumir (mismo patron del dueno), 429 `ERR-VET-QUOTA-EXCEEDED` al agotarlo. Cambia codigo: requiere revalidacion corta de /oracle.
+- **BAJA B-1 — Costo no contabilizado cuando el proveedor responde pero la salida es invalida.** `:180-183` libera token, IP y global y lanza 503 sin `addCost` aunque `result.ok` fue true (tokens facturados). Un visitante puede inducir salida invalida (JSON roto, eco del prompt) para llamadas gratuitas para la cuota y ocultas para el tope USD. Paridad con el dueno (`ai-assistant-use-cases.ts:210-216`); aqui la superficie es anonima. Mitigacion: `addCost` si `result.ok` aunque `output===null`, y no reembolsar la unidad propia mas de N veces (comparte el contador de M-1).
+- **BAJA B-2 — Rechazo local (`localGuard`) reembolsa sin tope.** `:160-163`: no cuesta modelo, pero cada rechazo escribe auditoria `ACCESS_OK` (`access.ok`, fail-closed) sin limitacion de tasa de exitos: amplificacion de escrituras en BD por un token valido. Mitigacion: contar tambien en el contador de rechazos de M-1.
+- **INFO I-1** El 503 (tope global/USD) y el 200 `refused` solo se alcanzan con token valido, pero el 200 ya distingue token valido de 404; no agrega oraculo. Requiere token de 256 bits, no enumerable.
+- **INFO I-2** `turns` aportados por el cliente son no confiables (respuestas "R:" falsas); mitigado por `inertText`, bloque `<TURNOS>` y regla 1 del sistema; el modelo no tiene herramientas ni acceso a datos fuera del resumen, impacto acotado a la propia mascota del enlace.
+- **INFO I-3** Cuota por IP compartida detras de NAT (diseno D22-09); la IP depende de `trustProxy` de 1 salto ya vigente en 005.
+- **INFO I-4** Tras `release`, `remainingQuota` se recalcula con el maximo de ambos contadores (:65-68): correcto y sin fuga de existencia.
+
+## Gates
+No se ejecuto `test:gate` ni ningun test (revision estatica). Sin commits.

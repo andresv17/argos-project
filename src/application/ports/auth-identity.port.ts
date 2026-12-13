@@ -16,9 +16,13 @@ export interface AuthIdentityRecord {
   readonly providerSubject: string;
   readonly userId: string;
   readonly createdAt: string;
+  /** 023 (D23-20): correo normalizado que entregó Google al vincular o crear la cuenta; único en el sistema (`auth_identities_email_unique`). Ausente en identidades previas sin correo conocido. */
+  readonly email?: string;
 }
 
 export interface AuthIdentityRepositoryPort {
+  /** 023 (REQ-AUT23-007): identidad cuyo correo de Google coincide (sin distinguir mayúsculas), o null; el login por correo acepta también el de Google. */
+  findByEmail(normalizedEmail: string): Promise<AuthIdentityRecord | null>;
   findBySubject(provider: AuthProvider, providerSubject: string): Promise<AuthIdentityRecord | null>;
   listByUser(userId: string): Promise<AuthIdentityRecord[]>;
   /**
@@ -48,6 +52,8 @@ export interface OAuthFlowStateRecord {
   /** USERNAME: `sub` que espera la elección de usuario. DELETE (009): `sub` verificado por Google tras el retorno = MARCA de la prueba de titularidad (`null` mientras no se acredita). */
   readonly pendingSubject: string | null;
   readonly pendingEmail: string | null;
+  /** 023 F (T3633 4B): invitacion por correo (`email_invitations.id`) con la que se inicio un alta con Google; `null`/ausente = flujo normal. Solo un id opaco: ni correo ni token. */
+  readonly invitationId?: string | null;
   readonly createdAt: string;
   readonly expiresAt: string;
   readonly consumedAt: string | null;

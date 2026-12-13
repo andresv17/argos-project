@@ -75,6 +75,11 @@ export function sqliteEmergencyCardRepository(db: SqliteDatabase): EmergencyCard
       const row = byHash.get(tokenHash);
       return row === undefined ? null : toEmergencyCard(row);
     },
+    async lockByTokenHash(tokenHash) {
+      // SQLite serializa a los escritores (un solo candado de base): no hay `FOR UPDATE`; la lectura ya ocurre dentro de la transaccion de escritura.
+      const row = byHash.get(tokenHash);
+      return row === undefined ? null : toEmergencyCard(row);
+    },
     async save(r) {
       upsert.run(r.petId, r.status, r.statusReason, r.statusChangedAt, r.tokenHash, r.tokenRotatedAt, r.consentNoticeVersion, r.consentedByUserId, r.activatedAt, r.lastScannedAt, r.version);
     },

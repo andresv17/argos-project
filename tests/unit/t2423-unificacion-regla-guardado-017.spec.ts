@@ -21,7 +21,12 @@ const QUOTA_KEY = 'scene.global_quota_max';
 
 const setup = () => {
   const state: MemoryState = canonicalState();
-  state.platformParameters = { 'scene.provider_model': { value: MODEL_25, description: 'fixture', updatedAt: WRITTEN } };
+  // Estas pruebas fijan los costos 45 000 y 75 000 (Anexo A) por fila, como lo haria /admin.
+  state.platformParameters = {
+    'scene.provider_model': { value: MODEL_25, description: 'fixture', updatedAt: WRITTEN },
+    'scene.cost_micro_usd.gemini-2.5-flash-image': { value: '45000', description: 'fixture', updatedAt: WRITTEN },
+    'scene.cost_micro_usd.gemini-3.1-flash-image': { value: '75000', description: 'fixture', updatedAt: WRITTEN },
+  };
   const h = createHarness(state);
   const deps: ApplicationDeps = h.deps;
   const rowOf = async (key: string) => h.uow.runInTransaction((r) => r.adminParameters.find(key));

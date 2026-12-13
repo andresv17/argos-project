@@ -5,7 +5,7 @@
  * @implements REQ-UI-001, REQ-UI-002, REQ-UI-007, REQ-PET-004, REQ-CLI5-001, REQ-MAS19-001, REQ-MAS19-003, REQ-UXM20-002, EDGE-022-001, REQ-PUL22-003
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { locatePetContext, parsePetParam, PET_PARAM } from '../pet-deep-link.ts';
 import { useDebouncedValue } from '../use-debounced-value.ts';
 import { ContextSelector, PET_PANEL_ID } from '../components/ContextSelector.tsx';
@@ -33,6 +33,8 @@ import { CarePanel } from '../components/CarePanel.tsx';
 import { ShareLinksPanel } from '../components/ShareLinks.tsx';
 import { createEmergencyApi } from '../emergency-api.ts';
 import { EmergencyCardPanel } from '../components/EmergencyCard.tsx';
+import { PetCardDownload } from '../components/PetCardDownload.tsx';
+import { FinderContactsPanel } from '../components/FinderContactsPanel.tsx';
 import { QrPublicPhotoNotice, ShareMultiPetNotice } from '../components/PetQrNotices.tsx';
 import { ConsultBanner } from '../components/ConsultBanner.tsx';
 import { consultPolicy } from '../consult-policy.ts';
@@ -75,6 +77,11 @@ export function PetsPage(): JSX.Element {
   const [households, setHouseholds] = useState<HouseholdView[]>([]);
   const [householdsLoaded, setHouseholdsLoaded] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const [finderScrollSignal, setFinderScrollSignal] = useState<string | null>(() => (location.hash === '#contactos-qr' ? location.key : null));
+  useEffect(() => {
+    if (location.hash === '#contactos-qr') setFinderScrollSignal(location.key);
+  }, [location.hash, location.key]);
   const [options, setOptions] = useState<ContextOption[]>(contextOptions([]));
   const [contextId, setContextId] = useState(MINE_CONTEXT_ID);
   const [q, setQ] = useState('');
@@ -177,7 +184,9 @@ export function PetsPage(): JSX.Element {
   }, [loadDashboard]);
   // 020 (T2753, REQ-QRF20-004): el titular conoce si el QR de emergencia está encendido para la insignia del hero; el resto de roles (y el contexto Tipi) lee «Perfil activo». Un fallo no rompe la ficha.
   const emergencyClient = useMemo(() => createEmergencyApi(), []);
-  const [emergencyOn, setEmergencyOn] = useState<{ readonly petId: string; readonly on: boolean } | null>(null);
+  // 023 (M-1): SVG del QR recién emitido (solo en memoria, mientras el panel lo muestra); lo entrega `EmergencyCardPanel` por `onIssued`.
+  const [issuedQr, setIssuedQr] = useState<{ readonly petId: string; readonly qrSvg: string } | null>(null);
+  const [emergencyOn, setEmergencyOn] = useState<{ readonly petId: string; readonly on: boolean; readonly deactivated: boolean } | null>(null);
   const emergencyPetId = dashboard !== null && dashboard.myRole === 'OWNER' && contextId === MINE_CONTEXT_ID ? dashboard.profile.id : null;
   const loadEmergencyStatus = useCallback(async (): Promise<void> => {
     if (emergencyPetId === null) {
@@ -186,7 +195,7 @@ export function PetsPage(): JSX.Element {
     }
     try {
       const status = await emergencyClient.getStatus(emergencyPetId);
-      setEmergencyOn({ petId: emergencyPetId, on: status.status === 'ON' });
+      setEmergencyOn({ petId: emergencyPetId, on: status.status === 'ON', deactivated: status.status === 'OFF' && status.statusReason !== null });
     } catch {
       setEmergencyOn(null);
     }
@@ -291,6 +300,7 @@ export function PetsPage(): JSX.Element {
     ).then((foundContextId) => {
       dropParam();
       if (foundContextId === null) {
+        setFinderScrollSignal(null);
         urlTab.reset(); // acta sati §5: una ficha ajena descarta también tab/sub
         setNotice('Ya no tienes acceso a esa mascota.');
         return;
@@ -306,8 +316,8 @@ export function PetsPage(): JSX.Element {
   useEffect(() => {
     if (deepLinkFocus === null || dashboard === null || dashboard.profile.id !== deepLinkFocus) return;
     setDeepLinkFocus(null);
-    document.getElementById('pet-title')?.focus();
-  }, [dashboard, deepLinkFocus]);
+    if (finderScrollSignal === null) document.getElementById('pet-title')?.focus();
+  }, [dashboard, deepLinkFocus, finderScrollSignal]);
 
   const onSelectContext = (rawId: string): void => {
     let id = rawId;
@@ -422,7 +432,7 @@ export function PetsPage(): JSX.Element {
   const isMine = contextId === MINE_CONTEXT_ID;
   const filtered = q.trim() !== '' || species !== '';
   const emptyHint = filtered ? undefined : isMine ? 'Usa «Nueva mascota» para añadir la primera.' : `Quien sea dueño puede asignar mascotas ${HP.al} desde Editar.`;
-  // «Compartir con mi veterinario» (REQ-VET-001, D5-19): el alcance hogar se ofrece solo si el contexto activo es un hogar donde soy propietario o ADMIN y poseo mascotas en él.
+  // «Compartir con veterinario» (REQ-VET-001, D5-19): el alcance hogar se ofrece solo si el contexto activo es un hogar donde soy propietario o ADMIN y poseo mascotas en él.
   // MEDIA-1 (annex §4, §5.3): elegibles = principales propias + co-poseídas ACTIVE (mismo criterio que el servidor).
   const sharePets = user === null ? [] : eligibleSharePets(cards, user.id, coOwnedPetIds);
   const ownedInContext = isMine || user === null ? 0 : sharePets.length;
@@ -431,6 +441,12 @@ export function PetsPage(): JSX.Element {
   // 014, Bloque D: en el contexto de un hogar («Tipi») la ficha es de consulta; en «Mis mascotas» no cambia nada.
   const consult = !isMine && dashboard !== null && user !== null ? consultPolicy(dashboard, { context: 'HOUSEHOLD', viewerUserId: user.id }) : undefined;
   const contextLabel = options.find((o) => o.id === contextId)?.label ?? '';
+  // 023 (T3673, REQ-CAR23-005; M-1): UN solo carné, en su pestaña «Carné» (`?tab=carne`, tras «QR»). Lo ven quienes ven la ficha con acceso (titular, copropietarios, administrador del Tipi y cuidador); el lector y el modo consulta no.
+  // Con la tarjeta de emergencia recién emitida (activar o regenerar) el carné incluye el QR (QR-1); si no, sale sin QR y con la nota.
+  const cardSlot =
+    dashboard !== null && consult === undefined && dashboard.myRole !== 'READER' ? (
+      <PetCardDownload profile={dashboard.profile} age={dashboard.computedAge} qrSvg={issuedQr !== null && issuedQr.petId === dashboard.profile.id ? issuedQr.qrSvg : null} qrCardOff={emergencyOn !== null && emergencyOn.petId === dashboard.profile.id && emergencyOn.deactivated} />
+    ) : undefined;
   // 017 (T2322, REQ-TAB17-001..003, AD-17-08): pestaña y subsección de la ficha en `?tab=`/`?sub=`. Hasta que el panel de ESTA mascota está cargado (se conocen los flags del rol) el estado es «pendiente»;
   // la edición del perfil no entra en la lista (solo oculta pestañas; la URL no se reescribe al editar). `?pet` sigue de un solo uso (D-1 = A).
   const owned = consult === undefined;
@@ -442,6 +458,7 @@ export function PetsPage(): JSX.Element {
           showAlbum: owned,
           showShare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'ADMIN'),
           showQr: owned && qrTabPolicy(dashboard.myRole).showTab,
+          showCard: cardSlot !== undefined,
           showOwners: owned && user !== null && dashboard.myRole === 'OWNER',
           showCare: owned && (dashboard.myRole === 'OWNER' || dashboard.myRole === 'CAREGIVER'),
           editing: false,
@@ -550,7 +567,7 @@ export function PetsPage(): JSX.Element {
               <PetDashboard
                 key={`dashboard-${dashboard.profile.id}`}
                 consult={consult}
-                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id && petTipis.names !== null ? (petTipis.names === '' ? `Sin ${HP.s} asignada` : petTipis.names) : ''}
+                locationLabel={petTipis !== null && petTipis.petId === dashboard.profile.id && petTipis.names !== null ? (petTipis.names === '' ? `Sin ${HP.s} asignado` : petTipis.names) : ''}
                 {...(consult === undefined || !canSeeAlerts(dashboard.myRole) // T2721 (INV-020-002): sin READ_ALERTS el servidor entrega [] y «No hay alergias críticas» sería falso consuelo: se oculta el bloque
                   ? {}
                   : {
@@ -565,6 +582,7 @@ export function PetsPage(): JSX.Element {
                       ),
                     })}
                 dashboard={dashboard}
+                {...(cardSlot === undefined ? {} : { cardSlot })}
                 emergencyCardOn={emergencyOn !== null && emergencyOn.petId === dashboard.profile.id && emergencyOn.on}
                 activeTab={activeTab}
                 onTabChange={onTabChange}
@@ -586,16 +604,18 @@ export function PetsPage(): JSX.Element {
                             key={`edit-${dashboard.profile.id}-v${dashboard.profile.version ?? 1}`}
                             profile={dashboard.profile}
                             canAssign={dashboard.permissions.assignPetToHouseholds}
+                            photoSlot={
+                              <AvatarEditor
+                                key={`avatar-${dashboard.profile.id}`}
+                                petId={dashboard.profile.id}
+                                petName={dashboard.profile.name}
+                                avatarVersion={avatarVersionOf(dashboard.profile)}
+                                avatarFocus={avatarFocusOf(dashboard.profile)}
+                                onChanged={refreshAll}
+                              />
+                            }
                             onSubmit={editPet}
                             onCancel={() => setMode('VIEW')}
-                          />
-                          <AvatarEditor
-                            key={`avatar-${dashboard.profile.id}`}
-                            petId={dashboard.profile.id}
-                            petName={dashboard.profile.name}
-                            avatarVersion={avatarVersionOf(dashboard.profile)}
-                            avatarFocus={avatarFocusOf(dashboard.profile)}
-                            onChanged={refreshAll}
                           />
                           <PetReferenceNote hasAvatar={avatarVersionOf(dashboard.profile) !== null} />
                         </>
@@ -644,7 +664,9 @@ export function PetsPage(): JSX.Element {
                       qrSlot: (
                         <>
                           {qrTabPolicy(dashboard.myRole).showCard && <QrPublicPhotoNotice />}
-                          {qrTabPolicy(dashboard.myRole).showCard && <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} onChanged={() => void loadEmergencyStatus()} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} />}
+                          {qrTabPolicy(dashboard.myRole).showCard && <EmergencyCardPanel key={`qr-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} onChanged={() => void loadEmergencyStatus()} hasPhone={typeof (user as { readonly phone?: string | null } | null)?.phone === 'string'} onIssued={(qrSvg) => setIssuedQr(qrSvg === null ? null : { petId: dashboard.profile.id, qrSvg })} />}
+                          {/* 023 (T3656): contactos que dejo el lector del QR; solo titulares (OWNER). */}
+                          {qrTabPolicy(dashboard.myRole).showCard && <FinderContactsPanel key={`finder-${dashboard.profile.id}`} petId={dashboard.profile.id} petName={dashboard.profile.name} scrollSignal={finderScrollSignal} />}
                           {/* 012, T1676 / 020 (Q-B4): las alergias críticas alimentan solo la ficha pública, así que se editan en la pestaña «QR» (OWNER y ADMIN). */}
                           {qrTabPolicy(dashboard.myRole).showAllergies && <CriticalAllergiesEditor key={`allergies-${dashboard.profile.id}`} petId={dashboard.profile.id} initial={(dashboard.profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies} />}
                         </>

@@ -30,5 +30,3 @@ export function parsePlatformRole(value: unknown): PlatformRole | null {
   }
   return null;
 }
-
-export const isSuperAdmin = (role: PlatformRole): boolean => role === SUPER_ADMIN;

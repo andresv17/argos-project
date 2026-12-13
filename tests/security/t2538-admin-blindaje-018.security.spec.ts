@@ -90,13 +90,13 @@ describe('T2538 [REQ-SEC18-001] (b) CSRF en toda la superficie mutante de /admin
 describe('T2538 [REQ-SEC18-001] (b2) origen ajeno en las mutaciones de /admin (defensa en profundidad, REQ-ADM9-005)', () => {
   // Dos clases (decision A de /architect, claude/architect-018-casoB-2026-12-02.md; INV-ADM15-004, TRI-F-05/23): gobernanza y disputas responden el 403 GENERICO de `/admin` (sin `code`),
   // para que el origen ajeno no se distinga del rol insuficiente; el resto de `admin.routes` responde `ERR-AUTH-CSRF-REJECTED`.
-  const isGeneric = (path: string): boolean => path.startsWith('/api/admin/governance') || path.startsWith('/api/admin/disputes') || path.endsWith('/person-id');
+  const isGeneric = (path: string): boolean => path.startsWith('/api/admin/governance') || path.startsWith('/api/admin/disputes') || path.endsWith('/person-id') || path.endsWith('/deactivate') || path.endsWith('/password-reset'); // 023 (T3579): la clave temporal con step-up `reset_password` esta en admin-governance.routes.ts:40 y responde el mismo 403 generico (sin `code`) que la baja; 023 (T3578): la baja con step-up responde el 403 generico de gobernanza
   const GENERIC_403 = MUTATING.filter((e) => isGeneric(e.path));
   const CSRF_403 = MUTATING.filter((e) => !isGeneric(e.path));
   const codeOf = (r: { json: unknown }): string => (r.json as { code?: string } | undefined)?.code ?? '';
 
-  it('la clasificacion cubre las 11 operaciones de gobernanza y disputas (person-id, step-up de gobernanza, 4 de arbitraje unico y 5+1 de disputas) y deja el resto en la clase CSRF', () => {
-    expect(GENERIC_403.length).toBe(11);
+  it('la clasificacion cubre las 13 operaciones de gobernanza y disputas (baja administrativa y clave temporal de 023, person-id, step-up de gobernanza, 4 de arbitraje unico y 5+1 de disputas) y deja el resto en la clase CSRF', () => {
+    expect(GENERIC_403.length).toBe(13);
     expect(GENERIC_403.length + CSRF_403.length).toBe(MUTATING.length);
   });
 

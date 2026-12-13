@@ -17,7 +17,9 @@ import {
   pendingNoticeMarkers,
   placeholderQuestion,
   quotaExhaustedTexts,
+  availabilityRows,
   quotaLine,
+  monthResetLabel,
   refusalTexts,
   validateDraft,
 } from '../../../src/presentation/web/assistant-view.ts';
@@ -51,10 +53,37 @@ describe('T3270 aviso corto del asistente del VETERINARIO por enlace (sin cambio
 });
 
 describe('T3270 textos aprobados de estado (ficha y Manada)', () => {
-  it('cuota restante', () => {
+  it('cuota restante (asistente del veterinario, sin cambios)', () => {
     expect(quotaLine(6, 10)).toBe('Te quedan 6 de 10 preguntas hoy. Se reinician mañana a las 00:00.');
     expect(quotaLine(0, 10)).toBe('Te quedan 0 de 10 preguntas hoy.');
     expect(quotaLine(1, 1)).toBe('Te queda 1 de 1 pregunta hoy. Se reinician mañana a las 00:00.');
+  });
+
+  it('[T3535] «Tu disponibilidad»: dos filas Hoy y Este mes con el texto firmado en el prototipo T3531', () => {
+    const q = { dailyLimit: 20, remaining: 12, monthlyLimit: 200, monthlyRemaining: 148, monthResetsLabel: 'el 1 de enero' };
+    expect(availabilityRows(q)).toEqual([
+      { label: 'Hoy', text: 'Te quedan 12 de 20 preguntas. Se renuevan mañana a las 00:00.', exhausted: false },
+      { label: 'Este mes', text: 'Te quedan 148 de 200 preguntas. Se renuevan el 1 de enero a las 00:00.', exhausted: false },
+    ]);
+    expect(availabilityRows({ ...q, remaining: 0 })[0]).toEqual({ label: 'Hoy', text: 'Agotado. Hiciste tus 20 preguntas de hoy. Vuelves a preguntar mañana a las 00:00.', exhausted: true });
+    expect(availabilityRows({ ...q, remaining: 9, monthlyRemaining: 0 })).toEqual([
+      { label: 'Hoy', text: 'Te quedan 9 de 20 preguntas, pero el límite del mes ya se cumplió.', exhausted: false },
+      { label: 'Este mes', text: 'Agotado. Hiciste tus 200 preguntas de este mes. Vuelves a preguntar el 1 de enero a las 00:00.', exhausted: true },
+    ]);
+    expect(availabilityRows({ ...q, remaining: 1 })[0]!.text).toBe('Te queda 1 de 20 preguntas. Se renuevan mañana a las 00:00.');
+  });
+
+  it('[T3535] la fecha de renovacion mensual sale del reinicio diario del servidor (hora de Bogota)', () => {
+    expect(monthResetLabel('2026-12-11T05:00:00.000Z')).toBe('el 1 de enero');
+    expect(monthResetLabel('2026-11-06T05:00:00.000Z')).toBe('el 1 de diciembre');
+    expect(monthResetLabel('2026-12-01T05:00:00.000Z')).toBe('el 1 de diciembre'); // hoy es 30 de noviembre
+    expect(monthResetLabel('')).toBe('el día 1 del mes siguiente');
+  });
+
+  it('[T3535] 429 mensual: titulo y mensaje propios, sin codigos', () => {
+    const view = askErrorView({ code: 'ERR-AI-MONTHLY-QUOTA-EXCEEDED', status: 429 }, 'Luna', 'PET', 20, { limit: 200, resetsLabel: 'el 1 de enero' });
+    expect(view).toMatchObject({ kind: 'MONTHLY_QUOTA', title: 'Este mes ya has hecho todas tus preguntas', retry: false });
+    expect(view.body).toBe('El asistente descansa hasta el 1 de enero a las 00:00 y entonces vuelves a tener tus 200 preguntas del mes. Mientras tanto, el historial de Luna sigue a tu disposición en «Historial / archivos».');
   });
 
   it('cuota agotada: remite al historial de la ficha o, en la Manada, a las fichas', () => {

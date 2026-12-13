@@ -56,14 +56,15 @@ describe('registro con la política de contraseña nueva (REQ-UI-005)', () => {
     expect(validateInput('RegisterUserInput', { ...registration, email: 'nueva@example.com' })).toEqual({});
   });
 
-  it('[REQ-UI-005][REQ-AUTH2-001] la pantalla de registro pide usuario, nombre, correo opcional, contraseña con la política nueva y su confirmación', () => {
+  it('[REQ-UI-005][REQ-AUTH2-001] la pantalla de registro pide usuario, nombre, correo obligatorio, contraseña con la política nueva y su confirmación', () => {
     const markup = renderToStaticMarkup(h(MemoryRouter, null, h(SessionProvider, { api: createWebApi(), children: h(RegisterPage) })));
     expect(markup.includes('minúsculas')).toBe(false);
-    for (const text of ['Usuario (letras, números, . _ -)', 'Nombre visible', 'Correo (opcional)', 'Contraseña (10 a 128, con mayúscula, número y símbolo)', 'Confirmar contraseña']) {
+    for (const text of ['Usuario (letras, números, . _ -)', 'Nombre visible', 'Correo', 'Contraseña (10 a 128, con mayúscula, número y símbolo)', 'Confirmar contraseña']) {
       expect(markup.includes(text), text).toBe(true);
     }
     expect(['register-email', 'register-password', 'register-confirmPassword'].map((id) => markup.includes(`id="${id}"`))).toEqual([true, true, true]);
     expect(markup.includes('8 a 128')).toBe(false);
+    expect(markup.includes('Correo (opcional)')).toBe(false);
   });
 });
 

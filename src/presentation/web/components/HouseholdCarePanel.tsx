@@ -7,7 +7,7 @@
  * @implements REQ-CUI17-002, REQ-CUI17-005, SC-017-026
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createCareApi, type CareApi, type CareHouseholdTodayView, type CareOccurrenceView, type MyCareAccessView } from '../care-api.ts';
+import { createCareApi, type CareApi, type CarePhotoApi, type CareHouseholdTodayView, type CareOccurrenceView, type MyCareAccessView } from '../care-api.ts';
 import {
   CARE_LIMITS_NOTICE,
   CARE_NO_REMINDERS_NOTICE,
@@ -40,7 +40,8 @@ import {
 } from '../care-view.ts';
 import { parsePetFilter, writePetFilter } from '../use-url-tab-state.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
-import { LiveRegions, OccurrenceCard, messageOf, useCareActions, type ActionResult, type Pending } from './CareOccurrences.tsx';
+import { LiveRegions, OccurrenceCard, messageOf, useCareActions, type ActionResult, type CardPhoto, type CarePhotoFailureState, type Pending } from './CareOccurrences.tsx';
+import { useCarePhotoApi } from './CarePhoto.tsx';
 import { Button } from './Field.tsx';
 import { CarePurpose } from './CarePurpose.tsx';
 import { CARE_BLOCKS_GAP, CareBlock } from './CareBlock.tsx';
@@ -92,8 +93,12 @@ export interface HouseholdCareViewProps {
   readonly onMoreHistory?: (petId: string) => void;
   readonly onRefresh: () => void;
   readonly onPending: (next: Pending) => void;
-  readonly onLog: (petId: string, occ: CareOccurrenceView, status: 'DONE' | 'SKIPPED', note: string) => Promise<ActionResult>;
+  readonly onLog: (petId: string, occ: CareOccurrenceView, status: 'DONE' | 'SKIPPED', note: string, photo?: File | null) => Promise<ActionResult>;
   readonly onRevert: (petId: string, occ: CareOccurrenceView, reason: string) => Promise<ActionResult>;
+  /** 023 Bloque I (T3696): foto opcional del cuidador; ausentes = sin foto. */
+  readonly photoApi?: CarePhotoApi | null | undefined;
+  readonly photoFailure?: CarePhotoFailureState | null | undefined;
+  readonly cardPhoto?: ((failure: CarePhotoFailureState | null) => CardPhoto | undefined) | undefined;
 }
 
 
@@ -208,7 +213,8 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
                                           busy={props.busy}
                                           pending={props.pending}
                                           onPending={props.onPending}
-                                          onLog={(o, s, note) => props.onLog(group.petId, o, s, note)}
+                                          onLog={(o, s, note, photo) => props.onLog(group.petId, o, s, note, photo)}
+                                          photo={props.cardPhoto?.(props.photoFailure ?? null)}
                                           onRevert={(o, reason) => props.onRevert(group.petId, o, reason)}
                                           petId={group.petId}
                                           errorText={props.actionError !== null && props.actionError.key === key ? props.actionError.text : null}
@@ -227,7 +233,7 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
                 )}
               </CareBlock>
               {groups.length > 0 ? (
-                <RoutineHistoryBlock idPrefix="hcare-history" groups={shown} history={props.history} onToggleHistory={props.onToggleHistory} onToggleSeries={props.onToggleSeries} onRetryHistory={props.onRetryHistory} onMoreHistory={props.onMoreHistory} />
+                <RoutineHistoryBlock idPrefix="hcare-history" groups={shown} history={props.history} onToggleHistory={props.onToggleHistory} onToggleSeries={props.onToggleSeries} onRetryHistory={props.onRetryHistory} onMoreHistory={props.onMoreHistory} photoApi={props.photoApi} />
               ) : null}
             </>
           ) : null}
@@ -238,8 +244,9 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
 }
 
 /** Contenedor: carga, permisos perezosos, filtro y acciones. La API se memoiza (nunca `create*Api()` como valor por defecto de props). */
-export function HouseholdCarePanel({ householdId, petCount, api: apiProp }: { readonly householdId: string; readonly petCount: number | null; readonly api?: CareApi }): JSX.Element {
+export function HouseholdCarePanel({ householdId, petCount, api: apiProp, photoApi: photoApiProp }: { readonly householdId: string; readonly petCount: number | null; readonly api?: CareApi; /** 023 Bloque I: cliente de fotos inyectado (pruebas); sin el, solo con el interruptor de la interfaz encendido (apagado por defecto). */ readonly photoApi?: CarePhotoApi | null }): JSX.Element {
   const api = useMemo(() => apiProp ?? createCareApi(), [apiProp]);
+  const photoApi = useCarePhotoApi(photoApiProp);
   const [today, setToday] = useState<CareHouseholdTodayView | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -314,7 +321,7 @@ export function HouseholdCarePanel({ householdId, petCount, api: apiProp }: { re
     },
     [api, householdId, resolveExtras],
   );
-  const { error, setError, notice, setNotice, busy, pending, setPending, actionError, onLog, onRevert } = useCareActions(api, (onError) => load(onError).then(() => undefined));
+  const { error, setError, notice, setNotice, busy, pending, setPending, actionError, onLog, onRevert, photoFailure, cardPhoto } = useCareActions(api, (onError) => load(onError).then(() => undefined), photoApi);
 
   const skip = petCount === 0;
   useEffect(() => {
@@ -381,6 +388,9 @@ export function HouseholdCarePanel({ householdId, petCount, api: apiProp }: { re
       onPending={setPending}
       onLog={onLog}
       onRevert={onRevert}
+      photoApi={photoApi}
+      photoFailure={photoFailure}
+      cardPhoto={cardPhoto}
     />
   );
 }

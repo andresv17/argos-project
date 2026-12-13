@@ -321,7 +321,7 @@ export const HOUSEHOLD_TABS = [
   { key: 'resumen', label: 'Resumen' },
   { key: 'miembros', label: 'Miembros' },
   { key: 'mascotas', label: 'Mascotas' },
-  { key: 'compartir', label: 'Compartir' },
+  { key: 'compartir', label: 'Compartir con veterinario' },
   { key: 'cuidador', label: 'Modo cuidador' },
   { key: 'album', label: 'Álbum' },
   { key: 'escena', label: 'Escena' },
@@ -365,7 +365,7 @@ export function HouseholdTabs({ householdId, active, onSelect }: { readonly hous
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(tab.key)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`min-h-12 shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white lg:px-2 xl:px-3 ${
+            className={`min-h-12 max-w-full shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 focus-visible:ring-offset-white lg:px-2 xl:px-3 ${
               selected ? 'bg-forest font-semibold text-lime' : 'font-medium text-midnight/70 hover:bg-white'
             }`}
           >
@@ -763,7 +763,7 @@ export function HouseholdsPage(): JSX.Element {
       }
       setSelectedPetIds([]);
       await load(true);
-      setNotice(`${HP.s} «${created.household.name}» creada. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.${assignedSuffix(sent)}`);
+      setNotice(`${HP.s} «${created.household.name}» creado. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.${assignedSuffix(sent)}`);
     },
   });
 
@@ -800,7 +800,7 @@ export function HouseholdsPage(): JSX.Element {
   return (
     <div className="grid min-w-0 gap-4">
       <BackLink to="/">Volver a Mascotas</BackLink>
-      <PortalHero heading={<h1 className={HERO_TITLE}>{HP.p}</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Las manadas son los espacios compartidos donde viven las mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
+      <PortalHero heading={<h1 className={HERO_TITLE}>{HP.p}</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Los tipis son los espacios compartidos donde viven las mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
       <FormError message={error} />
       {notice === null ? null : (
         <StatusBubble variant="success">

@@ -1,0 +1,154 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (foto opcional del cuidador; #112)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO. Foto opcional asociada a una accion de cuidado ya registrada, para cuidador con cuenta (cookie) o con enlace temporal (token en el cuerpo multipart, nunca en la ruta, patron de 015). El cliente reduce la imagen a 2 MiB como maximo y el servidor valida y sanea (sin EXIF/GPS, sin recomprimir pixeles ni libreria de imagenes: NFR-023-003). Tope 2 MiB, 1 foto por accion, opcional, gratis con cuota diaria de 10 fotos por cuenta o enlace y dia. Retencion (D23-12): hasta que termine o se revoque el acceso de cuidador (enlace temporal o acceso de cuenta a esa mascota), o 90 dias, lo que ocurra primero, con purga de fila y objeto. URL firmada de lectura de vida corta. No toca ningun contrato APPROVED: la marca de foto en el historial se resuelve con un listado propio de este contrato (GET /pets/{petId}/care-photos) y la miniatura se muestra a 80 px en el cliente.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, T3692"
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-09; ajustado 2026-12-11 por B1..B4 de Neo en T3692: cliente reduce y servidor valida y sanea; regla de fin para cuenta; cuota 10/dia; listado de fotos en lugar de hasPhoto; multipart acotado; ventana de adjuntar y orden registro->foto). Aditivo; no edita contratos firmados. El estado lo fija solo Neo."
+    traceability: [REQ-FOT23-001, REQ-FOT23-002, REQ-FOT23-003, REQ-FOT23-004, REQ-FOT23-005, INV-023-006, EDGE-023-011]
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+paths:
+  /care-actions/{actionId}/photo:
+    parameters:
+      - { name: actionId, in: path, required: true, description: "id de la fila de registro de cuidado (entryId devuelto al registrar)", schema: { type: string } }
+    put:
+      operationId: attachCareActionPhoto
+      summary: Adjunta la foto de una accion propia recien completada (cuidador con cuenta)
+      description: >
+        Solo la cuenta que registro la accion (performed_by_user_id = sesion) y solo mientras la accion pueda revertirse (ventana canRevertUntil de 012/015; ver x-sdd-derived (c)). Cuerpo binario crudo; el tipo se decide por firma de bytes (magic bytes), no por Content-Type. Antes de aceptar se valida el peso, el tipo, las dimensiones (64..4096 px, 8 MP) y se sanea por lista blanca (sin EXIF/GPS); se comprueba tambien la SALIDA saneada. No hay recompresion en el servidor.
+      requestBody:
+        required: true
+        content:
+          image/jpeg: { schema: { type: string, format: binary } }
+          image/png: { schema: { type: string, format: binary } }
+          image/webp: { schema: { type: string, format: binary } }
+      responses:
+        '200':
+          description: Adjunta; devuelve la fecha de purga
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareActionPhotoAttached' }
+        '401': { description: Sin sesion }
+        '404': { description: Accion inexistente, ajena o fuera de la ventana de adjuntar (uniforme; no distingue causas) }
+        '409': { description: ERR-FOT23-ALREADY-ATTACHED (1 foto por accion; no consume cuota) }
+        '413': { description: ERR-FOT23-TOO-LARGE (mas de 2 MiB tras el saneo; no consume cuota) }
+        '415': { description: ERR-FOT23-UNSUPPORTED-TYPE (firma no JPEG/PNG/WebP, animada o ilegible; no consume cuota) }
+        '429': { description: ERR-FOT23-DAILY-LIMIT (10 fotos por cuenta y dia) o ERR-RATE-LIMITED (limite por IP) }
+    get:
+      operationId: getCareActionPhoto
+      summary: URL firmada de lectura de la foto
+      description: >
+        Lectura para quienes ven el historial de cuidado de la mascota segun los permisos existentes (OWNER, CO_OWNER y miembros del hogar con acceso a la mascota) y para la propia cuenta de cuidador que subio la foto. Un cuidador VIEW_ONLY u otro cuidador no la ve. La URL firmada vive 30..900 s (ARGOS_MEDIA_SIGNED_URL_TTL_SECONDS) y la respuesta lleva Cache-Control: no-store.
+      responses:
+        '200':
+          description: URL firmada vigente; no-store
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareActionPhotoReadUrl' }
+        '401': { description: Sin sesion }
+        '404': { description: Sin foto, purgada, o sin permiso de lectura (uniforme) }
+  /pets/{petId}/care-photos:
+    get:
+      operationId: listCareActionPhotos
+      summary: Fotos vigentes de la mascota (marca de foto del historial, sin URL)
+      description: >
+        Devuelve solo metadatos (sin URL firmada) de las fotos NO purgadas de la mascota, para que el historial del dueno marque cuales entradas tienen foto y pinte la miniatura de 80 px bajo demanda con getCareActionPhoto. Sustituye al campo hasPhoto en el historial: el contrato de cuidado 012/015 esta APPROVED y no se edita; el campo aditivo hasPhoto queda como pendiente de una version futura de ese contrato (ver README). Mismos permisos de lectura que getCareActionPhoto (el cuidador con cuenta solo ve las propias).
+      parameters:
+        - { name: petId, in: path, required: true, schema: { type: string } }
+        - { name: entryIds, in: query, required: false, description: "ids de entradas del historial a consultar, separados por coma (maximo 100); sin el parametro, las 100 fotos mas recientes", schema: { type: string } }
+      responses:
+        '200':
+          description: Lista de fotos vigentes; no-store
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareActionPhotoList' }
+        '401': { description: Sin sesion }
+        '404': { description: Mascota inexistente o sin permiso (uniforme) }
+  /care-links/photo:
+    post:
+      operationId: attachCareActionPhotoByLink
+      summary: Variante por enlace temporal; el token viaja en el cuerpo multipart, no en la ruta
+      description: >
+        Unica ruta del espacio publico /care-links con cuerpo multipart y mayor limite (2 MiB mas sobre de multipart de 16 KiB como maximo); el resto del prefijo conserva JSON de 4 KiB. Lector multipart acotado a los campos token, actionId y photo (campos extra, repetidos o partes sin nombre = 400). Orden de guardas: X-Argos-Request, limite por IP, cabecera Content-Length y tipo multipart/form-data, lectura acotada, token (hash) -> 404 uniforme, limite por token, cuota diaria por enlace, accion propia del enlace y dentro de la ventana de adjuntar, y por ultimo validacion y saneo de la imagen. Sin cookie ni CSRF (patron de 015); la ruta hereda no-store, noindex y no-referrer.
+      security: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, actionId, photo]
+              properties:
+                token: { type: string }
+                actionId: { type: string }
+                photo: { type: string, format: binary }
+      responses:
+        '200':
+          description: Adjunta; devuelve la fecha de purga
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareActionPhotoAttached' }
+        '400': { description: Multipart mal formado, campos faltantes o extra }
+        '404': { description: Uniforme (ERR-ENL15-LINK-NOT-FOUND) para token invalido/vencido/revocado y para accion inexistente, ajena al enlace o fuera de la ventana }
+        '409': { description: ERR-FOT23-ALREADY-ATTACHED (no consume cuota) }
+        '413': { description: ERR-FOT23-TOO-LARGE (cuerpo mayor que el limite o foto mayor de 2 MiB tras el saneo) }
+        '415': { description: Contenido que no es multipart/form-data, o ERR-FOT23-UNSUPPORTED-TYPE para la imagen }
+        '429': { description: ERR-FOT23-DAILY-LIMIT (10 fotos por enlace y dia) o ERR-RATE-LIMITED (limites por IP o por token) }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+  schemas:
+    CareActionPhotoAttached:
+      type: object
+      additionalProperties: false
+      required: [actionId, purgeAfter]
+      properties:
+        actionId: { type: string }
+        purgeAfter: { type: string, format: date-time, description: "menor entre el fin o revocacion del acceso de cuidador y creacion + 90 dias; la UI la usa para el aviso de retencion" }
+    CareActionPhotoReadUrl:
+      type: object
+      additionalProperties: false
+      required: [url, expiresAt, purgeAfter]
+      properties:
+        url: { type: string }
+        expiresAt: { type: string, format: date-time }
+        purgeAfter: { type: string, format: date-time }
+    CareActionPhotoList:
+      type: object
+      additionalProperties: false
+      required: [photos]
+      properties:
+        photos:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [actionId, uploadedBy, createdAt, purgeAfter]
+            properties:
+              actionId: { type: string }
+              uploadedBy: { type: string, enum: [ACCOUNT, LINK], description: "origen generico; sin nombres de cuentas ajenas ni datos del enlace (INV-ENL15-009)" }
+              createdAt: { type: string, format: date-time }
+              purgeAfter: { type: string, format: date-time }
+x-sdd-derived:
+  - "(a) Cache-Control: no-store en /api/care-links/** (015) y en las respuestas de lectura de este contrato. Sin listener pageshow (INV-AUTH2-002)."
+  - "(b) Regla de fin (D23-12, B2a): purgeAfter = menor entre createdAt + 90 dias y el fin del acceso de cuidador que autorizo la subida. Con enlace: el menor entre vencimiento y revocacion del enlace. Con cuenta (sin enlace): la revocacion del acceso de cuidador de esa cuenta a esa mascota o su care_until si lo tiene; sin fecha de fin, solo los 90 dias. Al revocar el acceso o el enlace, purgeAfter se recalcula a la hora de la revocacion y el barrido borra fila y objeto juntos (cola media_deletion_queue). La baja de la cuenta del cuidador o el borrado de la mascota borran en cascada (INV-023-006). Una segunda foto para la misma accion responde 409."
+  - "(c) Ventana de adjuntar (B-3): solo mientras la accion pueda revertirse (canRevertUntil del registro, CARE_LOG_UNDO_MINUTES de 012/015); pasada la ventana, 404 uniforme. No se crea una constante nueva."
+  - "(d) Cuota diaria (B2b): 10 fotos aceptadas por cuenta (user:<id>) o por enlace (link:<id>) y dia civil de America/Bogota; el valor 10 es parametro de plataforma/feature-023-limits, nunca literal en la ruta (INV-ARCH-006). Cuenta solo las subidas aceptadas: 409, 413 y 415 no consumen cupo. Contador propio sin PII con barrido a los 2 dias (patron pet_finder_contact_daily). Error ERR-FOT23-DAILY-LIMIT (429, catalogo 0.2.6 APPROVED)."
+  - "(e) Sin recompresion en servidor (B1, NFR-023-003): el cliente reduce por canvas hasta 2 MiB y lado mayor 2048; el servidor valida (peso, firma, dimensiones 64..4096 px y 8 MP), sanea por lista blanca (sin EXIF/GPS) y rechaza con 413 lo que supere 2 MiB. Sin libreria nueva."
+  - "(f) Clave de medios nueva (B3): prefijo care/<petId>/photo/<objectId>, a anadir a media-keys, guardas de adaptadores y conciliacion de huerfanos (T3693). La tabla propia no es pet_media: la foto del cuidador no cuenta en el album ni en la cuota del dueno."
+  - "(g) Orden registro->foto (B4): la foto se adjunta DESPUES del registro, porque actionId es el id del registro. Si la subida falla, la UI no da la tarea por hecha: ofrece Reintentar, Marcar sin foto (el registro ya existe y se conserva) o Cancelar (revierte el registro con la reversion existente de 012/015 dentro de canRevertUntil). El servidor no cambia ni el registro ni sus avisos por la foto; el aviso al dueno de la tarea hecha sale con el registro (pendiente de decision de Neo, ver README)."
+  - "(h) Textos de pantalla (B4): se llama foto, nunca evidencia; miniatura de 80 px en el historial, ampliable; camara directa y galeria. Aviso de retencion para el cuidador CON CUENTA: [TEXTO-RAMA] (lo redacta /rama); para enlace: Se borra sola cuando termine tu enlace o en 90 dias."
+  - "(i) Fuera de alcance: borrado de la foto por el dueno antes del plazo (backlog); plan anual de fotos (D23-12 diferido)."

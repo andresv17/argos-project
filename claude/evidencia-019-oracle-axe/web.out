@@ -1,0 +1,203 @@
+  OK    web login@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web login@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=21
+  OK    web login@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web login@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web login@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web login@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=22
+  OK    foco web login: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web login: animaciones infinitas activas=0 transiciones transform/all=8 (informativo)
+  OK    web register@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web register@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=21
+  OK    web register@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web register@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web register@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web register@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=22
+  OK    foco web register: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web register: animaciones infinitas activas=0 transiciones transform/all=10 (informativo)
+  OK    web elige-usuario@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web elige-usuario@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=20
+  OK    web elige-usuario@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web elige-usuario@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web elige-usuario@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web elige-usuario@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=21
+  OK    foco web elige-usuario: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web elige-usuario: animaciones infinitas activas=0 transiciones transform/all=1 (informativo)
+  OK    web estado pendiente@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web estado pendiente@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=15
+  OK    web estado pendiente@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado pendiente@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado pendiente@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web estado pendiente@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=17
+  OK    foco web estado pendiente: 10 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web estado pendiente: animaciones infinitas activas=0 transiciones transform/all=1 (informativo)
+  OK    web estado rechazada@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web estado rechazada@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=15
+  OK    web estado rechazada@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado rechazada@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web estado rechazada@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web estado rechazada@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=17
+  OK    foco web estado rechazada: 10 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web estado rechazada: animaciones infinitas activas=0 transiciones transform/all=1 (informativo)
+  OK    web terminos@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web terminos@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    web terminos@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web terminos@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web terminos@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web terminos@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    foco web terminos: 8 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web terminos: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    web privacidad@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web privacidad@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    web privacidad@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web privacidad@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web privacidad@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web privacidad@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=14
+  OK    foco web privacidad: 8 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web privacidad: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    web acerca-de@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web acerca-de@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=20
+  OK    web acerca-de@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web acerca-de@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web acerca-de@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web acerca-de@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=20
+  OK    foco web acerca-de: 6 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web acerca-de: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    web publico emergencia QR@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web publico emergencia QR@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=21
+  OK    web publico emergencia QR@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico emergencia QR@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico emergencia QR@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web publico emergencia QR@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=21
+  OK    foco web publico emergencia QR: 0 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web publico emergencia QR: animaciones infinitas activas=0 transiciones transform/all=1 (informativo)
+  OK    web publico cuidador@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web publico cuidador@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=19
+  OK    web publico cuidador@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico cuidador@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web publico cuidador@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web publico cuidador@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=19
+  OK    foco web publico cuidador: 0 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web publico cuidador: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    web publico ficha compartida@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.min-w-0
+  OK    axe web publico ficha compartida@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=23
+  OK    web publico ficha compartida@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.min-w-0
+  OK    web publico ficha compartida@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.min-w-0
+  OK    web publico ficha compartida@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.min-w-0
+  OK    axe web publico ficha compartida@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=23
+  OK    foco web publico ficha compartida: 6 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web publico ficha compartida: animaciones infinitas activas=0 transiciones transform/all=0 (informativo)
+  OK    web mascotas@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.isolate.col-span-2
+  OK    axe web mascotas@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=33
+  OK    web mascotas@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.isolate.col-span-2
+  OK    web mascotas@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.isolate.col-span-2
+  OK    web mascotas@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.isolate.col-span-2
+  OK    axe web mascotas@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=32
+  OK    foco web mascotas: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web mascotas: animaciones infinitas activas=0 transiciones transform/all=17 (informativo)
+  OK    web alta mascota@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web alta mascota@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=33
+  OK    web alta mascota@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web alta mascota@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web alta mascota@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web alta mascota@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=32
+  OK    foco web alta mascota: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web alta mascota: animaciones infinitas activas=0 transiciones transform/all=9 (informativo)
+  OK    web album@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    axe web album@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    web album@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web album@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web album@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    axe web album@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    foco web album: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web album: animaciones infinitas activas=0 transiciones transform/all=7 (informativo)
+  OK    web resumen clinico@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 div.min-w-0.overflow-hidden.rounded-[2rem]|header.relative.isolate.min-w-0
+  OK    axe web resumen clinico@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    web resumen clinico@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.min-w-0
+  OK    web resumen clinico@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.min-w-0
+  OK    web resumen clinico@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 header.relative.isolate.min-w-0
+  OK    axe web resumen clinico@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    foco web resumen clinico: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web resumen clinico: animaciones infinitas activas=0 transiciones transform/all=7 (informativo)
+  OK    web tipis resumen@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis resumen@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    web tipis resumen@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis resumen@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis resumen@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis resumen@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco web tipis resumen: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis resumen: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    web tipis mascotas@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis mascotas@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    web tipis mascotas@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis mascotas@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis mascotas@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis mascotas@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco web tipis mascotas: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis mascotas: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    web tipis compartir@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis compartir@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    web tipis compartir@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis compartir@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis compartir@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis compartir@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco web tipis compartir: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis compartir: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    web tipis modo cuidador@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis modo cuidador@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    web tipis modo cuidador@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis modo cuidador@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis modo cuidador@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis modo cuidador@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco web tipis modo cuidador: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis modo cuidador: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    web tipis album@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis album@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    web tipis album@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis album@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis album@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis album@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=28
+  OK    foco web tipis album: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis album: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    web tipis escena@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis escena@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=29
+  OK    web tipis escena@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis escena@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis escena@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis escena@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=29
+  OK    foco web tipis escena: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis escena: animaciones infinitas activas=0 transiciones transform/all=14 (informativo)
+  OK    web tipis miembros@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis miembros@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=31
+  OK    web tipis miembros@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis miembros@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    web tipis miembros@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=2 section.relative.mb-8.flex|form.relative.grid.min-w-0
+  OK    axe web tipis miembros@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=31
+  OK    foco web tipis miembros: 11 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web tipis miembros: animaciones infinitas activas=0 transiciones transform/all=16 (informativo)
+  OK    web respaldo@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    axe web respaldo@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    web respaldo@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web respaldo@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web respaldo@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    axe web respaldo@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=26
+  OK    foco web respaldo: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web respaldo: animaciones infinitas activas=0 transiciones transform/all=11 (informativo)
+  OK    web perfil@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    axe web perfil@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=30
+  OK    web perfil@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web perfil@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    web perfil@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=1 section.relative.mb-8.flex
+  OK    axe web perfil@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=30
+  OK    foco web perfil: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web perfil: animaciones infinitas activas=0 transiciones transform/all=7 (informativo)
+  OK    web solicitudes@320: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web solicitudes@320: serias/criticas=0 moderadas/menores=0 reglas_pasadas=24
+  OK    web solicitudes@768: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web solicitudes@1024: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    web solicitudes@1280: overflowX=0 fuera=0 titulos_desbordados=0 recortes_no_ellipsis=0
+  OK    axe web solicitudes@1280: serias/criticas=0 moderadas/menores=0 reglas_pasadas=24
+  OK    foco web solicitudes: 12 elementos recorridos con Tab, sin indicador=0
+  OK    reduced-motion web solicitudes: animaciones infinitas activas=0 transiciones transform/all=7 (informativo)
+## Resumen: pantallas=25 con_desborde=0 con_titulo_desbordado=0 con_recortes_no_ellipsis=52
+## Resumen: pantallas=25 axe_serias_criticas=0 axe_moderadas_menores=0 foco_sin_indicador=0 reduced_motion_infinitas=0
+WEB_RC=0

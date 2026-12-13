@@ -192,9 +192,9 @@ test('[SC-017-028][REQ-ADM17-008..011] /admin Parametros: h2 «Parametros», tre
   await openParameterBlocks(adminPage);
   for (let i = 0; i < n; i += 1) await expect(toggles.nth(i)).toHaveAttribute('aria-expanded', 'true');
   await expect(adminPage.getByLabel('Máximo de fotos por mascota')).toBeVisible();
-  // Acordeones de Limites (cuatro) tambien plegados al inicio.
+  // Acordeones de Limites (cinco) tambien plegados al inicio.
   const limitToggles = limits.locator('button[id^="lim-block-"][id$="-btn"]');
-  await expect(limitToggles).toHaveCount(4);
+  await expect(limitToggles).toHaveCount(5);
   await expect(limitToggles.first()).toHaveAttribute('aria-expanded', 'false');
   await limitToggles.first().click();
   await expect(limitToggles.first()).toHaveAttribute('aria-expanded', 'true');
@@ -207,7 +207,7 @@ test('[SC-017-030][REQ-UXC17-005][REQ-UXC17-006] descripciones homogeneas arriba
   await userPage.goto('/');
   await expect(userPage.getByRole('heading', { name: 'Luna', level: 2 })).toBeVisible();
   // Compartir (ficha).
-  await userPage.getByRole('tab', { name: 'Compartir', exact: true }).click();
+  await userPage.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
   const share = userPage.getByRole('region', { name: 'Para qué sirve compartir con tu veterinario' });
   await expect(share).toBeVisible();
   await expect(share).toContainText('Compartir sirve para que tu veterinario consulte la información de Luna sin necesitar cuenta.');
@@ -234,8 +234,8 @@ test('[SC-017-030][REQ-UXC17-005][REQ-UXC17-006] descripciones homogeneas arriba
   const scene = userPage.getByRole('region', { name: 'Para qué sirve la escena' });
   await expect(scene).toBeVisible({ timeout: 20_000 });
   await expect(scene).toContainText('Para crearla enviamos imágenes a un servicio de inteligencia artificial de terceros');
-  const mine = userPage.getByRole('region', { name: 'Mi Manada' });
-  expect((await scene.boundingBox())!.y, 'la descripcion va antes de «Mi Manada»').toBeLessThan((await mine.boundingBox())!.y);
+  const mine = userPage.getByRole('region', { name: 'Mi Tipi' });
+  expect((await scene.boundingBox())!.y, 'la descripcion va antes de «Mi Tipi»').toBeLessThan((await mine.boundingBox())!.y);
 });
 
 test('[SC-017-031][REQ-PRF17-004..006][EDGE-017-030] Mi perfil: tres grupos sin «Legal y acerca de»; ?tab=legal normaliza a Datos con replace', async () => {
@@ -296,7 +296,7 @@ for (const width of VIEWPORT_WIDTHS) {
     // Ficha: Compartir, Archivos, Modo cuidador.
     await userPage.goto('/');
     await expect(userPage.getByRole('heading', { name: 'Luna', level: 2 })).toBeVisible();
-    await userPage.getByRole('tab', { name: 'Compartir', exact: true }).click();
+    await userPage.getByRole('tab', { name: 'Compartir con veterinario', exact: true }).click();
     await expect(userPage.getByRole('region', { name: 'Para qué sirve compartir con tu veterinario' })).toBeVisible();
     await noHScroll(userPage, `compartir ${width}`);
     expect(await axeSerious(userPage), `axe Compartir ${width}`).toEqual([]);

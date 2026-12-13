@@ -94,7 +94,7 @@ describe('T1247 [REQ-APR9-005] [EDGE-009-039] GET /api/admin/registrations: list
     expect(page.items.map((i) => i['username'])).toEqual(['primera', 'segunda']);
     expect(page.items.map((i) => i['registrationId'])).toEqual([first, second]);
     expect(page.items.map((i) => i['method'])).toEqual(['PASSWORD', 'GOOGLE']);
-    for (const item of page.items) expect(Object.keys(item).sort()).toEqual(['method', 'registrationId', 'requestedAt', 'username']);
+    for (const item of page.items) expect(Object.keys(item).sort()).toEqual(['emailVerified', 'method', 'registrationId', 'requestedAt', 'username']); // 023 F (T3812): +emailVerified; invitedBy solo si vino de invitacion
     expect(page.nextCursor).toBeNull();
     expect(r.text).not.toContain('example.test');
     expect(r.text).not.toMatch(/passwordHash|password_hash|argon2/i);

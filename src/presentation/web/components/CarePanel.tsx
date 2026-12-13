@@ -15,6 +15,7 @@ import {
   type CareTodayView,
   type CaregiverAccessView,
   type CaregiverLevel,
+  type CarePhotoApi,
   type DoseUnit,
   type MyCareAccessView,
   type RoutineInput,
@@ -46,6 +47,7 @@ import {
   routineQuota,
 } from '../care-view.ts';
 import { LiveRegions, OccurrenceCard, TEXTAREA_CLASS, focusId, messageOf, useCareActions } from './CareOccurrences.tsx';
+import { useCarePhotoApi } from './CarePhoto.tsx';
 import { createCareLinkApi, type CareLinkOptInView } from '../care-link-api.ts';
 import { optInBadge, optInVersionedNotice } from '../care-link-view.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
@@ -97,7 +99,7 @@ export function RoutineLimits({ routines, id }: { readonly routines: readonly Ca
 }
 
 /** «Hoy»: pendientes del día. */
-function TodaySection({ api, petId, petName, access, refreshKey, onDate }: { readonly api: CareApi; readonly petId: string; readonly petName: string; readonly access: MyCareAccessView; readonly refreshKey: number; /** Fecha civil de hoy (Bogotá) al cargarla: alimenta la nota de hora de la finalidad y el historial. */ readonly onDate: (date: string) => void }): JSX.Element {
+function TodaySection({ api, photoApi, petId, petName, access, refreshKey, onDate }: { readonly api: CareApi; /** 023 Bloque I: cliente de fotos o `null` (sin foto). */ readonly photoApi: CarePhotoApi | null; readonly petId: string; readonly petName: string; readonly access: MyCareAccessView; readonly refreshKey: number; /** Fecha civil de hoy (Bogotá) al cargarla: alimenta la nota de hora de la finalidad y el historial. */ readonly onDate: (date: string) => void }): JSX.Element {
   const [today, setToday] = useState<CareTodayView | null>(null);
   const [routines, setRoutines] = useState<readonly CareRoutineView[] | null>(null);
   const load = useCallback(async (onError: (message: string) => void): Promise<void> => {
@@ -113,7 +115,7 @@ function TodaySection({ api, petId, petName, access, refreshKey, onDate }: { rea
       setRoutines(null); // sin la línea «Próxima»: los pendientes de hoy siguen funcionando
     }
   }, [api, petId]);
-  const { error, setError, notice, busy, pending, setPending, actionError, onLog, onRevert } = useCareActions(api, load);
+  const { error, setError, notice, busy, pending, setPending, actionError, onLog, onRevert, photoFailure, cardPhoto } = useCareActions(api, load, photoApi);
   useEffect(() => {
     void load(setError);
   }, [load, setError, refreshKey]);
@@ -141,7 +143,7 @@ function TodaySection({ api, petId, petName, access, refreshKey, onDate }: { rea
               <h4 className="text-sm font-semibold tabular-nums text-slate-900">{group.time}</h4>
               <ul className="grid min-w-0 gap-2">
                 {group.items.map((occ) => (
-                  <OccurrenceCard key={`${occ.routineId}|${occ.occurrenceTime}`} occ={occ} access={access} busy={busy} pending={pending} onPending={setPending} onLog={(o, status, note) => onLog(petId, o, status, note)} onRevert={(o, reason) => onRevert(petId, o, reason)} petId={petId} errorText={actionError !== null && actionError.key === `${occ.routineId}|${occ.occurrenceTime}` ? actionError.text : null} />
+                  <OccurrenceCard key={`${occ.routineId}|${occ.occurrenceTime}`} occ={occ} access={access} busy={busy} pending={pending} onPending={setPending} onLog={(o, status, note, photo) => onLog(petId, o, status, note, photo)} onRevert={(o, reason) => onRevert(petId, o, reason)} photo={cardPhoto(photoFailure)} petId={petId} errorText={actionError !== null && actionError.key === `${occ.routineId}|${occ.occurrenceTime}` ? actionError.text : null} />
                 ))}
               </ul>
             </div>
@@ -559,8 +561,9 @@ function AccessSection({ api, petId }: { readonly api: CareApi; readonly petId: 
 }
 
 /** Pestaña «Modo cuidador» de una mascota. */
-export function CarePanel({ petId, petName }: { readonly petId: string; readonly petName: string }): JSX.Element {
+export function CarePanel({ petId, petName, photoApi: photoApiProp }: { readonly petId: string; readonly petName: string; /** 023 Bloque I: cliente de fotos inyectado (pruebas); sin el, solo con el interruptor de la interfaz encendido (apagado por defecto). */ readonly photoApi?: CarePhotoApi | null }): JSX.Element {
   const api = useMemo(() => createCareApi(), []);
+  const photoApi = useCarePhotoApi(photoApiProp);
   const linkApi = useMemo(() => createCareLinkApi(), []);
   const [access, setAccess] = useState<MyCareAccessView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -609,8 +612,8 @@ export function CarePanel({ petId, petName }: { readonly petId: string; readonly
             <p>{`${CARE_LIMITS_NOTICE}.`}</p>
             <p>{CARE_NO_REMINDERS_NOTICE}</p>
           </CarePurpose>
-          <TodaySection api={api} petId={petId} petName={petName} access={access} refreshKey={refreshKey} onDate={setTodayDate} />
-          <RoutineHistoryBlock idPrefix={`care-history-${petId}`} groups={[{ petId, petName }]} history={routineHistory.history} onToggleHistory={routineHistory.onToggleHistory} onToggleSeries={routineHistory.onToggleSeries} onRetryHistory={routineHistory.onRetryHistory} onMoreHistory={routineHistory.onMoreHistory} />
+          <TodaySection api={api} photoApi={photoApi} petId={petId} petName={petName} access={access} refreshKey={refreshKey} onDate={setTodayDate} />
+          <RoutineHistoryBlock idPrefix={`care-history-${petId}`} groups={[{ petId, petName }]} history={routineHistory.history} onToggleHistory={routineHistory.onToggleHistory} onToggleSeries={routineHistory.onToggleSeries} onRetryHistory={routineHistory.onRetryHistory} onMoreHistory={routineHistory.onMoreHistory} photoApi={photoApi} />
           {/* T2818 (REQ-CLI20-007): sin mensaje, las regiones vivas quedan fuera del flujo (`sr-only`) para no añadir huecos entre tarjetas (cada hijo de la rejilla suma un `gap`). */}
           <div className={historyNotice === null ? 'sr-only' : 'grid min-w-0'}>
             <LiveRegions error={null} notice={historyNotice} />

@@ -4,6 +4,10 @@
  * @implements INV-ARCH-004
  */
 
+import { SendNovedadesNoticeUseCase } from '../../../application/use-cases/novedades-notice.ts';
+import { ResetAdministratorsQuotaUseCase } from '../../../application/use-cases/admin-administrators-quota-reset-use-cases.ts';
+import { AdminResetUserPasswordUseCase, GetAdminUserUseCase, ListAcceptedSignupsUseCase, ListAdminUsersUseCase, ResetUserQuotaUseCase, RevokeUserSessionsUseCase, UnlockUserAccountUseCase } from '../../../application/use-cases/admin-users-use-cases.ts';
+import { DeactivateUserUseCase } from '../../../application/use-cases/admin-user-deactivation-use-case.ts';
 import { ChangeAdminPasswordUseCase, CreatePasswordAdminUseCase, CreateRootCredentialUseCase, ListPasswordAdminsUseCase, PasswordLoginAdminUseCase, SetPasswordAdminStatusUseCase } from '../../../application/use-cases/admin-credential-use-cases.ts';
 import {
   DeleteAdminOwnAvatarUseCase,
@@ -32,12 +36,12 @@ import { AuthorizeGovernanceStepUpUseCase, ListAdministratorPersonsUseCase, SetA
 import { ListAdminParametersUseCase, ResetAdminSceneQuotaUseCase, UpdateAdminParameterUseCase } from '../../../application/use-cases/admin-parameter-use-cases.ts';
 import { ListSceneLimitsUseCase, PreviewSceneLimitUseCase, UpdateSceneLimitUseCase } from '../../../application/use-cases/scene-limits-use-cases.ts';
 import { CountPendingRegistrationsUseCase, DecideRegistrationUseCase, ListPendingRegistrationsUseCase } from '../../../application/use-cases/admin-registration-use-cases.ts';
-import { ChangePasswordUseCase, DeleteAccountUseCase, UpdateProfileUseCase } from '../../../application/use-cases/account-use-cases.ts';
+import { ChangePasswordUseCase, ChangeTemporaryPasswordUseCase, DeleteAccountUseCase, SetBirthDateUseCase, SetPrimaryEmailUseCase, UpdateProfileUseCase } from '../../../application/use-cases/account-use-cases.ts';
 import { DeleteAccountWithGoogleUseCase, StartAccountDeletionReauthUseCase } from '../../../application/use-cases/account-google-deletion-use-cases.ts';
 import { DeleteAvatarUseCase, GetAvatarUseCase, PatchAvatarFocusUseCase, PutAvatarUseCase } from '../../../application/use-cases/avatar-use-cases.ts';
 import { AssignPetsToHouseholdUseCase, AssignPetToHouseholdUseCase, ListPetAssignmentsUseCase, UnassignPetFromHouseholdUseCase } from '../../../application/use-cases/assignment-use-cases.ts';
 import { AuthenticateRequestUseCase, GetCurrentSessionUseCase, LoginUseCase, LogoutUseCase, RegisterUserUseCase } from '../../../application/use-cases/auth-use-cases.ts';
-import { ChooseGoogleUsernameUseCase, CompleteGoogleLoginUseCase, StartGoogleLinkUseCase, StartGoogleLoginUseCase } from '../../../application/use-cases/google-auth-use-cases.ts';
+import { ChooseGoogleUsernameUseCase, CompleteGoogleLoginUseCase, StartGoogleInviteUseCase, StartGoogleLinkUseCase, StartGoogleLoginUseCase } from '../../../application/use-cases/google-auth-use-cases.ts';
 import { ExportBackupUseCase, ImportBackupUseCase, PreviewBackupImportUseCase } from '../../../application/use-cases/backup-use-cases.ts';
 import {
   CancelHouseholdInvitationUseCase,
@@ -55,7 +59,9 @@ import {
   SearchInviteesUseCase,
   TransferHouseholdOwnershipUseCase,
 } from '../../../application/use-cases/household-use-cases.ts';
+import { GetNotificationEmailPreferencesUseCase, PutNotificationEmailPreferencesUseCase } from '../../../application/use-cases/notification-email-preferences.ts';
 import { GetNotificationPreferencesUseCase, GetNotificationSummaryUseCase, ListNotificationsUseCase, MarkAllNotificationsReadUseCase, MarkNotificationReadUseCase, PutNotificationPreferencesUseCase } from '../../../application/use-cases/notification-use-cases.ts';
+import { AttachCareActionPhotoUseCase, GetCareActionPhotoUseCase, ListCareActionPhotosUseCase } from '../../../application/use-cases/care-action-photo-use-cases.ts';
 import { DeleteUserAvatarUseCase, GetUserAvatarMetaUseCase, GetUserAvatarUseCase, PatchUserAvatarFocusUseCase, PutUserAvatarUseCase } from '../../../application/use-cases/user-avatar-use-cases.ts';
 import { DeleteMediaUseCase, GetAlbumLimitsUseCase, GetMediaAccessUseCase, ListMediaUseCase, UploadMediaUseCase } from '../../../application/use-cases/media-use-cases.ts';
 import { CreateAdminSuggestionOperatorUseCase, DeleteAdminSuggestionOperatorUseCase, GetAdminSuggestionsHeaderUseCase, ListAdminSuggestionOperatorsUseCase, PutAdminSuggestionOperatorPhotoUseCase, PutAdminSuggestionsHeaderPhotoUseCase, UpdateAdminSuggestionOperatorUseCase } from '../../../application/use-cases/admin-suggestion-operators-use-cases.ts';
@@ -136,6 +142,12 @@ import { ADMIN_DELEGATE_ACTIVE_LIMIT, ADMIN_DELEGATE_INVITATION_TTL_HOURS, ADMIN
 import { INVITEE_SEARCH_LIMITS } from '../../config/invitee-search-config.ts';
 import { InviteeSearchRateLimiter } from '../invitee-search-rate-limit.ts';
 import { CancelSentCoOwnerInvitationUseCase, ListSentCoOwnerInvitationsUseCase, ListSentHouseholdInvitationsUseCase, SearchPetCoOwnerInviteesUseCase } from '../../../application/use-cases/invitations-sent-use-cases.ts';
+import { ListEmailInvitationsUseCase, ResendEmailInvitationUseCase, RevokeEmailInvitationUseCase, SendEmailInvitationUseCase, ValidateInvitationTokenUseCase } from '../../../application/use-cases/email-invitation-use-cases.ts';
+import { RequestOwnEmailVerificationUseCase, ResendEmailVerificationUseCase, VerifyEmailUseCase } from '../../../application/use-cases/email-verification-use-cases.ts';
+import { ConfirmPasswordResetUseCase, RequestPasswordResetUseCase } from '../../../application/use-cases/password-reset-use-cases.ts';
+import { KeyedHourLimiter } from '../keyed-hour-limiter.ts';
+import { GetEmailSubscriptionsUseCase, PutEmailSubscriptionsUseCase, ReceiveEmailProviderEventUseCase, UnsubscribeUseCase, ValidateUnsubscribeTokenUseCase } from '../../../application/use-cases/email-lists.ts';
+import { EmailInvitationIpLimiter } from '../email-invitation-rate-limit.ts';
 import type { ApplicationDeps } from '../../../application/use-cases/use-case-support.ts';
 
 /** Cifras de los delegados de `/admin` (feature 011, INV-ARCH-006): viven solo en `app-config.ts` y la composición las inyecta a la capa de aplicación. */
@@ -149,7 +161,28 @@ export function createUseCases(baseDeps: ApplicationDeps) {
   // Composición del tope de hogares (REQ-HOG11-004, INV-HOG11-001): la cifra viene solo de `app-config.ts` y se inyecta a la capa de aplicación.
   // Se delega por prototipo (no se copia): las lecturas de `uow` y demás siguen siendo en vivo sobre `baseDeps`.
   const deps: ApplicationDeps = Object.create(baseDeps, { maxHouseholdsPerUser: { value: baseDeps.maxHouseholdsPerUser ?? MAX_HOUSEHOLDS_PER_USER, enumerable: true } }) as ApplicationDeps;
+  // 023 (Bloque F): un limitador por IP para enviar/reenviar (tope editable en /admin) y otro propio para validar tokens publicos.
+  const emailSendLimiter = new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
+  const emailValidateLimiter = new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
   return {
+    sendEmailInvitation: new SendEmailInvitationUseCase(deps, emailSendLimiter),
+    resendEmailInvitation: new ResendEmailInvitationUseCase(deps, emailSendLimiter),
+    listEmailInvitations: new ListEmailInvitationsUseCase(deps),
+    revokeEmailInvitation: new RevokeEmailInvitationUseCase(deps),
+    validateInvitationToken: new ValidateInvitationTokenUseCase(deps, emailValidateLimiter),
+    // 023 F (T3810): verificacion de correo por enlace; cada accion con su propio limitador por IP.
+    verifyEmail: new VerifyEmailUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    requestOwnEmailVerification: new RequestOwnEmailVerificationUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    resendEmailVerification: new ResendEmailVerificationUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    // 023 F R1 (T3738/T3739): restablecimiento de contrasena por correo; limitadores por IP y por correo (clave HMAC) con el reloj inyectado.
+    requestPasswordReset: new RequestPasswordResetUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), new KeyedHourLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    confirmPasswordReset: new ConfirmPasswordResetUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    // 023 F R4 (T3761..T3763): listas de correo, baja en un clic (limitador por IP propio por accion), supresion y webhook del proveedor.
+    getEmailSubscriptions: new GetEmailSubscriptionsUseCase(deps),
+    putEmailSubscriptions: new PutEmailSubscriptionsUseCase(deps, new KeyedHourLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    unsubscribeEmail: new UnsubscribeUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    validateUnsubscribeToken: new ValidateUnsubscribeTokenUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
+    receiveEmailProviderEvent: new ReceiveEmailProviderEventUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
     register: new RegisterUserUseCase(deps),
     login: new LoginUseCase(deps),
     logout: new LogoutUseCase(deps),
@@ -159,6 +192,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     googleComplete: new CompleteGoogleLoginUseCase(deps),
     googleChooseUsername: new ChooseGoogleUsernameUseCase(deps),
     googleLink: new StartGoogleLinkUseCase(deps),
+    googleStartInvite: new StartGoogleInviteUseCase(deps),
     adminStart: new StartAdminGoogleLoginUseCase(deps),
     adminComplete: new CompleteAdminGoogleLoginUseCase(deps),
     adminAuthenticate: new AuthenticateAdminUseCase(deps),
@@ -201,6 +235,20 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminPendingCount: new CountPendingRegistrationsUseCase(deps),
     adminListRegistrations: new ListPendingRegistrationsUseCase(deps),
     adminDecideRegistration: new DecideRegistrationUseCase(deps),
+    // 023 (Bloque C, #164): Gestion de usuarios de /admin (admin-users 0.1.0).
+    adminListUsers: new ListAdminUsersUseCase(deps),
+    adminGetUser: new GetAdminUserUseCase(deps),
+    adminListAcceptedSignups: new ListAcceptedSignupsUseCase(deps),
+    adminResetUserQuota: new ResetUserQuotaUseCase(deps),
+    // 023 (Bloque D, T3617): reinicio de cuota de administradores (todos los SUPER_ADMIN a la vez; admin-parameters 1.15.0).
+    adminResetAssistantQuota: new ResetAdministratorsQuotaUseCase(deps, 'ASSISTANT'),
+    adminResetSuggestionsQuota: new ResetAdministratorsQuotaUseCase(deps, 'SUGGESTIONS'),
+    // 023 (Bloque F, R5, T3768): aviso de Novedades por correo, envio manual de un SUPER_ADMIN. ruta POST /api/admin/email/novedades-notice (admin-novedades-notice 0.1.0 APPROVED).
+    adminSendNovedadesNotice: new SendNovedadesNoticeUseCase(deps),
+    adminRevokeUserSessions: new RevokeUserSessionsUseCase(deps),
+    adminUnlockUser: new UnlockUserAccountUseCase(deps),
+    adminResetUserPassword: new AdminResetUserPasswordUseCase(deps),
+    adminDeactivateUser: new DeactivateUserUseCase(deps),
     adminListParameters: new ListAdminParametersUseCase(deps),
     adminUpdateParameter: new UpdateAdminParameterUseCase(deps),
     adminResetSceneQuota: new ResetAdminSceneQuotaUseCase(deps),
@@ -214,7 +262,10 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     putAboutPhoto: new PutAboutPhotoUseCase(deps),
     deleteAboutPhoto: new DeleteAboutPhotoUseCase(deps),
     changePassword: new ChangePasswordUseCase(deps),
+    changeTemporaryPassword: new ChangeTemporaryPasswordUseCase(deps),
     updateProfile: new UpdateProfileUseCase(deps),
+    setPrimaryEmail: new SetPrimaryEmailUseCase(deps),
+    setBirthDate: new SetBirthDateUseCase(deps),
     deleteAccount: new DeleteAccountUseCase(deps),
     startAccountDeletionReauth: new StartAccountDeletionReauthUseCase(deps),
     deleteAccountWithGoogle: new DeleteAccountWithGoogleUseCase(deps),
@@ -321,6 +372,9 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     markAllNotificationsRead: new MarkAllNotificationsReadUseCase(deps),
     getNotificationPreferences: new GetNotificationPreferencesUseCase(deps),
     putNotificationPreferences: new PutNotificationPreferencesUseCase(deps),
+    // 023 F R3 (T3752): preferencias del canal de correo de las notificaciones.
+    getNotificationEmailPreferences: new GetNotificationEmailPreferencesUseCase(deps),
+    putNotificationEmailPreferences: new PutNotificationEmailPreferencesUseCase(deps),
     exportBackup: new ExportBackupUseCase(deps),
     previewBackupImport: new PreviewBackupImportUseCase(deps),
     importBackup: new ImportBackupUseCase(deps),
@@ -335,6 +389,10 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     patchAvatarFocus: new PatchAvatarFocusUseCase(deps), // 021 Bloque N
     patchUserAvatarFocus: new PatchUserAvatarFocusUseCase(deps),
     putUserAvatar: new PutUserAvatarUseCase(deps),
+    // 023 Bloque I (T3694, [GH:#112]): foto opcional del cuidador como evidencia (cuenta); detras del interruptor `deps.carePhotoEnabled` (habilitado por defecto; solo ARGOS_CARE_PHOTO_ENABLED=false lo apaga).
+    attachCareActionPhoto: new AttachCareActionPhotoUseCase(deps),
+    getCareActionPhoto: new GetCareActionPhotoUseCase(deps),
+    listCareActionPhotos: new ListCareActionPhotosUseCase(deps),
     getUserAvatar: new GetUserAvatarUseCase(deps),
     getUserAvatarMeta: new GetUserAvatarMetaUseCase(deps),
     deleteUserAvatar: new DeleteUserAvatarUseCase(deps),

@@ -28,6 +28,11 @@ import {
   type UserPublicProfile,
 } from '../../../generated/index.ts';
 // 3.1.0 (feature 004): el `username` admite mayúsculas (REQ-LOG-002); el top-level generado sigue en 3.0.0.
+import { postgresEmailVerificationRepository } from './postgres-email-verification-repository.ts';
+import { postgresPasswordResetRepository } from './postgres-password-reset-repository.ts';
+import { postgresNotificationEmailRepository } from './postgres-notification-email-repository.ts';
+import { postgresEmailSubscriptionRepository, postgresEmailSuppressionRepository } from './postgres-email-lists-repository.ts';
+import { postgresEmailInvitationRepository } from './postgres-email-invitation-repository.ts';
 import { validateUserPublicProfile } from '../../../generated/v31/index.ts';
 import { authIdentityRepository, oauthFlowRepository } from './postgres-auth-repositories.ts';
 import { adminCredentialRepository, adminProfileRepository } from './postgres-admin-credential-repository.ts';
@@ -63,9 +68,12 @@ import { postgresPromoVisitRepository } from './postgres-promo-visit-repository.
 import { postgresNotificationRepository } from './postgres-notification-repository.ts';
 import { postgresCareLinkAuditRepository, postgresCareLinkRepository, postgresCareLinkRoutineOptInRepository } from './postgres-care-link-repositories.ts';
 import { postgresCareLogRepository, postgresCareRoutineRepository, postgresCaregiverAccessRepository } from './postgres-care-repositories.ts';
+import { postgresFinderContactRepository } from './postgres-finder-contact-repository.ts';
+import { postgresCareActionPhotoRepository } from './postgres-care-action-photo-repository.ts';
 import { postgresEmergencyCardRepository, postgresEmergencyConsentRepository } from './postgres-emergency-repositories.ts';
 import { postgresCoOwnerRepository, postgresCoOwnerUnresolvedRepository, postgresOwnerRequestRepository, postgresOwnershipOps } from './postgres-ownership-repositories.ts';
 import { postgresSceneEmailQuotaRepository } from './postgres-scene-email-quota.ts';
+import { postgresUserExistenceTraceRepository } from './postgres-user-existence-trace.ts';
 import { postgresAiAssistantTurnRepository, postgresAiConsentRepository, postgresAiUsageRepository } from './postgres-ai-repositories.ts';
 import { postgresSuggestionGroupRepository, postgresSuggestionOperatorRepository, postgresSuggestionRepository } from './postgres-suggestion-repositories.ts';
 import { postgresSceneConsentRepository, postgresSceneRepository } from './postgres-scene-repositories.ts';
@@ -103,7 +111,7 @@ const isStringArray: Check<string[]> = (value): value is string[] => Array.isArr
 /** COUNT(*) llega como bigint en texto. */
 const count = (row: Row | undefined): number => Number(row?.['n'] ?? 0);
 
-const USER_COLUMNS = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, account_status, preferred_language, timezone, phone, data FROM users';
+const USER_COLUMNS = 'SELECT id, username, password_hash, email, email_verified_at, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date, must_change_password, temporary_password_issued_at, primary_email_source, account_status, preferred_language, timezone, phone, data FROM users';
 /** `$1` se reutiliza en las 11 subconsultas: un solo parámetro posicional. */
 const COUNT_REFERENCES =
   'SELECT (SELECT COUNT(*) FROM users WHERE id = $1)' +
@@ -133,6 +141,8 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
     const adultVersion = row['adult_notice_version'];
     const termsAt = row['terms_accepted_at'];
     const termsVersion = row['terms_version'];
+    const birthDate = row['birth_date'];
+    const tempIssued = row['temporary_password_issued_at'];
     return {
       ...profile,
       email: row['email'] as string | null,
@@ -145,11 +155,14 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       ...(adultVersion === null || adultVersion === undefined ? {} : { adultNoticeVersion: String(adultVersion) }),
       ...(termsAt === null || termsAt === undefined ? {} : { termsAcceptedAt: String(termsAt) }),
       ...(termsVersion === null || termsVersion === undefined ? {} : { termsVersion: String(termsVersion) }),
+      ...(birthDate === null || birthDate === undefined ? {} : { birthDate: String(birthDate) }),
+      ...(Number(row['must_change_password']) === 1 ? { mustChangePassword: true as const, ...(tempIssued === null || tempIssued === undefined ? {} : { temporaryPasswordIssuedAt: String(tempIssued) }) } : {}),
       ...(row['phone'] === null || row['phone'] === undefined ? {} : { phone: String(row['phone']) }),
+      ...(row['primary_email_source'] === 'GOOGLE' ? { primaryEmailSource: 'GOOGLE' as const } : {}),
     };
   };
   const split = (user: UserAccount) => {
-    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, phone: _phone, ...profile } = user;
+    const { passwordHash, email, preferredLanguage, timezone, emailVerifiedAt: _verifiedAt, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, mustChangePassword: _mustChange, temporaryPasswordIssuedAt: _tempIssued, phone: _phone, primaryEmailSource: _primarySource, ...profile } = user;
     if (passwordHash === '') throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Usuario sin hash de contraseña; no se guarda.');
     return { passwordHash, email, preferredLanguage, timezone, data: encode<UserPublicProfile>('users', user.id, profile, validateUserPublicProfile) };
   };
@@ -183,9 +196,34 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
       const { rows } = await client.query(`${USER_COLUMNS} WHERE LOWER(email) = LOWER($1) AND email_verified_at IS NOT NULL LIMIT 1`, [normalizedEmail]);
       return rows[0] === undefined ? null : toAccount(rows[0]);
     },
-    async releaseUnverifiedEmail(normalizedEmail) {
-      const result = await client.query('UPDATE users SET email = NULL WHERE LOWER(email) = LOWER($1) AND email_verified_at IS NULL', [normalizedEmail]);
-      return result.rowCount ?? 0;
+    async isEmailInUse(normalizedEmail, exceptUserId) {
+      // 023 (D23-19, EDGE-023-020): bloqueo consultivo transaccional por correo normalizado; dos altas simultaneas con el mismo correo se serializan y la segunda ve a la primera.
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`email:${normalizedEmail.toLowerCase()}`]);
+      const { rows } = await client.query(
+        'SELECT (SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER($1) AND id <> $2) + (SELECT COUNT(*) FROM auth_identities WHERE LOWER(email) = LOWER($1) AND user_id <> $2) AS n',
+        [normalizedEmail, exceptUserId ?? ''],
+      );
+      return count(rows[0]) > 0;
+    },
+    async markEmailVerified(userId, verifiedAt) {
+      const result = await client.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, $1) WHERE id = $2', [verifiedAt, userId]);
+      if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async clearEmailVerification(userId) {
+      const result = await client.query('UPDATE users SET email_verified_at = NULL WHERE id = $1', [userId]);
+      if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async setPrimaryEmailSource(userId, source) {
+      const result = await client.query('UPDATE users SET primary_email_source = $1 WHERE id = $2', [source, userId]);
+      if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async setBirthDate(userId, birthDate) {
+      const result = await client.query('UPDATE users SET birth_date = $1 WHERE id = $2', [birthDate, userId]);
+      if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async setTemporaryPasswordState(userId, issuedAt) {
+      const result = await client.query('UPDATE users SET must_change_password = $1, temporary_password_issued_at = $2 WHERE id = $3', [issuedAt === null ? 0 : 1, issuedAt, userId]);
+      if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
     },
     async listByIds(userIds) {
       const { rows } = await client.query(`${USER_COLUMNS} WHERE id = ANY($1::text[])`, [[...userIds]]);
@@ -194,8 +232,8 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
     async insert(user) {
       const { passwordHash, email, preferredLanguage, timezone, data } = split(user);
       await client.query(
-        'INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version) VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11, $12, $13)',
-        [user.id, user.username, passwordHash, data, email, preferredLanguage, timezone, user.emailVerifiedAt ?? null, user.accountStatus ?? 'ACTIVE', user.adultDeclaredAt ?? null, user.adultNoticeVersion ?? null, user.termsAcceptedAt ?? null, user.termsVersion ?? null],
+        'INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date) VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)',
+        [user.id, user.username, passwordHash, data, email, preferredLanguage, timezone, user.emailVerifiedAt ?? null, user.accountStatus ?? 'ACTIVE', user.adultDeclaredAt ?? null, user.adultNoticeVersion ?? null, user.termsAcceptedAt ?? null, user.termsVersion ?? null, user.birthDate ?? null],
       );
     },
     async update(user) {
@@ -291,6 +329,11 @@ function sessionRepository(client: PoolClientLike): SessionRepositoryPort {
     async findOwnerAccountStatus(userId) {
       const { rows } = await client.query('SELECT account_status FROM users WHERE id = $1', [userId]);
       return rows[0] === undefined ? null : accountStatusOf(rows[0]['account_status'], userId);
+    },
+    async findOwnerPasswordRestriction(userId) {
+      const { rows } = await client.query('SELECT temporary_password_issued_at FROM users WHERE id = $1 AND must_change_password = 1', [userId]);
+      const issuedAt = rows[0]?.['temporary_password_issued_at'];
+      return rows[0] === undefined ? null : { issuedAt: issuedAt === null || issuedAt === undefined ? null : String(issuedAt) };
     },
   };
 
@@ -578,11 +621,12 @@ function mediaQueueRepository(client: PoolClientLike): MediaDeletionQueuePort {
       );
     },
     async enqueueObjectsOfPet(petId, enqueuedAt) {
-      // INSERT … SELECT con las claves derivadas (medios y avatar) en la misma sentencia y la misma transacción (data-model.md §3).
+      // INSERT … SELECT con las claves derivadas (medios, avatar y fotos del cuidador, 023 I MEDIA-1) en la misma sentencia y la misma transacción (data-model.md §3).
       const { rows } = await client.query(
         `INSERT INTO media_deletion_queue (object_key, reason, enqueued_at)
          SELECT ${DERIVED_MEDIA_KEY}, 'DELETE', $2 FROM pet_media WHERE pet_id = $1
          UNION ALL SELECT 'pets/' || id || '/avatar/' || avatar_object_id, 'DELETE', $2 FROM pets WHERE id = $1 AND avatar_object_id IS NOT NULL
+         UNION ALL SELECT object_key, 'DELETE', $2 FROM care_action_photos WHERE pet_id = $1
          ON CONFLICT (object_key) DO UPDATE SET reason = 'DELETE'
          RETURNING object_key`,
         [petId, enqueuedAt],
@@ -944,6 +988,7 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     aiUsage: postgresAiUsageRepository(client),
     aiConsents: postgresAiConsentRepository(client),
     aiAssistantTurns: postgresAiAssistantTurnRepository(client),
+    userExistenceTrace: postgresUserExistenceTraceRepository(client),
     suggestionGroups: postgresSuggestionGroupRepository(client),
     suggestions: postgresSuggestionRepository(client),
     suggestionOperators: postgresSuggestionOperatorRepository(client),
@@ -974,6 +1019,14 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     promoVisits: postgresPromoVisitRepository(client),
     notifications: postgresNotificationRepository(client),
     emergencyCards: postgresEmergencyCardRepository(client),
+    finderContacts: postgresFinderContactRepository(client),
+    careActionPhotos: postgresCareActionPhotoRepository(client),
     emergencyConsents: postgresEmergencyConsentRepository(client),
+    emailInvitations: postgresEmailInvitationRepository(client),
+    emailVerifications: postgresEmailVerificationRepository(client),
+    passwordResets: postgresPasswordResetRepository(client),
+    notificationEmail: postgresNotificationEmailRepository(client),
+    emailSubscriptions: postgresEmailSubscriptionRepository(client),
+    emailSuppressions: postgresEmailSuppressionRepository(client),
   };
 }

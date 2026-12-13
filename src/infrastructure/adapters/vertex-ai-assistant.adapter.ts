@@ -116,5 +116,3 @@ export class VertexAiAssistant implements AiAssistantPort {
     return { ok: true, text: out, costMicros };
   }
 }
-
-export const createVertexAiAssistant = (options: VertexAiAssistantOptions): AiAssistantPort => new VertexAiAssistant(options);

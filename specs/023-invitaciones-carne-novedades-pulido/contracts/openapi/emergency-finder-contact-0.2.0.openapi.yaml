@@ -1,0 +1,171 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (contacto del lector del QR; vista del dueno: leido y borrar; #141)"
+  version: 0.2.0
+  description: >
+    BORRADOR DRAFT, enmienda de 0.1.1 (APPROVED). Anade a la vista de titulares marcar un contacto como leido (estado compartido) y borrarlo; fija el envoltorio {contacts} del listado; precisa el orden de las barreras 429/404; y anade un tope de 10 contactos por mascota y dia natural. El POST publico del lector conserva su 404 uniforme, su 202 y la purga a 45 dias. Pendiente de firma de Neo; el estado lo fija solo Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.2.0
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, Bloque G"
+    supersedes: emergency-finder-contact-0.1.1
+    change_type: MINOR
+    change_note: "0.2.0 DRAFT (Architect 2026-12-11, Bloque G, decisiones de Neo sobre el prototipo dueno.html): AÑADE POST /pets/{petId}/finder-contacts/{contactId}/read (marca leido, estado compartido, idempotente, 200) y DELETE /pets/{petId}/finder-contacts/{contactId} (borrado definitivo, 204, cualquier titular ACTIVE). AÑADE a los items del listado los campos id y readAt (null = nuevo). AJUSTE 2026-12-11 (Neo): (1) listado con envoltorio explicito {contacts:[...]}; (2) precision del 429 de la barrera general por IP antes del 404 y alcance de 'nunca 429'; (3) borrado por cualquier titular ACTIVE, 404 uniforme a no titulares y canal de supresion del lector (sin endpoint publico nuevo); (4) tope de 10 contactos aceptados por mascota y dia natural, 429 con Retry-After (Trinity M-01), codigo aditivo propuesto ERR-QRC23-DAILY-CAP-REACHED. Sin cambio en 202/404/413/422 del POST. Requiere firma de Neo."
+    traceability: [REQ-QRC23-002, REQ-QRC23-003, REQ-QRC23-005, INV-023-005, EDGE-023-008, EDGE-023-009, T3659-M-01]
+servers:
+  - url: /api
+security: []
+paths:
+  /emergency/{token}/finder-contact:
+    post:
+      operationId: leaveFinderContact
+      summary: Lector publico por token; 202, 404 uniforme, 413, 422 y 429 (0.2.0 precisa el orden de barreras y anade el tope diario por mascota)
+      x-sdd-unchanged-from: emergency-finder-contact-0.1.1 (cuerpo y 202/404/413/422)
+      parameters: [{ name: token, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [displayName, contact]
+              properties:
+                displayName: { type: string, minLength: 1, maxLength: 60 }
+                contact: { type: string, minLength: 3, maxLength: 80 }
+                note: { type: string, maxLength: 300 }
+      responses:
+        '202': { description: Recibido; cuerpo fijo, sin datos del dueno }
+        '404': { description: "Uniforme e indistinguible (igual que 0.1.1): token invalido, mal formado, vencido o QR apagado; ERR-PET-NOT-FOUND, instance /emergency. Con el QR apagado NUNCA responde 429 por limite de contactos (ni por IP y token ni por tope diario); si la barrera general por IP ya esta agotada, esa IP recibe 429 antes (ver 429)." }
+        '413': { description: Cuerpo sobre el tope; sin reflejar valores }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED sin reflejar valores }
+        '429':
+          description: >
+            Tres causas, evaluadas en este orden: (1) ERR-RATE-LIMITED por la barrera general por IP (30 por minuto, hook existente, previa a la ruta): puede responder 429 ANTES del 404, tambien para tokens invalidos o QR apagado, porque no depende del token ni de la mascota. (2) Resuelto el token: con token invalido, vencido o QR apagado gana el 404 uniforme; 'nunca 429' aplica SOLO a los limites de contactos (3 envios aceptados por IP y token por hora y tope diario por mascota), no a la barrera general. (3) ERR-RATE-LIMITED por 3 envios aceptados por IP y token por hora, y ERR-QRC23-DAILY-CAP-REACHED (codigo aditivo propuesto) cuando la mascota ya recibio 10 contactos aceptados en su dia natural. Todas con Retry-After; los rechazos no cuentan para ningun limite."
+          headers:
+            Retry-After: { description: Segundos hasta que se libere el cupo, schema: { type: integer, minimum: 1 } }
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/RateLimitedProblem' }
+  /pets/{petId}/finder-contacts:
+    get:
+      operationId: listFinderContacts
+      summary: Titulares ACTIVE (propietario y co-propietarios) ven los contactos recibidos (45 dias), con estado leido compartido
+      security: [{ sessionCookie: [] }]
+      parameters: [{ name: petId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: >
+            Envoltorio explicito {contacts:[...]}, mas recientes primero; vacio = {contacts:[]}; Cache-Control no-store. Cada elemento conserva displayName, contact, note, createdAt (0.1.1) y AÑADE id y readAt. Contacto y nota siguen siendo texto plano.
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [contacts]
+                properties:
+                  contacts:
+                    type: array
+                    items: { $ref: '#/components/schemas/FinderContactItem' }
+              example:
+                contacts:
+                  - { id: "fc_01J8Z3Q7", displayName: "Marta", contact: "300 000 0000", note: "Lo vi cerca del parque", createdAt: "2026-12-11T15:20:00Z", readAt: null }
+                  - { id: "fc_01J8Z2A4", displayName: "Juan", contact: "juan@example.com", createdAt: "2026-12-10T09:05:00Z", readAt: "2026-12-10T12:00:00Z" }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+        '403': { description: "ERR-ACC-FORBIDDEN (sin cambio de 0.1.1)" }
+  /pets/{petId}/finder-contacts/{contactId}/read:
+    post:
+      operationId: markFinderContactRead
+      summary: Un titular ACTIVE marca el contacto como leido para todos los titulares de la mascota (sesion y CSRF; idempotente)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: petId, in: path, required: true, schema: { type: string } }
+        - { name: contactId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: >
+            Marcado (o ya lo estaba: repetir no cambia readAt ni da error). El estado es compartido entre propietario y co-propietarios. Cache-Control no-store.
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, readAt]
+                properties:
+                  id: { type: string }
+                  readAt: { type: string, format: date-time }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+        '403': { description: ERR-AUTH-CSRF-REJECTED (falta o es invalido el token CSRF) }
+        '404': { $ref: '#/components/responses/FinderContactNotFound' }
+  /pets/{petId}/finder-contacts/{contactId}:
+    delete:
+      operationId: deleteFinderContact
+      summary: Cualquier titular ACTIVE (propietario o co-propietario) borra definitivamente el contacto para todos los titulares (sesion y CSRF)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: petId, in: path, required: true, schema: { type: string } }
+        - { name: contactId, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: "Borrado definitivo, sin cuerpo; no se puede deshacer. No se registra el contenido del lector en logs ni auditoria." }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+        '403': { description: ERR-AUTH-CSRF-REJECTED (falta o es invalido el token CSRF) }
+        '404': { $ref: '#/components/responses/FinderContactNotFound' }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+  responses:
+    FinderContactNotFound:
+      description: >
+        Uniforme e indistinguible: el contacto no existe, ya fue borrado o purgado, la mascota no existe, o la mascota no es de un hogar donde quien llama es titular ACTIVE. Mismo problema ERR-PET-NOT-FOUND e instance constante; nunca revela si el contacto existe ni expone datos del lector a quien no es titular.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/NotFoundProblem' }
+  schemas:
+    FinderContactItem:
+      type: object
+      additionalProperties: false
+      required: [id, displayName, contact, createdAt, readAt]
+      properties:
+        id: { type: string, description: "ADITIVO 0.2.0; identificador opaco del contacto" }
+        displayName: { type: string }
+        contact: { type: string }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: [string, 'null'], format: date-time, description: "ADITIVO 0.2.0; estado leido COMPARTIDO por todos los titulares de la mascota; null = nuevo" }
+    RateLimitedProblem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer, enum: [429] }
+        code: { type: string, enum: [ERR-RATE-LIMITED, ERR-QRC23-DAILY-CAP-REACHED], description: "ERR-QRC23-DAILY-CAP-REACHED es ADITIVO 0.2.0 (propuesto, requiere error-catalog nuevo firmado por Neo); detail generico, sin reflejar datos del lector ni de la mascota" }
+    NotFoundProblem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer, enum: [404] }
+        code: { type: string, enum: [ERR-PET-NOT-FOUND] }
+    NotificationTypeDelta:
+      type: string
+      enum: [QR_CONTACT_LEFT]
+x-sdd-derived:
+  - "ADITIVO (a) POST /pets/{petId}/finder-contacts/{contactId}/read y DELETE /pets/{petId}/finder-contacts/{contactId}; ambos con sesion y CSRF, solo titulares ACTIVE (propietario y co-propietarios)."
+  - "ADITIVO (b) Elementos del listado con id y readAt (null = nuevo). readAt es un unico valor por contacto, compartido entre titulares (decision de Neo); no hay estado por usuario."
+  - "AJUSTE (c) Envoltorio del listado: GET /pets/{petId}/finder-contacts responde {contacts:[...]} (no {items}); vacio = {contacts:[]}. Es el envoltorio que ya emite el codigo (Oracle, bloque G, MEDIA documental); 0.1.0/0.1.1 quedan APPROVED sin editar y 0.2.0 lo fija en esquema y ejemplo."
+  - "AJUSTE (d) Orden de barreras del POST publico: 1) barrera general por IP (30 por minuto, hook existente, antes de la ruta): puede dar 429 ERR-RATE-LIMITED antes del 404, incluso con token invalido o QR apagado. 2) token invalido, vencido o QR apagado: 404 uniforme. 3) limites de contactos: 3 aceptados por IP y token por hora y 10 por mascota y dia natural: 429 con Retry-After. 'Nunca 429' (0.1.1) aplica SOLO a los limites de contactos con el 404 uniforme (QR apagado); no a la barrera general por IP."
+  - "ADITIVO (e) Tope de 10 contactos aceptados por mascota y dia natural (Trinity M-01, informe T3658). Conteo: solo envios aceptados (202); los rechazados (404, 413, 422, 429) no cuentan; dia natural = 00:00-24:00 en America/Bogota (huso de la plataforma; la mascota no tiene huso propio); el borrado o la purga NO devuelve cupo (el conteo por dia es un contador propio de la mascota, no un COUNT de filas vivas). Retry-After = segundos hasta las 00:00 del dia natural siguiente. Cuenta aunque el titular haya borrado o leido el contacto. El cupo no depende de la IP: un atacante distribuido no puede inundar la bandeja; costo aceptado: el tope puede agotarse por abuso y dejar sin canal a un lector legitimo hasta medianoche (el dueno conserva su telefono en la placa)."
+  - "CODIGO DE ERROR (e) No existe un codigo adecuado: ERR-INV23-LIMIT-REACHED (429, REQ-INV23-009) es 'limite de invitaciones activas' y su detailTemplate no aplica; ERR-RATE-LIMITED es generico y no distingue el tope diario por mascota. Se propone el codigo ADITIVO ERR-QRC23-DAILY-CAP-REACHED (429, retryable true, detailTemplate 'Esta mascota ya recibio el maximo de mensajes de hoy. Intenta de nuevo manana.', REQ-QRC23-005, EDGE-023-008) en un error-catalog nuevo (0.2.5) a firmar por Neo; sin el no se puede compilar. Alternativa menor: reutilizar ERR-RATE-LIMITED con el mismo Retry-After (sin catalogo nuevo; menos distinguible en la UI)."
+  - "ADITIVO (f) Borrado: cualquier titular ACTIVE puede borrar (decision de Neo); es definitivo y vale para todos. 404 uniforme (ERR-PET-NOT-FOUND, instance constante) para contacto inexistente, ya borrado o purgado, mascota ajena o quien NO es titular ACTIVE (incluidos miembros no titulares, cuidadores y ex titulares); nunca revela si el contacto existe."
+  - "ADITIVO (g) Canal de supresion del lector (RGPD/Ley 1581: el lector es titular de sus datos): NO hay endpoint publico nuevo ni forma de que el lector identifique su propio registro (no se le da recibo ni id). El lector puede pedir el borrado (1) por el canal de contacto que el titular tenga o le haya dado (el telefono o el medio de la placa), y el titular ejecuta DELETE; y (2) escribiendo a contacto@tipi.pet, donde el operador atiende la peticion con el dato que el lector aporte. En todo caso la purga automatica a 45 dias es el limite maximo de retencion. Este texto debe constar en el aviso del formulario del lector y en la Politica de Datos (T3659, MEDIA de /rama)."
+  - "NO CAMBIA de 0.1.1: cuerpo y 202/404 uniforme/413/422 del POST, purga a 45 dias, nota como texto plano sin enlaces, tipo QR_CONTACT_LEFT y notificacion sin texto del lector, limite por IP y token con clave HMAC. El GET conserva 403 ERR-ACC-FORBIDDEN y todos sus campos previos."
+  - "Estado: DRAFT, approval null; lo fija solo Neo. 0.1.0 y 0.1.1 permanecen APPROVED e intactos."

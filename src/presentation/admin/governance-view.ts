@@ -140,7 +140,7 @@ export function formatBogota(iso: string): string {
   if (Number.isNaN(time)) return iso;
   const parts = Object.fromEntries(DATE_PARTS.formatToParts(new Date(time)).map((p) => [p.type, p.value]));
   const month = (parts['month'] ?? '').replace(/\.$/, '');
-  return `${parts['weekday']} ${parts['day']} ${month} a las ${parts['hour']}:${parts['minute']} (hora de Bogotá)`;
+  return `${parts['weekday']} ${parts['day']} ${month} a las ${parts['hour']}:${parts['minute']} (hora local)`;
 }
 
 /** Texto estático de la cuenta atrás: se recalcula cada minuto solo en pantalla, sin región viva. El navegador no decide: al llegar a la hora se vuelve a pedir el estado. */

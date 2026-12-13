@@ -62,7 +62,9 @@ describe('T2618 (b) tokens (REQ-VIS19-002)', () => {
   });
 
   it('[REQ-VIS19-002] sin hex sueltos en las pantallas: los hex de marca viven en tailwind.config.ts', () => {
-    const offenders = SOURCES.filter((f) => /#(121623|1F3D36|F4EFE8|C5F35A|D97757)\b/i.test(readFileSync(f, 'utf8'))).map((f) => relative(ROOT, f));
+    // 023 (#103, T3672): el PNG del carné se pinta en un canvas 2D, que solo entiende colores literales (no clases Tailwind); su paleta vive como constantes de módulo en un único archivo.
+    const CANVAS_PALETTE = 'src/presentation/web/pet-card-render.ts';
+    const offenders = SOURCES.filter((f) => /#(121623|1F3D36|F4EFE8|C5F35A|D97757)\b/i.test(readFileSync(f, 'utf8'))).map((f) => relative(ROOT, f)).filter((f) => f !== CANVAS_PALETTE);
     expect(offenders).toEqual([]);
   });
 });
@@ -76,7 +78,10 @@ describe('T2618 (c) capitalización (REQ-VIS19-004, EDGE-019-003)', () => {
   it('[REQ-VIS19-004] ningún texto se convierte a mayúsculas por código salvo las iniciales del avatar; la marca conserva «Tipi»', () => {
     const calls = SOURCES.flatMap((f) => readFileSync(f, 'utf8').split('\n').map((t, i) => ({ at: `${relative(ROOT, f)}:${i + 1}`, t }))).filter(({ t }) => /toUpperCase|toLocaleUpperCase/.test(t));
     // 021 (#139): las iniciales del avatar del perfil de /admin son la segunda (y última) excepción, en una sola línea.
-    expect(calls.map((c) => c.at)).toEqual(['src/presentation/admin/AdminProfileBadge.tsx:18', 'src/presentation/web/view-model.ts:190']);
+    // 023 (#103, T3672): el PNG del carné pinta rótulos y la inicial en mayúsculas (diseño aprobado del prototipo; el texto de pantalla sigue en tipo frase); la conversión vive en una sola línea, `cardCaps` de pet-card-view.ts.
+    const cardCapsAt = calls.filter((c) => c.t.includes('export const cardCaps')).map((c) => c.at);
+    expect(cardCapsAt).toEqual([expect.stringMatching(/^src\/presentation\/web\/pet-card-view\.ts:\d+$/)]);
+    expect(calls.map((c) => c.at).filter((at) => !cardCapsAt.includes(at))).toEqual(['src/presentation/admin/AdminProfileBadge.tsx:18', 'src/presentation/web/view-model.ts:190']);
     expect([WEB_BRAND, ADMIN_BRAND]).toEqual(['Tipi', 'Tipi']);
   });
 

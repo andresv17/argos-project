@@ -105,10 +105,12 @@ describe('[REQ-VIN8-004][SC-008-063][NFR-008-004] borrado de cuenta y cascada de
     db.close();
   });
 
-  it('[NFR-008-004] auth_identities no tiene columna de correo: la identidad se ancla solo en (provider, provider_subject)', () => {
+  it('[NFR-008-004][REQ-AUT23-011] auth_identities guarda el correo de Google (023 E1, D23-20) pero la identidad sigue anclada solo en (provider, provider_subject); la columna es anulable y cae con la cuenta', () => {
     const { db } = sqliteWorld();
-    const columns = (db.prepare('PRAGMA table_info(auth_identities)').all() as Array<{ name: string }>).map((c) => c.name);
-    expect(columns.sort()).toEqual(['created_at', 'provider', 'provider_subject', 'user_id']);
+    const info = db.prepare('PRAGMA table_info(auth_identities)').all() as Array<{ name: string; pk: number; notnull: number }>;
+    expect(info.map((c) => c.name).sort()).toEqual(['created_at', 'email', 'provider', 'provider_subject', 'user_id']);
+    expect(info.filter((c) => c.pk > 0).map((c) => c.name).sort()).toEqual(['provider', 'provider_subject']);
+    expect(info.find((c) => c.name === 'email')!.notnull).toBe(0);
     db.close();
   });
 

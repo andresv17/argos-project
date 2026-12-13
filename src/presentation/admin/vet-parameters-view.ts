@@ -6,11 +6,11 @@
  */
 import type { ParameterConstraints, ParameterKey } from './parameters-api.ts';
 
-export const VET_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota'] as const satisfies readonly ParameterKey[];
+export const VET_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota', 'ai.vet.link_total_cap'] as const satisfies readonly ParameterKey[];
 export type VetKey = (typeof VET_KEYS)[number];
 export const isVetKey = (key: string): key is VetKey => (VET_KEYS as readonly string[]).includes(key);
 
-export const VET_CARD_TITLE = 'Asistente para veterinarios';
+export const VET_CARD_TITLE = 'Asistente IA veterinario';
 export const VET_CARD_PURPOSE = 'Interruptor y cupo del asistente de la vista compartida con el veterinario. Es independiente de «Asistente IA»; los cambios se aplican de inmediato.';
 export const VET_ENABLED_TEXT = 'Asistente para veterinarios habilitado';
 export const VET_DISABLED_TEXT = 'Asistente para veterinarios deshabilitado';
@@ -18,9 +18,16 @@ export const VET_TOGGLE_HINT_OFF = 'Mientras esté deshabilitado la sección des
 export const VET_TOGGLE_HINT_ON = 'Quien abra un enlace vigente podrá preguntar al asistente, dentro del cupo por enlace y por conexión y de los topes de gasto.';
 export const VET_SAVED_SUFFIX = 'guardado.';
 export const VET_FIELD = {
-  heading: 'Consultas por enlace y por conexión al día',
-  label: 'Consultas por enlace y por conexión al día',
-  help: 'Cada enlace y cada conexión (IP) pueden hacer hasta este número de preguntas por día (día civil de Bogotá). Se agota el primero que llegue al tope.',
+  heading: 'Consultas al día',
+  label: 'Consultas al día',
+  help: 'Cada enlace y cada conexión (IP) pueden hacer hasta este número de preguntas por día (día civil, hora local). Defecto 5. Se agota el primero que llegue al tope.',
+  kind: 'integer',
+} as const;
+/** 023 (T3616, admin 1.15.0 APPROVED, D23-25 a): consultas de toda la vida del enlace; cuentan también las rechazadas por estar fuera del tema. */
+export const VET_LINK_FIELD = {
+  heading: 'Consultas por enlace',
+  label: 'Consultas por enlace',
+  help: 'Cuántas preguntas permite cada enlace en toda su vida (de 1 a 1000). Defecto 10. Cuentan también las que el asistente rechaza por estar fuera del tema. Al llegar al tope el enlace se agota.',
   kind: 'integer',
 } as const;
 

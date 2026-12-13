@@ -8,13 +8,17 @@
  * - Lista paginada por cursor opaco (orden fijo `requestedAt` ascendente y `registrationId`) y contador, ambos sobre las `PENDING` de menos de 30 dias; son lecturas (no auditan).
  * La sesion de administracion la resuelve quien llama (`AuthenticateAdminUseCase`); aqui solo llega el `adminId` ya autenticado.
  *
- * @implements REQ-APR9-003, REQ-APR9-005, REQ-ADM9-004, EDGE-009-002, EDGE-009-003, EDGE-009-039, EDGE-009-040, NFR-009-004, STATE-ACCT9-001, ERR-ADMIN-REGISTRATION-NOT-FOUND, INV-ARCH-001, INV-ARCH-002
+ * @implements REQ-APR9-003, REQ-APR9-005, REQ-ADM9-004, EDGE-009-002, EDGE-009-003, EDGE-009-039, EDGE-009-040, NFR-009-004, STATE-ACCT9-001, ERR-ADMIN-REGISTRATION-NOT-FOUND, INV-ARCH-001, INV-ARCH-002, ERR-AUTH23-EMAIL-NOT-VERIFIED, REQ-INV23-015
  */
 
+import { deliverTransactional, pendingForPrimaryEmail, type PendingTransactional } from './transactional-email.ts';
 import type { PendingRegistrationPosition, RegistrationMethod } from '../ports/admin.port.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
 import { nextAccountStatus, type AccountStatusEvent } from '../../domain/account/account-status.ts';
 import { DomainError } from '../../generated/v35/index.ts';
+import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
+import { linkApprovedAccountContext } from './email-invitation-signup.ts';
+import { approvalBlockedByVerification } from './email-verification-use-cases.ts';
 import { ADMIN_AUDIT_ACTIONS } from './admin-use-cases.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
@@ -36,6 +40,10 @@ export interface RegistrationView {
   readonly username: string;
   readonly requestedAt: string;
   readonly method: RegistrationMethod;
+  /** 023 F (5B, REQ-INV23-008): usuario de quien invito a esta cuenta por correo; ausente si no vino de una invitacion. Nunca el correo. */
+  readonly invitedBy?: string;
+  /** 023 F (T3812): el correo local ya fue confirmado por enlace (o la cuenta nacio verificada con Google). */
+  readonly emailVerified: boolean;
 }
 export interface RegistrationPage {
   readonly items: readonly RegistrationView[];
@@ -67,10 +75,22 @@ export class ListPendingRegistrationsUseCase {
     const limit = parseLimit(input.limit);
     const after = input.cursor === undefined ? null : decodeCursor(parseCursor(input.cursor));
     const createdAfter = windowStart(this.deps.clock.nowIsoTimestamp());
-    const rows = await this.deps.uow.runInTransaction((repositories) => repositories.registrations.listPending(createdAfter, limit + 1, after));
+    const { rows, invitedBy, verified } = await this.deps.uow.runInTransaction(async (repositories) => {
+      const found = await repositories.registrations.listPending(createdAfter, limit + 1, after);
+      // 023 F (5B): «Invitado por X» desde email_invitations (consumed_by_user_id e invitador); solo el usuario del invitador, nunca correos.
+      const links = await repositories.emailInvitations.listInvitersOfConsumers(found.slice(0, limit).map((row) => row.registrationId));
+      const names = new Map<string, string>();
+      for (const link of links) {
+        const inviter = await repositories.users.findById(link.inviterUserId);
+        if (inviter !== null) names.set(link.consumedByUserId, inviter.username);
+      }
+      const verified = new Map<string, boolean>();
+      for (const row of found.slice(0, limit)) verified.set(row.registrationId, (await repositories.users.findById(row.registrationId))?.emailVerifiedAt !== undefined);
+      return { rows: found, invitedBy: names, verified };
+    });
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
-    const items = page.map(({ registrationId, username, requestedAt, method }) => ({ registrationId, username, requestedAt, method }));
+    const items = page.map(({ registrationId, username, requestedAt, method }): RegistrationView => ({ registrationId, username, requestedAt, method, emailVerified: verified.get(registrationId) === true, ...(invitedBy.has(registrationId) ? { invitedBy: invitedBy.get(registrationId)! } : {}) }));
     return { items, nextCursor: rows.length > limit && last !== undefined ? encodeCursor({ requestedAt: last.requestedAt, registrationId: last.registrationId }) : null };
   }
 }
@@ -109,15 +129,32 @@ export class DecideRegistrationUseCase {
     if (target !== 'ACTIVE' && target !== 'REJECTED') throw new DomainError('ERR-INTERNAL-UNEXPECTED');
     const now = this.deps.clock.nowIsoTimestamp();
     const createdAfter = windowStart(now);
+    let notice: PendingTransactional | null = null;
     const decided = await this.deps.uow.runInTransaction(async (repositories) => {
+      notice = null;
+      // 023 F (T3812, D23-19): con `email.verification_required` activo no se aprueba una cuenta registrada con verificacion pendiente (409 ERR-AUTH23-EMAIL-NOT-VERIFIED); las cuentas previas no se obligan.
+      if (target === 'ACTIVE') {
+        const account = await repositories.users.findById(input.registrationId);
+        if (account !== null && (await approvalBlockedByVerification(this.deps, repositories, account))) throw new DomainErrorV46('ERR-AUTH23-EMAIL-NOT-VERIFIED');
+      }
       if (!(await repositories.registrations.decide(input.registrationId, target, input.adminId, now, createdAfter))) return false;
       // Un rechazo revoca todas las sesiones de la cuenta (no hay sesion que conservar: la cadena vacia no coincide con ningun hash).
       if (target === 'REJECTED') await repositories.sessions.revokeOthersByTokenHash(input.registrationId, '', now);
+      // 023 (Bloque C, T3573, D23-05 a): al ACEPTAR se abre la traza minima de la cuenta (nombre y fechas; sin correo ni nacimiento) en la misma transaccion. El RECHAZO no entra a la traza (decision de Neo 2026-12-10).
+      if (target === 'ACTIVE') {
+        const account = await repositories.users.findById(input.registrationId);
+        if (account !== null) await linkApprovedAccountContext(this.deps, repositories, account, now); // 023 F (H-05): el contexto de la invitacion nace al aprobar
+        if (account !== null) await repositories.userExistenceTrace.recordAcceptance({ id: this.deps.ids.nextId(), username: account.username, requestedAt: account.createdAt, acceptedAt: now });
+      }
       const action = target === 'ACTIVE' ? ADMIN_AUDIT_ACTIONS.registrationApprove : ADMIN_AUDIT_ACTIONS.registrationReject;
       await repositories.adminAudit.insert({ id: this.deps.ids.nextId(), adminId: input.adminId, action, objectRef: null, occurredAt: now });
+      // 023 F R2 (T3745, REQ-INV23-015): la persona recibe el resultado en su correo principal (texto fijo; el rechazo no revela el motivo ni quien decidio); el envio sale despues de la respuesta.
+      const decidedAccount = await repositories.users.findById(input.registrationId);
+      if (decidedAccount !== null) notice = await pendingForPrimaryEmail(this.deps, repositories, decidedAccount, target === 'ACTIVE' ? 'ACCOUNT_APPROVED' : 'ACCOUNT_REJECTED', target === 'ACTIVE' ? { username: decidedAccount.username } : {});
       return true;
     });
     if (!decided) throw new DomainError('ERR-ADMIN-REGISTRATION-NOT-FOUND');
+    deliverTransactional(this.deps, notice);
     return { registrationId: input.registrationId, accountStatus: target, decidedAt: now };
   }
 }

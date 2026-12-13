@@ -13,6 +13,7 @@ import { NOTIFICATION_MAX_PER_RECIPIENT } from '../../domain/platform/feature-01
 import type { NotificationPreferenceSet, NotificationRecord } from '../ports/notification.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import { ownersOf } from './co-ownership-support.ts';
+import { collectEmailCandidate } from './notification-email-dispatch.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
 export interface NotificationRecipient {
@@ -42,6 +43,8 @@ export interface NotificationEvent {
   readonly optionalParams?: Readonly<Record<string, string>>;
   /** El origen ya está cerrado al emitir (resultado de una disputa, promoción sin acuse): la fila nace con `resolved_at` fijado y no queda como pendiente eterno. */
   readonly resolvedAtCreation?: boolean;
+  /** `CARE_LINK_EXPIRING`: id del enlace; solo lo lee el canal de correo para no avisar de un enlace ya revocado (023 R5, EDGE-023-029). No se persiste ni sale en el correo. */
+  readonly emailCareLinkId?: string;
 }
 
 /** Valor de la preferencia de una categoría informativa (`ACTION_REQUIRED` no se consulta). */
@@ -95,6 +98,8 @@ export async function emitNotifications(deps: ApplicationDeps, repositories: Rep
       continue;
     }
     const value = verdict.value;
+    // Canal de correo (023 R3, T3753): independiente de la preferencia in-app; solo se ANOTA (sin E/S) y se entrega tras el commit por `withNotificationEmail`.
+    if (deps.email !== undefined) collectEmailCandidate(repositories, { userId: recipient.userId, type: value.type, dedupeKey: value.dedupeKey, petId: value.petId, petName: value.params.petName ?? null, occurredAt: value.params.occurredAt ?? null, careLinkId: event.emailCareLinkId ?? null });
     // Preferencias (`Q16-06` = A, `INV-NOT16-005`): leídas por `repositories` en la MISMA UoW; una categoría informativa apagada NO crea fila (ni leída ni oculta) y `ACTION_REQUIRED` nunca se omite.
     const optedOut = value.category === 'ACTION_REQUIRED' ? false : !preferenceOf(await preferencesFor(recipient.userId), value.category);
     if (optedOut) continue;

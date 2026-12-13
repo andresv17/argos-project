@@ -81,7 +81,7 @@ describe('T1033 DateField: estructura accesible (REQ-FEC7-001, REQ-FEC7-004)', (
   });
 
   it('[REQ-FEC7-004] el campo obligatorio marca el asterisco decorativo; el opcional no', () => {
-    expect(field('', {}, true)).toContain('<span aria-hidden="true"> *</span>');
+    expect(field('', {}, true)).toContain('<span aria-hidden="true" class="text-danger"> *</span>');
     expect(field('', {}, false)).not.toContain('aria-hidden="true"> *');
   });
 

@@ -1,0 +1,66 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (invitaciones pendientes con correo visible para el titular)"
+  version: 0.2.0
+  description: >
+    DRAFT 0.2.0 (Architect 2026-12-11, decision de Neo 2026-12-11: «Si, mostrarlo en invitaciones pendientes, sin codigo»). Enmienda MINOR sobre email-invitations 0.1.2 (APPROVED, no se edita).
+    Cambia solo GET /invitations/email: cada elemento devuelve el correo invitado COMPLETO, descifrado en el servidor, unicamente al titular de la sesion que envio la invitacion, y solo mientras la
+    invitacion este PENDING. Sustituye al «correo enmascarado» de 0.1.0/0.1.1. Sin cambios en las demas rutas (el HMAC email_hash se conserva para deduplicar, limitar y comparar en resend/Google).
+    Firmado APPROVED por Neo (Andrés Vallejo, Nivel 2) 2026-12-12.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.2.0
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-12"
+    supersedes: null
+    amends: "email-invitations 0.1.2 (APPROVED; no se edita)"
+    change_type: MINOR
+    change_note: "0.2.0 DRAFT (Architect 2026-12-11). GET /invitations/email devuelve `email` en claro al titular emisor (descifrado AES-GCM en servidor) en lugar de correo enmascarado. Nuevo almacenamiento cifrado email_ciphertext (clave en Secret Manager). Excepcion documentada a INV-023-003/REQ-INV23-010 (spec D23-27). El estado lo fija solo Neo."
+    traceability: [REQ-INV23-005, REQ-INV23-010, INV-023-003, INV-023-004, D23-27]
+servers:
+  - url: /api
+security: []
+paths:
+  /invitations/email:
+    get:
+      operationId: listEmailInvitations
+      x-sdd-change: MODIFIED
+      summary: Invitaciones propias pendientes, con el correo invitado visible para su titular
+      description: >
+        Requiere sesion; devuelve solo las invitaciones del usuario autenticado (inviter_user_id = sesion) en estado PENDING. El correo se descifra en el servidor solo para este titular.
+        Nunca se devuelve el token, su hash ni el codigo de invitacion. Cache-Control: no-store.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Lista de invitaciones pendientes del titular
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, email, status, expiresAt]
+                      properties:
+                        id: { type: string }
+                        email: { type: string, format: email, maxLength: 254, description: "Correo invitado completo, descifrado solo para el titular emisor (NO enmascarado)" }
+                        status: { type: string, const: PENDING }
+                        expiresAt: { type: string, format: date-time }
+        '401': { description: Sin sesion }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+x-sdd-derived:
+  - "(a) Almacenamiento: nueva columna email_ciphertext en email_invitations (AES-256-GCM, IV aleatorio por fila, etiqueta de autenticacion incluida; clave en Secret Manager, NUNCA en la base ni en el repositorio). El HMAC email_hash se CONSERVA (deduplicacion, limite, comparacion en resend y en el callback de Google). La tecnica exacta (envelope, rotacion de clave) la valida /trinity."
+  - "(b) Descifrado: unicamente en GET /invitations/email, para el titular que envio la invitacion (inviter_user_id = sesion) y en estado PENDING. Al pasar a CONSUMED, REVOKED o EXPIRED el servidor borra email_ciphertext (se conserva solo email_hash); ninguna otra ruta ni rol (admin incluido) descifra."
+  - "(c) Invariantes que esta version relaja: INV-023-003 (solo se guardaba el hash del token: el token SIGUE almacenandose solo como hash; lo nuevo es el correo cifrado) y REQ-INV23-010 («sin correos en claro en logs, auditoria ni respuestas»: la unica respuesta con correo en claro es esta, hacia su titular; logs y auditoria siguen sin correos). INV-023-004 no se contradice: la lista es autenticada y limitada al titular, no revela si un correo tiene cuenta."
+  - "(d) Sin cambios en POST /invitations/email (202 neutro), resend (0.1.1: el cuerpo {email} se sigue comparando contra el HMAC), revoke, validate (sin correo) ni start-invite (0.1.2: sin precarga)."
+  - "(e) Datos previos: las invitaciones PENDING creadas antes de 0.2.0 solo tienen HMAC y no se listan hasta reenviarlas (resend con {email} guarda el cifrado). Decision de migracion pendiente de /morpheus y Neo (portal cerrado, sin usuarios publicos reales)."

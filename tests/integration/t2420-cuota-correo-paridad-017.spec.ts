@@ -192,12 +192,12 @@ for (const name of ENGINE_NAMES) {
   });
 }
 
-describe('T2420 siembra scene.global_quota_max = 80 sin sobrescribir (AD-17-29; SQLite y PostgreSQL)', () => {
+describe('T2420 siembra scene.global_quota_max (80 sembrado, 66 tras D-2) sin sobrescribir (AD-17-29; SQLite y PostgreSQL)', () => {
   for (const name of ['SQLite', 'PostgreSQL'] as const) {
-    it.skipIf(name === 'PostgreSQL' && !HAS_POSTGRES)(`[AD-17-29] la migracion deja la fila en 80 y repetir su INSERT no pisa un valor editado (${name})`, async () => {
+    it.skipIf(name === 'PostgreSQL' && !HAS_POSTGRES)(`[AD-17-29] la siembra de 80 queda en 66 tras la migracion D-2 (023) y repetir su INSERT no pisa un valor editado (${name})`, async () => {
       const e = await boot(name);
       const mark = name === 'SQLite' ? '?' : '$1';
-      expect(await e.rawQuery(`SELECT value FROM platform_parameters WHERE key = ${mark}`, ['scene.global_quota_max'])).toEqual([{ value: '80' }]);
+      expect(await e.rawQuery(`SELECT value FROM platform_parameters WHERE key = ${mark}`, ['scene.global_quota_max'])).toEqual([{ value: '66' }]); // 023 D-2 (0066/0062): 80 sembrado por 0049/0045 pasa a 66
       await e.rawQuery(`UPDATE platform_parameters SET value = '200' WHERE key = ${mark}`, ['scene.global_quota_max']);
       const file = name === 'SQLite' ? '0049_scene_email_quota_usage.sql' : '0045_scene_email_quota_usage.sql';
       const sql = readFileSync(`src/infrastructure/persistence/${name === 'SQLite' ? 'sqlite' : 'postgres'}/migrations/${file}`, 'utf8');

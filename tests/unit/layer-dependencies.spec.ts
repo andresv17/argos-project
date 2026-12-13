@@ -27,10 +27,19 @@ function importsOf(file: string): Array<{ readonly specifier: string; readonly t
   });
 }
 
+/**
+ * Enmienda acotada (023, autorizada por Neo el 2026-12-13, opción b): el contenido de novedades vive en `content/novedades.json`
+ * y SOLO `src/domain/novedades/novedades-content.ts` puede importarlo. Pares exactos, sin comodines.
+ */
+const EXCEPCIONES_023: readonly string[] = [
+  'src/domain/novedades/novedades-content.ts -> ../../../content/novedades.json (fuera-de-src)',
+];
+
 function violations(layer: string, allowed: readonly string[]): string[] {
   return filesOf(join(SRC, layer)).flatMap((file) =>
     importsOf(file)
       .filter(({ target }) => !allowed.includes(target))
+      .filter(({ specifier, target }) => !EXCEPCIONES_023.includes(`${file} -> ${specifier} (${target})`))
       .map(({ specifier, target }) => `${file} -> ${specifier} (${target})`),
   );
 }

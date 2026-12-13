@@ -20,7 +20,7 @@ const NOW = '2026-11-05T12:00:00.000Z';
 const CODE = 'ERR-REG21-TERMS-REQUIRED';
 const CODE_ADULT = 'ERR-MEN10-ADULT-DECLARATION-REQUIRED';
 const PASSWORD = 'Clave2026x!';
-const BODY = { username: 'solicitante.t3070', displayName: 'Solicitante', password: PASSWORD, confirmPassword: PASSWORD, adultDeclaration: true };
+const BODY = { username: 'solicitante.t3070', displayName: 'Solicitante', password: PASSWORD, confirmPassword: PASSWORD, email: 'u1@ejemplo.test', adultDeclaration: true };
 
 const disposers: Array<() => Promise<void>> = [];
 afterEach(async () => {

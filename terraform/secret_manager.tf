@@ -276,3 +276,143 @@ resource "google_secret_manager_secret_version" "scene_quota_hmac_secret" {
     create_before_destroy = true
   }
 }
+
+# Correo de invitaciones (023, Bloque F, T3637; REQ-INV23-001, decisión de Neo: proveedor Resend, dominio tipi.pet verificado).
+# Solo los contenedores: NO hay google_secret_manager_secret_version, así que ni la clave de Resend ni el secreto HMAC entran al
+# repositorio ni al state. Carga inicial (fuera de Terraform, por Neo):
+#   printf '%s' "$RESEND_API_KEY" | gcloud secrets versions add argos-resend-api-key --data-file=- --project=<project_id>
+#   printf '%s' "$INVITE_HMAC_SECRET" | gcloud secrets versions add argos-invite-hmac-secret --data-file=- --project=<project_id>
+# En el despliegue: argos-invite-hmac-secret es OBLIGATORIO (sin versión, deploy-argos.yml aborta). argos-resend-api-key es opcional: sin
+# versión habilitada, no se define EMAIL_DRIVER y el correo queda desconectado (503 en invitaciones). Nunca latest: solo la versión numérica más alta.
+resource "google_secret_manager_secret" "resend_api_key" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-resend-api-key"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_secret_manager_secret" "invite_hmac_secret" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-invite-hmac-secret"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+# Clave de CIFRADO del correo de invitaciones pendientes (023, Bloque F, T3790; email-invitations 0.2.0 APPROVED, D23-27). Secreto NUEVO,
+# independiente de todos los HMAC. Solo el contenedor: NO hay google_secret_manager_secret_version, así que la clave no entra al repositorio ni al state.
+# Carga inicial (fuera de Terraform, por Neo; 32 bytes en base64 o 64 hex, versión 1):
+#   printf '%s' "$ENC_KEY" | gcloud secrets versions add argos-invite-email-enc-key --data-file=- --project=<project_id>
+# En el despliegue: argos-invite-email-enc-key es OBLIGATORIO (sin versión, deploy-argos.yml aborta). Nunca latest: solo la versión numérica más alta.
+resource "google_secret_manager_secret" "invite_email_enc_key" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-invite-email-enc-key"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+# Correo de listas y baja (023, R1..R6, T3774; contratos email-subscriptions y email-provider-webhooks). Solo los contenedores: NO hay
+# google_secret_manager_secret_version, así que ni el secreto de firma del webhook ni las claves HMAC entran al repositorio ni al state.
+# Carga inicial (fuera de Terraform, por Neo; ver claude/informe-link-T3774-2026-12-11.md §3.2):
+#   printf '%s' "$WHSEC" | gcloud secrets versions add argos-email-webhook-secret --data-file=- --project=<project_id>
+#   printf '%s' "$(openssl rand -hex 32)" | gcloud secrets versions add argos-unsubscribe-hmac-secret --data-file=- --project=<project_id>
+#   printf '%s' "$(openssl rand -hex 32)" | gcloud secrets versions add argos-suppression-hmac-secret --data-file=- --project=<project_id>
+# Las claves de baja y de supresión deben ser distintas entre sí y de las demás (invitaciones, auditoría). Rotación (_PREV): fuera de este
+# cambio; los contenedores _PREV se crearán solo cuando se rote. Nunca latest: deploy-argos.yml resuelve la versión numérica más alta.
+resource "google_secret_manager_secret" "email_webhook_secret" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-email-webhook-secret"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_secret_manager_secret" "unsubscribe_hmac_secret" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-unsubscribe-hmac-secret"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_secret_manager_secret" "suppression_hmac_secret" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-suppression-hmac-secret"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}

@@ -103,13 +103,13 @@ describe('T1303 [REQ-CFG9-005][SC-009-024] migracion SQLite 0022 sobre una base 
     expect(rows(db).find((r) => r.key === KEY)).toEqual({ key: KEY, value: 'manual', description: 'manual', updatedAt: '2026-11-22T00:00:00.000Z', by: null });
   });
 
-  it('no se aplica dos veces y una base nueva con TODAS las migraciones queda con las filas sembradas (las tres de 009 y el cupo global 80 de 017)', () => {
+  it('no se aplica dos veces y una base nueva con TODAS las migraciones queda con las filas sembradas (las tres de 009 y el cupo global de la escena: 80 de 017, 66 desde la 0066 de 023)', () => {
     const { db, migrationsDir } = deployedDatabase();
     upgrade(db, migrationsDir);
     expect(runMigrations(db, migrationsDir)).toEqual([]);
     const fresh = openSqliteDatabase(':memory:');
     opened.push(fresh);
-    expect(rows(fresh).map((r) => [r.key, r.value])).toEqual([['album.max_photos_per_pet', '10'], ['scene.enabled', 'true'], ['scene.global_quota_max', '80'], [KEY, SEED]]); // 017 AD-17-29: la 0049 siembra el cupo global en 80
+    expect(rows(fresh).map((r) => [r.key, r.value])).toEqual([['album.max_photos_per_pet', '10'], ['scene.enabled', 'true'], ['scene.global_quota_max', '66'], [KEY, SEED]]); // 017 AD-17-29: la 0049 lo siembra en 80 y la 0066 (023) lo baja a 66
   });
 });
 

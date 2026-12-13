@@ -214,6 +214,70 @@ jobs:
             echo "Secreto argos-origin-verify-secret sin versión numérica habilitada: sin ella *.run.app no queda protegido; se aborta el despliegue." >&2
             exit 1
           fi
+          # Correo de invitaciones (023, T3637; Resend, remitente no-reply@tipi.pet). El HMAC de invitaciones es OBLIGATORIO: NODE_ENV=production exige
+          # la clave y sin ella la app no arranca; si falta su versión, el despliegue se aborta con mensaje claro. Nunca latest.
+          INVITE_HMAC_VERSION="$(latest_version argos-invite-hmac-secret)"
+          if ! printf '%s' "$INVITE_HMAC_VERSION" | grep -Eq '^[0-9]+$'; then
+            echo "Secreto argos-invite-hmac-secret sin versión numérica habilitada: ARGOS_INVITE_HMAC_SECRET es obligatorio en producción; se aborta el despliegue (cargue la versión antes de desplegar)." >&2
+            exit 1
+          fi
+          echo "::add-mask::${INVITE_HMAC_VERSION}"
+          EMAIL_ENV_FLAG=""
+          EMAIL_SECRET_FLAG=",ARGOS_INVITE_HMAC_SECRET=argos-invite-hmac-secret:${INVITE_HMAC_VERSION}"
+          # Clave de CIFRADO del correo de invitaciones pendientes (023, Bloque F, T3790; D23-27): OBLIGATORIA en producción (la app no arranca sin ella).
+          # Secreto NUEVO e independiente de los HMAC. Nunca latest: solo la versión numérica más alta.
+          INVITE_EMAIL_ENC_KEY_VERSION="$(latest_version argos-invite-email-enc-key)"
+          if ! printf '%s' "$INVITE_EMAIL_ENC_KEY_VERSION" | grep -Eq '^[0-9]+$'; then
+            echo "Secreto argos-invite-email-enc-key sin versión numérica habilitada: ARGOS_INVITE_EMAIL_ENC_KEY es obligatorio en producción; se aborta el despliegue (cargue la versión antes de desplegar)." >&2
+            exit 1
+          fi
+          echo "::add-mask::${INVITE_EMAIL_ENC_KEY_VERSION}"
+          EMAIL_SECRET_FLAG="${EMAIL_SECRET_FLAG},ARGOS_INVITE_EMAIL_ENC_KEY=argos-invite-email-enc-key:${INVITE_EMAIL_ENC_KEY_VERSION}"
+          # EMAIL_DRIVER=resend es opcional: solo con versión habilitada de la clave de Resend (y remitente fijo). Sin ella, el correo queda
+          # desconectado (503 en invitaciones) y la app arranca con el HMAC ya inyectado. Nunca latest.
+          RESEND_API_KEY_VERSION="$(optional_latest_version argos-resend-api-key)"
+          if [ -n "$RESEND_API_KEY_VERSION" ]; then
+            if ! printf '%s' "$RESEND_API_KEY_VERSION" | grep -Eq '^[0-9]+$'; then
+              echo "Versión de secreto de Resend no numérica; se aborta el despliegue." >&2
+              exit 1
+            fi
+            echo "::add-mask::${RESEND_API_KEY_VERSION}"
+            EMAIL_ENV_FLAG=",EMAIL_DRIVER=resend,EMAIL_FROM=no-reply@tipi.pet"
+            EMAIL_SECRET_FLAG=",RESEND_API_KEY=argos-resend-api-key:${RESEND_API_KEY_VERSION}${EMAIL_SECRET_FLAG}"
+          else
+            echo "Secreto argos-resend-api-key sin versión habilitada: EMAIL_DRIVER no se define; el correo queda desconectado (503 en invitaciones)." >&2
+          fi
+          # Listas y baja de correo (023, R1..R6, T3774): secreto de firma del webhook de Resend y claves HMAC de baja y de supresión. Nunca latest:
+          # solo la versión numérica más alta. Sin _PREV: ese par se inyecta únicamente al rotar (cambio aparte). El webhook es opcional (sin él responde
+          # 401 uniforme); con el correo de Resend activo las dos claves HMAC son OBLIGATORIAS en producción, así que su falta aborta el despliegue.
+          EMAIL_LISTS_SECRET_FLAG=""
+          add_email_list_secret() {
+            local env_name="$1" secret_name="$2" required="$3" version
+            version="$(optional_latest_version "$secret_name")"
+            if [ -z "$version" ]; then
+              if [ "$required" = "required" ]; then
+                echo "Secreto ${secret_name} sin versión habilitada: ${env_name} es obligatorio con el correo de Resend activo; se aborta el despliegue (cargue la versión antes de desplegar)." >&2
+                exit 1
+              fi
+              echo "Secreto ${secret_name} sin versión habilitada: ${env_name} no se inyecta en esta revisión." >&2
+              return 0
+            fi
+            if ! printf '%s' "$version" | grep -Eq '^[0-9]+$'; then
+              echo "Versión de secreto ${secret_name} no numérica; se aborta el despliegue." >&2
+              exit 1
+            fi
+            echo "::add-mask::${version}"
+            EMAIL_LISTS_SECRET_FLAG="${EMAIL_LISTS_SECRET_FLAG},${env_name}=${secret_name}:${version}"
+          }
+          add_email_list_secret EMAIL_WEBHOOK_SECRET argos-email-webhook-secret optional
+          if [ -n "$RESEND_API_KEY_VERSION" ]; then
+            add_email_list_secret ARGOS_UNSUBSCRIBE_HMAC_SECRET argos-unsubscribe-hmac-secret required
+            add_email_list_secret ARGOS_SUPPRESSION_HMAC_SECRET argos-suppression-hmac-secret required
+          else
+            add_email_list_secret ARGOS_UNSUBSCRIBE_HMAC_SECRET argos-unsubscribe-hmac-secret optional
+            add_email_list_secret ARGOS_SUPPRESSION_HMAC_SECRET argos-suppression-hmac-secret optional
+          fi
+          EMAIL_SECRET_FLAG="${EMAIL_SECRET_FLAG}${EMAIL_LISTS_SECRET_FLAG}"
           echo "::add-mask::${ORIGIN_VERIFY_VERSION}"
           for v in "$DB_VERSION" "$HMAC_VERSION" "$SHARE_HMAC_VERSION" "$OAUTH_SECRET_VERSION" "$ADMIN_EMAILS_VERSION" "$SCENE_QUOTA_HMAC_VERSION"; do
             if ! printf '%s' "$v" | grep -Eq '^[0-9]+$'; then
@@ -230,6 +294,8 @@ jobs:
           {
             echo "GEMINI_SECRET_FLAG=${GEMINI_SECRET_FLAG}"
             echo "PHONE_SECRET_FLAG=${PHONE_SECRET_FLAG}"
+            echo "EMAIL_ENV_FLAG=${EMAIL_ENV_FLAG}"
+            echo "EMAIL_SECRET_FLAG=${EMAIL_SECRET_FLAG}"
             echo "DB_VERSION=${DB_VERSION}"
             echo "HMAC_VERSION=${HMAC_VERSION}"
             echo "SHARE_HMAC_VERSION=${SHARE_HMAC_VERSION}"
@@ -291,13 +357,14 @@ jobs:
           # La activación efectiva solo ocurre con la fusión a main y la compuerta T885 (SCENE_REAL_DRIVER_ACTIVATED en app-config.ts).
           # Feature 012, Bloque E (ENM-005-E, annex share-link-subset §8.2): ARGOS_SHARE_PETS_CREATE_ENABLED=true: cutover único autorizado por Neo (pre-lanzamiento, sin tráfico previo con la bandera apagada).
           # La Fase 1 y la Fase 2 se colapsan en un solo despliegue por decisión de Neo (Nivel 2); el valor por defecto de app-config sigue OFF.
+          # 023 (Bloque I, [GH:#112], orden de Neo 2026-12-11): ARGOS_CARE_PHOTO_ENABLED=true activa la foto opcional del cuidador; el valor por defecto de app-config es HABILITADO (solo ARGOS_CARE_PHOTO_ENABLED=false explicito la apaga). Pendiente la Politica de Privacidad (H-RAMA-FOT-03).
           # 022 (T3275, orden de Neo 2026-12-09): ARGOS_AI_DRIVER=real con Vertex AI por token del metadata server (portal cerrado al público; interruptores ai.owner.enabled, ai.vet.enabled y suggestions.enabled en /admin).
           gcloud run deploy argos \
             --project "$PROJECT_ID" --region "$REGION" \
             --image "$IMAGE" \
             --no-traffic --tag "$TAG" \
-            --set-env-vars "COOKIE_SECURE=true,ARGOS_SCHEDULER_EMAIL=${ARGOS_SCHEDULER_EMAIL},ARGOS_OIDC_AUDIENCE=${OIDC_AUDIENCE},ARGOS_PUBLIC_BASE_URL=${PUBLIC_BASE_URL},ARGOS_TRUST_PROXY_HOPS=${TRUST_PROXY_HOPS},ARGOS_SHARE_PETS_CREATE_ENABLED=true,ARGOS_MEDIA_DRIVER=gcs,ARGOS_MEDIA_BUCKET=${ARGOS_MEDIA_BUCKET},ARGOS_MEDIA_SIGNED_URL_TTL_SECONDS=300,ARGOS_MEDIA_MAX_BYTES=10485760,ARGOS_MEDIA_MAX_BYTES_PER_OWNER=1073741824,ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS=4,ARGOS_SCENE_DRIVER=real,ARGOS_SCENE_MODEL=gemini-2.5-flash-image,ARGOS_SCENE_LOCATION=us-central1,ARGOS_SCENE_GEN_TIMEOUT_SECONDS=90,ARGOS_SCENE_QUEUE=argos-scene,ARGOS_SCENE_TASKS_SA_EMAIL=${ARGOS_SCENE_TASKS_SA_EMAIL},ARGOS_SCENE_WORKER_URL=${OIDC_AUDIENCE}/internal/scene-worker,ARGOS_SCENE_PROJECT_ID=${PROJECT_ID},ARGOS_AI_DRIVER=real,ARGOS_AI_PROJECT_ID=${PROJECT_ID},GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID},GOOGLE_OAUTH_REDIRECT_URI=${GOOGLE_OAUTH_REDIRECT_URI}" \
-            --set-secrets "DATABASE_URL=argos-database-url:${DB_VERSION},ARGOS_AUDIT_HMAC_SECRET=argos-audit-hmac-secret:${HMAC_VERSION},ARGOS_SHARE_IP_HMAC_SECRET=argos-share-ip-hmac-secret:${SHARE_HMAC_VERSION},GOOGLE_OAUTH_CLIENT_SECRET=argos-google-oauth-client-secret:${OAUTH_SECRET_VERSION},ARGOS_ADMIN_EMAILS=argos-admin-emails:${ADMIN_EMAILS_VERSION},ARGOS_SCENE_QUOTA_HMAC_SECRET=argos-scene-quota-hmac-secret:${SCENE_QUOTA_HMAC_VERSION},ARGOS_ORIGIN_VERIFY_SECRET=argos-origin-verify-secret:${ORIGIN_VERIFY_VERSION}${GEMINI_SECRET_FLAG}${PHONE_SECRET_FLAG}" \
+            --set-env-vars "COOKIE_SECURE=true,ARGOS_SCHEDULER_EMAIL=${ARGOS_SCHEDULER_EMAIL},ARGOS_OIDC_AUDIENCE=${OIDC_AUDIENCE},ARGOS_PUBLIC_BASE_URL=${PUBLIC_BASE_URL},ARGOS_TRUST_PROXY_HOPS=${TRUST_PROXY_HOPS},ARGOS_SHARE_PETS_CREATE_ENABLED=true,ARGOS_CARE_PHOTO_ENABLED=true,ARGOS_INVITE_EMAIL_ENC_KEY_VERSION=1,ARGOS_MEDIA_DRIVER=gcs,ARGOS_MEDIA_BUCKET=${ARGOS_MEDIA_BUCKET},ARGOS_MEDIA_SIGNED_URL_TTL_SECONDS=300,ARGOS_MEDIA_MAX_BYTES=10485760,ARGOS_MEDIA_MAX_BYTES_PER_OWNER=1073741824,ARGOS_MEDIA_MAX_CONCURRENT_UPLOADS=4,ARGOS_SCENE_DRIVER=real,ARGOS_SCENE_MODEL=gemini-2.5-flash-image,ARGOS_SCENE_LOCATION=us-central1,ARGOS_SCENE_GEN_TIMEOUT_SECONDS=90,ARGOS_SCENE_QUEUE=argos-scene,ARGOS_SCENE_TASKS_SA_EMAIL=${ARGOS_SCENE_TASKS_SA_EMAIL},ARGOS_SCENE_WORKER_URL=${OIDC_AUDIENCE}/internal/scene-worker,ARGOS_SCENE_PROJECT_ID=${PROJECT_ID},ARGOS_AI_DRIVER=real,ARGOS_AI_PROJECT_ID=${PROJECT_ID},GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID},GOOGLE_OAUTH_REDIRECT_URI=${GOOGLE_OAUTH_REDIRECT_URI}${EMAIL_ENV_FLAG}" \
+            --set-secrets "DATABASE_URL=argos-database-url:${DB_VERSION},ARGOS_AUDIT_HMAC_SECRET=argos-audit-hmac-secret:${HMAC_VERSION},ARGOS_SHARE_IP_HMAC_SECRET=argos-share-ip-hmac-secret:${SHARE_HMAC_VERSION},GOOGLE_OAUTH_CLIENT_SECRET=argos-google-oauth-client-secret:${OAUTH_SECRET_VERSION},ARGOS_ADMIN_EMAILS=argos-admin-emails:${ADMIN_EMAILS_VERSION},ARGOS_SCENE_QUOTA_HMAC_SECRET=argos-scene-quota-hmac-secret:${SCENE_QUOTA_HMAC_VERSION},ARGOS_ORIGIN_VERIFY_SECRET=argos-origin-verify-secret:${ORIGIN_VERIFY_VERSION}${GEMINI_SECRET_FLAG}${PHONE_SECRET_FLAG}${EMAIL_SECRET_FLAG}" \
             --startup-probe "httpGet.path=/healthz,httpGet.port=8080,periodSeconds=2,failureThreshold=10,timeoutSeconds=1" \
             --liveness-probe "httpGet.path=/healthz,httpGet.port=8080,periodSeconds=10,failureThreshold=3,timeoutSeconds=1"
           gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format=json > "${RUNNER_TEMP}/service.json"

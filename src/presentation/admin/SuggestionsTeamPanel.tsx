@@ -324,15 +324,15 @@ export function SuggestionsTeamPanel({
     <section
       aria-labelledby="suggestions-team-heading"
       data-testid="suggestions-team-panel"
-      className="mt-6 max-w-3xl lg:max-w-none rounded-3xl border border-hairline bg-white p-6 shadow-sm md:p-8"
+      className="min-w-0"
     >
       <h2
         id="suggestions-team-heading"
-        className="break-words font-display text-2xl text-midnight"
+        className="sr-only"
       >
         {TEAM_HEADING}
       </h2>
-      <p className="mt-2 text-base text-text-primary">{TEAM_PURPOSE}</p>
+      <p className="text-sm text-text-muted">{TEAM_PURPOSE}</p>
       <div
         ref={messageRef}
         tabIndex={-1}

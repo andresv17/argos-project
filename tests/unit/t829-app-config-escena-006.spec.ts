@@ -65,7 +65,7 @@ describe('valores por defecto de ARGOS_SCENE_* (T829, plan §1.3, REQ-ESC6-031)'
       workerUrl: null,
       projectId: null,
       location: null,
-      globalQuotaMax: 80, // 017 AD-17-29: defecto de codigo 80
+      globalQuotaMax: 66, // 017 AD-17-29: defecto de codigo 66
       geminiModel: null, // T891: campo del driver gemini-api; la clave no es enumerable y por eso no figura aquí
     });
   });
@@ -233,7 +233,7 @@ describe('ARGOS_SCENE_WORKER_URL, modelo, proyecto, cola y cuenta (T829, INV-ESC
 describe('ARGOS_SCENE_GLOBAL_QUOTA_MAX desde la Fase 14 (T948, N2-02 = A; antes no se leía en el tramo fake)', () => {
   it('[REQ-ESC6-011] un valor válido se expone como respaldo de platform_parameters (5 por defecto) y uno inválido impide arrancar nombrando solo la variable', () => {
     expect((PLAIN({ ARGOS_SCENE_GLOBAL_QUOTA_MAX: '8' }) as { scene: { globalQuotaMax: number } }).scene.globalQuotaMax).toBe(8);
-    expect((PLAIN() as { scene: { globalQuotaMax: number } }).scene.globalQuotaMax).toBe(80);
+    expect((PLAIN() as { scene: { globalQuotaMax: number } }).scene.globalQuotaMax).toBe(66);
     expect(failing({ NODE_ENV: 'test', ARGOS_SCENE_GLOBAL_QUOTA_MAX: 'abc' }).variables).toEqual(['ARGOS_SCENE_GLOBAL_QUOTA_MAX']);
   });
 });

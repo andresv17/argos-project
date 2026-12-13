@@ -70,7 +70,7 @@ describe('POST /api/shared/{token}/assistant', () => {
     const link = await makeLink();
     const r = await ask(link.token, '¿Cómo va su peso?');
     expect(r.status).toBe(200);
-    expect(r.json).toMatchObject({ refused: false, remainingQuota: 9 });
+    expect(r.json).toMatchObject({ refused: false, remainingQuota: 4 });
     expect(typeof (r.json as { answer: string }).answer).toBe('string');
     expect(r.headers['cache-control']).toBe('no-store');
     expect(r.headers['referrer-policy']).toBe('no-referrer');
@@ -81,9 +81,9 @@ describe('POST /api/shared/{token}/assistant', () => {
     await boot();
     const link = await makeLink();
     const s = await status(link.token);
-    expect(s.json).toMatchObject({ enabled: true, noticeVersion: 'ai-1', quota: { dailyLimit: 10, remaining: 10 }, limits: { maxQuestionChars: 500, maxTurns: 6 } });
+    expect(s.json).toMatchObject({ enabled: true, noticeVersion: 'ai-1', quota: { dailyLimit: 5, remaining: 5 }, limits: { maxQuestionChars: 500, maxTurns: 6 } });
     await status(link.token);
-    expect((await status(link.token)).json).toMatchObject({ quota: { remaining: 10 } });
+    expect((await status(link.token)).json).toMatchObject({ quota: { remaining: 5 } });
   });
   it('[REQ-VET22-002] alcance exacto: un enlace de UNA mascota no envía datos de otra ni identificadores, token, correo o dueño al modelo', async () => {
     const { fake } = await boot();
@@ -121,7 +121,7 @@ describe('POST /api/shared/{token}/assistant', () => {
       expect(code(await ask(token, 'ok', { petId: ARGOS.id })), 'petId').toBe('ERR-SCHEMA-VALIDATION-FAILED');
       expect(code(await ask(token, 'ok', { turns: Array.from({ length: 7 }, () => ({ question: 'a', answer: 'b' })) })), 'turns').toBe('ERR-SCHEMA-VALIDATION-FAILED');
     }
-    expect((await status(link.token)).json).toMatchObject({ quota: { remaining: 10 } });
+    expect((await status(link.token)).json).toMatchObject({ quota: { remaining: 5 } });
   });
   it('otros verbos en la ruta del asistente siguen siendo el 404 uniforme', async () => {
     await boot();
@@ -189,7 +189,7 @@ describe('reintegro, rechazo y 503', () => {
   it('tope global agotado o corte USD: 503 sin gastar cuota propia; el costo del veterinario cuenta en el mes', async () => {
     await boot({ quota: 3 });
     const link = await makeLink();
-    await setParam('ai.global_daily_cap', '1');
+    await setParam('ai.global_quota_max', '1');
     expect((await ask(link.token, 'Pregunta de peso uno')).status).toBe(200);
     const capped = await ask(link.token, 'Pregunta de peso dos');
     expect([capped.status, code(capped)]).toEqual([503, 'ERR-VET-UNAVAILABLE']);

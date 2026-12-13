@@ -29,6 +29,8 @@ import { hashCareLinkToken, presentCareLink, recordRevoked } from './care-link-s
 import { isUniqueViolationOf } from './unique-violation.ts';
 import { lockPet, type ApplicationDeps } from './use-case-support.ts';
 import { notifyCareDone, notifyCareLinkFirstUse, notifyCareReverted } from './care-notifications.ts';
+import { purgePhotoOfRevertedAction } from './care-photo-revert.ts';
+import { purgeObjects } from './media-use-cases.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -185,13 +187,13 @@ export class SetCareLinkRoutineOptInUseCase {
 }
 
 /** Resuelve el enlace ACTIVO por el hash del token del cuerpo: cualquier fallo es el MISMO 404 (INV-ENL15-006). El hash y la consulta se hacen siempre. */
-async function resolveLink(repositories: RepositorySet, token: unknown, now: string): Promise<{ link: CareLinkRecord; tokenHash: string }> {
+export async function resolveLink(repositories: RepositorySet, token: unknown, now: string): Promise<{ link: CareLinkRecord; tokenHash: string }> {
   const tokenHash = hashCareLinkToken(token);
   return { link: resolveActiveCareLink(await repositories.careLinks.findByTokenHash(tokenHash), now), tokenHash };
 }
 
 /** Resuelve, bloquea la mascota y vuelve a validar el token bajo el bloqueo (registro y revocación se serializan, EDGE-015-046). */
-async function resolveLocked(repositories: RepositorySet, token: unknown, now: string): Promise<{ link: CareLinkRecord; tokenHash: string; petId: string }> {
+export async function resolveLocked(repositories: RepositorySet, token: unknown, now: string): Promise<{ link: CareLinkRecord; tokenHash: string; petId: string }> {
   const first = await resolveLink(repositories, token, now);
   await lockPet(repositories, first.link.petId);
   const again = await resolveLink(repositories, token, now);
@@ -199,12 +201,12 @@ async function resolveLocked(repositories: RepositorySet, token: unknown, now: s
 }
 
 /** Lectura sin candado global (S-1 de T2059): sin soporte en la unidad de trabajo, una transacción ordinaria. */
-function readOnly<T>(deps: Pick<ApplicationDeps, 'uow'>, work: (r: RepositorySet) => Promise<T>): Promise<T> {
+export function readOnly<T>(deps: Pick<ApplicationDeps, 'uow'>, work: (r: RepositorySet) => Promise<T>): Promise<T> {
   return deps.uow.runReadOnly === undefined ? deps.uow.runInTransaction(work) : deps.uow.runReadOnly(work);
 }
 
 /** Resuelve el token SIN tomar el candado: el 404 uniforme de un token inválido no entra a `runInTransaction` (S-1 de T2059). */
-function precheckToken(deps: Pick<ApplicationDeps, 'uow' | 'clock'>, token: unknown): Promise<void> {
+export function precheckToken(deps: Pick<ApplicationDeps, 'uow' | 'clock'>, token: unknown): Promise<void> {
   return readOnly(deps, async (repositories) => {
     await resolveLink(repositories, token, deps.clock.nowIsoTimestamp());
   });
@@ -341,7 +343,8 @@ export class RevertViaCareLinkUseCase {
 
   async execute(token: unknown, rawInput: unknown, afterToken?: AfterToken): Promise<void> {
     await precheckToken(this.deps, token);
-    return this.deps.uow.runInTransaction(async (repositories) => {
+    const photoKeys: string[] = [];
+    await this.deps.uow.runInTransaction(async (repositories) => {
       const now = this.deps.clock.nowIsoTimestamp();
       const { link, tokenHash, petId } = await resolveLocked(repositories, token, now);
       afterToken?.(tokenHash);
@@ -357,7 +360,9 @@ export class RevertViaCareLinkUseCase {
       const routine = await repositories.careRoutines.findById(petId, entry.routineId);
       assertLinkRevertMedication({ linkId: link.id, entry: { kind: routine?.kind ?? 'OTHER' }, now, confirmNotGiven: confirmNotGiven === true });
       await repositories.careLog.update({ ...entry, revertedAt: now, revertedByUserId: null, revertReason: null, revertedByLinkId: link.id });
+      photoKeys.push(...(await purgePhotoOfRevertedAction(repositories, entry.id, now))); // 023 I (MEDIA-2): deshacer purga la foto (fila + cola) en esta misma transaccion
       await notifyCareReverted(this.deps, repositories, { petId, entry, actor: { userId: null }, now }); // 016 REQ-EMI16-003
     });
+    if (photoKeys.length > 0) await purgeObjects(this.deps, photoKeys);
   }
 }

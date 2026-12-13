@@ -40,6 +40,10 @@ async function loginFlow(a: Api) {
   return { oauth: `argos_oauth=${valueOf(cookieNamed(r, 'argos_oauth'))}`, state: stateOfUrl(r.headers['location'] as string) };
 }
 
+/** 023 E1: elegir usuario tras el paso intermedio (el 409 de correo en uso llega aqui). */
+const choose = (a: Api, step: ApiResponse, username: string) =>
+  a.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username, adultDeclaration: true, termsAccepted: true }, contract: false });
+
 async function linkFlow(a: Api, user: string) {
   const session = await a.login(user);
   const r = await a.call('POST', '/api/auth/google/link', { cookie: session, body: { currentPassword: PASSWORDS[user]! } });
@@ -70,7 +74,7 @@ function fingerprint(r: ApiResponse) {
 }
 
 describe('T1133 V-A pre-hijacking (EDGE-008-003, EDGE-008-023, INV-VIN8-005, REQ-VIN8-003; SC-008-012)', () => {
-  it('[V-A1] un atacante con el correo de la víctima sin verificar NO obtiene la identidad de la víctima: tras el alta con Google, auth_identities tiene UNA fila y es de la cuenta nueva, no de la del atacante', async () => {
+  it('[V-A1] (023 E1, D23-20) un atacante con el correo de la víctima sin verificar YA NO pierde su correo ni se libera: la víctima recibe 409, no se crea cuenta ni identidad y el atacante conserva correo y contraseña sin Google', async () => {
     const { api, oidc } = await boot(seedEmail('maria.v', GOOGLE_EMAIL, false));
     oidc.identity = { sub: 'sub-victima', email: GOOGLE_EMAIL };
     const flow = await loginFlow(api);
@@ -79,55 +83,56 @@ describe('T1133 V-A pre-hijacking (EDGE-008-003, EDGE-008-023, INV-VIN8-005, REQ
     // Antes de elegir usuario no hay identidad ni sesión: el paso intermedio no vincula nada.
     expect(identityRows(api)).toEqual([]);
     expect(cookieNamed(step, 'argos_session')).toBeUndefined();
-    const chosen = await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'victima.real', adultDeclaration: true, termsAccepted: true } });
-    expect(chosen.status).toBe(201);
-    const rows = identityRows(api);
-    expect(rows).toHaveLength(1);
-    const attackerId = (api.db.prepare("SELECT id FROM users WHERE username = 'maria.v'").get() as { id: string }).id;
-    expect(rows[0]!.user_id).not.toBe(attackerId);
-    expect(rows[0]!.provider_subject).toBe('sub-victima');
-    // El atacante conserva su contraseña pero ya no es titular del correo y no tiene Google.
+    const chosen = await choose(api, step, 'victima.real');
+    expect([chosen.status, (chosen.json as { code: string }).code]).toEqual([409, 'ERR-AUTH23-EMAIL-IN-USE']);
+    expect(identityRows(api)).toEqual([]);
+    expect(api.db.prepare("SELECT count(*) FROM users WHERE username = 'victima.real'").pluck().get()).toBe(0);
     const attackerSession = await api.login('maria.v');
-    expect(await me(api, attackerSession)).toMatchObject({ email: null, authMethods: { password: true, google: false } });
+    expect(await me(api, attackerSession)).toMatchObject({ email: GOOGLE_EMAIL, authMethods: { password: true, google: false } });
   });
 
-  it('[V-A2] el atacante no puede usar su cuenta sin verificar para REACLAMAR el correo después: la sesión de la víctima y la del atacante son cuentas distintas y el correo verificado ya no es liberable', async () => {
+  it('[V-A2] (023 E1) el correo ya titular no se puede reclamar con un segundo sub de Google: 409 en el paso de elegir usuario, sin tocar usuarios ni identidades', async () => {
     const { api, oidc } = await boot(seedEmail('maria.v', GOOGLE_EMAIL, false));
-    oidc.identity = { sub: 'sub-victima', email: GOOGLE_EMAIL };
+    oidc.identity = { sub: 'sub-victima', email: 'victima.libre@example.test' };
     const first = await loginFlow(api);
     const step = await callback(api, first.oauth, `code=${GOOGLE_CODE}&state=${first.state}`);
-    await api.call('POST', '/api/auth/google/username', { cookie: `argos_oauth=${valueOf(cookieNamed(step, 'argos_oauth'))}`, body: { username: 'victima.real', adultDeclaration: true, termsAccepted: true } });
-    // Un segundo `sub` (otro Google) con ese mismo correo, ahora VERIFICADO en la cuenta de la víctima: fallo uniforme, sin tocar usuarios.
-    oidc.identity = { sub: 'sub-impostor', email: GOOGLE_EMAIL };
+    expect((await choose(api, step, 'victima.real')).status).toBe(201);
+    // Un segundo `sub` (otro Google) con el correo de la cuenta del atacante y otro con el de la víctima: ambos 409, sin tocar nada.
     const before = usersDump(api);
-    const second = await loginFlow(api);
-    const refused = await callback(api, second.oauth, `code=${GOOGLE_CODE}&state=${second.state}`);
-    expect(refused.status).toBe(400);
-    expect((refused.json as { code: string }).code).toBe('ERR-AUTH-GOOGLE-FAILED');
+    for (const email of [GOOGLE_EMAIL, 'victima.libre@example.test']) {
+      oidc.identity = { sub: `sub-impostor-${email.length}`, email };
+      const second = await loginFlow(api);
+      const stepTwo = await callback(api, second.oauth, `code=${GOOGLE_CODE}&state=${second.state}`);
+      expect(stepTwo.status).toBe(200);
+      const refused = await choose(api, stepTwo, `impostor${email.length}`);
+      expect([refused.status, (refused.json as { code: string }).code]).toEqual([409, 'ERR-AUTH23-EMAIL-IN-USE']);
+    }
     expect(usersDump(api)).toBe(before);
     expect(identityRows(api).map((r) => r.provider_subject)).toEqual(['sub-victima']);
   });
 
-  it('[V-A3] [INV-VIN8-005] ningún correo vincula por sí solo: un sub nuevo con el correo de una cuenta existente VERIFICADA no altera users ni auth_identities ni crea sesión', async () => {
+  it('[V-A3] [INV-VIN8-005] ningún correo vincula por sí solo: un sub nuevo con el correo de una cuenta existente VERIFICADA no altera users ni auth_identities ni crea sesión (el paso intermedio es 200 y la elección es 409)', async () => {
     const { api, oidc } = await boot(seedEmail('maria.v', GOOGLE_EMAIL, true));
     oidc.identity = { sub: 'sub-ajeno', email: GOOGLE_EMAIL };
     const before = usersDump(api);
     const sessionsBefore = sessionCount(api);
     const flow = await loginFlow(api);
     const done = await callback(api, flow.oauth, `code=${GOOGLE_CODE}&state=${flow.state}`);
-    expect(done.status).toBe(400);
+    expect(done.status).toBe(200);
+    expect((await choose(api, done, 'ajeno.g')).status).toBe(409);
     expect(usersDump(api)).toBe(before);
     expect(identityRows(api)).toEqual([]);
     expect(sessionCount(api)).toBe(sessionsBefore);
     expect(cookieNamed(done, 'argos_session')).toBeUndefined();
   });
 
-  it('[V-A4] el correo en MAYÚSCULAS o con espacios no evade la titularidad verificada (normalización antes de comparar)', async () => {
+  it('[V-A4] el correo en MAYÚSCULAS o con espacios no evade la titularidad (normalización antes de comparar): 409', async () => {
     const { api, oidc } = await boot(seedEmail('maria.v', GOOGLE_EMAIL, true));
     oidc.identity = { sub: 'sub-ajeno', email: `  ${GOOGLE_EMAIL.toUpperCase()}  ` };
     const flow = await loginFlow(api);
     const done = await callback(api, flow.oauth, `code=${GOOGLE_CODE}&state=${flow.state}`);
-    expect(done.status).toBe(400);
+    expect(done.status).toBe(200);
+    expect((await choose(api, done, 'ajeno.g')).status).toBe(409);
     expect(identityRows(api)).toEqual([]);
   });
 
@@ -366,11 +371,9 @@ describe('T1133 V-C enumeración y respuesta uniforme (INV-VIN8-001, REQ-VIN8-00
     f = await loginFlow(api);
     oidc.identity = { sub: '', email: 'x@example.test' };
     take('identidad vacía', await callback(api, f.oauth, `code=${GOOGLE_CODE}&state=${f.state}`));
-    f = await loginFlow(api);
-    oidc.identity = { sub: 'sub-ajeno', email: GOOGLE_EMAIL };
-    take('correo titular verificado', await callback(api, f.oauth, `code=${GOOGLE_CODE}&state=${f.state}`));
+    // 023 E1: el correo titular de otra cuenta ya NO es un fallo del callback (el 409 llega al elegir usuario, ver V-A3).
 
-    expect(prints.length).toBeGreaterThanOrEqual(9);
+    expect(prints.length).toBeGreaterThanOrEqual(8);
     const [firstLabel, reference] = prints[0]!;
     for (const [label, print] of prints) expect(print, `${label} vs ${firstLabel}`).toEqual(reference);
     expect((JSON.parse(reference.body) as { code: string }).code).toBe('ERR-AUTH-GOOGLE-FAILED');
@@ -394,24 +397,26 @@ describe('T1133 V-C enumeración y respuesta uniforme (INV-VIN8-001, REQ-VIN8-00
     const { api, oidc } = await boot(seedEmail('maria.v', GOOGLE_EMAIL, true));
     oidc.identity = { sub: 'sub-reflejo-9', email: GOOGLE_EMAIL };
     const f = await loginFlow(api);
-    const r = await callback(api, f.oauth, `code=codigo-secreto-77&state=${f.state}`);
+    const r = await callback(api, f.oauth, `code=codigo-secreto-77&state=${'B'.repeat(43)}`); // state ajeno: fallo uniforme del callback (023 E1: el correo titular ya no falla aqui)
     const surface = `${r.text}\n${JSON.stringify(r.headers)}`;
     for (const secret of ['codigo-secreto-77', f.state, 'sub-reflejo-9', 'persona@', 'maria']) expect(surface.toLowerCase()).not.toContain(secret.toLowerCase());
     const evil = await callback(api, null, `error=%3Cscript%3Ealert(1)%3C%2Fscript%3E&state=%3Cscript%3E&code=%3Cb%3E`);
     expect(evil.text).not.toMatch(/<script|<b>|alert\(1\)/i);
   });
 
-  it('[V-C4] el callback jamás confirma ni niega el correo de OTRA persona: el flujo ajeno solo revela el correo del propio Google del llamante (un sub nuevo con correo libre pasa a «Elige tu usuario» y con correo titular falla) y nunca devuelve datos de la cuenta titular', async () => {
+  it('[V-C4] (023 E1, EDGE-023-022 aceptado por Neo) el callback no revela cuentas ajenas; el 409 de elegir usuario SI confirma que el correo esta en uso, pero sin datos de la cuenta titular, sin sesion ni redireccion', async () => {
     const { api, oidc } = await boot(seedEmail('maria.v', GOOGLE_EMAIL, true));
     oidc.identity = { sub: 'sub-ajeno', email: GOOGLE_EMAIL };
     const f = await loginFlow(api);
     const r = await callback(api, f.oauth, `code=${GOOGLE_CODE}&state=${f.state}`);
-    expect(r.status).toBe(400);
-    expect((r.json as { code: string }).code).toBe('ERR-AUTH-GOOGLE-FAILED');
-    expect(cookieNamed(r, 'argos_session')).toBeUndefined();
-    expect(identityRows(api)).toEqual([]);
+    expect(r.status).toBe(200);
     expect(r.text).not.toMatch(/maria|ya existe|already|registrad/i);
-    expect(r.headers['location']).toBeUndefined();
+    const chosen = await choose(api, r, 'ajeno.g');
+    expect([chosen.status, (chosen.json as { code: string }).code]).toEqual([409, 'ERR-AUTH23-EMAIL-IN-USE']);
+    expect(cookieNamed(chosen, 'argos_session')).toBeUndefined();
+    expect(identityRows(api)).toEqual([]);
+    expect(chosen.text).not.toMatch(/maria|persona@|sub-ajeno/i);
+    expect(chosen.headers['location']).toBeUndefined();
   });
 
   it('[V-C5] startGoogleLink: la contraseña incorrecta devuelve el MISMO problema que el login con contraseña incorrecta (sin distinguir cuenta ni método)', async () => {

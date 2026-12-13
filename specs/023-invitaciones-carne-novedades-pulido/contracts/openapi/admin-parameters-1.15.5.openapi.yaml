@@ -1,0 +1,36 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (Parametros: 2 claves de verificacion de correo)"
+  version: 1.15.5
+  description: >
+    DRAFT 1.15.5 (Architect 2026-12-11). Enmienda PATCH aditiva sobre 1.15.4 (APPROVED, no se edita). Agrega al catalogo de /admin/parameters las 2 claves de verificacion de correo por enlace
+    que el codigo ya implementa (T3810, D23-19; EMAIL_VERIFICATION_ADMIN_KEYS en src/domain/platform/admin-parameter-catalog.ts): el interruptor, que nace APAGADO, y la vigencia del enlace.
+    No cambia paths ni operaciones. El catalogo pasa de 42 a 44 claves. El estado lo fija solo Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 1.15.5
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, Bloque F"
+    supersedes: null
+    amends: "admin-parameters 1.15.4 (APPROVED; sin cambios de paths)"
+    change_type: PATCH
+    change_note: "1.15.5 DRAFT (Architect 2026-12-11, punto 1 del informe de /keymaker Bloque F). 2 claves nuevas: email.verification_required (false, nace apagado) y email.verification.ttl_hours (24, 1..168). Catalogo 42 -> 44. Sin cambios de paths. El estado lo fija solo Neo."
+    traceability: [REQ-USR23-006, REQ-ADM23-009, INV-023-004]
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas:
+    AdminParameterKeyDelta1155:
+      type: string
+      enum:
+        - email.verification_required
+        - email.verification.ttl_hours
+      x-sdd-catalog:
+        - { key: email.verification_required, type: BOOLEAN, range: "true|false", default: "false", unit: interruptor, audience: ADMIN/SUPER_ADMIN, help: "Si esta en true, los registros nuevos con correo local deben confirmarlo por enlace y no se pueden aprobar hasta que lo hagan (409). Nace apagado; lo enciende Neo con T3637." }
+        - { key: email.verification.ttl_hours, type: INTEGER, range: "1..168", default: 24, unit: horas de vigencia del enlace de verificacion, audience: ADMIN/SUPER_ADMIN, help: "Horas que vale el enlace de verificacion de correo; al vencer se pide reenviarlo." }
+x-sdd-derived:
+  - "(a) Regla de guardado. email.verification.ttl_hours exige un entero canonico (sin ceros a la izquierda ni signo) entre 1 y 168; fuera de rango o no canonico = 422 ERR-SCHEMA-VALIDATION-FAILED y no se guarda. email.verification_required solo acepta 'true' o 'false'. Una fila invalida existente no rompe el arranque: se lee el defecto. Ambas claves son escribibles por ADMIN/SUPER_ADMIN por el mecanismo vigente de 1.14.0 (control dual y auditoria sin cambios); el valor del correo nunca entra en la auditoria."
+  - "(b) Defectos. Rigen donde la fila platform_parameters NO exista: false y 24 (valores tomados de src/domain/platform/admin-parameter-catalog.ts). Sin migracion de datos. Con el interruptor apagado el comportamiento es el previo: no se exige verificar ni se bloquea la aprobacion."
+  - "(c) Conteo y versiones. El catalogo de /admin/parameters pasa de 42 a 44 claves (las 2 van al final del orden, tras las 4 de 1.15.4). La nota de versiones de 1.15.4 (38 -> 42) no cambia. Los oraculos de conteo de src y src/generated se ajustan solo tras la firma (el codigo ya tiene las 2 claves)."

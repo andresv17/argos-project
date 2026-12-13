@@ -1,0 +1,37 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (Parametros: costos de imagen 45000/75000 y defecto scene.global_quota_max 66)"
+  version: 1.15.3
+  description: >
+    DRAFT 1.15.3 (Architect 2026-12-10). Enmienda PATCH aditiva sobre 1.15.2 (APPROVED, no se edita). Ejecuta la decision de Neo por Logos (Opcion A): los costos de imagen de Escena
+    vuelven a las cifras verificadas del Anexo A (gemini-2.5-flash-image 45000 y gemini-3.1-flash-image 75000 micro-USD), el defecto de scene.global_quota_max pasa de 74 a 66
+    (floor(5 000 000 / 75 000) = 66) y se aprueba la migracion de datos D-2 (80 -> 66). No cambia paths, operaciones ni claves. Donde 1.15.2 diga 39000/67000 o 74, rige lo de esta enmienda.
+    El estado lo fija solo Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 1.15.3
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, D-2 y costos Anexo A T3618"
+    supersedes: null
+    amends: "admin-parameters 1.15.2 (APPROVED; sin cambios de paths ni de claves). Reemplaza solo sus cifras 39000/67000 y 74."
+    change_type: PATCH
+    change_note: "1.15.3 DRAFT (Architect 2026-12-10). (1) Costos de imagen 39000/67000 -> 45000/75000 (semilla y referencia del Anexo A, una sola cifra por modelo). (2) scene.global_quota_max defecto 74 -> 66 (66 x 0,075 = 4,950 <= 5 USD). (3) Regla de guardado cupo x costo <= techo: con el modelo gemini-3.1-flash-image, 66 pasa y 67 falla. (4) Migracion D-2 80 -> 66 aprobada por Neo. Sin cambios de paths ni de claves."
+    traceability: [REQ-ADM23-009, REQ-ADM23-010, REQ-ADM23-013, REQ-CUP23-002, INV-BUG17-004]
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas:
+    AdminParameterDelta1153:
+      type: object
+      description: "Sin esquema nuevo de datos: este delta solo enmienda cifras de 1.15.2 (costos de imagen y defecto de cupo global de Escena)."
+      x-sdd-catalog-changes:
+        - { key: scene.global_quota_max, change: "default 74 -> 66 (1.15.2 decia 74; 1.15.1/017 decian 80)", range: "1..5000000 (sin cambio)", note: "66 x 75000 = 4 950 000 micro-USD <= techo 5 000 000 (modelo gemini-3.1-flash-image, el mas caro). 67 x 75000 = 5 025 000 > 5 000 000." }
+        - { key: scene.cost_micro_usd.gemini-2.5-flash-image, change: "semilla y referencia del Anexo A 39000 -> 45000", range: "sin cambio" }
+        - { key: scene.cost_micro_usd.gemini-3.1-flash-image, change: "semilla y referencia del Anexo A 67000 -> 75000", range: "sin cambio" }
+x-sdd-derived:
+  - "(a) Costos de imagen. Rigen 45000 (gemini-2.5-flash-image) y 75000 (gemini-3.1-flash-image) micro-USD, cifras verificadas del Anexo A de .specify/memory/constitution.md. Sustituyen a 39000/67000 de 1.15.2 (g) y de 1.15.1 (g) en la semilla, en la referencia (scene-limits.ts ANNEX_A_REFERENCE_MICRO_USD, scene-cost.ts) y en la tabla de pares validos del dominio. Sigue habiendo UNA sola cifra por modelo. Los intentos previos a la migracion 017 sin costo guardado se reconstruyen de nuevo con 45000/75000 (la pregunta D-3 de 1.15.2 queda resuelta: se conserva la cifra del Anexo A). El Anexo A de la constitucion no se edita: ya coincide."
+  - "(b) Defecto 66. El defecto de codigo, del catalogo y de scene-limits.ts pasa de 74 a 66 y rige donde la fila platform_parameters 'scene.global_quota_max' NO exista. Sustituye al 74 de 1.15.2 (b). El valor guardado en filas existentes no se reescribe por esta enmienda, salvo por la migracion de (c)."
+  - "(c) Migracion de datos D-2 (aprobada por Neo, Nivel 2). Migracion aditiva: UPDATE de scene.global_quota_max de '80' a '66' solo si la fila sigue en '80' y no la edito un administrador (criterio de /rama: updated_at <= applied_at de la migracion 0049/0045; updated_by_user_id NULL por si solo no discrimina). Propuesta SQL en claude/migraciones-propuestas-023-D2/ (SQLite 0066, PG 0062), sin cambio de esquema. Sin ella, esta enmienda solo afecta a bases nuevas o filas borradas."
+  - "(d) Nota de la regla de guardado (cupo x costo <= techo de gasto mensual 5 000 000 micro-USD, calculada con el modelo activo mas caro). Con gemini-3.1-flash-image (75000): 66 pasa (4 950 000) y 67 falla (5 025 000). Con gemini-2.5-flash-image (45000) solo: el maximo es floor(5 000 000 / 45 000) = 111. Una fila con 80 y modelo 3.1 activo viola la regla (80 x 75000 = 6 000 000): la UI la rechaza al GUARDAR; el arranque no debe fallar por ello. Las pruebas de 1.15.2 (h) usan estos limites: 66 pasa y 67 falla con el modelo 3.1."

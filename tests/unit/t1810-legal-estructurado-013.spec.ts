@@ -50,7 +50,7 @@ describe('T1810 (b) metadatos legales (REQ-LEG13-002)', () => {
     it(`[REQ-LEG13-002] ${key}: version SemVer, updatedAt, owner, jurisdiction y contact presentes, con los valores de hoy (Q13-03)`, () => {
       const meta = LEGAL_DOCUMENTS[key];
       expect(meta.version).toMatch(/^\d+\.\d+\.\d+$/);
-      expect(meta.version).toBe('0.1.0');
+      expect(meta.version).toBe('0.2.0'); // 023 (T3519, D23-06 A): paquete legal 0.2.0 (mencion de la fecha de nacimiento en Terminos)
       expect(meta.updatedAt).toBe('[FECHA DE ÚLTIMA ACTUALIZACIÓN]');
       expect(meta.owner).toBe('[NOMBRE DEL RESPONSABLE O PROYECTO]');
       expect(meta.jurisdiction).toBe('[PAÍS / JURISDICCIÓN]');

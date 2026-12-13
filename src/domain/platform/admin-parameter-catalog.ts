@@ -19,11 +19,13 @@ import {
   isSceneProviderDriver,
   parseSceneGlobalQuotaMax,
 } from '../scene/provider-parameters.ts';
-import { AI_COST_INPUT_DEFAULT, AI_COST_OUTPUT_DEFAULT, AI_EMBEDDING_MODEL_DEFAULT_VALUE, AI_MODEL_DEFAULT_VALUE, AI_MONTHLY_USD_CAP_DEFAULT, AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT, AI_VET_DAILY_QUOTA_DEFAULT, AI_VET_QUOTA_RANGE } from '../ai/ai-parameters.ts';
-import { AI_GLOBAL_DAILY_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT } from '../ai/ai-limits.ts';
-import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_PENDING_CAP_DEFAULT } from '../suggestions/suggestion-limits.ts';
+import { AI_COST_INPUT_DEFAULT, AI_COST_OUTPUT_DEFAULT, AI_EMBEDDING_MODEL_DEFAULT_VALUE, AI_MODEL_DEFAULT_VALUE, AI_MONTHLY_USD_CAP_DEFAULT, AI_DAILY_QUOTA_RANGE, AI_GLOBAL_CAP_RANGE, AI_MONTHLY_USD_CAP_MAX, AI_USD_ALERT_DEFAULT_PERCENT, AI_VET_DAILY_QUOTA_DEFAULT, AI_VET_QUOTA_RANGE, AI_VET_LINK_TOTAL_CAP_RANGE } from '../ai/ai-parameters.ts';
+import { AI_GLOBAL_QUOTA_MAX_DEFAULT, AI_GLOBAL_QUOTA_PERIOD_DEFAULT, AI_GLOBAL_QUOTA_PERIODS, AI_VET_LINK_TOTAL_CAP_DEFAULT, AI_HISTORY_MAX_TURNS_DEFAULT, AI_HISTORY_MAX_TURNS_RANGE, AI_HISTORY_RETENTION_DAYS_DEFAULT, AI_HISTORY_RETENTION_DAYS_RANGE, AI_OWNER_DAILY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_DEFAULT, AI_OWNER_MONTHLY_QUOTA_RANGE, AI_GLOBAL_MONTHLY_QUOTA_DEFAULT, AI_GLOBAL_MONTHLY_QUOTA_RANGE, AI_OWNER_PERIOD_QUOTA_DEFAULT, AI_OWNER_PERIOD_QUOTA_RANGE } from '../ai/ai-limits.ts';
+import { SCENE_LIMIT_CATALOG, SCENE_LIMITS_SEED } from '../scene/scene-limits.ts';
+import { SUGGESTION_DAILY_LIMIT_DEFAULT, SUGGESTION_GLOBAL_MONTHLY_DEFAULT, SUGGESTION_GLOBAL_MONTHLY_RANGE, SUGGESTION_PENDING_CAP_DEFAULT, SUGGESTION_USER_MONTHLY_DEFAULT, SUGGESTION_USER_MONTHLY_RANGE } from '../suggestions/suggestion-limits.ts';
 import { isSafeAiModel } from '../ai/ai-provider.ts';
 import { OWNER_SYSTEM_PROMPT_DEFAULT, SYSTEM_PROMPT_MAX_CHARS, SYSTEM_PROMPT_MIN_CHARS, VET_SYSTEM_PROMPT_DEFAULT, isValidSystemPromptBlock } from '../ai/ai-prompt.ts';
+import { EMAIL_INVITATION_IP_PER_HOUR_DEFAULT, EMAIL_INVITATION_MAX_ACTIVE_DEFAULT, EMAIL_INVITATION_TTL_DAYS_DEFAULT } from '../invitations/email-invitation.ts';
 import { PROMO_SOURCES_DEFAULT, PUBLIC_STATS_THRESHOLD_DEFAULT, PUBLIC_STATS_THRESHOLD_MAX, PUBLIC_STATS_THRESHOLD_MIN } from './feature-015-limits.ts';
 import { PROMO_SOURCES_KEY, PUBLIC_STATS_THRESHOLD_KEY, parsePromoSources, parsePublicStatsThreshold } from './public-metrics-parameters.ts';
 import { ABSENCE_MIN_INACTIVE_DAYS_KEY, ALBUM_MAX_PHOTOS_PER_PET_KEY, PARAMETER_CATALOG, interpretParameter } from './platform-parameters.ts';
@@ -36,7 +38,8 @@ export { PROMPT_BLOCK_MAX_LENGTH };
 export const AI_ADMIN_KEYS = [
   'ai.owner.enabled',
   'ai.owner.daily_quota',
-  'ai.global_daily_cap',
+  'ai.global_quota_max',
+  'ai.global_quota_period',
   'ai.model',
   'ai.embedding_model',
   'ai.monthly_usd_cap',
@@ -46,13 +49,55 @@ export const AI_ADMIN_KEYS = [
 ] as const;
 
 /** Claves `ai.vet.*` (022, Bloque G; enmienda admin 1.11.0 APPROVED, ajustada a mano en T3384): asistente del veterinario por enlace, interruptor independiente. */
-export const AI_VET_ADMIN_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota'] as const;
+export const AI_VET_ADMIN_KEYS = ['ai.vet.enabled', 'ai.vet.daily_quota', 'ai.vet.link_total_cap'] as const;
 
 /** Claves de prompt (022, Bloque H; enmienda admin 1.12.0): bloque EDITABLE del prompt de sistema del asistente del dueno y del veterinario (el sobre de seguridad NO es parametro, INV-022-011). */
 export const AI_PROMPT_ADMIN_KEYS = ['ai.owner.system_prompt', 'ai.vet.system_prompt'] as const;
 
 /** Claves de historial del asistente (022, E1, T3437; enmienda admin 1.13.0 APPROVED): N turnos y D dias de retencion por usuario y mascota. */
 export const AI_HISTORY_ADMIN_KEYS = ['ai.owner.history_max_turns', 'ai.owner.history_retention_days'] as const;
+
+/** Cupo mensual del asistente (023, T3533; admin 1.14.0 APPROVED, D23-09 A): entero 0..100000, defecto 200. */
+export const AI_MONTHLY_ADMIN_KEYS = ['ai.owner.monthly_quota'] as const;
+
+/**
+ * Claves de invitaciones por correo (023, Bloque F, T3630; REQ-INV23-009): vigencia del enlace, tope de invitaciones ACTIVAS por persona, tope por IP y por hora, e interruptor de pausa de envios (`email.sending_paused`,
+ * nace apagado). Fila ausente o ilegible = defecto del codigo (INV-CFG9-003). Quedan en el catalogo cerrado existente; el contrato `admin-parameters` no las lista aun (pendiente de enmienda de /architect).
+ */
+export const EMAIL_INVITATION_ADMIN_KEYS = ['invitations.email.ttl_days', 'invitations.email.max_active_per_user', 'invitations.email.ip_limit_per_hour', 'email.sending_paused'] as const;
+
+/** Claves de la verificacion de correo (023, T3810; D23-19): `email.verification_required` nace APAGADO (lo enciende Neo con T3637) y `email.verification.ttl_hours` (24; 1..168). Pendiente de enmienda de contrato (admin-parameters). */
+export const EMAIL_VERIFICATION_ADMIN_KEYS = ['email.verification_required', 'email.verification.ttl_hours'] as const;
+
+/**
+ * Claves de 1.16.0 (023, Bloque F, R6, T3772; admin-parameters 1.16.0 APPROVED por Neo, T3771): modo de envio, vigencia y limites del restablecimiento, limite de la baja en un clic, aviso a administradores y tope
+ * de destinatarios del aviso de Novedades. El catalogo pasa de 44 a 52 claves. Fila ausente o ilegible = defecto (INV-CFG9-003). TODO(compile 1.16.0): el tipo viene de esta lista local hasta compilar el contrato.
+ */
+export const EMAIL_OPERATION_ADMIN_KEYS = [
+  'email.sending_mode',
+  'auth.password_reset.ttl_minutes',
+  'auth.password_reset.ip_limit_per_hour',
+  'auth.password_reset.email_limit_per_hour',
+  'email.unsubscribe.ip_limit_per_hour',
+  'email.admin_notice.enabled',
+  'email.admin_notice.min_interval_minutes',
+  'email.novedades.max_recipients_per_send',
+] as const;
+export const EMAIL_SENDING_MODES = ['ALL', 'CRITICAL_ONLY', 'PAUSED'] as const;
+
+/**
+ * Claves nuevas de 023 (T3618; admin-parameters 1.15.1 APPROVED por Neo, 2026-12-10), las que muestra el prototipo aprobado y no existian. Las tres `scene.*` tambien viven en el catalogo cerrado de
+ * `scene-limits` (14 claves, INV-BUG17-006 enmendada); `ai.owner.period_quota_max` reemplaza a `ai.owner.daily_quota` (DEPRECATED, sigue legible y escribible hasta su retiro).
+ */
+export const DELTA_1151_ADMIN_KEYS = [
+  'scene.global_period_quota_max',
+  'scene.user_monthly_quota_max',
+  'scene.usd_alert_threshold',
+  'ai.global_monthly_quota_max',
+  'suggestions.global_monthly_quota_max',
+  'suggestions.user_monthly_limit',
+  'ai.owner.period_quota_max',
+] as const;
 
 /** Claves `suggestions.*` de la seccion de sugerencias (022, T3312), en el orden de la enmienda admin 1.10.0 (APPROVED por Neo, 2026-12-08). */
 export const SUGGESTIONS_ADMIN_KEYS = ['suggestions.enabled', 'suggestions.daily_limit', 'suggestions.pending_cap', 'suggestions.header_text'] as const;
@@ -79,6 +124,16 @@ export const ADMIN_PARAMETER_KEYS = [
   ...AI_PROMPT_ADMIN_KEYS,
   // Feature 022 (Bloque I, enmienda admin 1.13.0 APPROVED): historial del asistente (N turnos y D dias).
   ...AI_HISTORY_ADMIN_KEYS,
+  // Feature 023 (T3533, enmienda admin 1.14.0 APPROVED): cupo mensual del asistente por persona.
+  ...AI_MONTHLY_ADMIN_KEYS,
+  // Feature 023 (T3618, enmienda admin 1.15.1 APPROVED): 7 claves del prototipo aprobado (3 de Escena, 1 global y 1 personal de Sugerencias, 1 global mensual y 1 personal por periodo del Asistente).
+  ...DELTA_1151_ADMIN_KEYS,
+  // Feature 023 (T3630): invitaciones por correo (vigencia, tope por persona, tope por IP, pausa de envios), al final del catalogo.
+  ...EMAIL_INVITATION_ADMIN_KEYS,
+  // Feature 023 (T3810): verificacion de correo por enlace (interruptor y vigencia).
+  ...EMAIL_VERIFICATION_ADMIN_KEYS,
+  // Feature 023 (T3772, enmienda admin 1.16.0 APPROVED): modo de envio y limites del correo de Tipi (8 claves; el catalogo llega a 52).
+  ...EMAIL_OPERATION_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -132,7 +187,9 @@ function aiInteger(key: (typeof AI_ADMIN_KEYS)[number], defaultValue: string, mi
 const AI_SPECS: Readonly<Record<(typeof AI_ADMIN_KEYS)[number], AdminParameterSpec>> = {
   'ai.owner.enabled': { key: 'ai.owner.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Interruptor del asistente de IA del dueño', isCanonical: isBooleanText, isEffective: isBooleanText },
   'ai.owner.daily_quota': aiInteger('ai.owner.daily_quota', String(AI_OWNER_DAILY_QUOTA_DEFAULT), AI_DAILY_QUOTA_RANGE.min, AI_DAILY_QUOTA_RANGE.max, 'Preguntas al asistente por usuario y día'),
-  'ai.global_daily_cap': aiInteger('ai.global_daily_cap', String(AI_GLOBAL_DAILY_CAP_DEFAULT), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max, 'Consultas globales al asistente por día'),
+  // 023 (T3615/T3619, admin 1.15.0 APPROVED, D23-25 b): el tope global POR PERIODO reemplaza al tope diario `ai.global_daily_cap` (retirado del catalogo; su valor se migra en SQL).
+  'ai.global_quota_max': aiInteger('ai.global_quota_max', String(AI_GLOBAL_QUOTA_MAX_DEFAULT), AI_GLOBAL_CAP_RANGE.min, AI_GLOBAL_CAP_RANGE.max, 'Consultas globales al asistente por período'),
+  'ai.global_quota_period': { key: 'ai.global_quota_period', valueType: 'STRING', defaultValue: AI_GLOBAL_QUOTA_PERIOD_DEFAULT, constraints: { allowed: [...AI_GLOBAL_QUOTA_PERIODS] }, writable: true, description: 'Período del tope global del asistente: DAY, WEEK o MONTH', isCanonical: (raw) => (AI_GLOBAL_QUOTA_PERIODS as readonly string[]).includes(raw), isEffective: (raw) => (AI_GLOBAL_QUOTA_PERIODS as readonly string[]).includes(raw) },
   'ai.model': { key: 'ai.model', valueType: 'STRING', defaultValue: AI_MODEL_DEFAULT_VALUE, constraints: {}, writable: true, description: 'Modelo del asistente de IA', isCanonical: isSafeAiModel, isEffective: isSafeAiModel },
   'ai.embedding_model': { key: 'ai.embedding_model', valueType: 'STRING', defaultValue: AI_EMBEDDING_MODEL_DEFAULT_VALUE, constraints: {}, writable: true, description: 'Modelo de embeddings de las sugerencias', isCanonical: (raw) => AI_EMBEDDING_PATTERN.test(raw), isEffective: (raw) => AI_EMBEDDING_PATTERN.test(raw) },
   // Decision 5 (Neo): USD ENTEROS; el dominio lo convierte a micro-USD.
@@ -161,6 +218,11 @@ const AI_VET_SPECS: Readonly<Record<(typeof AI_VET_ADMIN_KEYS)[number], AdminPar
     const ok = canonicalInRange(AI_VET_QUOTA_RANGE.min, AI_VET_QUOTA_RANGE.max);
     return { key: 'ai.vet.daily_quota', valueType: 'INTEGER', defaultValue: String(AI_VET_DAILY_QUOTA_DEFAULT), constraints: { min: AI_VET_QUOTA_RANGE.min, max: AI_VET_QUOTA_RANGE.max }, writable: true, description: 'Consultas del veterinario por enlace y por IP al día', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
   })(),
+  // 023 (T3616, admin 1.15.0, D23-25 a): consultas de VIDA del enlace del veterinario; cuentan tambien las rechazadas por fuera de tema.
+  'ai.vet.link_total_cap': (() => {
+    const ok = canonicalInRange(AI_VET_LINK_TOTAL_CAP_RANGE.min, AI_VET_LINK_TOTAL_CAP_RANGE.max);
+    return { key: 'ai.vet.link_total_cap', valueType: 'INTEGER', defaultValue: String(AI_VET_LINK_TOTAL_CAP_DEFAULT), constraints: { min: AI_VET_LINK_TOTAL_CAP_RANGE.min, max: AI_VET_LINK_TOTAL_CAP_RANGE.max }, writable: true, description: 'Consultas de toda la vida de cada enlace del veterinario', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
+  })(),
 };
 
 /** Claves de historial (022, E1): enteros canonicos; defectos 10 turnos (1..50) y 30 dias (1..365); ilegible = defecto (INV-CFG9-003). Bajar el valor borra historial en la siguiente lectura o escritura. */
@@ -175,6 +237,14 @@ const AI_HISTORY_SPECS: Readonly<Record<(typeof AI_HISTORY_ADMIN_KEYS)[number], 
   })(),
 };
 
+/** Cupo mensual (023, T3533): entero canonico 0..100000 (0 valido), defecto 200; ilegible = defecto (INV-CFG9-003). */
+const AI_MONTHLY_SPECS: Readonly<Record<(typeof AI_MONTHLY_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'ai.owner.monthly_quota': (() => {
+    const ok = canonicalInRange(AI_OWNER_MONTHLY_QUOTA_RANGE.min, AI_OWNER_MONTHLY_QUOTA_RANGE.max);
+    return { key: 'ai.owner.monthly_quota', valueType: 'INTEGER', defaultValue: String(AI_OWNER_MONTHLY_QUOTA_DEFAULT), constraints: { min: AI_OWNER_MONTHLY_QUOTA_RANGE.min, max: AI_OWNER_MONTHLY_QUOTA_RANGE.max }, writable: true, description: 'Preguntas al asistente por usuario y mes', isCanonical: ok, isEffective: ok } as AdminParameterSpec;
+  })(),
+};
+
 /** Claves de prompt (022, Bloque H). Defecto = texto del codigo; 20..2000 caracteres (`min`/`max` de longitud), sin `<`, `>` ni controles salvo salto de linea; valor ilegible = defecto (INV-CFG9-003). */
 const AI_PROMPT_SPECS: Readonly<Record<(typeof AI_PROMPT_ADMIN_KEYS)[number], AdminParameterSpec>> = {
   'ai.owner.system_prompt': { key: 'ai.owner.system_prompt', valueType: 'STRING', defaultValue: OWNER_SYSTEM_PROMPT_DEFAULT, constraints: { min: SYSTEM_PROMPT_MIN_CHARS, max: SYSTEM_PROMPT_MAX_CHARS }, writable: true, description: 'Instrucciones del asistente de IA del dueño (bloque editable)', isCanonical: isValidSystemPromptBlock, isEffective: isValidSystemPromptBlock },
@@ -185,9 +255,69 @@ const AI_PROMPT_SPECS: Readonly<Record<(typeof AI_PROMPT_ADMIN_KEYS)[number], Ad
 const SUGGESTIONS_SPECS: Readonly<Record<(typeof SUGGESTIONS_ADMIN_KEYS)[number], AdminParameterSpec>> = {
   'suggestions.enabled': { key: 'suggestions.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Interruptor de la seccion de sugerencias', isCanonical: isBooleanText, isEffective: isBooleanText },
   'suggestions.daily_limit': suggestionInteger('suggestions.daily_limit', SUGGESTION_DAILY_LIMIT_DEFAULT, 1, 20, 'Sugerencias por usuario y dia'),
-  'suggestions.pending_cap': suggestionInteger('suggestions.pending_cap', SUGGESTION_PENDING_CAP_DEFAULT, 1, 50, 'Tope de sugerencias pendientes por grupo'),
+  'suggestions.pending_cap': suggestionInteger('suggestions.pending_cap', SUGGESTION_PENDING_CAP_DEFAULT, 1, 50, 'Sugerencias pendientes por persona'),
   // `AdminParameterConstraints` (additionalProperties:false) no declara largo: el limite de 600 lo aplica el servidor.
   'suggestions.header_text': { key: 'suggestions.header_text', valueType: 'STRING', defaultValue: '', constraints: {}, writable: true, description: 'Texto de la cabecera de sugerencias', isCanonical: isHeaderText, isEffective: isHeaderText },
+};
+
+function deltaInteger(key: (typeof DELTA_1151_ADMIN_KEYS)[number], defaultValue: number, min: number, max: number, description: string): AdminParameterSpec {
+  const ok = canonicalInRange(min, max);
+  return { key, valueType: 'INTEGER', defaultValue: String(defaultValue), constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
+}
+/** Rango y defecto de una clave `scene.*` desde el catalogo cerrado de `scene-limits` (fuente unica). */
+const sceneDelta = (key: Extract<(typeof DELTA_1151_ADMIN_KEYS)[number], `scene.${string}`>, description: string): AdminParameterSpec => {
+  const entry = SCENE_LIMIT_CATALOG.find((e) => e.key === key);
+  return deltaInteger(key, SCENE_LIMITS_SEED[key] as number, entry?.min ?? 1, entry?.max ?? 1, description);
+};
+
+function emailInteger(key: (typeof EMAIL_INVITATION_ADMIN_KEYS)[number], defaultValue: number, min: number, max: number, description: string): AdminParameterSpec {
+  const ok = canonicalInRange(min, max);
+  return { key, valueType: 'INTEGER', defaultValue: String(defaultValue), constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
+}
+
+/** Claves de invitaciones por correo (023, T3630): enteros canonicos en rango; la pausa es booleana y nace APAGADA. */
+const EMAIL_INVITATION_SPECS: Readonly<Record<(typeof EMAIL_INVITATION_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'invitations.email.ttl_days': emailInteger('invitations.email.ttl_days', EMAIL_INVITATION_TTL_DAYS_DEFAULT, 1, 30, 'Dias de vigencia del enlace de una invitacion por correo'),
+  'invitations.email.max_active_per_user': emailInteger('invitations.email.max_active_per_user', EMAIL_INVITATION_MAX_ACTIVE_DEFAULT, 1, 100, 'Invitaciones por correo activas por persona'),
+  'invitations.email.ip_limit_per_hour': emailInteger('invitations.email.ip_limit_per_hour', EMAIL_INVITATION_IP_PER_HOUR_DEFAULT, 1, 1000, 'Envios de invitaciones por correo por IP y por hora'),
+  'email.sending_paused': { key: 'email.sending_paused', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Pausa de envio de invitaciones por correo', isCanonical: isBooleanText, isEffective: isBooleanText },
+};
+
+/** Claves de la verificacion de correo (023, T3810): interruptor APAGADO por defecto y vigencia en horas (24; 1..168). */
+const EMAIL_VERIFICATION_SPECS: Readonly<Record<(typeof EMAIL_VERIFICATION_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'email.verification_required': { key: 'email.verification_required', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Exigir verificar el correo de los registros nuevos por enlace', isCanonical: isBooleanText, isEffective: isBooleanText },
+  'email.verification.ttl_hours': (() => {
+    const ok = canonicalInRange(1, 168);
+    return { key: 'email.verification.ttl_hours', valueType: 'INTEGER', defaultValue: '24', constraints: { min: 1, max: 168 }, writable: true, description: 'Horas de vigencia del enlace de verificacion de correo', isCanonical: ok, isEffective: ok };
+  })(),
+};
+
+const isSendingMode = (raw: string): boolean => (EMAIL_SENDING_MODES as readonly string[]).includes(raw);
+function operationInteger(key: (typeof EMAIL_OPERATION_ADMIN_KEYS)[number], defaultValue: number, min: number, max: number, description: string): AdminParameterSpec {
+  const ok = canonicalInRange(min, max);
+  return { key, valueType: 'INTEGER', defaultValue: String(defaultValue), constraints: { min, max }, writable: true, description, isCanonical: ok, isEffective: ok };
+}
+/** Claves de 1.16.0 (T3772): `email.sending_mode` viaja como STRING con lista cerrada (el valueType del cable no tiene ENUM); enteros canonicos en rango; el aviso a administradores nace APAGADO. */
+const EMAIL_OPERATION_SPECS: Readonly<Record<(typeof EMAIL_OPERATION_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'email.sending_mode': { key: 'email.sending_mode', valueType: 'STRING', defaultValue: 'ALL', constraints: { allowed: [...EMAIL_SENDING_MODES] }, writable: true, description: 'Modo de envio de correos de Tipi (ALL, CRITICAL_ONLY o PAUSED)', isCanonical: isSendingMode, isEffective: isSendingMode },
+  'auth.password_reset.ttl_minutes': operationInteger('auth.password_reset.ttl_minutes', 30, 10, 60, 'Minutos de vigencia del enlace de restablecimiento de contrasena'),
+  'auth.password_reset.ip_limit_per_hour': operationInteger('auth.password_reset.ip_limit_per_hour', 10, 1, 1000, 'Solicitudes de restablecimiento por IP y por hora'),
+  'auth.password_reset.email_limit_per_hour': operationInteger('auth.password_reset.email_limit_per_hour', 3, 1, 100, 'Solicitudes de restablecimiento por correo y por hora'),
+  'email.unsubscribe.ip_limit_per_hour': operationInteger('email.unsubscribe.ip_limit_per_hour', 60, 1, 10000, 'Bajas en un clic por IP y por hora'),
+  'email.admin_notice.enabled': { key: 'email.admin_notice.enabled', valueType: 'BOOLEAN', defaultValue: 'false', constraints: { allowed: ['true', 'false'] }, writable: true, description: 'Aviso por correo a los administradores cuando hay solicitudes pendientes', isCanonical: isBooleanText, isEffective: isBooleanText },
+  'email.admin_notice.min_interval_minutes': operationInteger('email.admin_notice.min_interval_minutes', 60, 5, 1440, 'Minutos minimos entre dos avisos a los administradores'),
+  'email.novedades.max_recipients_per_send': operationInteger('email.novedades.max_recipients_per_send', 500, 1, 5000, 'Destinatarios maximos de un envio del aviso de Novedades'),
+};
+
+/** Claves de 1.15.1: enteros canonicos en rango; fila ausente o ilegible = defecto (INV-CFG9-003). */
+const DELTA_1151_SPECS: Readonly<Record<(typeof DELTA_1151_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'scene.global_period_quota_max': sceneDelta('scene.global_period_quota_max', 'Cupo global de imágenes de escena por período'),
+  'scene.user_monthly_quota_max': sceneDelta('scene.user_monthly_quota_max', 'Generaciones de escena por usuario y mes'),
+  'scene.usd_alert_threshold': sceneDelta('scene.usd_alert_threshold', 'Porcentaje del techo mensual de escena que dispara la alerta de gasto'),
+  'ai.global_monthly_quota_max': deltaInteger('ai.global_monthly_quota_max', AI_GLOBAL_MONTHLY_QUOTA_DEFAULT, AI_GLOBAL_MONTHLY_QUOTA_RANGE.min, AI_GLOBAL_MONTHLY_QUOTA_RANGE.max, 'Consultas globales al asistente por mes'),
+  'suggestions.global_monthly_quota_max': deltaInteger('suggestions.global_monthly_quota_max', SUGGESTION_GLOBAL_MONTHLY_DEFAULT, SUGGESTION_GLOBAL_MONTHLY_RANGE.min, SUGGESTION_GLOBAL_MONTHLY_RANGE.max, 'Sugerencias globales por mes'),
+  'suggestions.user_monthly_limit': deltaInteger('suggestions.user_monthly_limit', SUGGESTION_USER_MONTHLY_DEFAULT, SUGGESTION_USER_MONTHLY_RANGE.min, SUGGESTION_USER_MONTHLY_RANGE.max, 'Sugerencias por usuario y mes'),
+  'ai.owner.period_quota_max': deltaInteger('ai.owner.period_quota_max', AI_OWNER_PERIOD_QUOTA_DEFAULT, AI_OWNER_PERIOD_QUOTA_RANGE.min, AI_OWNER_PERIOD_QUOTA_RANGE.max, 'Consultas personales al asistente por período (DAY, WEEK o MONTH)'),
 };
 
 export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminParameterSpec>> = {
@@ -292,6 +422,11 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
   ...AI_VET_SPECS,
   ...AI_PROMPT_SPECS,
   ...AI_HISTORY_SPECS,
+  ...AI_MONTHLY_SPECS,
+  ...DELTA_1151_SPECS,
+  ...EMAIL_INVITATION_SPECS,
+  ...EMAIL_VERIFICATION_SPECS,
+  ...EMAIL_OPERATION_SPECS,
 };
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 

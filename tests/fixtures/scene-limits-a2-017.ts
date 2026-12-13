@@ -25,7 +25,7 @@ export async function constant<R = unknown>(path: string, name: string): Promise
   return mod[name] as R;
 }
 
-/** Las 11 claves cerradas (T2447, AD-17-40: se retira el techo absoluto operativo de AD-17-27) del contrato `scene-limits.schema.json` y su alcance (AD-17-24). */
+/** Las 14 claves cerradas (T2447, AD-17-40; 023 T3618: +3 por admin-parameters 1.15.1, INV-BUG17-006 enmendada) del contrato `scene-limits.schema.json` y su alcance (AD-17-24). */
 export const LIMIT_KEYS = [
   'scene.monthly_cap_micro_usd',
   'scene.cost_micro_usd.gemini-2.5-flash-image',
@@ -38,6 +38,9 @@ export const LIMIT_KEYS = [
   'scene.limit.attempts_per_user_day',
   'scene.limit.cooldown_seconds',
   'scene.limit.max_pets',
+  'scene.global_period_quota_max',
+  'scene.user_monthly_quota_max',
+  'scene.usd_alert_threshold',
 ] as const;
 export type LimitKey = (typeof LIMIT_KEYS)[number];
 
@@ -53,9 +56,12 @@ export const LIMIT_SCOPE: Readonly<Record<LimitKey, string>> = {
   'scene.limit.attempts_per_user_day': 'PER_USER_DAY',
   'scene.limit.cooldown_seconds': 'PER_USER_SCENE',
   'scene.limit.max_pets': 'PLATFORM_INSTANT',
+  'scene.global_period_quota_max': 'PLATFORM_PERIOD',
+  'scene.user_monthly_quota_max': 'PER_USER_MONTH',
+  'scene.usd_alert_threshold': 'PLATFORM_MONTH',
 };
 
-/** Semilla firmada por Neo (Q17-A2-01, AD-17-20): cupo 80, techo 5 USD, costos del Anexo A. */
+/** Valores de PRUEBA anclados a la semilla original de 017 (Q17-A2-01, AD-17-20): cupo 80, techo 5 USD, costos 45 000 y 75 000. La semilla del codigo pasa a 39 000 y 67 000 en 023 (admin-parameters 1.15.1 (g)); estas pruebas fijan explicitamente los costos que usan. */
 export const SEED_VALUES: Readonly<Record<LimitKey, number | string>> = {
   'scene.monthly_cap_micro_usd': 5_000_000,
   'scene.cost_micro_usd.gemini-2.5-flash-image': 45_000,
@@ -68,6 +74,9 @@ export const SEED_VALUES: Readonly<Record<LimitKey, number | string>> = {
   'scene.limit.attempts_per_user_day': 15,
   'scene.limit.cooldown_seconds': 60,
   'scene.limit.max_pets': 8,
+  'scene.global_period_quota_max': 80,
+  'scene.user_monthly_quota_max': 5,
+  'scene.usd_alert_threshold': 80,
 };
 
 /** Los 7 codigos de bloqueo por causa en el orden de verificacion de REQ-BUG17-010. */

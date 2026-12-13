@@ -18,12 +18,13 @@ afterEach(() => vi.unstubAllGlobals());
 const noop = (): void => {};
 
 describe('T3319 tarjeta «Limpiar la bandeja»', () => {
-  it('muestra título, ayuda y el botón «Vaciar la bandeja» sin confirmación abierta', () => {
+  it('[T3618] zona de peligro del prototipo: «Limpieza de bandeja», ayuda, campo de la frase siempre visible y botón «Vaciar sugerencias» aria-disabled', () => {
     const html = renderToStaticMarkup(h(SuggestionsCleanup, { onSessionLost: noop, onDone: noop }));
-    expect(html).toContain('Limpiar la bandeja');
-    expect(html).toContain('Vaciar la bandeja');
+    expect(html).toContain('Limpieza de bandeja');
+    expect(html).toContain('border-2 border-danger');
+    expect(html).toContain('Escribe VACIAR SUGERENCIAS para confirmar');
+    expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>Vaciar sugerencias<\/button>/);
     expect(html).toContain('No toca los personajes ni la foto de la cabecera');
-    expect(html).not.toContain('VACIAR SUGERENCIAS');
   });
   it('la frase es exacta y el mensaje solo trae cifras', () => {
     expect(CLEANUP_PHRASE).toBe('VACIAR SUGERENCIAS');
@@ -42,12 +43,12 @@ describe('T3319 tarjeta «Limpiar la bandeja»', () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 422 }));
     expect(await cleanupAllSuggestions('x')).toEqual({ kind: 'INVALID' });
   });
-  it('[H-02] Escape cancela (sin ocupado) y el foco vuelve al botón al cerrar; con la confirmación abierta el foco pasa al campo de la frase (verificación a nivel de código: no hay entorno DOM)', () => {
+  it('[T3618] el botón solo se habilita con la frase exacta; con la frase mal escrita explica el error y devuelve el foco al campo (verificación a nivel de código: no hay entorno DOM)', () => {
     const src = readFileSync('src/presentation/admin/SuggestionsCleanup.tsx', 'utf8');
-    expect(src).toMatch(/onKeyDown=\{\(e\) => e\.key === 'Escape' && !busy && close\(\)\}/);
-    expect(src).toContain('if (confirming) phraseRef.current?.focus();');
-    expect(src).toContain('else if (wasConfirming.current) buttonRef.current?.focus();');
-    expect(src).toMatch(/function close\(\)|const close = \(\): void => \{\s*setConfirming\(false\);\s*setPhrase\(''\);/);
+    expect(src).toContain('const ready = phrase === CLEANUP_PHRASE;');
+    expect(src).toMatch(/aria-disabled=\{busy \|\| !ready \? 'true' : undefined\}/);
+    expect(src).toContain('phraseRef.current?.focus();');
+    expect(src).toContain('CLEANUP_PHRASE_WRONG');
   });
   it('[H-04] la ayuda de embeddings omite «Sin fijar, …» cuando hay valor guardado y conserva el texto de Neo con valor vacío', () => {
     const neo = 'Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.';

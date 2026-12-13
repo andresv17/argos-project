@@ -74,7 +74,8 @@ describe('T1423 [REQ-MEN10-001][REQ-MEN10-002] la migración SQLite 0028 sobre u
     expect(after.map((c) => c.name)).toEqual([...names, 'adult_declared_at', 'adult_notice_version']);
     expect(after.find((c) => c.name === 'adult_declared_at')).toMatchObject({ nn: 0, d: null });
     expect(after.find((c) => c.name === 'adult_notice_version')).toMatchObject({ nn: 0, d: null });
-    expect(after.map((c) => c.name).filter((n) => /birth|born|nacim|document/i.test(n))).toEqual([]);
+    // 023 (0061 añade `users.birth_date`, ya presente en la base previa): solo importa lo que agrega ESTA migración.
+    expect(after.map((c) => c.name).filter((n) => !names.includes(n)).filter((n) => /birth|born|nacim|document/i.test(n))).toEqual([]);
   });
 
   it('ambas columnas van juntas (las dos nulas o las dos presentes) y la versión tiene tope', () => {

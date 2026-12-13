@@ -49,6 +49,8 @@ const ABSOLUTE_AT = '2026-11-06T12:00:00.000Z';
 const MISSING_PET = '11111111-1111-4111-8111-111111111999';
 const edge = (prefix: string) => fixtures.invalidEdgeCases.find((c: { caseId: string }) => c.caseId.startsWith(prefix));
 const publicUser = (id: string) => USERS.find((u) => u.id === id)!;
+/** T3819: el perfil propio de la sesión emite siempre `emails` (sin correo local ni Google, `birthDateSet` false). */
+const NO_EMAILS = { emails: { primarySource: 'LOCAL', local: null, google: null, birthDateSet: false } } as const;
 const selfProfile = (id: string) => ({ ...publicUser(id), email: null, preferredLanguage: 'es', timezone: 'America/Bogota', phone: null });
 
 async function outcome(promise: Promise<unknown>): Promise<string> {
@@ -74,11 +76,11 @@ async function failure(promise: Promise<unknown>): Promise<DomainError> {
 describe('autenticación (src/application/use-cases/auth-use-cases.ts)', () => {
   it('[REQ-AUTH2-001][REQ-APR9-001][INV-ARCH-002] registra con el username exacto, guarda solo el hash, deja la cuenta PENDING y NO abre sesión (solo devuelve el estado)', async () => {
     const { deps, uow, hasher } = createHarness();
-    const result = await new RegisterUserUseCase(deps).execute({ username: 'sofia.m', displayName: 'Sofía', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', adultDeclaration: true, termsAccepted: true });
+    const result = await new RegisterUserUseCase(deps).execute({ username: 'sofia.m', displayName: 'Sofía', password: 'Clave2026x!', confirmPassword: 'Clave2026x!', email: 'u1@ejemplo.test', adultDeclaration: true, termsAccepted: true });
     const sofia = { id: generatedId(1), username: 'sofia.m', displayName: 'Sofía', createdAt: NOW };
     expect(result).toEqual({ accountStatus: 'PENDING' });
     const state = uow.snapshot();
-    expect(state.users.find((u) => u.id === sofia.id)).toEqual({ ...sofia, email: null, preferredLanguage: 'es', timezone: 'America/Bogota', passwordHash: `${FAKE_HASH_PREFIX}Clave2026x!`, accountStatus: 'PENDING', adultDeclaredAt: NOW, adultNoticeVersion: '0.1.0', termsAcceptedAt: NOW, termsVersion: '0.1.0' });
+    expect(state.users.find((u) => u.id === sofia.id)).toEqual({ ...sofia, email: 'u1@ejemplo.test', preferredLanguage: 'es', timezone: 'America/Bogota', passwordHash: `${FAKE_HASH_PREFIX}Clave2026x!`, accountStatus: 'PENDING', adultDeclaredAt: NOW, adultNoticeVersion: '0.2.0', termsAcceptedAt: NOW, termsVersion: '0.2.0' });
     expect(state.sessions).toEqual(canonicalState().sessions);
     expect(hasher.calls).toEqual([{ method: 'hash', plain: 'Clave2026x!', hash: null }]);
   });
@@ -87,18 +89,18 @@ describe('autenticación (src/application/use-cases/auth-use-cases.ts)', () => {
     const { deps, uow } = createHarness();
     const register = new RegisterUserUseCase(deps);
     const password = { password: 'Clave2026x!', confirmPassword: 'Clave2026x!' };
-    expect(await outcome(register.execute({ username: 'andres', displayName: 'Otro', ...password, adultDeclaration: true, termsAccepted: true }))).toBe('ERR-AUTH-USERNAME-TAKEN@username');
-    expect(await outcome(register.execute({ username: edge('EDGE-010-').payload.username, displayName: 'Otro', ...password, adultDeclaration: true, termsAccepted: true }))).toBe('ERR-AUTH-USERNAME-TAKEN@username');
-    expect(await outcome(register.execute({ username: ' andres ', displayName: 'Otro', ...password, adultDeclaration: true, termsAccepted: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@username');
+    expect(await outcome(register.execute({ username: 'andres', displayName: 'Otro', ...password, email: 'u2@ejemplo.test', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-AUTH-USERNAME-TAKEN@username');
+    expect(await outcome(register.execute({ username: edge('EDGE-010-').payload.username, displayName: 'Otro', ...password, email: 'u3@ejemplo.test', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-AUTH-USERNAME-TAKEN@username');
+    expect(await outcome(register.execute({ username: ' andres ', displayName: 'Otro', ...password, email: 'u4@ejemplo.test', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@username');
     expect(uow.snapshot()).toEqual(canonicalState());
   });
 
   it('[REQ-AUTH2-001] contraseña débil da ERR-AUTH-WEAK-PASSWORD; contraseña ausente o confirmación distinta, ERR-SCHEMA-VALIDATION-FAILED', async () => {
     const { deps, uow, hasher } = createHarness();
     const register = new RegisterUserUseCase(deps);
-    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', password: 'sindigitos', confirmPassword: 'sindigitos', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-AUTH-WEAK-PASSWORD@password');
-    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@password');
-    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', password: 'Clave2026x!', confirmPassword: 'Clave2026y!', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@confirmPassword');
+    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', password: 'sindigitos', confirmPassword: 'sindigitos', email: 'u5@ejemplo.test', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-AUTH-WEAK-PASSWORD@password');
+    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', email: 'u6@ejemplo.test', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@password');
+    expect(await outcome(register.execute({ username: 'nuevo', displayName: 'Nuevo', password: 'Clave2026x!', confirmPassword: 'Clave2026y!', email: 'u7@ejemplo.test', adultDeclaration: true, termsAccepted: true }))).toBe('ERR-SCHEMA-VALIDATION-FAILED@confirmPassword');
     expect([uow.snapshot(), hasher.calls]).toEqual([canonicalState(), []]);
   });
 
@@ -112,7 +114,7 @@ describe('autenticación (src/application/use-cases/auth-use-cases.ts)', () => {
     const result = await login.execute({ username: 'andres', password: PASSWORDS['andres'] });
     expect(result).toEqual({
       sessionToken: 'token-0002',
-      session: { user: selfProfile(ANDRES), createdAt: NOW, lastActivityAt: NOW, idleExpiresAt: IDLE_AT, absoluteExpiresAt: ABSOLUTE_AT },
+      session: { user: { ...selfProfile(ANDRES), ...NO_EMAILS }, createdAt: NOW, lastActivityAt: NOW, idleExpiresAt: IDLE_AT, absoluteExpiresAt: ABSOLUTE_AT },
     });
     expect([uow.snapshot().loginFailures['andres'], uow.snapshot().sessions['token-0002']]).toEqual([[], { userId: ANDRES, createdAt: NOW, lastActivityAt: NOW, revokedAt: null }]);
   });
@@ -203,7 +205,7 @@ describe('autenticación (src/application/use-cases/auth-use-cases.ts)', () => {
     expect(await authenticate.execute('t1')).toBe(ANDRES);
     expect(uow.snapshot().sessions['t1']!.lastActivityAt).toBe('2026-11-05T12:29:59.999Z');
     clock.setClock('2026-11-05', '2026-11-05T12:59:59.000Z');
-    expect(await current.execute('t1')).toEqual({ user: { ...selfProfile(ANDRES), authMethods: { password: true, google: false } }, createdAt: NOW, lastActivityAt: '2026-11-05T12:29:59.999Z', idleExpiresAt: '2026-11-05T12:59:59.999Z', absoluteExpiresAt: ABSOLUTE_AT });
+    expect(await current.execute('t1')).toEqual({ user: { ...selfProfile(ANDRES), authMethods: { password: true, google: false }, ...NO_EMAILS }, createdAt: NOW, lastActivityAt: '2026-11-05T12:29:59.999Z', idleExpiresAt: '2026-11-05T12:59:59.999Z', absoluteExpiresAt: ABSOLUTE_AT });
     clock.setClock('2026-11-05', '2026-11-05T13:00:00.000Z');
     expect(await Promise.all([authenticate.execute('t1'), current.execute('t1'), authenticate.execute(null), current.execute('revocada'), authenticate.execute('desconocido')].map(outcome))).toEqual(
       Array(5).fill('ERR-AUTH-UNAUTHENTICATED@null'),

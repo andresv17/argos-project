@@ -8,7 +8,7 @@
  *
  * Con `view.disabled` (feature 009, T1266, REQ-CFG9-003) muestra la caja gris «Función deshabilitada» sin revelar la causa, conserva la imagen vigente y deshabilita el botón.
  *
- * @implements REQ-IA11-001, REQ-IA11-002, INV-IA11-001, REQ-ESC6-039, REQ-CFG9-003, EDGE-009-019, REQ-UX8-002, EDGE-008-021, REQ-ESC6-005, REQ-ESC6-007, REQ-ESC6-019, SC-ESC6-131, SC-ESC6-132, SC-ESC6-133, REQ-ESC6-021, NFR-ESC6-003, NFR-ESC6-004, SC-ESC6-014, SC-ESC6-015, SC-ESC6-029, SC-ESC6-030, SC-ESC6-108, SC-ESC6-109
+ * @implements REQ-IA11-001, REQ-IA11-002, INV-IA11-001, REQ-ESC6-039, REQ-CFG9-003, EDGE-009-019, REQ-UX8-002, EDGE-008-021, REQ-ESC6-005, REQ-ESC6-007, REQ-ESC6-019, SC-ESC6-131, SC-ESC6-132, SC-ESC6-133, REQ-ESC6-021, NFR-ESC6-003, NFR-ESC6-004, SC-ESC6-014, SC-ESC6-015, SC-ESC6-029, SC-ESC6-030, SC-ESC6-108, SC-ESC6-109, REQ-UXP23-004
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { browserRenewal, browserScheduler } from '../browser-scheduler.ts';
@@ -71,6 +71,30 @@ export interface SceneBlockViewProps {
   readonly allowancesFailed?: boolean;
 }
 
+/** Estado vacío ilustrativo de la escena (T3555, REQ-UXP23-004): tipi con huellas en colores de marca, del mismo tamaño cuadrado que la imagen real; sustituye al cuadro con «?». */
+export const SCENE_EMPTY_TITLE = 'Tu escena aparecerá aquí';
+export const SCENE_EMPTY_BODY = 'Cuando la generes, verás a tu tipi en una sola imagen.';
+export function SceneEmptyState(): JSX.Element {
+  return (
+    <div data-testid="scene-empty-state" className="flex aspect-square w-full max-w-md flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-forest/35 bg-meadow p-6 text-center">
+      <svg viewBox="0 0 200 160" role="img" aria-label="Ilustración de un tipi con huellas: aún no hay escena" className="h-auto w-[70%] max-w-[12rem]">
+        <ellipse aria-hidden="true" cx="100" cy="142" rx="78" ry="9" className="fill-forest opacity-[.12]" />
+        <path d="M100 22 38 140h124z" className="fill-accent-soft stroke-forest" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M100 22 82 140h36z" className="fill-forest" />
+        <path d="M100 22V8m0 14L84 6m16 16 16-16" className="stroke-forest" strokeWidth="4" strokeLinecap="round" fill="none" />
+        <circle cx="52" cy="124" r="5" className="fill-terracota" />
+        <circle cx="62" cy="116" r="3" className="fill-terracota" />
+        <circle cx="148" cy="124" r="5" className="fill-terracota" />
+        <circle cx="138" cy="116" r="3" className="fill-terracota" />
+      </svg>
+      <p className="max-w-[18rem] text-sm text-slate-900">
+        <b className="block text-base font-semibold text-midnight">{SCENE_EMPTY_TITLE}</b>
+        {SCENE_EMPTY_BODY}
+      </p>
+    </div>
+  );
+}
+
 export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onRegenerate, onImageError, children, headingLevel = 2, waitSeconds = null, refreshing = false, allowances = null, allowancesFailed = false }: SceneBlockViewProps): JSX.Element {
   const titleId = `${idPrefix}-title`;
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -80,6 +104,16 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
   const reasonId = `${idPrefix}-reason`;
   const disabledId = `${idPrefix}-disabled`;
   const src = view === null ? null : sceneImagePath(scope, view.imageTag);
+  // Si la imagen no carga (onError) se muestra el estado vacío en su lugar; el error se reinicia al cambiar `src`.
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
+  const showImage = view !== null && src !== null && !imgFailed;
+  const handleImageError = (): void => {
+    setImgFailed(true);
+    onImageError?.();
+  };
   const downloadHref = view === null ? null : sceneImageDownloadPath(scope, view.imageTag);
   const downloadName = view === null ? null : sceneDownloadFilename(view.updatedAt);
   const generate = view === null ? null : refreshing ? sceneRefreshingState(view) : sceneGenerateState(waitSeconds !== null && waitSeconds > 0 ? { ...view, actions: { ...view.actions, retryAfterSeconds: waitSeconds } } : view);
@@ -96,8 +130,10 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
       <Title id={titleId} ref={titleRef} tabIndex={-1} className="text-lg font-semibold text-slate-900 focus:outline-none">
         Mi {HP.s}
       </Title>
-      <div className={`grid min-w-0 gap-3 lg:items-start ${view === null || src === null ? '' : 'lg:grid-cols-[28rem_minmax(0,1fr)]'}`}>
-        {view === null || src === null ? null : (
+      <div className={`grid min-w-0 gap-3 lg:items-start ${view === null ? '' : 'lg:grid-cols-[28rem_minmax(0,1fr)]'}`}>
+        {view === null ? null : !showImage ? (
+          <SceneEmptyState />
+        ) : (
           <figure className="m-0 grid min-w-0 max-w-full gap-1">
             <ImageLightbox
               idPrefix={`${idPrefix}-lightbox`}
@@ -109,7 +145,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
               fallbackRef={titleRef}
               renderTrigger={({ ref, open }) => (
                 <button type="button" ref={ref} disabled={generating} aria-label={lightboxTriggerLabel('SCENE', {})} onClick={open} className="block min-h-12 min-w-12 max-w-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed">
-                  <img src={src} alt={sceneAltText(view.pets.shown)} aria-describedby={aiLabelId} width={512} height={512} decoding="async" {...(generating ? { 'aria-busy': true } : {})} {...(onImageError === undefined ? {} : { onError: onImageError })} className={`aspect-square h-auto w-full max-w-full rounded-2xl border border-slate-200 bg-meadow object-contain sm:max-w-md ${generating ? 'opacity-70' : ''}`} style={{ imageRendering: 'pixelated' }} />
+                  <img src={src} alt={sceneAltText(view.pets.shown)} aria-describedby={aiLabelId} width={512} height={512} decoding="async" {...(generating ? { 'aria-busy': true } : {})} onError={handleImageError} className={`aspect-square h-auto w-full max-w-full rounded-2xl border border-slate-200 bg-meadow object-contain sm:max-w-md ${generating ? 'opacity-70' : ''}`} style={{ imageRendering: 'pixelated' }} />
                 </button>
               )}
             />
@@ -139,9 +175,6 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
           ) : null}
           {view === null ? null : (
             <>
-              {src === null ? (
-                <p className="rounded-2xl border border-dashed border-slate-400 bg-meadow px-4 py-8 text-center text-sm text-slate-900">Aún no hay imagen.</p>
-              ) : null}
               {view.stale ? (
                 <StatusBubble variant="warning">{SCENE_STALE_TEXT}</StatusBubble>
               ) : null}
@@ -160,7 +193,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
                     {generate?.label ?? ''}
                   </Button>
                 </div>
-                {downloadHref === null ? null : (
+                {downloadHref === null || !showImage ? null : (
                   <a
                     href={downloadHref}
                     {...(downloadName === null ? {} : { download: downloadName })}

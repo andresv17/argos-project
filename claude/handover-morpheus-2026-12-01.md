@@ -36,3 +36,18 @@
 
 ## Próximo paso
 Neo decide marcas del Bloque E y visto bueno manual. Luego despachar el Bloque F: `/sati` (primera tarea del bloque), pruebas rojas, implementación, local, e2e/axe y cierre con `/oracle`, siguiendo el patrón de D y E (una tarea a la vez cuando comparten archivos; sin dejar logs en el índice; sin `git stash`).
+
+---
+
+## Cierre de sesión (/hardline) — 2026-12-01
+
+- **Branch:** `main` @ `eaebae7` (`eaebae7dd9612fe7b3cb5defa493f284f2e4d6ee`). Sincronizado con `origin/main` (publicado por Neo).
+- **Commits de esta sesión:** `c730807` (cierre 017, firmas Nivel 2), `d894833` (governance: actas 007–016 y CLAUDE.md §5/§7), `a26683e` (playwright: proyectos Firefox/mobile opcionales), `4618ea5` (005: T797 [x]), `eaebae7` (.gitignore: logos.json*, .playwright-mcp/, Claude outputs/).
+- **Árbol de trabajo (sin commitear, por orden de Neo, uso local):**
+  - `M .claude/settings.json` (hook Stop de Logos)
+  - `?? .claude/hooks/logos-stop-guard.mjs`
+  - `?? .claude/skills/superdesign/`
+  - `?? scripts/logos.py`
+- **Gates ejecutados en esta sesión:** ninguno nuevo (solo git). Sin tests ni push.
+- **Pendiente:** ninguno del lado de Morpheus. Cualquier publicación adicional o decisión sobre los archivos locales queda a orden de Neo.
+- **Wake-up:** `/morpheus` — leer `claude/registro-proceso-argos.md`, `claude/entorno-y-lecciones.md`, este handover y `git status --short --branch`. Acción inmediata: esperar orden de Neo.

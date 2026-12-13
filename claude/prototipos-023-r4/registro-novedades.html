@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Registro con Novedades (R4)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="correo.css"><link rel="stylesheet" href="pref.css"><link rel="stylesheet" href="r4.css"></head>
+<body class="bg-clay font-sans text-text-primary antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:ring-2 focus:ring-primary">Saltar al contenido</a>
+<header class="border-b border-hairline bg-white px-4 py-4"><p class="text-sm font-semibold text-text-muted">Prototipo [DESIGN] T3758 · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1 class="font-display text-2xl text-primary">Registro: casilla de Novedades de Tipi (R4)</h1>
+<p class="mt-1 max-w-prose text-sm text-text-muted">REQ-INV23-021. Casilla <strong>nunca premarcada</strong>, separada de los términos y de la Política, con texto «Quiero recibir las novedades de Tipi». Solo se guarda la suscripción si se marca y hay correo. Marca Tipi, remitente tipi.pet.</p></header>
+<main id="main" class="mx-auto r4-grid px-4 py-6" style="max-width:72rem">
+
+<section class="r4-sec" aria-labelledby="s1"><div><h2 id="s1">1. Sin marcar (interactivo)</h2><p>Estado inicial: desmarcada. Márcala con clic, o con teclado (Tab y Espacio). Marcarla no cambia nada más del formulario.</p></div>
+<div class="r4-card"><p class="r4-brand">Tipi</p><h3 class="r4-h">Crea tu cuenta</h3>
+<form class="r4-form" onsubmit="return false" aria-label="Registro">
+<div class="r4-field"><label class="r4-label" for="u1">Nombre de usuario</label><input class="r4-in" id="u1" autocomplete="username" value="ana_ruiz"></div>
+<div class="r4-field"><label class="r4-label" for="e1">Correo</label><input class="r4-in" id="e1" type="email" autocomplete="email" value="ana@ejemplo.com"></div>
+<div class="r4-field"><label class="r4-label" for="p1">Clave</label><input class="r4-in" id="p1" type="password" autocomplete="new-password" value="Tipi-2026-Luna"></div>
+<label class="r4-chk" for="nw1"><input type="checkbox" id="nw1" aria-describedby="nw1-d"><span class="t"><strong>Quiero recibir las novedades de Tipi</strong><small id="nw1-d">Opcional. Te escribiremos desde tipi.pet. Puedes darte de baja cuando quieras desde cualquier correo o en Mi cuenta.</small></span></label>
+<button type="submit" class="r4-btn">Crear cuenta</button></form></div></section>
+
+<section class="r4-sec" aria-labelledby="s2"><div><h2 id="s2">2. Marcada</h2><p>Se envía <code>newsletterOptIn: true</code>. El texto no cambia. Registro guarda la suscripción con origen «REGISTRATION» y la fecha de consentimiento.</p></div>
+<div class="r4-card"><p class="r4-brand">Tipi</p><h3 class="r4-h">Crea tu cuenta</h3>
+<form class="r4-form" onsubmit="return false" aria-label="Registro con casilla marcada">
+<div class="r4-field"><label class="r4-label" for="e2">Correo</label><input class="r4-in" id="e2" type="email" value="ana@ejemplo.com"></div>
+<label class="r4-chk" for="nw2"><input type="checkbox" id="nw2" checked aria-describedby="nw2-d"><span class="t"><strong>Quiero recibir las novedades de Tipi</strong><small id="nw2-d">Opcional. Te escribiremos desde tipi.pet. Puedes darte de baja cuando quieras desde cualquier correo o en Mi cuenta.</small></span></label></form></div></section>
+
+<section class="r4-sec" aria-labelledby="s4"><div><h2 id="s4">3. Error</h2><p>Dos casos. (a) Valor inválido en el envío (422): error junto a la casilla con <code>aria-invalid</code>, icono y texto. (b) Cuenta creada pero la suscripción no se guardó: la cuenta no se pierde; aviso <code>role=alert</code> con salida a Mi cuenta.</p></div>
+<div class="r4-card"><p class="r4-brand">Tipi</p><h3 class="r4-h">Crea tu cuenta</h3>
+<form class="r4-form" onsubmit="return false" aria-label="Registro con error en la casilla">
+<label class="r4-chk err" for="nw4"><input type="checkbox" id="nw4" aria-invalid="true" aria-describedby="nw4-d nw4-e"><span class="t"><strong>Quiero recibir las novedades de Tipi</strong><small id="nw4-d">Opcional. Te escribiremos desde tipi.pet.</small></span></label>
+<p class="r4-fe" id="nw4-e" role="alert"><span aria-hidden="true">✕</span><span>No pudimos leer tu elección. Márcala o déjala sin marcar e inténtalo de nuevo.</span></p></form></div>
+<div class="r4-card" style="margin-top:.75rem"><p class="r4-brand">Tipi</p><h3 class="r4-h" tabindex="-1">Tu cuenta está lista</h3>
+<p class="r4-msg warn" role="alert"><span class="r4-ic" aria-hidden="true">⚠</span><span>Creamos tu cuenta, pero no pudimos guardar tu suscripción a las novedades. Puedes activarla en Mi cuenta → Preferencias de correo.</span></p>
+<div class="r4-actions"><a class="r4-btn2" href="preferencias-novedades.html">Ir a Preferencias de correo</a></div></div></section>
+</main>
+</body></html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Baja de correo (R4)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="correo.css"><link rel="stylesheet" href="pref.css"><link rel="stylesheet" href="r4.css"></head>
+<body class="bg-clay font-sans text-text-primary antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:ring-2 focus:ring-primary">Saltar al contenido</a>
+<header class="border-b border-hairline bg-white px-4 py-4"><p class="text-sm font-semibold text-text-muted">Prototipo [DESIGN] T3758 · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1 class="font-display text-2xl text-primary">Página pública /baja-correo (R4)</h1>
+<p class="mt-1 max-w-prose text-sm text-text-muted">REQ-INV23-023. El enlace del correo es <code>/baja-correo#token=…</code> (el token va en el fragmento y nunca llega al servidor). Abrir el enlace, o un prefetch del cliente de correo, <strong>no da de baja</strong>: solo el botón «Confirmar baja». Tras la baja no se repite correo ni nombre. Marca Tipi, remitente tipi.pet. Otras piezas: <a class="underline" href="registro-novedades.html">registro</a>, <a class="underline" href="correos-baja.html">pies de correo</a>, <a class="underline" href="preferencias-novedades.html">Mi cuenta</a>.</p></header>
+<main id="main" class="mx-auto r4-grid px-4 py-6" style="max-width:72rem">
+
+<section class="r4-sec" aria-labelledby="s1"><div><h2 id="s1">1. Confirmar baja (interactivo)</h2><p>La página valida el token al cargar (sin dar de baja) y muestra el tema. Pulsa «Confirmar baja»: pasa a cargando y luego a éxito. «Reiniciar demo» vuelve al inicio.</p></div>
+<div class="r4-card" id="demo"><p class="r4-brand">Tipi</p>
+<div id="demo-body"></div></div></section>
+
+<section class="r4-sec" aria-labelledby="s2"><div><h2 id="s2">2. Antes de confirmar (token válido)</h2><p>Estado inicial estático. El tema se muestra con su nombre en español (no el código). No aparece correo ni nombre del titular.</p></div>
+<div class="r4-card"><p class="r4-brand">Tipi</p><h3 class="r4-h">¿Quieres darte de baja?</h3>
+<p class="r4-p">Dejarás de recibir por correo: <strong>Novedades de Tipi</strong>.</p>
+<p class="r4-p">Tus avisos dentro de la app no cambian.</p>
+<div class="r4-actions"><button type="button" class="r4-btn">Confirmar baja</button></div>
+<p class="r4-small">Abrir este enlace no te da de baja. Solo se aplica cuando pulsas el botón. Si no fuiste tú, puedes cerrar esta página: no pasa nada.</p></div></section>
+
+<section class="r4-sec" aria-labelledby="s3"><div><h2 id="s3">3. Cargando</h2><p>El botón queda deshabilitado con <code>aria-busy</code>, texto «Dando de baja…» y un indicador que no depende del color. El estado se anuncia con <code>role=status</code>.</p></div>
+<div class="r4-card"><p class="r4-brand">Tipi</p><h3 class="r4-h">¿Quieres darte de baja?</h3>
+<p class="r4-p">Dejarás de recibir por correo: <strong>Novedades de Tipi</strong>.</p>
+<p class="r4-msg info" role="status"><span class="r4-ic" aria-hidden="true">…</span><span>Dando de baja, espera un momento.</span></p>
+<div class="r4-actions"><button type="button" class="r4-btn" disabled aria-disabled="true" aria-busy="true"><span class="r4-spin" aria-hidden="true"></span>Dando de baja…</button></div></div></section>
+
+<section class="r4-sec" aria-labelledby="s4"><div><h2 id="s4">4. Éxito</h2><p>Mismo texto para todos los temas y para una baja repetida (idempotente, 204). No repite el correo ni el nombre. El foco pasa al título. Ofrece volver a Mi cuenta por si fue un error.</p></div>
+<div class="r4-card"><p class="r4-brand">Tipi</p><h3 class="r4-h" tabindex="-1">Listo: ya no recibirás este tipo de correos</h3>
+<p class="r4-msg ok" role="status"><span class="r4-ic" aria-hidden="true">✓</span><span>Tu baja quedó registrada.</span></p>
+<p class="r4-p">Si fue un error, puedes volver a activarlos cuando quieras en Mi cuenta → Preferencias de correo.</p>
+<div class="r4-actions"><a class="r4-btn2" href="preferencias-novedades.html">Ir a Mi cuenta</a></div></div></section>
+
+<section class="r4-sec" aria-labelledby="s5"><div><h2 id="s5">5. Enlace inválido o ya usado (404 uniforme)</h2><p>Un solo mensaje para token mal formado, firma inválida, tema desconocido o usuario inexistente (ERR-EML23-UNSUBSCRIBE-INVALID). No distingue la causa. Un enlace «ya usado» sigue siendo válido (la baja es idempotente) y muestra éxito; este estado es para los que no se reconocen.</p></div>
+<div class="r4-card"><p class="r4-brand">Tipi</p><h3 class="r4-h" tabindex="-1">No pudimos usar este enlace</h3>
+<p class="r4-msg warn" role="status"><span class="r4-ic" aria-hidden="true">⚠</span><span>El enlace no es válido o está incompleto.</span></p>
+<p class="r4-p">Cópialo completo desde el correo o gestiona tus correos desde tu cuenta.</p>
+<div class="r4-actions"><a class="r4-btn2" href="preferencias-novedades.html">Ir a Mi cuenta</a></div></div></section>
+
+<section class="r4-sec" aria-labelledby="s6"><div><h2 id="s6">6. Error de conexión</h2><p>La baja no se aplicó. Se puede reintentar sin riesgo (idempotente). Aviso con <code>role=alert</code> y botón «Reintentar».</p></div>
+<div class="r4-card"><p class="r4-brand">Tipi</p><h3 class="r4-h">¿Quieres darte de baja?</h3>
+<p class="r4-p">Dejarás de recibir por correo: <strong>Novedades de Tipi</strong>.</p>
+<p class="r4-msg err" role="alert"><span class="r4-ic" aria-hidden="true">✕</span><span>No pudimos conectar. Tu baja todavía no se aplicó. Revisa tu conexión e inténtalo de nuevo.</span></p>
+<div class="r4-actions"><button type="button" class="r4-btn">Reintentar</button></div></div></section>
+</main>
+<script>
+(function(){
+var body=document.getElementById('demo-body');
+function init(){body.innerHTML='<h3 class="r4-h">¿Quieres darte de baja?</h3><p class="r4-p">Dejarás de recibir por correo: <strong>Novedades de Tipi</strong>.</p><p class="r4-p">Tus avisos dentro de la app no cambian.</p><div class="r4-actions"><button type="button" class="r4-btn" id="go">Confirmar baja</button></div><p class="r4-small">Abrir este enlace no te da de baja. Solo se aplica cuando pulsas el botón.</p>';
+ document.getElementById('go').addEventListener('click',run);}
+function run(){body.innerHTML='<h3 class="r4-h">¿Quieres darte de baja?</h3><p class="r4-p">Dejarás de recibir por correo: <strong>Novedades de Tipi</strong>.</p><p class="r4-msg info" role="status"><span class="r4-ic" aria-hidden="true">…</span><span>Dando de baja, espera un momento.</span></p><div class="r4-actions"><button type="button" class="r4-btn" disabled aria-disabled="true" aria-busy="true"><span class="r4-spin" aria-hidden="true"></span>Dando de baja…</button></div>';
+ setTimeout(done,1200);}
+function done(){body.innerHTML='<h3 class="r4-h" id="okh" tabindex="-1">Listo: ya no recibirás este tipo de correos</h3><p class="r4-msg ok" role="status"><span class="r4-ic" aria-hidden="true">✓</span><span>Tu baja quedó registrada.</span></p><p class="r4-p">Si fue un error, puedes volver a activarlos cuando quieras en Mi cuenta → Preferencias de correo.</p><div class="r4-actions"><a class="r4-btn2" href="preferencias-novedades.html">Ir a Mi cuenta</a><button type="button" class="r4-btn2" id="rs">Reiniciar demo</button></div>';
+ document.getElementById('okh').focus();document.getElementById('rs').addEventListener('click',function(){init();document.getElementById('go').focus();});}
+init();})();
+</script></body></html>

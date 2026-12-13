@@ -47,7 +47,8 @@ export function memorySceneEmailQuotaRepository(state: SceneEmailQuotaMemoryStat
     async purgeExpired(current) {
       const expired = (windowKey: string): boolean => {
         if (windowKey.length === 10) return windowKey < current.DAY;
-        if (windowKey.length === 8) return windowKey < current.WEEK;
+        // 023 (T3618, admin-parameters 1.15.2 (c2)): `M`+YYYY-MM (cuota mensual personal) mide 8 como la semana ISO; se distingue por el prefijo.
+        if (windowKey.length === 8) return windowKey.startsWith('M') ? windowKey < `M${current.MONTH}` : windowKey < current.WEEK;
         if (windowKey.length === 7) return windowKey < current.MONTH;
         return true;
       };

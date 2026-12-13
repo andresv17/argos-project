@@ -67,8 +67,9 @@ function AlertIcon({ kind }: { readonly kind: 'overdue' | 'soon' | 'ok' }): JSX.
     soon: <path d="M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />,
     ok: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   } as const;
+  const tone = { overdue: 'text-danger', soon: 'stroke-terracota', ok: 'text-emerald-700' } as const; // paleta Superdesign: color solo en el icono
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" className={tone[kind]} viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       {paths[kind]}
     </svg>
   );
@@ -79,11 +80,11 @@ function AlertsCard({ dashboard }: { readonly dashboard: PetDashboardView }): JS
   const summary = dashboard.alertsSummary;
   const deceased = isDeceased(dashboard.profile); // M2 (REQ-FAL7-004): la tarjeta sigue visible pero sin recuento.
   return (
-    <section aria-labelledby="alerts-title" className="col-span-2 grid content-start gap-2 rounded-panel bg-primary p-card text-cream shadow-hero lg:col-span-5 lg:row-span-2">
-      <h3 id="alerts-title" className="text-lg font-semibold">
+    <section aria-labelledby="alerts-title" className="col-span-2 grid content-start gap-2 rounded-panel border border-hairline bg-white p-card text-text-primary shadow-glass lg:col-span-5 lg:row-span-2">
+      <h3 id="alerts-title" className="font-display text-lg tracking-tight text-midnight">
         Estado de vacunación
       </h3>
-      {deceased ? <p className="text-2xl font-bold">Sin alertas (fallecida)</p> : <p className="text-2xl font-bold tabular-nums">{`${summary.totalActiveAlerts} alertas activas`}</p>}
+      {deceased ? <p className="text-2xl font-bold text-midnight">Sin alertas (fallecida)</p> : <p className="text-2xl font-bold tabular-nums text-midnight">{`${summary.totalActiveAlerts} alertas activas`}</p>}
       {deceased ? null : (
       <ul className="grid gap-1 text-sm">
         <li className="flex items-center gap-2">
@@ -109,7 +110,7 @@ const STAT_CARD = 'rounded-panel border border-white bg-white p-card shadow-glas
 
 const HERO_BUTTON = `inline-flex ${BUTTON_SIZE.sm} items-center gap-2 rounded-2xl font-bold shadow-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight`;
 
-export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, assistantSlot, albumSlot, qrSlot, emergencyCardOn, shareSlot, ownersSlot, careSlot, consult, allergiesSlot }: {
+export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, onEditRecord, onDeleteRecord, onEdit, onDelete, onTransfer, locationLabel, multiOwner = false, editSlot, deleteSlot, transferSlot, mediaSlot, assistantSlot, albumSlot, qrSlot, emergencyCardOn, shareSlot, ownersSlot, careSlot, consult, allergiesSlot, cardSlot }: {
   readonly dashboard: PetDashboardView;
   readonly activeTab: ActiveTab;
   readonly onTabChange: (tab: ActiveTab) => void;
@@ -152,6 +153,8 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
   readonly consult?: ConsultPolicy | undefined;
   /** 014, Bloque D: bloque «Alergias críticas» entre la cabecera y el Registro; solo se dibuja en modo consulta. */
   readonly allergiesSlot?: ReactNode;
+  /** 023 (T3673, `[GH:#103]`): pestaña «Carné» (`?tab=carne`, tras «QR»); la página lo pasa solo a quien puede ver la ficha fuera del modo consulta. */
+  readonly cardSlot?: ReactNode;
 }): JSX.Element {
   const { profile, permissions } = dashboard;
   const statusBadge = heroStatusBadge({ lifeStatus: profile.lifeStatus, emergencyCardOn });
@@ -168,6 +171,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
     showAlbum: !consulting && albumSlot !== undefined,
     showShare: !consulting && shareSlot !== undefined,
     showQr: !consulting && qrSlot !== undefined,
+    showCard: !consulting && cardSlot !== undefined,
     showOwners: !consulting && ownersSlot !== undefined,
     showCare: !consulting && careSlot !== undefined,
     editing: editSlot !== undefined,
@@ -302,7 +306,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
                   </div>
                   <div className="grid min-w-0 gap-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span data-testid="pet-hero-status" className={`rounded-full px-3 py-0.5 text-xs font-black tracking-wide ${statusBadge === 'En memoria' ? 'bg-white/20 text-white' : 'bg-lime text-forest'}`}>{statusBadge}</span>
+                      <span data-testid="pet-hero-status" className={`rounded-full px-3 py-0.5 text-xs font-black tracking-wide ${statusBadge === 'En memoria' ? 'bg-white/20 text-white' : statusBadge === 'Emergencia activa' ? 'bg-danger text-white' : 'bg-lime text-forest'}`}>{statusBadge}</span>
                       {locationLabel === undefined || locationLabel === '' ? null : (
                         <span data-testid="pet-hero-location" className="flex items-center gap-1 text-sm font-medium text-white/80">
                           <Icon name="map-pin" className="h-4 w-4 text-lime" />
@@ -401,7 +405,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
               tabIndex={selected ? 0 : -1}
               onClick={() => onTabChange(tabIdOf(section))}
               onKeyDown={(e) => onKeyDown(e, index)}
-              className={`relative min-h-12 whitespace-nowrap rounded-full px-6 text-sm ${RING} ${
+              className={`relative min-h-12 max-w-full whitespace-nowrap rounded-full px-4 text-sm sm:px-6 ${RING} ${
                 selected ? 'bg-forest font-semibold text-lime' : 'font-medium text-midnight/70 transition hover:bg-white'
               }`}
             >
@@ -449,7 +453,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
         </section>
       ) : (
         <section id={`module-panel-${activeSection}`} role="tabpanel" aria-labelledby={`module-tab-${activeSection}`} tabIndex={0} className={`grid min-w-0 gap-3 rounded-2xl ${RING}`}>
-          {activeSection === 'share' ? shareSlot : activeSection === 'owners' ? ownersSlot : activeSection === 'care' ? careSlot : activeSection === 'qr' ? qrSlot : albumSlot}
+          {activeSection === 'share' ? shareSlot : activeSection === 'owners' ? ownersSlot : activeSection === 'care' ? careSlot : activeSection === 'qr' ? qrSlot : activeSection === 'card' ? cardSlot : albumSlot}
         </section>
       )}
       </div>

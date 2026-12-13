@@ -1,5 +1,5 @@
 /**
- * «Compartir con mi veterinario» (S4 de `/sati`, T767; REQ-VET-001, REQ-VET-004, REQ-VET-005, SC-005-015, SC-005-019, SC-005-040, SC-005-046): crear un enlace de solo
+ * «Compartir con veterinario» (S4 de `/sati`, T767; REQ-VET-001, REQ-VET-004, REQ-VET-005, SC-005-015, SC-005-019, SC-005-040, SC-005-046): crear un enlace de solo
  * lectura (alcance mascota u hogar, caducidad 1/7/30 días con 7 por defecto, casillas de microchip y archivos clínicos DESMARCADAS por defecto, D5-14 y D5-21), copiar la
  * URL una sola vez, listar los enlaces (solo metadatos, con `activeCount`) y revocar con confirmación en línea (D5-22). Es una sección, no un modal (320 px frágil).
  * Solo se pinta para el propietario legal y el ADMIN (D5-10); el servidor vuelve a comprobarlo. La URL con el token vive únicamente en el estado de React hasta pulsar
@@ -125,7 +125,7 @@ export function scopeText(link: Pick<ShareLinkView, 'scope'>, props: Pick<ShareL
     case 'PET':
       return props.petName;
     case 'HOUSEHOLD':
-      return `${HP.s} compartida`;
+      return `${HP.s} compartido`;
     case 'PETS':
       return 'Varias mascotas';
     default:
@@ -268,7 +268,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
     <SectionPurpose idPrefix="share" title={SHARE_PURPOSE_TITLE} body={scope === 'HOUSEHOLD' && household !== null ? SHARE_INTRO_HOUSEHOLD : SHARE_INTRO(petName)} />
     <section aria-labelledby="share-links-title" className={CARD}>
       <h3 id="share-links-title" className="text-base font-semibold text-slate-900">
-        Compartir con mi veterinario
+        Compartir con veterinario
       </h3>
       {error === null ? null : (
         <StatusBubble variant="error">
@@ -525,7 +525,7 @@ export function ShareLinksPanel({ petId, petName, household, canCreateLinks = fa
       const outcome = subsetSelected ? await api.createPetsShareLink(householdId, { ...options, petIds: selectedPetIds }, idempotencyKey.current) : await api.create(ref(scope), options, idempotencyKey.current);
       idempotencyKey.current = null;
       if (outcome.kind === 'CREATED') {
-        setCreated({ url: outcome.url, scopeLabel: scope === 'PET' ? petName : subsetSelected ? `${selectedPetIds.length} ${selectedPetIds.length === 1 ? 'mascota' : 'mascotas'}` : `${HP.s} compartida · ${household?.petCount ?? 0} mascotas`, expiresAt: outcome.link.expiresAt, includeMicrochip: outcome.link.includeMicrochip, includeClinicalFiles: outcome.link.includeClinicalFiles });
+        setCreated({ url: outcome.url, scopeLabel: scope === 'PET' ? petName : subsetSelected ? `${selectedPetIds.length} ${selectedPetIds.length === 1 ? 'mascota' : 'mascotas'}` : `${HP.s} compartido · ${household?.petCount ?? 0} mascotas`, expiresAt: outcome.link.expiresAt, includeMicrochip: outcome.link.includeMicrochip, includeClinicalFiles: outcome.link.includeClinicalFiles });
         setCopyStatus('IDLE');
       } else {
         setNotice('Ese enlace ya se había creado; su dirección no se puede volver a mostrar. Revócalo y crea otro si la perdiste.');

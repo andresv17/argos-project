@@ -22,4 +22,11 @@ export interface SceneGlobalQuotaPort {
    * `false` si queda cupo o si la lectura falla (sin falsa alarma: el worker sigue protegiendo con `tryConsume`, que falla cerrado). Nunca lanza ni escribe.
    */
   isExhausted(window: string): Promise<boolean>;
+  /**
+   * 023 (T3618, admin-parameters 1.15.2 (c1), `scene.global_period_quota_max`): mismo contrato que `tryConsume`/`refund`/`isExhausted`, pero sobre la ventana del periodo de la cuota propia
+   * (`scene.user_quota.period`: `DAY` YYYY-MM-DD, `WEEK` YYYY-Www, `MONTH` YYYY-MM) y con el tope de esa clave. Cambiar el periodo cambia la ventana y el conteo parte de cero. Opcionales solo para dobles de prueba: el adaptador SQL de produccion siempre los implementa; un doble sin ellos no aplica el contador.
+   */
+  tryConsumePeriod?(window: string): Promise<boolean>;
+  refundPeriod?(window: string): Promise<void>;
+  isPeriodExhausted?(window: string): Promise<boolean>;
 }

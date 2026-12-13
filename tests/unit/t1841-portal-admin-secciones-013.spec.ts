@@ -18,15 +18,15 @@ import type { SelfView } from '../../src/presentation/admin/administrators-view.
 const self = (role: SelfView['role']): SelfView => ({ role, isRoot: false, delegateId: 'd1' }) as SelfView;
 const ids = (s: readonly { id: AdminSectionId }[]): string[] => s.map((x) => x.id);
 const src = (p: string): string => readFileSync(p, 'utf8');
-const ALL = ['solicitudes', 'parametros', 'promocion', 'perfiles', 'sugerencias', 'legal', 'acerca-de', 'mi-perfil'];
+const ALL = ['solicitudes', 'usuarios', 'parametros', 'promocion', 'perfiles', 'sugerencias', 'legal', 'acerca-de', 'mi-perfil'];
 
 describe('T1841 matriz visibleSections (REQ-ADM13-002, H-D1)', () => {
-  it('SUPER_ADMIN ve las 8 en orden estable (015 T2095: + promocion; 021 I-bis: + mi-perfil)', () => expect(ids(visibleSections(self('SUPER_ADMIN')))).toEqual(ALL));
-  it('OPERATOR ve 6 (sin perfiles ni sugerencias: suggestions 0.2.0, solo PLATFORM_ADMIN)', () => expect(ids(visibleSections(self('OPERATOR')))).toEqual(ALL.filter((x) => x !== 'perfiles' && x !== 'sugerencias')));
+  it('SUPER_ADMIN ve las 9 en orden estable (015 T2095: + promocion; 021 I-bis: + mi-perfil; 023 C: + usuarios)', () => expect(ids(visibleSections(self('SUPER_ADMIN')))).toEqual(ALL));
+  it('OPERATOR ve 7 (sin perfiles ni sugerencias: suggestions 0.2.0, solo PLATFORM_ADMIN; con Gestion de usuarios de lectura, 023 C)', () => expect(ids(visibleSections(self('OPERATOR')))).toEqual(ALL.filter((x) => x !== 'perfiles' && x !== 'sugerencias')));
   it('SUPPORT ve 4: solicitudes, promocion, legal, mi-perfil', () => expect(ids(visibleSections(self('SUPPORT')))).toEqual(['solicitudes', 'promocion', 'legal', 'mi-perfil']));
-  it('rol sin resolver (null) ve 6, sin perfiles ni sugerencias (falla cerrada)', () => expect(ids(visibleSections(null))).toEqual(ALL.filter((x) => x !== 'perfiles' && x !== 'sugerencias')));
+  it('rol sin resolver (null) ve 7, sin perfiles ni sugerencias (falla cerrada)', () => expect(ids(visibleSections(null))).toEqual(ALL.filter((x) => x !== 'perfiles' && x !== 'sugerencias')));
   it('etiquetas y orden de ADMIN_SECTIONS', () =>
-    expect(ADMIN_SECTIONS.map((s) => s.label)).toEqual(['Solicitudes', 'Parámetros', 'Visitas y QR', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de', 'Mi perfil']));
+    expect(ADMIN_SECTIONS.map((s) => s.label)).toEqual(['Solicitudes', 'Gestión de usuarios', 'Parámetros', 'Visitas y QR', 'Perfiles y roles', 'Sugerencias', 'Términos y privacidad', 'Acerca de', 'Mi perfil']));
 });
 
 /* T2322 (017, D-2): `resolveHash` desaparece; la misma matriz se verifica con `parseTabState` (?tab=) y con el controlador (hash legado leído una vez). */
@@ -115,7 +115,7 @@ describe('T1841 LegalReferencePanel (INV-ADM13-001)', () => {
   it('muestra versión, última actualización y estado traducido, leyendo LEGAL_DOCUMENTS', () => {
     expect(html).toContain('Términos de uso');
     expect(html).toContain('Política de privacidad');
-    expect(html).toContain('0.1.0');
+    expect(html).toContain('0.2.0'); // 023 A (T3519): version vigente del paquete legal (antes 0.1.0)
     expect(html).toContain('[FECHA DE ÚLTIMA ACTUALIZACIÓN]');
     expect(html).toContain('Pendiente de validación legal');
   });

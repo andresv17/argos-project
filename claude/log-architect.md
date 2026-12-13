@@ -1392,3 +1392,646 @@ Sin commit; pendiente re-firma /merovingian.
 - spec.md: REQ-ADM17-008..010 (h2 «Parametros» conserva id parameters-heading, un solo h3 Texto base), REQ-ADM17-009 (membresia 4 bloques), REQ-PAR17-006/007 (dialogo modal, contrato DateField intacto, t1033/t530 reescritos), REQ-UXC17-005/006 (copy, Archivos arriba y con archivos), REQ-PRF17-004, REQ-CUI17-006/007 (orden, notas a la finalidad H-17-J9, RBAC H-17-J8), EDGE-017-029, Q17-J-01..09, AD-17-44 ajustada, AD-17-48 nueva. H-17-J1 del architect renombrado H-17-J0 (choque de numeracion con sati).
 - Dudas de copy verificadas en codigo: tamano maximo de Archivos OMITIDO (ARGOS_MEDIA_MAX_BYTES configurable <=10 MiB, sin constante en cliente); frase «Quien reciba el enlace solo ve lo que elijas aqui» OMITIDA (opciones de ShareLinks solo gobiernan microchip, archivos clinicos y fecha de fallecimiento; no es absoluta). H-17-J8: ListCareLogUseCase exige canViewRoutines (true para titular y todo cuidador activo, incl. VIEW_ONLY).
 - Sin src/tests/contratos, sin [x]/APPROVED/push. Traza 017 CUMPLE (156/181 sin cambio de IDs).
+
+## 2026-12-02 architect 018 — Fase 1 de planificación (Seguridad 2.0)
+- Creado specs/018-seguridad-2-0/{spec,plan,tasks,research,quickstart}.md (DRAFT, sin firma). Orden: Fase 0 -> A [GH:#98] -> B [GH:#30] -> C cobertura >= 95 % -> Cierre. IDs T2500..T2597 (68 tareas). Política de pre-autorizaciones de Neo en spec.
+- Hallazgo: casi todo #98 ya está en repo (PHONE_HMAC_KEY, ORIGIN_VERIFY, SCENE_QUOTA, exclusiones /e/, /api/emergency/, petIds, flag PETS); A = verificación + deriva + X-Origin-Verify fail-open -> Q18-01. Cobertura base: ramas 92,34 % (domain+application, vite.config.ts).
+- Herramientas: disponibles semgrep, terraform, vitest cov, playwright (node_modules), gh, docker; faltan gitleaks, trufflehog, tfsec, checkov, trivy, ZAP, k6. Sin src/tests/contratos editados, sin [x]/APPROVED/push/Logos.
+
+## 2026-12-02 architect 018 — Correcciones post-/oracle (acta oracle-018-planificacion)
+- MEDIA-1: feature-012-limits.ts existe en src/domain/platform; spec (línea base, REQ-IAC18-009) y T2517 corregidos a "verificar ubicación, cerrar INFO", sin mover archivo.
+- BAJA-1 research.md; BAJA-2 nueva Q18-06 (A manual / B TF_VAR, rec. B, pendiente de Neo) en spec y T2512; BAJA-3 exenciones reales en T2514 y plan ADR-018-03; INFO 246->247; Q18-04 marcada redundante pendiente de Neo (spec, T2501).
+- Sin cambios de estructura de tareas; todo [ ], DRAFT; sin src/contracts.
+
+## 2026-12-02 architect 018 — Correcciones /mouse (D-3..D-9, D-11)
+- tasks.md: T2584 y T2587 enumeran los 4 gates de etapa 1 (incl. verify-traceability --feature 018); T2585 aclara ejecución tras T2586; NFR-018-003 en T2555/T2556, NFR-018-004 en T2532, EDGE-018-002 en T2559, EDGE-018-003 en T2561; rutas completas de app-config.ts/origin-verify.ts (T2510/12/14/15/54); encabezados Fase 0 y Cierre con [GH:#98] [GH:#30]; T2536 con ruta t1525 confirmada en disco.
+- quickstart.md: [NEO] -> [HUM]. D-1 NO tocado (decisión Morpheus/Neo). 68 tareas, todo [ ], DRAFT.
+
+## 2026-12-02 architect 018 — FASE 1: decisiones de Neo (iter 124) incorporadas (solo texto)
+- spec/plan/tasks/research/quickstart: Q18-01..06 pasan de pendiente a "RESUELTA por Neo (2026-12-02)": 01=A fail-closed (secreto en T2595), 02=A, 03=Diferir (DEUDA-018-CLAMAV-UPLOADS), 04=herramientas instaladas, 05=A (T2585), 06=B (TF_VAR/Terraform).
+- D-1=A en T2501/plan (`--feature 018`, `contracts/` solo si se declaran). D-6: rutas completas de app-config.ts/origin-verify.ts en spec.md y plan.md. Q18-06=B sin tarea nueva: T2512 (prueba) + T2516 (IaC); ADR-018-07/08 en plan.
+- Nuevo claude/deuda-018-clamav-uploads.md (no hay registro único de deuda; son archivos por feature). 68 tareas, todo [ ], DRAFT; sin tocar scripts/src/contracts.
+
+## 2026-12-02 architect 018 — Delta Fase 0 (resoluciones 1–9 de Neo, Logos iter 128), pendiente re-firma Nivel 2
+- spec.md: sección «Delta Fase 0 — pendiente re-firma Nivel 2»; EDGE-018-007..015; REQ-IAC18-007 (staging fail-closed, INV-11), REQ-IAC18-008 (R2 huella SHA-256), REQ-SEC18-005 (B5-H01/02/03/06/08/09 y retención 30 días), REQ-COV18-002 (v8/vite.config), NFR-018-002 (lista cerrada de IDs solo-proceso).
+- tasks.md: T2595→T2595a/b; nuevas T2505 (re-firma), T2523..T2526, T2564..T2567, T2569, T2589; retiradas T2518, T2583, T2584 (podas M18-01..18); T2515/T2516 dependen de T2504/T2505/T2523/T2525. 77 tareas, todo [ ] salvo T2500/T2592 de Neo intactas.
+- plan.md (gate único Fase 0, ADR-018-03/06 delta, ADR-018-09/10), research.md y quickstart.md (runbook único a→b). Sin src/terraform/scripts. verify-traceability 018 CUMPLE (48/48); verify-oracles FALLA por 4 oráculos débiles en tests/security/t2512/t2514 (no tocados por mí).
+
+## 2026-12-02 [architect] Caso B del Bloque B (018): t2538 b2 y H-018-B6-01b
+- Doc: `claude/architect-018-casoB-2026-12-02.md`. Sin cambios de código ni de pruebas.
+- (1) Recomendada opción A: 403 genérico en gobernanza/disputas (INV-ADM15-004 LOCKED, TRI-F-05/23; REQ-ADM9-005 no exige código) + mover `hasForeignOrigin` antes de strictBody en `POST /api/admin/disputes/:id/step-up`; prueba b2 en dos clases (código CSRF en admin.routes, 403 genérico sin código en el resto). Opción B = cambio de contrato LOCKED, escalada a Neo.
+- (2) Recomendada mantener bloqueo por identificador (trade-off ya aceptado en 001 L280) con el límite por IP de B9 como mitigación; pedir a Neo reafirmar riesgo residual.
+
+## 2026-12-02 [architect] 018 — decisiones de Neo del Bloque B (iter 132) incorporadas (solo texto)
+- tasks.md: T2546/T2548 a `/rama`+`/keymaker`; T2594 con residuales aceptados; T2595b con ARGOS_TRUST_PROXY_HOPS y HSTS; sección «Decisiones del Bloque B». spec.md, plan.md (ADR-018-11), research.md y quickstart.md alineados (scrypt N=2^15, T436 solo terraform/tests/*.tftest.hcl).
+- Sin [x], sin APPROVED/LOCKED; nota: el delta iter 132 es parte de la firma. traceability 018 CUMPLE; oracles CUMPLE.
+
+## 2026-12-02 [architect] 019 — Rediseño visual 2.0 (GH:#29): spec/plan/tasks creados (DRAFT)
+- specs/019-rediseno-visual-2/{spec,plan,tasks}.md. 57 tareas T2600..T2692 (Fase 0=7, A=10, B=9, C=14, D=10, Cierre=7), todas [ ] con `Linked PR: _pendiente_` y [GH:#29]; 14 drafts Superdesign referenciados por tarea. Sin contratos (como 018).
+- Decisiones: tokens primero (AD-19-01); escena oculta en Mascotas dejando de montar HomeSceneImage (Q19-02); T2604 añade soporte `--feature 019` a verify-traceability; versión 0.19.0 en cierre. Hallazgos: no existe tipi-marca-sin-fondo.zip en raíz (solo `Claude outputs/tipi-marca.zip`) -> Q19-01; no hay Apple en el código actual.
+- Q19-01..06 con defecto. Sin [x], sin commit, sin push.
+
+## 2026-12-02 [architect] 019 — corrección H-M019-01/02 tras BLOCKED de /mouse (T2601)
+- tasks.md:48 (T2618) +EDGE-019-004; :93 (T2682) +EDGE-019-004; :92 (T2681) +EDGE-019-003. Rangos corregidos: tasks.md:14-16 y plan.md:28 (B T2620..T2628, C T2640..T2653, D T2660..T2669).
+- Solo texto de trazabilidad; sin tareas nuevas, sin [x], sin commit/push, sin gh-project-sync.
+
+## 2026-12-02 [architect] 019 — Q19-01..06 resueltas por Neo (Logos) incorporadas
+- spec.md:46,76-81 (REQ-BRA19-002 y Q19-01..06 marcadas RESUELTAS; 01=b, 02..06=1); plan.md:20 (AD-19-05), :24 (AD-19-09 pins version-unica-015/t778), :40 (R19-03 cerrado); tasks.md:28, :36 (T2605 ahora inventario sin zip), :37 (T2606 quita rect de *-crema.svg), :94 (T2683 pins).
+- Sin cambio de alcance/contratos/estados; sin [x], sin commit/push, sin gh-project-sync (#29 sigue In Progress).
+
+## 2026-12-03 [architect] 020 — Pulido UX, QR/Medios y Localización (GH:#133,#134,#135,#136,#142,#143): spec/plan/tasks/contratos creados (DRAFT)
+- specs/020-pulido-ux-qr-localizacion/{spec,plan,tasks,research,data-model,quickstart}.md + contracts/ (README, errors/error-catalog.json con ERR-SCENE-NO-PETS, schemas: scene-eligibility, emergency-photo, symptom-time-zone, invite-by-email; openapi: emergency-photo, about-photo-delete, country-hint, invite-by-email). 97 tareas T2700..T2857, todas [ ] con `Linked PR: _pendiente_`; cierre T2857 asocia el PR.
+- Decisiones: orden A, E, B, C, D, F (E fija cascarón y Button sm); AD-20-01..19 en plan.md; foto de QR por ruta propia con misma guarda; invitación por correo con 202 neutro (sin enumeración); país por CF-IPCountry sin IP en endpoint autenticado; 0 DDL; 0 dependencias.
+- Dudas para Neo: Q20-01 (hora síntoma: A wall+IANA vs B UTC, choca con contrato 017), Q20-02 (pie de Acerca de = photoAlt), Q20-03 (cabecera móvil), Q20-04 (invitar por correo neutro vs mostrar coincidencia), Q20-05 (versión 1.1.0), Q20-06 (Cloudflare visitor-location). Sin [x], sin push, sin gh-project-sync.
+
+## 2026-12-03 [architect] 020 — ajustes tras /trinity, /rama y /mifune (1 ronda)
+- Aplicado: invitar por correo con findVerifiedByEmail y SIN sellado (rama 1, trinity 1-2); foto QR: solo principal, bytes saneados, falla cerrado, singleSegment 'photo' y pruebas 012 SC-012-125/126, nueva T2755a, token {43}, Content-Disposition; DELETE About con patrón cola/purga, 200+etag, 412 antes de idempotencia; ERR-SCENE-NO-PETS a versión generada posterior a v41 (T2709), NO_PETS antes de CONSENT, filtro excluye DECEASED; alertas sin «Sin alertas»; country-hint con limitador nuevo y alcance de INV-020-004; residuales aceptados en spec; Q20-07 (consentimiento de foto pública).
+- Mifune: T2709 sin Q20-01 (3.5.0 pasa a T2801), T2793 solo cliente, orden real E antes de A (T2715 dep T2739), T2716 dep T2717, T2706 índice dep T2703, T2700 || T2701, T2738 dep T2704. No aplicados (opcionales): fusiones y recorte de AUDIT. 99 tareas.
+
+## 2026-12-03 [architect] 020 — correcciones /mouse D-01..D-04
+- emergency-photo.schema.json cerrado (3 props 012 por $ref + photoUrl) y marcado como enmienda de REQ-QR12-004 'sin foto' (Neo, T2704); spec orden E,A; [GH] en T2700/T2701; T2755a documentada. Sin segunda ronda de mouse (decide Morpheus).
+
+## 2026-12-03 [architect] 020 T2708 — delta sobre de respaldo 3.5.0 (DRAFT)
+- Creado specs/020-pulido-ux-qr-localizacion/contracts/schemas/backup-envelope-v35.schema.json (Q20-01=A): BackupCustomParameterRecordV35 (+occurredTimeZone opcional-nullable por $ref a symptom-time-zone) y BackupEnvelopeV35 (const 3.5.0); extends 017 v34 sin editarlo. Nota del residual ERR-BACKUP-VERSION-UNSUPPORTED incluida.
+- Catalogo: ERR-BACKUP-VERSION-UNSUPPORTED ya existe (001/004); sin cambios. Sin [x], sin commit, estado DRAFT.
+
+## 2026-12-03 [architect] 020 — plan saneo al guardar + migracion de fotos (DRAFT)
+- Creado claude/architect-020-saneo-guardado-migracion.md: sanear en PutAvatar conservando solo Orientation (JPEG APP1 minimo, PNG eXIf minimo, WebP sin orientacion por defecto); migracion por lotes idempotente por punto fijo, sin columna, reusa flujo INTENT/replaceAvatar, sin copia previa (irreversible por diseno), logs sin valores.
+- Impacto 004: REQ-AVA-001/002 y descripcion putAvatar requieren enmienda MINOR (NO editados). 011 sin cambio de contrato. Tareas T2900..T2909, preguntas Q-S1..S5. Sin [x], sin commit/push.
+
+## 2026-12-03 — /architect · enmienda ENM-004-AVA-SANEO y bloque G
+- Creada claude/enmienda-004-AVA-SANEO.md (DRAFT, firma pendiente de Neo); tasks.md +T2900..T2908 (108 tareas); verify-traceability 020 CUMPLE. Sin src/tests/commits.
+
+## 2026-12-04 · Feature 021 · redacción de specs/021-fotos-invitaciones-pulido-residual (DRAFT)
+- Leídos inbox-021, entorno, bus y formato 020. Creados spec, plan, tasks (74 tareas T2909..T3004, 8 bloques), research, data-model, quickstart y 3 contratos DRAFT 0.1.0 + README. Sin [x], sin tocar contratos 001..020, sin código.
+- Hallazgos: Q-B1 ya implementado en 020 (PutAvatarUseCase sanea); Q-B3 ya documentado como aceptado en feature-012-limits.ts; Issues [021] abiertos (#137,#138,#139,#147..#150) fuera del inbox; verify-traceability no soporta --feature 021 (T2910).
+- 10 preguntas Q21-01..Q21-10 para Neo al final de spec.md.
+
+## 2026-12-04 · Feature 021 · ajuste único tras D-A..D-F de Neo (DRAFT)
+- Reescritos spec, plan, tasks, research, data-model, quickstart; eliminado contracts/ (3 JSON + README: 0 contratos). Sin código, sin [x], sin APPROVED/LOCKED, Linked PR _pendiente_.
+- Aplicado: D-A (caducidad de todas las invitaciones por correo, EDGE-021-001/002), D-B/D-C/D-D (IAM bucket mínimo, apply sin respaldo, residual escrito), D-E (recortes 1,2,5,8 y técnicos 3,4,6,7,9), D-F (#137..#150 fuera). B-01..B-04 y rama H-02/H-07, trinity S01/S02/S09..S18 como EDGE-021-001..014; Success Criteria SC-021-001..008.
+- 74 → 51 tareas (Fase 0 8, C 13, A 6, B 9, D 2, E 2, F 6, Cierre 5). Decisión que requiere ojos de Neo/rama: discriminador `inviteChannel` exige UNA migración aditiva por motor (H-02 rechaza la etiqueta de texto).
+
+## 2026-12-04 — Delta 021-bis (7 Issues GH #137, #138, #139, #147, #148, #149, #150)
+- Añadidos a spec/plan/tasks de 021 como delta `DRAFT — pendiente de firma de Neo`: bloques G..M, T3005..T3089 (85 tareas, todas `[ ]`), REQ-UXM21/PER21/ADM21/PRF21/REG21/CIC21/BUG21, EDGE-021-015..021, INV-021-004..006, NFR-021-006/007, SC-021-009..014, decisiones por defecto DD-21-01..13.
+- Contrato nuevo DRAFT (solo #149): `specs/021-.../contracts/{openapi/terms-acceptance.openapi.yaml, schemas/terms-acceptance.schema.json, errors/error-catalog.json}`.
+- `scripts/verify-traceability.sh`: OWNED_021 ampliado. Gates: verify-traceability --feature 021 CUMPLE (99/99), verify-oracles CUMPLE.
+
+## 2026-12-04 — 021 Bloque N (#148 punto 5, foto de perfil sin recorte) — DRAFT
+- Decisión firme de Neo: sin recorte; imagen completa + foco x/y (enteros 0..100). Sustituye DD-21-01 sin tocar T3062/T3063.
+- Creados (DRAFT): specs/021-.../avatar-focus-annex.md, contracts/{openapi/avatar-focus.openapi.yaml, schemas/avatar-focus.schema.json, errors/avatar-focus.error-catalog.json}; spec.md (delta 021-ter) y tasks.md (T3090..T3108).
+- Límites: 2 MiB, lado 64..4096, 8 MP, cliente <=2048 px. Migración aditiva SQLite 0052 / PG 0048.
+- Gates: verify-traceability --feature 021 CUMPLE; verify-oracles CUMPLE.
+
+## 2026-12-04 — 021-ter perfil admin (#139)
+- Diseño DRAFT: DD-21-14..18, REQ-ADM21-005..009, INV-021-007/008, EDGE-021-022..024, NFR-021-008, SC-021-015; tareas T3090..T3109 (bloque I-bis).
+- Contrato DRAFT: specs/021-.../contracts/{openapi/admin-profile.openapi.yaml,schemas/admin-profile.schema.json}; sin errores nuevos. Migración propuesta: admin_profiles (pg 0048, sqlite 0052).
+- Hallazgo: el admin entra solo con Google, no tiene contraseña; el cambio de contraseña se sustituye por «cerrar otras sesiones» (DD-21-16).
+- Gates: verify-traceability --feature 021 CUMPLE (116/116), verify-oracles CUMPLE.
+
+## 2026-12-04 — 021-quater (admin con contraseña)
+Decisiones de Neo incorporadas (DD-21-19..21); por defecto DD-22..25 (raíz opt-in, cambio voluntario, sin caducidad de temporal, tablas propias). Archivos: admin-credentials-annex.md, spec.md, tasks.md (T3110..T3129). Gates CUMPLE. Pendiente firma T3110.
+
+## 2026-12-04 — 021-quater (admin con contraseña)
+Decisiones de Neo incorporadas (DD-21-19..21); por defecto DD-22..25. Archivos: admin-credentials-annex.md, spec.md, tasks.md (T3110..T3129). Gates CUMPLE. Pendiente firma T3110.
+
+## 2026-12-04 — Admin usuario+contraseña (GH:#139): colisión con Bloque O
+- Escribí un delta completo (T3110..T3135, DD-21-19..28) y descubrí que otro autor había añadido en paralelo el Bloque O / `admin-credentials-annex.md` (T3110..T3129, DD-21-19..25, con decisiones de Neo: restablecer fuera de alcance, EXT-21-01). Retiré mis anexos a `claude/propuesta-021-admin-password-architect/` (anexo, openapi, schema, catálogo) y mis bloques de spec/tasks; no toqué lo del otro.
+- Hallazgo: T3090..T3108 duplicados entre Bloque N e I-bis. Gates verify-traceability/oracles: CUMPLE.
+
+## 2026-12-04 — 021 renumeracion I-bis (integridad)
+- Bloque I-bis (perfil admin) T3090..T3109 -> T3130..T3149; EDGE-021-022/023/024 (I-bis) -> 030/031/032 (025..029 son del Bloque O); migraciones I-bis -> PG 0050 / SQLite 0054. Dep de T3110 T3090->T3130. N y O sin cambios. Gates: traceability CUMPLE; oracles FALLA por tests/unit/t3092-backfill-person-id-admin-local-021.spec.ts (ajeno, no tocado).
+
+## 2026-12-04 — 021-quinquies: campana de /admin persistida (DRAFT)
+- DD-21-26: persistir solo el estado de lectura por administrador (tabla admin_notification_reads), eventos siguen derivados de solicitudes/disputas; descartada tabla de eventos con productores (tocaría flujos APPROVED 015/011). Actor = admin_id de sesión.
+- Migración: PG 0051 / SQLite 0055. NO 0050/0054 como pedía la misión: ya reservados por I-bis (T3133, admin_profiles); N=0048/0052, O=0049/0053; disco llega a SQLite 0051 / PG 0047. Sin FK a admin_id (DD-21-27), retención 90 días (DD-21-28).
+- Archivos: specs/021-.../admin-notifications-annex.md, spec.md (delta 021-quinquies), tasks.md Bloque P T3153..T3167. Gates traceability/oracles CUMPLE.
+
+## 2026-12-04 — 021-quinquies: delta aditivo 004/002 assignments (DRAFT)
+- Deriva contrato/código: 23e74e7 ya permite GET a todo rol con acceso (filtrado a Tipis ACTIVE); el contrato APPROVED 004 3.5.0 dice solo Propietario Legal. Propuesta MINOR 3.6.0, 403 conservado declarado, esquema sin cambios.
+- Archivos: specs/021-.../assignments-read-annex.md (DRAFT), Bloque Q T3168..T3171 (firma Neo T3168). No se editaron 004/002.
+
+## 2026-12-04 — Correcciones del gate /mouse del delta 021-quinquies (H-M021q-01, -03..-06)
+- Decisión CC-A021q-01: US-021-N queda solo para «Foto de perfil sin recorte» (Bloque N); «Perfil propio del administrador» (I-bis) pasa a US-021-I-bis (era el duplicado real); la campana persistida es US-021-P y la lectura de asignaciones US-021-Q. Filas de trazabilidad reasignadas.
+- Decisión CC-A021q-02: plan.md ampliado con delta 021-quinquies (admin_notification_reads, PG 0051/SQLite 0055, REQ-ADM21-015, AD-21-22..24). Delta de spec completado con historias, SC-021-018, trazabilidad y strategic gates. tasks.md: [CONTRACT] en Format, mapa GH con N, I-bis/I-ter, O, P, Q; línea 3 (rango T3090..T3171) y nota D-F superada.
+- H-M021q-02 NO resuelto (es de Neo): pregunta redactada en admin-notifications-annex.md §8; NFR-021-005 y AD-21-07 intactos. Sin [x], sin APPROVED/LOCKED, sin tests, sin contracts/, sin logos.
+
+## 2026-12-05 — Mandato de Neo (Nivel 2): H-M021q-02 opción 1, compilador 021, T3111, retención y reversa
+- CC-A021s-01 (H-M021q-02): Neo eligió la opción 1. Enmienda E-021-01 de NFR-021-005 y AD-21-07 redactada en admin-notifications-annex.md §8.1 (texto de reemplazo de ambos + efecto en disco), con casilla de firma sin marcar. spec.md (APPROVED) y plan.md (LOCKED) conservan el texto vigente; solo se actualizaron las notas «pendiente» de los deltas (spec NFR-021-010, plan §Contrato P/Q).
+- CC-A021s-02 (compilador): nueva rama `--feature 021` en scripts/compile-contracts.sh (salida v43; fusiona catálogos 004..020 + 021 normalizando las listas de 020 y 021; resuelve $ref en todas las features heredadas; se niega a escribir sobre api/errors/machines/schemas/ops/catalogs/v31..v42; v43 añadido a las listas de directorios ajenos). Verificado con --out al scratchpad: compila (173 validadores, 128 errores), idempotente, 020 sigue compilando, src/generated sin cambios. Sin pruebas escritas (tests/** es de keymaker): propuesto T-RET-4.
+- CC-A021s-03 (T3111): contrato DRAFT admin-credentials (OpenAPI 5 operaciones + x-sdd-role-matrix de 5 filas, esquema, catálogo con ERR-ADM21-PASSWORD-CHANGE-REQUIRED) alineado con el servidor entregado (admin-credential.routes.ts). Compila. No se reconcilió admin-profile (T3131) ni se tocó src/generated.
+- CC-A021s-04 (retención/reversa): admin-data-retention-annex.md (DRAFT, firma de Neo): deshabilitar = reversible; baja definitiva a 365 d (misma constante de 011) con anonimización de admin_credentials y borrado de admin_profiles/foto/lecturas; supresión a petición con orden de Neo. scripts/migration-safety-021.sh (backup + rollback con limpieza de schema_migrations; simulacro por defecto): SQLite probado, PG sin probar (sin psql). Tareas T-RET-1..4 propuestas, no creadas.
+- Hallazgo ajeno: verify-oracles FALLA por tests/unit/cloud-logging.spec.ts:169 (toBeDefined como aserción; BAJA de la aserción de redacción de 937d6f9). No tocado (tests/**). tasks.md: solo sección de notas de estado, sin [x].
+
+## 2026-12-05 — Alias de baja y DD-21-35 del anexo de retencion (T-RET-1, 35685d9) — /architect
+- Decision DD-21-37: alias `retirado-` + admin_id completo (45 car., cabe en CHECK 3..64). admin_id es UUID v4 (32 bits en 8 car.): la colision abortaria toda la pasada; el id completo es PK, unico por construccion. No cambia plazo ni alcance de Neo.
+- DD-21-35 actualizado: purgeDelegateData ya existe; T-RET-1 unifica sobre ella. Anexo: 2 sustituciones del alias + fila DD-21-37. Encargo a /keymaker: ajustar 4 sitios de codigo (memory:1176, sqlite:104, postgres:74, puerto:50) y pruebas.
+
+## 2026-12-05 — Alta en spec.md de INV-021-015, EDGE-021-036 y EDGE-021-037 (orden de Neo, MEDIA de /oracle en T-RET-4)
+- CC-A021t-01: nueva subseccion «Retención y baja definitiva de administradores» en spec.md (tras US-021-Q, delta quinquies) con los 3 IDs con la redaccion del anexo + fila en la trazabilidad del delta. Sin renumerar.
+- tasks.md: `EDGE-021-036/037` -> `EDGE-021-036, EDGE-021-037` (4 sitios) porque el gate no expande esa forma y dejaba EDGE-021-037 huerfano. Sin [x].
+- Gates: verify-traceability --feature 021 CUMPLE (146/146 spec->tasks; 56/159 trazados); verify-oracles 0 debiles. Sin commit/push/contracts.
+
+## 2026-12-05 — admin-profile 0.2.0 APPROVED (firma de Neo) + ajuste 1b — /architect
+- CC-A021u-01: openapi description acota «sin correo» a GET /admin/me y /admin/me/avatar; GET /api/admin/profile devuelve email solo con identidad de Google (esquema sin cambios: email ya opcional).
+- CC-A021u-02: status APPROVED en openapi (x-sdd-status + metadata), schema y error-catalog (este ultimo en 0.1.0, version sin tocar); change_note dice firma de Neo 2026-12-05. 412 conserva ERR-ADM11-PRECONDITION-FAILED; sin codigos nuevos.
+- Gates etapa 1: tsc 0; vitest contracts+t1525 23 archivos/621 pass; oraculos 0 debiles; traza 021 CUMPLE; compile --feature 021 a temporal exit 0. Sin [x], sin push, src intacto.
+
+## 2026-12-05 — admin-profile.error-catalog.json 0.1.0 -> 0.2.0 (ajuste editorial autorizado por Neo) — /architect
+- CC-A021v-01: version 0.2.0 para alinear con openapi/schema 0.2.0; status APPROVED intacto; change_note «0.2.0: alineado con openapi/schema 0.2.0; sin cambio de códigos»; change_note anterior conservado en previous_change_note. 1 código (428), sin altas/bajas; openapi y schema sin tocar.
+- Gates etapa 1: tsc 0; vitest contracts+t1525 23 archivos/621 pass; oraculos 0 debiles; traza 021 CUMPLE; compile --feature 021 --out temporal exit 0. Sin [x], sin push, src intacto.
+
+## 2026-12-05 — T3155 contrato DRAFT admin-notifications 0.1.0 (orden de Neo; firma T3153 dada) — /architect
+- CC-A021w-01: nuevos contracts/openapi/admin-notifications.openapi.yaml (2 operaciones: getAdminNotificationReadState GET /admin/notifications/read-state; markAdminNotificationsRead PUT /admin/notifications/read) y contracts/schemas/admin-notifications.schema.json (5 defs, additionalProperties:false, sin adminId; claves REGISTRATION|DISPUTE, readKeys<=500, events 1..200, marked 0..200). x-sdd-role-matrix de 2 filas con SUPER_ADMIN, OPERATOR, SUPPORT. Retencion 90 d en descripciones. Sin catalogo nuevo (404 uniforme, 403 CSRF, 422 esquema).
+- Gates etapa 1: tsc 0; vitest contracts 22 archivos/616 pass; oraculos 0 debiles; traza 021 CUMPLE; compile --feature 021 --out temporal exit 0, src/generated intacto.
+- Hallazgo: scripts/compile-contracts.sh (FILES l.1884 y OWN_SCHEMAS l.1810) no lista admin-notifications; el compile pasa pero NO lo valida ni genera. Requiere ajuste del script (no tocado; fuera de la ruta del encargo). Sin [x], sin push, src intacto.
+
+## 2026-12-05 — T3169 delta assignments-read-annex §2 a 004 (3.5.0 -> 3.6.0) y 002 (3.4.0 -> 3.5.0) (orden de Neo; firma T3168) — /architect
+- CC-A021x-01: listPetAssignments (GET) en ambos openapi: summary y description sin «solo Propietario Legal» (todo rol con acceso lista; no propietarios ven solo sus Tipis ACTIVE; 404 uniforme; 403 conservado declarado por compatibilidad), x-sdd-change MODIFIED. PUT/DELETE intactos (403 no propietarios). Esquema PetAssignment sin cambios. Estado APPROVED sin tocar.
+- 004: version e info.version 3.6.0, supersedes 3.5.0, change_note MINOR; requisitos + REQ-PRF21-004. 002: copia con su propia version 3.4.0 -> 3.5.0 MINOR (decision mia, informada); sin IDs REQ-PRF21/EDGE-021 en la 002 porque su compuerta de trazabilidad final los exige trazados (fallo verificado y corregido).
+- No existe x-sdd-role-matrix en estos dos openapi (el GET no declara x-sdd-rbac-action; solo PUT/DELETE tienen ASSIGN_PET_TO_HOUSEHOLDS): no se invento matriz; la matriz de roles queda para T3170.
+- Gates: tsc 0; oraculos 0; traza 021 CUMPLE; compile 004 y 002 a --out temporal exit 0. vitest contracts 612/616: 4 fallos ESPERADOS (T511 espera 3.5.0 en tests/; 3 de deriva src/generated vs contratos 002/004: requieren regenerar con compile-contracts.sh --feature 004 y 002 en sitio). No se toco src/ ni tests/.
+
+## 2026-12-05 — BAJA-1 admin-notifications: orden de errores PUT read (92327ba) — /architect
+- Descripcion de markAdminNotificationsRead corregida a orden real de admin-gate.ts: X-Argos-Request (403, hook global) -> sesion (404) -> 422. Sin cambio de version, estado DRAFT, operaciones ni esquema.
+- Gates: tsc 0; vitest contracts 23/622 pass; oraculos 0; traza 021 CUMPLE. Sin src, sin [x], sin push.
+
+## 2026-12-05 — admin-notifications 0.1.0 a APPROVED y T3160 alineada con DD-21-29 (orden de Neo) — /architect
+- CC-A021y-01: openapi y schema pasan a APPROVED (x-sdd-status/status; change_note «0.1.0 APPROVED (firma de Neo, Nivel 2, 2026-12-05; ...)» igual que admin-profile 0.2.0); version 0.1.0 y operaciones intactas.
+- tasks.md T3160: «marca optimista con reversa» -> marca en memoria; si el PUT falla se queda en memoria y se avisa con StatusBubble, sin reversa (DD-21-29, EDGE-021-033). T3166 sigue [ ].
+- Commit local 373943b (solo 3 archivos). Gates: tsc 0; vitest contracts 23/622; oraculos 0; traza 021 CUMPLE; compile 021 a temporal OK. Sin src, sin push, sin [x].
+
+## 2026-12-05 — BAJA-1 cabecera tasks.md 021 y casillas autorizadas por Neo (912b888) — /architect
+- Cabecera de Contratos alineada con disco: admin-profile 0.2.0 (+errores 0.2.0), admin-notifications 0.1.0, avatar-focus 0.1.0, terms-acceptance 0.1.0 APPROVED; admin-credentials 0.1.0 DRAFT; 002 a 3.5.0 y 004 a 3.6.0. Solo texto de cabecera.
+- Marcadas [x] por orden de Neo (L2): T3001, T3002, T3003, T3087, T3089, T3108, T3129, T3149, T3167 (198 -> 207 casillas; T3004 sin marcar).
+- Gates etapa 1: traza 021 CUMPLE; oraculos 0 debiles. Commit local 912b888 solo tasks.md. Sin push.
+
+## 2026-12-07 — Feature 022 definida (spec/plan/tasks en DRAFT) — /architect
+- CC-A022-01: creada specs/022-integracion-llm-ia-pulido (spec, plan, tasks, data-model, research, quickstart, contracts/README) desde claude/inbox-feature-022.md v2; .specify/feature.json -> 022. 7 bloques (A #157, B #154, C #155, D #151, E #27, F #34, G #28), 100 tareas T3200..T3407, todas [ ]; GH por encabezado (dry-run de gh-project-sync lee los 7 Issues).
+- CC-A022-02: D22-01..D22-13 como propuestas de Nivel 2 (nada autorizado): Vertex REST sin SDK, embeddings sin pgvector (coseno en Node, paridad PG/SQLite), RAG = ClinicalSummary en el prompt, Manada, ubicacion chat, vet sin cuenta, cortes de #34 (F1+F2, F3 diferido; G diferible).
+- CC-A022-03: /merovingian (A en D22-01/02/03; IAM aiplatform.user ya existe) y /trinity (0 CRIT, 4 ALTA) incorporados a spec: REQ-IAD22-009..012, REQ-SUG22-012..014, REQ-VET22-005, INV-022-007/008, EDGE-022-013..016.
+- Hallazgo: la seccion Sugerencias de /admin es un placeholder (013), no una bandeja; causa de #157 sin identificar (T3210). Sin src, sin [x], sin push.
+
+## 2026-12-07 — /architect: validación D22 y trazabilidad 022
+- spec.md: registrada validación Nivel 2 de Neo (D22-01..13 aceptadas, tope US$5/mes, una mascota por consulta, orden de diferimiento); Bloque G y F3 marcados diferidos; estado sigue DRAFT (T3207 es de Neo).
+- tasks.md: añadidos SC-022-001/003/004/006/010, NFR-022-004, EDGE-022-005/009 a T3214, T3225, T3236, T3274, T3402, T3203; sin tocar [ ]/[x] ni [GH].
+- verify-traceability --feature 022: 86/86, CUMPLE.
+
+## 2026-12-07 — /architect: ajuste de Neo a D22-05 (asistente en Manada)
+- spec.md: D22-05 = ficha + Manada junto a Escena, selector de UNA mascota; REQ-IAD22-013/014, EDGE-022-017; "junto a Escena" quitado de diferidos; contexto conjunto = pendiente de Neo.
+- tasks.md: bloque E +T3278 (DESIGN), T3279 (IMPL), T3280 (TEST) [GH:#27]; T3274 depende de T3279/T3280. plan/data-model/contracts README: nota sin contrato ni tabla nuevos.
+- verify-traceability --feature 022: 89/89, CUMPLE. Sin [x], sin tocar src/.
+
+## 2026-12-07 — /architect: segunda tanda de decisiones de Neo aplicada (commit 46f2432)
+- spec/plan/tasks/data-model/contracts README: D22-10 (Flash-Lite 3.1, us-central1), D22-14/15/16, tope 150/día + tope USD, H-03 (sin barrido F2, T3332 retirada), H-04 (REQ-IAD22-011 sin reserva ni alta reciente; riesgo residual de Neo registrado), H-12 (retención constante), Bloque G y F3 diferidos (sección «Diferido», `ai.vet.*` fuera), operadores = texto de cara al usuario, contexto conjunto NO.
+- Nuevos: INV-022-009, NFR-022-006, T3281 (matriz de retención + texto del aviso). T3316/T3268/T3266/T3272/T3331 ampliadas. Sin fundir tareas (trazabilidad intacta).
+- verify-traceability --feature 022: 91/91, CUMPLE. Sin [x], sin tocar src/ ni contratos.
+
+## 2026-12-07 — Pasada de correcciones 022 (D-01..D-07 /mouse, N-1..N-4,N-6,N-7 /rama)
+- D-01: definido REQ-VER22-001 en spec.md (cierre); tasks T3400/01/06/07 lo citan. D-02: rutas GET/POST consent en contracts/README.md, T3261, T3269, T3300. D-03: Bloque G sin [GH:#28]. D-04/05/06/07 aplicados (Dep/Agente unificados, T3208 Dep de T3210/T3220/T3240).
+- N-1..N-4,N-6,N-7 en data-model, spec, T3203/T3268/T3281/T3316/T3331. INV-022-010 «a confirmar». Pendiente Neo: cita T3203 (H-05) y almacenamiento N-5. Commit 6a2b247. verify --feature 022: CUMPLE.
+
+## 2026-12-07 — T3207 firmada por Neo: 022 APPROVED
+- spec.md y plan.md: cabecera DRAFT -> APPROVED + línea de aprobación; tasks.md: T3207 [x] «firmada por Neo 2026-12-07» (única marcada).
+- spec.md: retirado [GH:#28] de US-022-G y de la tabla de mapa (línea 20). INV-022-010 intacto (espera /merovingian).
+- Gate verify-traceability --feature 022: CUMPLE. Commit local, sin push.
+
+## 2026-12-07 — /architect pasada post-merovingian 022
+- INV-022-010 en spec.md con lo confirmado (T3203 parcial); tasks.md cabecera APPROVED; spec.md nota de firma actualizada; plan.md sin DRAFT sobrante.
+- Gate verify-traceability --feature 022: CUMPLE. Commit local 06569f7, sin push. T3203 sin [x].
+
+## 2026-12-07 — /architect marca T3213/T3214 [x] por orden de Neo
+- tasks.md: solo T3213 y T3214 a [x] con nota «firmada por Neo 2026-12-07 (lote tras PASS de oracle T3215 / gate bloque A)». T3210-T3212, T3215-T3217 intactas.
+- Gate verify-traceability --feature 022: CUMPLE. Commit local dfad0f6, sin push.
+
+## 2026-12-07 — /architect marca T3221 [x] por orden de Neo
+- tasks.md: solo T3221 a [x] con nota «aprobado por Neo 2026-12-07 (prototipo claude/prototipos/022-154-selector-foto-creacion.html)». Dep/Agente intactos.
+- Gate verify-traceability --feature 022: CUMPLE. Commit local ed197bf, sin push.
+
+## 2026-12-07 — Cierre Bloque B (#154)
+- Marcadas [x] T3222..T3227 por orden de Neo (Nivel 2); BAJA-1 registrada en spec.md (decision 12). Gate verify-traceability 022: CUMPLE. Commit f1b9f2a local, sin push.
+
+## 2026-12-07 — Enmiendas ordenadas por Neo (cierre Bloque C #155)
+- A: nuevo specs/022-*/contracts/openapi/about-cache.openapi.yaml 0.1.0 DRAFT (ETag sha256, no-cache, 304); 010 no se edita (aditivo, 200 intacto); compilaria a v44.
+- B: REQ-ADM13-004 enmendado (aria-live polite sin mover foco) + seccion «Enmiendas» en spec 013.
+- C: T3230..T3238 [x] en tasks 022. Gates traceability 022/013/010: CUMPLE. Commits locales, sin push.
+
+## 2026-12-07 architect — T3220 [x]
+- Por orden explícita de Neo (Nivel 2): T3220 marcada [x] en tasks 022 con nota «firmada por Neo 2026-12-07 (cierre Bloque B #154)». Solo esa línea.
+- Gate verify-traceability --feature 022: CUMPLE. Commit local a28406c, sin push.
+
+## 2026-12-07 — cierre Bloque D #151
+- Marcadas [x] T3240..T3251 por orden de Neo (Nivel 2); decisiones (a)(b)(c) en spec.md punto 13. Gate traceability 022: CUMPLE. Commit 8087f19 local, sin push.
+
+## 2026-12-07 — T3261 contrato ai-assistant 0.1.0 DRAFT
+- Creado specs/022-integracion-llm-ia-pulido/contracts/openapi/ai-assistant.openapi.yaml (4 operaciones, ERR-AI-*, x-sdd-role-matrix) y enlace en contracts/README.md. Sin src/, sin [x] (T3262 es de Neo).
+- Derivadas (a..g) en info.x-sdd-derived: roles READER=403, 404 vs 403, status 200 con función apagada, ERR-AI-NOTICE-OUTDATED (400) extra, turns opcional.
+- YAML parsea (js-yaml). Gate traceability 022: ver commit.
+
+## 2026-12-07 — T3262 firmada + reactivación Bloque G (022)
+- Orden de Neo: contrato ai-assistant 0.1.0 DRAFT→APPROVED (T3262 [x]); Bloque G (#28) reactivado como activo (E → F → G); T3227/T3238/T3251 en [ ].
+- Editados tasks.md, spec.md, plan.md, contracts/README.md y ai-assistant.openapi.yaml; gate verify-traceability --feature 022: CUMPLE. Sin tocar GitHub ni sync.
+
+## 2026-12-07 — T3278 firmada (022)
+- Orden de Neo: T3278 [x] (prototipo asistente Manada, selector nativo, textos PROPUESTA); punto 14 en «Validación Nivel 2» de spec.md. Sin tocar Dep/Agente, src, tests, contratos ni GitHub.
+
+## 2026-12-07 — T3281 borrador + enmienda admin ai.* (022)
+- Redactados BORRADORES (DRAFT, sin firma, sin [x]): specs/022-.../ai-notice-retention-DRAFT.md (aviso assistant-1/suggestions-1, matriz de retención, consentimiento) y contracts/admin-ai-parameters.amendment-DRAFT.md (enum AdminParameterKey +9 claves ai.*; admin.openapi.yaml 009 intacto).
+- N-5 y H-08 marcados pendientes; costos ai.cost_* pendientes de Neo. Nota en T3281 de tasks.md. verify-traceability --feature 022: CUMPLE. Commit 25aeb2e.
+
+## 2026-12-07 — T3260 firmada; T3281 y enmienda admin aprobadas por Neo
+- Orden de Neo (15 decisiones). T3260 marcada [x] (firmada por Neo 2026-12-07). T3281 queda [ ] hasta H-08 (delegado en /rama y /link).
+- Borradores renombrados a `ai-notice-retention.md` y `contracts/admin-ai-parameters.amendment.md` (1.8.0 APPROVED; original 1.7.1 intacto). N-5 cerrado (Neon aws-us-east-2, Ohio); cuerpo ampliado, «Tipi no ha dado ese permiso», retiro en el panel, 9 claves ai.* (costos editables, max_output_tokens fuera, 422 con driver real).
+- Gate verify-traceability --feature 022: CUMPLE. Sin tocar src/ ni tests/.
+
+## 2026-12-07 — T3281 retención (borrador /link) + enmienda ai-assistant 0.2.0 DRAFT (commit 85a6294)
+- Orden Neo: exportación 3.5.0 sin sugerencias/consentimiento/contadores documentada en la matriz; 14 d y 30 d en BORRADOR [PENDIENTE /link V1/V4], prohibido publicar.
+- Contrato nuevo openapi/ai-assistant-0.2.0.openapi.yaml (DRAFT): POST /api/assistant/consent/withdraw; 0.1.0 intacto. README: 0.2.0 reasignado; el endpoint compartido (T3380) pasa a 0.3.0.
+- Punto abierto para Neo: derivada (c) retiro con función apagada (404 vs 200). verify-traceability --feature 022: CUMPLE.
+
+## 2026-12-07 — Firma de Neo: ai-assistant 0.2.0 y admin 1.8.0 (022, T3281/T3271)
+- ai-assistant-0.2.0.openapi.yaml: DRAFT -> APPROVED (opcion B: retiro 200 con funcion apagada, sin 404; 0.3.0 reservado a Bloque G).
+- Nuevo openapi/admin-ai-parameters.openapi.yaml admin 1.8.0 APPROVED (enum AdminParameterKey +9 ai.*); 009 1.7.1 intacto. Aviso: 011 tambien usa "1.8.0" en su delta (delegados), disjunto.
+- README y enmienda actualizados; verify-traceability 022/009/011 CUMPLE. Sin src/tests, sin [x].
+
+## 2026-12-07 — Renumeración enmienda admin ai.* 1.8.0 -> 1.9.0 (orden de Neo)
+- Editados yaml, amendment.md, README.md, tasks.md (solo texto, sin estados). 011 (1.8.0) y 009 (1.7.1) intactos. Gates 022/009/011 CUMPLE.
+
+## 2026-12-07 — T3300 contrato suggestions 0.1.0 DRAFT (eeb89e8)
+- Redactado specs/022.../contracts/openapi/suggestions-0.1.0.openapi.yaml (19 ops: 7 usuario/publico, 12 admin), 5 ERR-SUG-*, role-matrix, derivadas a..l para Neo. README enlazado.
+- Gate: yaml parsea; verify-traceability --feature 022 CUMPLE. Sin [x], sin APPROVED (firma T3301 de Neo).
+
+## 2026-12-07 — T3301 firmada por Neo; suggestions 0.1.0 APPROVED; T3304 nueva
+- Orden de Neo: retirados ERR-SUG-CONSENT-REQUIRED (403) y requireAnalysis (derivada (a) reescrita); ERR-SUG-NOTICE-OUTDATED (400) aprobado; contrato APPROVED 0.1.0; README actualizado.
+- tasks.md: T3301 [x] (firma de Neo); T3300 queda [ ] (solo Neo la marca). Nueva T3304 [CONTRACT] [GH:#34] enmienda admin suggestions.* 1.10.0 DRAFT, Dep T3303 (hueco T3304..T3309 del bloque F). Sin IDs de requisito nuevos.
+- Gate verify-traceability --feature 022: CUMPLE.
+
+## 2026-12-08 architect — T3304 enmienda admin 1.10.0 DRAFT
+- Redactados contracts/admin-suggestions-parameters.amendment.md y openapi/admin-suggestions-parameters.openapi.yaml (1.10.0 DRAFT, acumulativo sobre 1.9.0; enum 19 claves, +4 suggestions.*).
+- Defectos: enabled=false (supuesto, la spec no lo fija; pendiente Neo), daily_limit 2 (1..20), pending_cap 5 (1..50), header_text <=600.
+- Prueba local: 4 claves/rangos exactos, sin colision 1.8.0/1.9.0 ni ai.*; 009 1.7.1 intacto; sin compilar. Commit local solo contratos.
+
+## 2026-12-08 — T3304 APPROVED / T3302 [x] (orden literal de Neo, Nivel 2)
+- Enmienda admin-suggestions-parameters 1.10.0: DRAFT -> APPROVED (.md y x-sdd-status/approval del YAML). Defectos intactos: suggestions.enabled=false, header_text vacío.
+- tasks.md: [x] solo en T3302 («aprobada por Neo 2026-12-08») y T3304. Tareas [HUM] sin tocar.
+- Commit local solo specs/022 (3 archivos). verify-traceability --feature 022: CUMPLE. Sin tocar src/.
+
+## 2026-12-08 — T3281 H-08 cerrado (orden de Neo, Opcion A Vertex us-central1)
+- Sustituidos plazos BORRADOR en `ai-notice-retention.md` (Neon PITR 6 h; dumps GCS 14 d; logs 30 d) y 3 filas nuevas en matriz de `data-model.md`; sin afirmar exports ni ramas de Neon.
+- `tasks.md` T3281: nota «H-08 cerrado; pendiente firma Neo», sin `[x]`. traceability 022 CUMPLE.
+- `verify:notice` sigue BLOQUEADO: el marcador `[H-08 PENDIENTE]` vive en `src/presentation/web/assistant-view.ts:44` (prohibido tocar src/); queda para `/keymaker`.
+
+## 2026-12-08 — T3281 [x] + enmienda suggestions 0.2.0
+- tasks.md: T3281 `[x]` por orden literal de Neo («firmada por Neo 2026-12-08»); aviso `assistant-1` sin cambio.
+- Nuevo `contracts/openapi/suggestions-0.2.0.openapi.yaml` (+ `.amendment.md`, README) APPROVED MINOR aditiva: fotos = URLs firmadas, 12 ops admin solo PLATFORM_ADMIN (403 ERR-SUG-ADMIN-FORBIDDEN nuevo), auditoría 8 acciones SUGGESTION_* sin PII.
+- Derivada abierta: PLATFORM_ADMIN = SUPER_ADMIN (T3313 hoy permite los 3 roles). No compilado (/keymaker). Gates CUMPLE.
+
+## 2026-12-08 — Pulido UX aviso IA y selector de modelos (orden de Neo, #27/#34)
+- Editado `ai-notice-retention.md` §6 (DRAFT): aviso en pantalla de 2 líneas + enlace a /terminos y /privacidad; detalle técnico a bloque legal §6.2; propuesta assistant-2/suggestions-2 (sin consentimientos reales: costo nulo).
+- Editada `contracts/admin-ai-parameters.amendment.md` §6 (1.9.1 DRAFT): selector cerrado de ai.model/ai.embedding_model, todo NO VERIFICADO (diag T3281 404 HTML); código no usa modelo de texto ni embeddings; defecto sin fijar.
+- Pendiente src (Keymaker): assistant-view.ts:41 y suggestions-view.ts:87 aún dicen vector/12 meses. Gate traceability 022: CUMPLE.
+
+## 2026-12-08 — Firma Neo Bloque F1 (022)
+- Orden literal de Neo (N2): aprobar Bloque F1 y firmar [x] T3313..T3317 en tasks.md, con cita «firmada por Neo 2026-12-08».
+- Solo esas 5 líneas tocadas; verify-traceability --feature 022 CUMPLE. Commit local solo de tasks.md.
+
+## 2026-12-08 architect: suggestions 0.3.0 (orden Neo)
+- CC: POST /api/admin/suggestions/cleanup; scope GROUPS|ALL (+frase VACIAR SUGERENCIAS), solo SUPER_ADMIN, auditoria SUGGESTION_CLEANUP sin PII, error ERR-SUG-CLEANUP-NOT-CONFIRMED.
+- Revision tipo /rama (hecha por architect sobre disco): borrado via reconcileSuggestionGroups; embedding vive en suggestion_groups; operadores/cabecera no se tocan; cupos derivados de filas = liberacion instantanea.
+- Gates verify-traceability 022 y verify-oracles CUMPLE; commit de contratos/spec local.
+
+## 2026-12-08 — Alineación ArgosRequest (suggestions 0.3.0)
+Por orden literal de Neo/Morpheus: parameters.ArgosRequest de suggestions-0.3.0 ahora idéntico a 0.1.0 y ai-assistant (schema minLength:1, descripción heredada). APPROVED intacto. compile-contracts rc=0, traceability y oracles CUMPLE. Sin cambios en src/generated.
+
+## 2026-12-08 — Igualado NotFoundUniform en suggestions-0.3.0 (orden literal de Neo, Nivel 2)
+- Comparados 4 docs 022 por script de solo lectura: unica diferencia vs 0.1.0 en componentes compartidos = description de NotFoundUniform (0.3.0); adminSessionCookie de 0.2.0/0.3.0 sin description (sin diferencia de esquema, 0.2.0 ya compila asi). Sin diferencias de schema/content.
+- Copiada literal la description de 0.1.0; registrado 0.3.0 en scripts/compile-contracts.sh (lista y FILES; sin logica). compile --feature 022 rc 0; trazabilidad y oraculos CUMPLE. Commit local.
+
+## 2026-12-08 — Revision de lectura del bloque F2 (T3330..T3334, T3340/T3341), mision de Morpheus
+- Sin editar src ni marcar [x]. Hallazgo: F2 solo ejecutable con `fake`; no existe puerto de embeddings (AiAssistantPort solo tiene `complete`), `ai.embedding_model` es `null` (NO VERIFICADO); T3266/T3263/T3303 siguen `[ ]` en tasks.md aunque hay adaptadores y generados parciales (desfase de casillas por confirmar con Morpheus). T3318 `[ ]` es dependencia formal de T3330.
+- Primer bloque propuesto para /keymaker: T3330 (rojos) -> T3331 (impl con fake) -> T3333 (gate).
+
+## 2026-12-08 — Feature 022, T3380 (Bloque G, orden literal de Neo por Logos)
+- Redactado en DRAFT: contracts/openapi/ai-assistant-0.3.0.openapi.yaml + ai-assistant-0.3.0.amendment.md (POST /api/shared/{token}/assistant, GET .../assistant/status, publicas por token de 005, ERR-VET-QUOTA-EXCEEDED/ERR-VET-UNAVAILABLE).
+- Enmienda admin 1.11.0 DRAFT: openapi/admin-ai-vet-parameters.openapi.yaml + amendment (ai.vet.enabled false, ai.vet.daily_quota 10), acumulativa sobre 1.10.0, sin renumerar.
+- Decisiones de Neo aplicadas: cuota 10/dia por hash de token e IP; interruptor independiente con 404 uniforme; revalidacion de autoridad por pregunta. Sin [x], sin firma, sin src/. Gates CUMPLE.
+
+- 2026-12-08 [architect] Firma de Neo (Logos): ai-assistant 0.3.0 y admin 1.11.0 (ai.vet.*) pasan a APPROVED solo en estado, sin tocar esquemas ni rutas. tasks.md: [x] en T3330, T3331, T3333, T3334 y T3381. T3263, T3266, T3303, T3318 siguen [ ].
+
+## 2026-12-08 - 022 compilacion ai-assistant 0.3.0 / admin-ai-vet (orden de Neo via Logos)
+- Quitada description de components.schemas.AssistantTurn en ai-assistant-0.3.0 (0.1.0 no tiene). Comparacion solo lectura: sin otras diferencias de componentes (solo description de securitySchemes.adminSessionCookie, ignorada por el compilador).
+- Registrados ambos yaml en scripts/compile-contracts.sh (CONTRACT_FILES y FILES). Compilacion BLOQUEADA: admin-ai-vet-parameters no declara info.x-sdd-error-catalog (el compilador lo exige). Sin commit; escalado a Morpheus.
+- 2026-12-08 [architect] compile-contracts 022: retirado admin-ai-vet-parameters (orden Neo, opcion c); registrado solo ai-assistant-0.3.0 APPROVED, AssistantTurn igual a 0.1.0.
+- compile --feature 022 rc 0; traceability y oracles CUMPLE; commit local c5fec87 (src/generated/v44: openapi-types.ts, error-codes.ts).
+
+## 2026-12-08 — /architect (orden de Neo vía Morpheus, canal Logos)
+- tasks.md 022: [x] T3263, T3266, T3303, T3318, T3382..T3386 con «firmada por Neo 2026-12-08»; HUM y #157 intactas. verify-traceability --feature 022 CUMPLE.
+- T3400: hechos fijos de 022 y diferidos añadidos a claude/entorno-y-lecciones.md (~9 líneas, no commiteado, bajo claude/**). tasks.md T3400 queda [ ] (no autorizado).
+
+## 2026-12-08 — /architect 022 Bloque H (orden de Neo Nivel 2): prompts parametrizables + descripción pública del roadmap
+- DRAFT admin 1.12.0 (`admin-ai-prompts-parameters.openapi.yaml` + amendment): claves STRING `ai.owner.system_prompt` y `ai.vet.system_prompt` (20..2000, sin `<`/`>`, defecto=texto de código); solo el bloque editable es parámetro, el sobre de seguridad queda fijo y va último (INV-022-011). Acumulativa sobre 1.11.0 (23 claves).
+- DRAFT `suggestions` 0.4.0 (+amendment): `publicDescription` opcional (1..300|null) en RoadmapItem/AdminGroupSummary/UpdateGroupRequest; no publica sin título; texto del admin, nunca derivado (INV-022-003). Columna aditiva `public_description`.
+- spec.md (REQ-IAD22-015, REQ-VET22-006, INV-022-011, REQ-SUG22-016), data-model.md, contracts/README.md y tasks.md Bloque H T3410..T3423 (IDs nuevos, ninguno [x]). Sin src/, sin commit (index.lock). verify-traceability 022 y verify-oracles CUMPLE.
+
+## 2026-12-08 — /architect 022 Bloque H: firma de Neo (Nivel 2) T3411 y T3416
+- admin 1.12.0 (`admin-ai-prompts-parameters.openapi.yaml` + amendment) y `suggestions` 0.4.0 (+amendment) pasan DRAFT -> APPROVED (approval: Neo 2026-12-08); filas de contracts/README.md actualizadas. T3411 y T3416 marcadas [x] (solo esas dos). Sin src/, sin commit.
+- YAML parsean (ruby). verify-traceability 022 y verify-oracles: CUMPLE.
+- HALLAZGO (sin cambiar): el yaml 1.12.0 (l.61) dice constraints min 20/max 2000 como longitud STRING "como suggestions.header_text", pero 009 AdminParameterConstraints define min/max como enteros (additionalProperties false) y el catalogo real de header_text usa constraints:{} con limite en servidor (admin-parameter-catalog.ts l.160). El panel (T3414) no puede leer 20..2000 de `constraints` salvo que se extienda el esquema o se fije en codigo.
+
+## 2026-12-08 — /architect 022: enmienda suggestions 0.5.0 DRAFT (category) + correccion constraints 1.12.0
+- Nuevos DRAFT: contracts/openapi/suggestions-0.5.0.openapi.yaml + suggestions-0.5.0.amendment.md + fila en contracts/README.md. `category` opcional en CreateSuggestionResponse, solo con analysis=ANALYZED (se omite con NOT_ANALYZED), enum cerrado = SuggestionCategory. 0.1.0 y 0.4.0 no tocados por mi.
+- Estado APPROVED (Neo 2026-12-08) ya figuraba en los campos de estado de ambos .amendment.md (admin 1.12.0 y suggestions 0.4.0); sin cambios necesarios.
+- Enmienda 1.12.0 (.md): constraints: {} y rango 20..2000 en servidor, PENDIENTE de decision de Neo (A o B), sin decidir. El YAML aprobado 1.12.0 l.61 conserva la frase erronea (no editado: APPROVED); requiere decision de Neo.
+- YAML parsean; verify-traceability 022 y verify-oracles CUMPLE. Sin commit, sin [x].
+
+## 2026-12-08 — /architect 022: firma de Neo (Nivel 2) suggestions 0.5.0, ratificacion 0.1.0, correccion linea 61 de 1.12.0
+- `suggestions-0.5.0.openapi.yaml` + `suggestions-0.5.0.amendment.md` + fila de contracts/README.md: DRAFT -> APPROVED (Neo 2026-12-08). Confirmado: `category` se OMITE (no null) con NOT_ANALYZED.
+- 0.1.0: integracion de publicDescription ratificada, sin cambios.
+- `admin-ai-prompts-parameters.openapi.yaml` l.61: solo la frase de constraints -> `constraints: {}` con rango 20..2000 validado en servidor y panel (opcion A). Resto de 1.12.0 y su estado intactos.
+- T3411 y T3416 ya [x] (no se marco nada mas). Sin src/, sin commit. YAML parsean; verify-traceability 022 y verify-oracles CUMPLE.
+
+## 2026-12-09 — /architect 022: Enmienda E1 (DRAFT) por decisiones de Neo: historial en BD, Sugerencias con consentimiento, consentimiento único de IA
+- DRAFT nuevos en contracts/: openapi/ai-assistant-0.4.0 (historial GET/DELETE, turns obsoleto), openapi/ai-consent-0.1.0 (GET/POST/withdraw, casilla en alta; endpoints por pantalla deprecados como alias, MINOR; retirarlos = MAJOR opción B), openapi/suggestions-0.6.0 (403 ERR-SUG-AI-CONSENT-REQUIRED), openapi/admin-ai-history-parameters (admin 1.13.0: ai.owner.history_max_turns=10, ai.owner.history_retention_days=30) + 4 .amendment.md + fila en README. Nuevo specs/022-.../ai-notice-unified.md (aviso ai-1, SUGGESTIONS_NOTICE_LEGAL_LEAD nuevo, preguntas para /rama).
+- spec.md «Enmienda E1» (D22-17/18/19, REQ-IAD22-016..023, REQ-SUG22-017, INV-022-012..015, EDGE-022-018..021, SC-022-011/012, cita texto anterior y nuevo); data-model.md E1 (ai_assistant_turns, purpose AI); tasks.md Bloque I T3430..T3447 (todas [ ]) y marca OBSOLETA PARCIAL en T3268, T3269, T3270, T3272, T3279, T3280, T3281, T3300, T3315 (sin tocar [x]).
+- T3272: cláusula web storage SIGUE vigente (historial en servidor); cláusula «sin persistencia de texto» obsoleta. Hallazgo: los consentimientos antiguos assistant-1/suggestions-1 dicen «no guardamos tus preguntas»: no se reutilizan (firma 6). /rama debe revisar antes de la firma (T3432 -> T3431).
+- YAML parsean (ruby); verify-traceability --feature 022 CUMPLE (116/116); verify-oracles CUMPLE. Sin src/, sin tests/, sin commit, nada [x], ningún estado APPROVED/LOCKED cambiado.
+
+## 2026-12-09 — /architect 022 E1: condiciones de /rama T3432 incorporadas en DRAFT (casilla única, borrado inmediato, J1–J5 previa de producción)
+- Dirección de Neo: (1) UNA casilla de IA, detalle en Términos y Política; (2) borrado inmediato del historial al perder acceso a la mascota (D22-20); (3) J1–J5 condición previa de publicación en producción como D22-15 (D22-21), sin bloquear desarrollo ni pruebas locales.
+- spec.md (E1): D22-20/21, REQ-IAD22-018/023 reescritos, REQ-IAD22-024..026, REQ-SUG22-018, INV-022-014 ampliado, INV-022-016/017, EDGE-022-020 corregido, EDGE-022-022. Referencia de purga: REQ-ESC6-025 (no D6-17). data-model.md (borrado al perder acceso, fila de auditoría). ai-notice-unified.md (nota de copias 14 d / 6 h, confirmación de retiro, J1–J5). ai-notice-retention.md §3.2: solo propuesta DRAFT, texto aprobado intacto.
+- Contratos DRAFT: ai-assistant 0.4.0, ai-consent 0.1.0, suggestions 0.6.0 (+deleteMySuggestion DELETE /suggestions/mine/{id}), amendments y README; admin 1.13.0 solo nota C2.1.
+- tasks.md: T3448..T3454 nuevas (todas [ ]), T3444 y T3445 ajustadas, bloque «Resumen para la firma de T3431» (7 firmas con documento, versión, recomendación). Sin src/tests, sin commit, nada [x] ni APPROVED/LOCKED. YAML ok; traceability 022 y oracles CUMPLE.
+
+## 2026-12-09 — /architect 022: firma de Neo (Nivel 2) de las siete firmas de T3431 (Enmienda E1)
+- APPROVED («aprobado por Neo (Nivel 2) 2026-12-09»): openapi/ai-assistant-0.4.0, admin-ai-history-parameters (admin 1.13.0), suggestions-0.6.0, ai-consent-0.1.0 (yaml + .amendment.md) y filas de contracts/README.md. spec.md E1 y ai-notice-unified.md quedan como diseño APPROVED; ai-notice-retention.md §3.2 y T3447 NO tocados (aviso publicado intacto).
+- tasks.md: solo T3431 [x] «firmada por Neo 2026-12-09». T3453 (J1–J5, HUM) y el resto del Bloque I sin marcar. J1–J5 verificada en spec.md (D22-21) y ai-notice-unified.md l.3.
+- Hallazgo menor: admin 1.13.0 es solo de parámetros (no menciona consentimientos); la regla de no reutilizar consentimientos antiguos vive en ai-consent 0.1.0 (derivadas c y h). Opción A confirmada en ai-consent derivada (b): endpoints por pantalla DEPRECADOS como alias.
+- Sin src/, sin tests/, sin commit.
+
+## 2026-12-09 — /architect 022: firma de Neo (Nivel 2) de ai-consent 0.2.0 notice-limits
+- Creado contracts/openapi/ai-consent-0.2.0.openapi.yaml (copia de 0.1.0, MINOR aditiva): AiConsent +historyMaxTurns (int 1..50, def 10) +historyRetentionDays (int 1..365, def 30), requeridos en respuesta de getAiConsent/grantAiConsent/withdrawAiConsent; derivada (j). 0.1.0 intacto.
+- APPROVED «aprobado por Neo (Nivel 2) 2026-12-09»: contrato 0.2.0, ai-consent-0.2.0-notice-limits.amendment.md y fila nueva de contracts/README.md. Ningun otro APPROVED tocado.
+- tasks.md: no existe tarea de firma de esta enmienda; nada marcado [x]. Sin src/tests/commit. YAML ok; traceability 022 y oracles CUMPLE.
+
+## 2026-12-09 — /architect 023: paquete DRAFT specs/023-invitaciones-carne-novedades-pulido (10 requerimientos GH)
+- Creados spec.md (REQ por bloque, D23-01..D23-18, 15 EDGE, 7 INV, 10 SC), plan.md, data-model.md, research.md, quickstart.md, tasks.md (144 tareas, ninguna [x]) y contracts/ (7 OpenAPI DRAFT + error-catalog.json + README). YAML y JSON parsean.
+- Etiquetas [GH:#N] en encabezado y en cada tarea de los 10 bloques (160, 163, 164, 165, 169, 76, 141, 103, 112, 113). Todo ID de la spec (108) aparece en tasks.md. Cada tarea lleva «Prueba local». Gate de bloque = 4 gates de etapa 1; test:gate solo T3792.
+- [AUDIT]: mouse T3503, mifune T3504/3538/3675/3716, merovingian T3505/3623, trinity T3506/3522/3582/3611/3634/3658/3698, rama T3507/3523/3539/3583/3636/3659/3699, lock T3508/3584/3635/3676, sati T3562, oracle por bloque.
+- Hallazgo: verify-traceability.sh --feature 023 no tiene rama propia (falla 7/89 por evidencia); T3502 pide añadirla. Script no modificado. Sin src/tests, sin commit.
+
+## 2026-12-09 — /architect 023: decisiones D23-01..D23-18 de Neo incorporadas y bloque K (caché de «Deja tu sugerencia», sin GH)
+- spec.md: tabla D23 reescrita con texto final (D23-05 con 36 meses, respuestas (a) campos y (b) reserva del username 36 meses con la misma fecha de purga; D23-09 defecto 200; D23-12 fin/revocación de enlace de cuidador o 90 días; D23-14 45 días, 3/h por IP y token, aviso in-app; D23-17 resuelta en 022; D23-18 opción B). Nuevos REQ-USR23-013, REQ-SUG23-001..005, INV-023-008, EDGE-023-016/017, SC-023-011. REQ-ADM23-003/007, REQ-FOT23-003, REQ-QRC23-003/004 ajustados.
+- data-model.md (traza con `username_key`, 36 meses; fotos `care_access_ref`/`hard_purge_at`; contactos 45 días), plan.md, research.md, quickstart.md, contracts/README.md y contratos DRAFT (admin-parameters: cleanup se conserva; care-action-photo +409; emergency-finder 45 días; admin-users y auth-registration: reserva del username; error-catalog +ERR-FOT23-ALREADY-ATTACHED).
+- tasks.md: T3602 RESUELTA POR REFERENCIA (sin [x]); T3604/T3608 ajustadas; T3586 nueva (reserva de username); bloque K T3730..T3734 con marca [sin GH] y «Prueba local» antes de tests; T3790 con dependencia T3734; T3502 con prefijo SUG23.
+- Sin src/tests, sin commit, nada [x], ningún APPROVED/LOCKED cambiado. YAML/JSON parsean (ruby).
+
+## 2026-12-09 — /architect 023: citación de 9 códigos de error huérfanos en tasks.md
+- Frase «Errores del catálogo: ...» añadida antes de «Prueba local» en T3603 (ADM23-CONFIRM-REQUIRED), T3575 (USR23-NOT-FOUND), T3579 (USR23-GOOGLE-ONLY), T3627 (INV23-LIMIT-REACHED, INV23-NOT-FOUND), T3693 (FOT23-TOO-LARGE, UNSUPPORTED-TYPE), T3694 (FOT23-DAILY-LIMIT, ALREADY-ATTACHED, también huérfano).
+- Solo tasks.md 023; catálogo y contratos intactos; nada [x]; sin commit.
+
+## 2026-12-09 — /architect 023: correcciones D-1..D-3 del informe BLOCKED de /mouse
+- D-1: `additionalProperties: false` en todos los objetos de esquema de los 7 OpenAPI 023 (admin-users 11, auth-registration 3, email-invitations 2, ai-assistant 1, admin-parameters 1, emergency-finder 1, care-action-photo 1). 022 intacto. YAML parsea (ruby).
+- D-2: tasks.md, 54 «Prueba local previa:» -> «Prueba local:» con verificación concreta en las que eran solo puntero (TEST/AUDIT/HUM/GOV; T3524, T3734, T3791, T3792 explícitas). IDs, Dep, GH y `[ ]` intactos.
+- D-3: spec.md +«Alcance y no-alcance» (límite #76 = D23-01 A); plan.md +«Constitution Check» y «Estrategia de pruebas».
+- Sin src/tests/scripts, sin firmas, sin commit. traceability 023 y oracles CUMPLE.
+
+## 2026-12-10 — /architect 023: registro de firmas de Neo (T3509, T3512)
+- spec.md, plan.md y tasks.md pasan a APPROVED (2026-12-10, firmado por Neo). T3509 y T3512 con «Firmado por Neo 2026-12-10»; sin [x] (potestad de Neo).
+- auth-registration 0.1.0 y errors/error-catalog.json 0.1.0 pasan a APPROVED; README de contratos actualizado. Resto de contratos (T3532, T3572, T3622, T3652, T3692) siguen DRAFT.
+- Nota de Neo reflejada: `displayName` (string opcional) añadido a RegisterUserRequestDelta y a `approval` del contrato, para conservarlo al integrar con additionalProperties:false.
+- Sin src/tests, sin commit. ruby YAML ok, traceability 023 exit 0, oracles exit 0.
+
+## 2026-12-10 — /architect 023: displayName alineado al registro (orden de Neo)
+- RegisterUserRequestDelta.displayName pasa a OBLIGATORIO (en required) con minLength 1, maxLength 60, pattern ^\S(.*\S)?$, replicando identity.schema.json#/$defs/DisplayName (REQ-AUTH-001); description y `approval` corregidas: campo existente, no nuevo.
+- x-sdd-status/metadata.status siguen APPROVED (firma Neo 2026-12-10). Sin src/tests, sin commit, sin [x]. ruby YAML ok, traceability 023 exit 0, oracles exit 0.
+
+## 2026-12-10 — /architect 023: Enmienda E1 (decisiones de Neo M-1, M-2, H-A2, Política)
+- spec.md: D23-19 (correo único + verificación por enlace con `email.verification_required`), D23-20 (conservar ambos correos, correo principal), D23-21 (sin re-aceptación de Términos), D23-22 (Política actualizada); D23-01/06/07 reconciliados (duplicados históricos sustituidos: 18 cuentas locales, 0 duplicados el 2026-12-10); REQ-AUT23-009..013, INV-023-009/010, EDGE-023-018..022, SC-023-012; excepción de Neo a INV-023-004 solo en registro y vinculación.
+- data-model.md: «Correos de la cuenta» (`auth_identities.email`, `users.primary_email_source`, índices únicos + comprobación cruzada, retiro de `releaseUnverifiedEmail`) y `email_verification_tokens`. plan.md: riesgos E1.
+- Contratos: `auth-registration` 0.2.0 y `error-catalog` 0.2.0 vuelven a DRAFT (re-firma T3799; +409 EMAIL-IN-USE, EMAIL-NOT-VERIFIED, verify/resend/primary-email, SelfEmailsDelta); `email-invitations` (DRAFT) solo nota.
+- tasks.md: T3799..T3808 (A), T3809 (C, Política traza/reserva sin duplicar con T3807), T3810..T3812 (F); T3516/17/19/20/23/24 y T3633/34/37 ajustadas. Sin [x], sin src/tests, sin commit. ruby YAML/JSON ok, traceability 023 exit 0, oracles exit 0.
+
+## 2026-12-10 MEDIA-2 change_note 0.2.0 corregido
+- auth-registration y error-catalog 0.2.0: change_note ahora dice APPROVED por firma de Neo 2026-12-10 (T3799); x-sdd-status/metadata.status ya eran APPROVED; README alineado (linea 2). Sin cambios tecnicos, sin commit, sin [x].
+- Gates: yaml/json parsean, traceability 023 y oracles OK.
+
+## 2026-12-10 — /architect 023: Enmienda E2 (D23-23, registro sin fecha de nacimiento)
+- Orden de Neo: se retira `birthDate` del registro (local y Google) y de `chooseGoogleUsername`; queda solo `adultDeclaration: true`. En «Mi cuenta» `birthDate` es OPCIONAL (≥ 18 si se ingresa; nunca en logs/API pública). M-1, M-2 y H-A2 se mantienen.
+- spec.md (D23-23; REQ-AUT23-003/004/005/013 reformulados, REQ-AUT23-014 nuevo, INV-023-001, EDGE-023-004, SC-023-001), plan.md (E2), data-model.md (`birth_date` opcional), tasks.md (T3515/T3518/T3519/T3521/T3522/T3806/T3807 reformuladas; T3813 firma, T3814 sati, T3815 UI nuevas), contracts/README.md.
+- auth-registration 0.3.0 DRAFT (approval null, previous_approval = firma 0.2.0, `PUT /account/birth-date`); error-catalog sin cambios. Vista /admin de edad (REQ-USR23-002/012) no tocada por orden de Neo. Sin src/tests, sin commit, sin [x], sin firmas.
+
+## 2026-12-10 — /architect 023: Enmienda E3 (D23-24, birthDateSet en perfil propio)
+- Orden de Neo: `auth-registration` 0.4.0 DRAFT expone solo `birthDateSet: boolean` (readOnly, requerido) en `SelfEmailsDelta` (perfil propio); nunca la fecha (INV-023-001). PUT /account/birth-date y registro sin cambio.
+- Editados: contrato (version/status/approval null/previous_approval T3813/supersedes 0.3.0/change_note, x-sdd-derived k), spec.md (cabezal E3, REQ-AUT23-014), plan.md, data-model.md, tasks.md (T3816 [CONTRACT] nueva, T3815 depende de T3816 solo para estado guardado), contracts/README.md.
+- Sin src/tests/generated, sin commit, sin [x], sin firmas. Gates: YAML parsea, traceability 023 y oracles verdes.
+
+## 2026-12-10 — Diseño rama `compile-contracts.sh --feature 023` + `emails` siempre (orden de Neo, tooling)
+- Leído compile-contracts.sh (ramas 021/022, salida v43/v44; v43 no existe en disco), contrato auth-registration 0.4.0 y error-catalog 0.2.0 (APPROVED, sin tocar). Diseño documentado en `specs/023-.../contracts/README.md` (sección Tooling): salida `src/generated/v45/`, solo APPROVED/LOCKED, catálogo fusionado 004..022+023 con duplicado = error, `v45` en los bucles de directorios ajenos.
+- Hallazgo: `emails` siempre rompe `openapi-conformance` (UserSelfProfile 002 cerrado); el arreglo va en el test/ayudante, no en el contrato. Tareas nuevas T3817..T3822 bajo [GH:#169] en tasks.md, sin [x]. Gates: traceability 023 y oráculos exit 0. Sin src/tests/scripts, sin commit.
+
+## 2026-12-10 — error-catalog 0.2.1 DRAFT (orden de Neo en Logos, opcion a; cierra MEDIA de oracle)
+- `contracts/errors/error-catalog.json` 0.2.0 -> 0.2.1 DRAFT (approval null, previous_approval = firma T3799, supersedes 0.2.0): solo `ERR-AUTH23-EMAIL-IN-USE` cambia `detailTemplate` (tilde: «está») y `traceability` REQ-AUT23-009 -> INV-023-010. Resto idéntico.
+- tasks.md: T3823 [CONTRACT] firma de Neo (sin [x]); T3818 ahora Dep: T3817, T3823 y recompilación v45. README con fila 0.2.1 DRAFT. JSON parsea, traceability 023 y oracles exit 0. Sin src/tests/scripts/generated, sin commit.
+
+## 2026-12-10 — /architect 023: analisis A1 de /mifune (ai-assistant 0.5.0 AssistantStatusDelta vs runtime) — solo analisis
+- 0.5.0 se declara «enmienda aditiva» (solo +monthlyQuota/+monthlyRemaining), pero su schema es sustitutivo mal redactado: inventa dailyQuota/dailyRemaining planos y omite quota.{dailyLimit,remaining,resetsAt}, consentRequired, noticeVersion, globalCapReached, limits (base real: 0.1.0 AssistantStatus; 0.4.0 no toca ese schema). Error de redaccion mio, no intencion de sustituir.
+- Dos opciones para Neo (a: 0.5.1 alinea contrato al runtime; b: runtime a planos). Recomendada (a). Sin cambios en contratos/src/tests, sin firma, sin [x], sin commit.
+
+## 2026-12-10 — ai-assistant 0.5.1 DRAFT (errata de 0.5.0; orden de Neo, opcion a)
+- Creado `contracts/openapi/ai-assistant-0.5.1.openapi.yaml` DRAFT (approval null, previous_approval T3532, supersedes 0.5.0, PATCH): `AssistantStatusDelta` = base 0.1.0 (quota, consentRequired, noticeVersion, globalCapReached, limits) + monthlyQuota/monthlyRemaining required; descripcion «enmienda sobre 0.1.0». 0.5.0 sin editar.
+- Duplicado getAssistantStatus: reemplazo explicito en x-sdd-derived (c) como ai-consent 0.2.0 vs 0.1.0; la rama 023 compila solo 0.5.1 para esa ruta; schema con nombre distinto de AssistantStatus.
+- tasks.md: T3824 [CONTRACT] firma de Neo (sin [x]); T3534 Dep: T3533, T3824. README con fila 0.5.1 DRAFT. Sin src/tests/scripts/generated, sin commit.
+
+## 2026-12-10 — /architect 023 Bloque C: resolucion propuesta de las 5 preguntas del diagnostico T3570 (sin firma)
+- Propuestas: (1) bloquear con ERR-ACCOUNT-OWNS-SHARED-* (409); (2) accepted_at NULL en cuentas previas a 0020; (3) username_key = NFKD sin marcas, minusculas, sin espacios (el charset valido ya es [a-z0-9._-], asi que coincide con lower()); (4) REJECTED no entra a la traza; (5) baja admin: SUPER_ADMIN + step-up + confirmUsername + reason enum + auditoria opaca.
+- admin-users 0.1.0 DRAFT ajustado (deactivateUser: confirmUsername, reason, 404/409/422; x-sdd-derived e,f; change_note). YAML parsea. Sin src/tests/otros contratos, sin firma, sin [x], sin commit. Requiere decision de Neo en T3572.
+
+## 2026-12-10 — /architect 023 Bloque C: decisiones de Neo aplicadas a admin-users 0.1.0 DRAFT (sin firma)
+- Contrato: status solo ACTIVE/INACTIVE/ALL; paginación por cursor con total; sin ageYears; revocar sesiones y desbloquear = dos operaciones (unlockUserAccount nueva); deactivateUser +stepUpGrantId, 403 genérico, 429; x-sdd-derived g (step-up) y h (REJECTED fuera).
+- spec REQ-USR23-001/002/008/010/012, data-model (accepted_at NULL, REJECTED), tasks T3571/T3573/T3575/T3576/T3578/T3579/T3586 propagados; ningún [ ] cambia. YAML parsea; verify-traceability --feature 023 = 0. Sin src/tests/commit.
+- Hallazgos: el step-up vigente (012 stepUpAdminDispute; 015 createGovernanceStepUp) no tiene acción deactivate_user (enum 015 cerrado); age_years_at_exit sigue en D23-05 (a).
+
+## 2026-12-10 — Enmienda admin-governance 0.4.0 DRAFT + retiro age_years_at_exit (decisión de Neo, Nivel 2)
+- Creado `specs/023-.../contracts/openapi/admin-governance-0.4.0.openapi.yaml` (DRAFT, sin firma): +`deactivate_user` en StepUpAction de createGovernanceStepUp; grant un solo uso, 5 min, 403 genérico sin código de catálogo. Versión 0.4.0 (no 0.2.0) porque 015 ya está en 0.3.0.
+- `age_years_at_exit` retirado de spec.md (D23-05 a) y data-model.md (`user_existence_trace`); no estaba en admin-users-0.1.0 ni tasks.md. Persiste en research.md (líneas ~79-95, T3573): no tocado, pendiente de decisión.
+- tasks.md T3578: nota con la referencia a la enmienda; ningún `[ ]` cambiado. YAML parsea (ruby); verify-traceability --feature 023 = 0.
+- 2026-12-10 architect: governance-0.4.0 inline GovernanceStepUpGrant; research.md sin age_years_at_exit; T3573 ya sin edad (D23-23). Sin commit.
+
+## 2026-12-10 — admin-users 0.1.1 DRAFT (tras informe keymaker bcef8a0)
+- Creado `specs/023-.../contracts/openapi/admin-users-0.1.1.openapi.yaml` (DRAFT, approval null, amends 0.1.0): +userRef, +locked en AdminUserSummary; 403 de rol = ERR-ADM11-ROLE-NOT-AUTHORIZED; roles OPERATIONS/SUPER_ONLY; 409 unlock = ERR-ADM11-INVALID-TRANSITION (sin código nuevo, la spec no lo exige).
+- Creado `contracts/decisiones-admin-users-0.1.1.md`: D-1 «ADMIN» inexistente en roles reales (= OPERATOR), D-2 cambio forzado de clave (flag + sesión restringida, enmienda de auth aparte), D-3 firma. YAML ok (ruby); verify-traceability --feature 023 ver registro. Sin commit.
+## 2026-12-10 — T3583 fix ALTA documental `deleted_at` -> `removed_at`
+- spec.md:59 (D23-05 a), data-model.md:21 y :23, research.md:86-87 corregidos a `removed_at` (alineado con migraciones 0059/0063 y guardia T542). Sin tocar contratos, src/ ni tests/.
+- grep deleted_at en specs/023 = 0 resultados; verify-traceability --feature 023 exit 0. Sin commit.
+
+## 2026-12-10 — Enmiendas DRAFT D-2 y step-up reset_password (ordenes de Neo via Logos)
+- Creados `auth-registration-0.5.0.openapi.yaml` (loginLocal 200 + passwordChangeRequired, POST /account/password/temporary, sesion restringida 24 h, 403 ERR-ACC-FORBIDDEN) y `admin-governance-0.4.1.openapi.yaml` (+reset_password). Ambos DRAFT approval null; 0.4.0 APPROVED sin editar.
+- spec D23-11: nota ADMIN = OPERATOR (D-1). tasks T3578/T3579/T3580: notas de dependencia, sin cambiar [ ]/[x]. README anotado. YAML ok; traceability 023 ver registro. Sin commit.
+
+## 2026-12-10 — admin-users 0.1.2 DRAFT (step-up del reset de clave) + tareas de firma
+- Creado `contracts/openapi/admin-users-0.1.2.openapi.yaml` (DRAFT, approval null, amenda 0.1.1 APPROVED): `adminResetUserPassword` exige `stepUpGrantId` (accion `reset_password` de governance 0.4.1); +403 generico y +429; respuesta 200/409 igual. YAML ok (ruby).
+- tasks.md: nuevas T3825 (firma auth-registration 0.5.0), T3826 (governance 0.4.1), T3827 (admin-users 0.1.2), `[ ]`, al final del bloque C; README anotado. verify-traceability --feature 023 ver registro. Sin commit, sin firma.
+
+## 2026-12-10 — data-model: columnas de clave temporal (H-RAMA-T3579-01)
+- data-model.md: nueva seccion `users.must_change_password` y `temporary_password_issued_at` (SQLite 0064 / PG 0060, TTL 24 h). Verificado contra migraciones.
+- Discrepancia D23-10 «de un solo uso» vs codigo (login repetible en 24 h): spec NO cambiada, reportada a Morpheus/Neo. Sin commit.
+
+## 2026-12-10 — D23-10 enmendada (orden de Neo, opción 2b)
+- spec.md D23-10 y tasks.md T3579: «de un solo uso» -> «válida hasta completar el cambio obligatorio o caducar a las 24 h, mostrada una vez». data-model.md ya coherente. Sin `[ ]`/`[x]` tocados, sin commit. Quedan «un solo uso» solo en tokens/grants no relacionados y en contratos (no tocados).
+
+## 2026-12-10 — error-catalog 0.2.2 DRAFT («hora local», orden de Neo via Logos)
+- Creado `contracts/errors/error-catalog-0.2.2.json` (DRAFT, approval null, amenda 0.2.1): `errors` identico; nuevo `textOverrides` con 4 plantillas (AI-QUOTA detail l.363 + global, SUG-DAILY-LIMIT l.1293, VET-QUOTA l.1341 de v45) «hora de Bogota» -> «hora local». Originales en OpenAPI 022 APPROVED (no editadas).
+- Aviso keymaker: el compilador prohibe duplicados; requiere soporte de `textOverrides` tras firma. America/Bogota (error-codes.ts:520, nota 012) no tocado. README anotado. Sin commit.
+
+## 2026-12-10 — Análisis de impacto Parámetros rediseñado (decisiones A-F de Neo), solo borradores
+- Creado `contracts/openapi/admin-parameters-1.15.0.openapi.yaml` DRAFT (approval null; reinicio admin a todos los SUPER_ADMIN, `ai.global_quota_*`, `ai.vet.link_total_cap`, defecto vet diario 5) y `specs/023-.../bloque-d-replanificacion.md` (9 tareas nuevas T3613-T3619 y T3828-T3829; retira T3605/T3606/T3609; reemplaza T3603/T3604).
+- Código: vet cuenta por token/día (`shared-assistant-use-cases.ts:60,132`), sin tope de vida; global del asistente solo diario (`ai-assistant-use-cases.ts:235-238`, `ai.global_daily_cap`); reinicio general = todas las personas (`admin-quota-reset-use-cases.ts:43`). YAML ok; sin src/tests/commit/firma.
+
+## 2026-12-10 — Decisiones de Parámetros cerradas por Neo -> spec/data-model/replanificación
+- spec.md: creada D23-25 (a-e) y REQ-ADM23-009..013; ajustadas D23-09, D23-11, D23-18 y REQ-ADM23-001..006 y 008. data-model.md: sección «Parámetros rediseñado» (contador de vida del enlace, período del asistente, migración de `ai.global_daily_cap`).
+- bloque-d-replanificacion.md §5: orden T3613 > T3828 > T3829 > T3614 > T3619 > T3615/16/17 > T3618 > T3610-12. Contratos DRAFT sin firma, tasks.md intacto, sin commit; verify-traceability --feature 023 exit 0.
+- 2026-12-10 [architect] tasks.md bloque D: añadidas T3613-T3619 ([ ]) y nota «retirada por replanificación» en T3605/T3606/T3609; mapeo REQ-ADM23-009→T3618, 010→T3617, 011→T3615, 012→T3616, 013→T3618. Sin cambios de estado.
+- verify-traceability --feature 023 sale 0 (147/147); [x] sin cambios (22). Nada firmado ni commiteado.
+
+## 2026-12-10 — error-catalog 0.2.3 DRAFT + tareas T3828/T3829 (orden de Neo)
+- Creado `contracts/errors/error-catalog-0.2.3.json` (DRAFT, approval null, amenda 0.2.2): +`ERR-VET-LINK-CAP-REACHED` 429 («Este enlace ya llegó a su límite de consultas.»); sin colisión en v45 ni specs 004-022. README anota 0.2.3 y admin-parameters 1.15.0 como DRAFT.
+- tasks.md: añadidas T3828 y T3829 ([ ], Agente Neo, Dep T3613 y T3615) tras T3619; [x]=22 sin cambio; verify-traceability 023 exit 0. Nada firmado ni commiteado.
+
+## 2026-12-10 — Borrador admin-parameters 1.15.1 (claves nuevas del prototipo T3614)
+- Creado `contracts/openapi/admin-parameters-1.15.1.openapi.yaml` DRAFT (sin firma, sin src/generated): 6 claves nuevas (scene.global_period_quota_max, scene.user_monthly_quota_max, scene.usd_alert_threshold, ai.global_monthly_quota_max, suggestions.global_monthly_quota_max, suggestions.user_monthly_limit).
+- Verificado: ai.usd_alert_threshold ya existe (AI, 1..100, def 80); Escena no tiene alerta propia. Sin codigos de error nuevos. Decisiones D1-D3 pendientes de Neo (periodo personal AI, valores del prototipo vs semillas, claves sin fila).
+
+## 2026-12-10 — admin-parameters 1.15.1 FIRMADA por Neo (orden soberana, decisiones 1-6)
+- Contrato 1.15.1: DRAFT -> APPROVED (firma Neo 2026-12-10) y registrada en contracts/README.md. 7 claves nuevas (6 del prototipo + ai.owner.period_quota_max INTEGER 1..150 def 20, periodo = ai.global_quota_period). ai.owner.daily_quota DEPRECATED sin romper API; plan de retiro en x-sdd-derived (c2) (propuesta 1.16.0).
+- INV-BUG17-006 enmendada de 11 a 14 claves de Escena en el propio contrato (x-sdd-derived d); docs de 017 no editados. Costos imagen 0,039/0,067 USD; claves sin fila no se muestran ni se borran. src/generated intacto (catalogo, no compilable). verify-traceability 023: CUMPLE.
+
+## 2026-12-10 — T3618 sin deuda: admin-parameters 1.15.2 DRAFT + plan H-1/H-2 (orden soberana de Neo)
+- Creado `contracts/openapi/admin-parameters-1.15.2.openapi.yaml` DRAFT (approval null; YAML valido): defecto `scene.global_quota_max` 80->74, referencia Anexo A 39000/67000, respaldo `ai.owner.daily_quota` 1..150, comportamiento normativo de las 7 claves (ventana personal por periodo, contadores `M`+YYYY-MM / `m:ai` / `m:sug` / `sm:`+user sin migracion de esquema), orden de bloqueo, cobertura del reinicio y texto de pantalla fijado.
+- Plan de tarea en `bloque-d-replanificacion.md` §6 (8 pasos, tabla de pruebas, 11 criterios); T3618 en tasks.md anotada como reabierta, sigue `[ ]`. Constitucion (Anexo A 45_000/75_000) no tocada (Nivel 2). traceability 023 CUMPLE.
+- Hallazgos propios: fila `scene.global_quota_max='80'` ya sembrada por migracion 0049/0045 (D-2); textos «hoy/mañana» del Asistente falsos con WEEK/MONTH (D-4). Pendiente de firma de Neo: 1.15.2 y D-1..D-4. Sin commit.
+
+## 2026-12-10 — D-4 de T3618: ai-assistant 0.5.2 DRAFT + error-catalog 0.2.4 DRAFT (textos por periodo)
+- Creados `contracts/openapi/ai-assistant-0.5.2.openapi.yaml` (DRAFT, approval null; YAML valido) y `contracts/errors/error-catalog-0.2.4.json` (DRAFT, JSON valido); README anota ambos. 0.5.1 y 0.2.3 (firmados) NO se editaron; src/ intacto.
+- 0.5.2: `quota.period` (DAY|WEEK|MONTH) y `monthlyResetsAt` requeridos; `dailyLimit` no se renombra (ahora = limite del periodo); textos por periodo en x-sdd-derived (f). 0.2.4: ERR-AI-QUOTA-EXCEEDED por ventana (USER = periodo; GLOBAL = ventana que bloqueo). DAY identico al texto vigente.
+- Hallazgo: el cliente deriva «el 1 de <mes>» de quota.resetsAt diario; con WEEK/MONTH eso es falso, de ahi `monthlyResetsAt`. ERR-VET-QUOTA-EXCEEDED («hoy») se deja: es cuota diaria por enlace/IP, no del periodo. Decisiones D-a/D-b/D-c pendientes de Neo. verify-traceability 023 CUMPLE. Sin commit.
+
+## 2026-12-10 MEDIA-1 T3618 (globalCapReached sin tope mensual)
+- Redactado specs/023-.../contracts/openapi/ai-assistant-0.5.3.openapi.yaml (DRAFT, copia de 0.5.2 + globalCapWindow).
+- Regla: MONTH si el global mensual esta agotado; si no, quota.period si el global del periodo lo esta; si no, null. Reinicio: MONTH->monthlyResetsAt, otro->quota.resetsAt.
+- Alternativa minima sin campo: ninguna limpia; keymaker no debe inferir. Sin firma, sin commit, src/ intacto.
+
+## 2026-12-10 Enmienda admin-parameters 1.15.3 (costos 45000/75000, defecto 66)
+- Redactado specs/023-.../contracts/openapi/admin-parameters-1.15.3.openapi.yaml (DRAFT, aditivo sobre 1.15.2; sin firma).
+- Cambios: costos 39000/67000 -> 45000/75000; defecto 74 -> 66; nota de guardado (66 pasa, 67 falla con modelo 3.1); D-2 80->66 aprobada.
+- bloque-d-replanificacion.md §6 y criterios actualizados a 66 y 45_000/75_000 (solo texto del plan). 1.15.2 intacta, src/ intacto.
+
+## 2026-12-10 · Bloque F: borradores DRAFT email-invitations 0.1.1 y admin-parameters 1.15.4
+- email-invitations 0.1.1 (DRAFT, approval null): resend con cuerpo {email} comparado contra HMAC y 404 uniforme; validate documentado sin correo (solo invitador y vencimiento); contextKind/contextRef se dejan en el esquema como reservados e ignorados (menos invasivo que eliminarlos).
+- admin-parameters 1.15.4 (DRAFT, approval null): 4 claves (ttl_days 1..30 def 7; max_active_per_user 1..100 def 10; ip_limit_per_hour 1..1000 def 20; email.sending_paused bool def false); catalogo 38 -> 42 verificado contra src y c4559d4.
+- 0.1.0 y 1.15.3 intactos; README marca ambos DRAFT pendientes de firma de Neo. Sin src/tests/generated, sin push, sin [x].
+
+## 2026-12-11 — Borradores DRAFT de enmiendas del Bloque F (punto 1 de /keymaker)
+- Redactados sin firma (approval null): email-invitations 0.1.2 (POST /auth/google/start-invite, token en cuerpo, 404 uniforme, sin precarga), admin-parameters 1.15.5 (email.verification_required false y email.verification.ttl_hours 24 [1..168] leídos del catálogo; 42 -> 44) y admin-registrations 1.8.1 (AdminRegistrationItem +invitedBy +emailVerified, sin correo; amenda admin 1.8.0 de 011).
+- README de contratos actualizado con 3 filas DRAFT; ningún APPROVED editado; sin src/tests/generated. Commit local, sin push ni [x].
+
+## 2026-12-11 · T3653 decisión del limitador del contacto QR
+- Elegida opción (b): conteo sobre `pet_finder_contacts` con `limit_key` HMAC (ip/64 + token_hash, dominio `qrc23:`), anulable a las 2 h; misma UoW con `FOR UPDATE` de la ficha (atomicidad y EDGE-023-008).
+- Una sola migración 0067; sin tocar `ip_rate_events`; constante de dominio de 3/h, sin catálogo.
+- Enmienda: borrador DRAFT `emergency-finder-contact-0.1.1` (429 con Retry-After, 404 uniforme, 413), `approval: null`, README actualizado. Decisión en claude/decision-architect-T3653-limitador-qr-2026-12-11.md. Sin src/tests, sin push ni [x].
+
+## 2026-12-11 · Bloque G borrador DRAFT emergency-finder-contact 0.2.0
+- Creado `contracts/openapi/emergency-finder-contact-0.2.0.openapi.yaml` (DRAFT, approval null, supersedes 0.1.1): POST `.../finder-contacts/{contactId}/read` (200, idempotente) y DELETE `.../{contactId}` (204), sesión y CSRF, 401/403 CSRF, 404 uniforme ERR-PET-NOT-FOUND.
+- Listado aditivo: items con `id` y `readAt` (null = nuevo; compartido entre titulares). Decisiones de Neo: leído compartido, cualquier titular ACTIVE borra.
+- README con fila 0.2.0 DRAFT; 0.1.0/0.1.1 intactos; sin src/tests, sin push ni [x].
+
+## 2026-12-11 · emergency-finder-contact 0.2.0 ajustado y plan de ampliación de #76
+- 0.2.0 (DRAFT, approval null): listado `{contacts:[...]}` con ejemplo; 429 de barrera general por IP antes del 404 y «nunca 429» solo para límites de contactos; borrado por cualquier titular ACTIVE, 404 uniforme a no titulares y canal de supresión del lector (contacto del titular y contacto@tipi.pet) en x-sdd-derived; tope 10/mascota/día natural (America/Bogota) con Retry-After.
+- No hay código adecuado (ERR-INV23-LIMIT-REACHED es de invitaciones): propuesto aditivo ERR-QRC23-DAILY-CAP-REACHED (catálogo 0.2.5, firma de Neo).
+- Plan #76 completo en claude/plan-ampliacion-76-2026-12-11.md: T3735..T3789, 5 contratos nuevos y 4 enmiendas por versión; spec.md y tasks.md sin tocar; sin src/tests, sin push ni [x].
+
+## 2026-12-11 · Enmienda E4 (D23-26): ampliación de #76 aplicada a spec/plan/tasks y contratos DRAFT
+- Neo aprobó las seis decisiones de §4. spec.md: D23-26 (+detalle: equivalencia de rutas, mapa tema→tipos de 016, correo mínimo de QR), D23-01/D23-15/«Sin correo» de D23-14 anuladas, no-alcance ajustado, REQ-INV23-012..030, INV-023-011..013, EDGE-023-023..030, SC-023-013/014. backlog-futuro.md (resumen periódico FUERA).
+- tasks.md: sub-bloques R1..R7 (T3735..T3784; T3785..T3789 reservadas; oracle por sub-bloque T3778..T3783 y consolidado T3776), mapa GH, T3716, deps de T3638/T3790; plan.md y data-model.md con E4.
+- Contratos DRAFT (approval null): auth-password-reset 0.1.0, email-transactional 0.1.0, notification-email-preferences 0.1.0, email-subscriptions 0.1.0, email-provider-webhooks 0.1.0, auth-registration 0.6.0, admin-parameters 1.16.0 (44→52 claves), error-catalog 0.2.6 (0.2.5 no se emite). README renumerado (se retiró la fila DRAFT obsoleta de email-invitations 0.1.1). verify-traceability: spec→tasks 179/179; el gate falla solo por pureza en src/domain/emergency/finder-contact.ts:20 (edición paralela de keymaker, no mía). Sin src/tests, push, firmas ni [x].
+
+## 2026-12-11 · emergency-finder-contact 0.2.1 DRAFT (orden de Neo, iteración 253)
+- Creado `contracts/openapi/emergency-finder-contact-0.2.1.openapi.yaml` (DRAFT, `approval: null`, supersedes 0.2.0, PATCH): el tope de 10 contactos/mascota/día (Bogotá) responde `ERR-RATE-LIMITED` (429, Retry-After hasta 00:00 Bogotá); se quita `ERR-QRC23-DAILY-CAP-REACHED` del enum de RateLimitedProblem y de la causa 3 del 429; borrar/purgar no devuelve cupo (reafirmado).
+- Resto idéntico a 0.2.0 (rutas, esquemas, 202/404/413/422). 0.2.0 y 0.1.x intactos. README: fila 0.2.1 DRAFT y nota «corregido por 0.2.1» en 0.2.0. YAML validado con ruby. Sin src/tests, sin compilar, sin push ni [x].
+
+## 2026-12-11 · email-transactional 0.1.1 DRAFT (BAJA-1 oracle R1/R2)
+- Creado `contracts/openapi/email-transactional-0.1.1.openapi.yaml` (DRAFT, `approval: null`, supersedes 0.1.0, PATCH): PASSWORD_CHANGED `fields: [changedAt, scope]` (nuevo schema `PasswordChangedScope` ALL|OTHERS), se retira `supportHint` (el código no lo usa). Resto idéntico; 0.1.0 intacto.
+- README: fila DRAFT 0.1.1. YAML validado con ruby. Sin src/tests, sin push, sin firma ni [x].
+
+## 2026-12-11 · T3749 diagnóstico R3 (directiva 258, canal de correo con opt-in)
+- Sección «T3749 diagnóstico R3» añadida a `specs/023-invitaciones-carne-novedades-pulido/research.md` (commit f7aab42): emisor único `notification-emitter.ts:62`, regímenes de UoW, mapa tema→tipos, sin cola ni reintentos, enganche antes de la preferencia in-app y envío tras commit, defecto por fila ausente.
+- Hallazgos: H-R3-01 (dedupe con in-app apagado; propuesta tabla `notification_email_dispatch`, decide Neo en T3751), H-R3-02 (defecto true de QR casi vacío en cuentas previas por regla de correo verificado), H-R3-03 (drift de plantilla INVITE_EXISTING_USER, R5).
+- Sin cambios en src/tests/contratos/tasks.md; sin [x]; sin firma ni push.
+
+## 2026-12-11 · R3 decisiones H-R3-01/02 (directiva 260): tabla de despacho y contrato DRAFT
+- data-model.md: `notification_email_dispatch (user_id, dedupe_key, sent_at)`, único `(user_id, dedupe_key)`, purga 45 días; numeración propuesta: preferencias PG 0070/SQLite 0074, despacho PG 0071/SQLite 0075 (últimos aplicados PG 0069, SQLite 0073).
+- notification-email-preferences 0.1.0 sigue DRAFT (`approval: null`): +`emailStatus`, PUT parcial idempotente, sin ACTIVITY, notas (g)(h)(i). README y research.md (nota de decisión) actualizados. YAML validado con ruby. Sin src/tests/tasks.md, sin firma ni [x].
+
+## 2026-12-11 · email-transactional 0.1.2 DRAFT (drift P1 R3: username en QR_*)
+- Creado `contracts/openapi/email-transactional-0.1.2.openapi.yaml` (DRAFT, `approval: null`, supersedes 0.1.1, PATCH): `username` (titular de la cuenta, saludo; no dato del lector) añadido a QR_CONTACT_LEFT [username, petName, petLink], QR_SCANNED [username, petName, occurredAt] y QR_AUTO_DEACTIVATED [username, petName]; nota (h) en x-sdd-derived. Resto idéntico a 0.1.1.
+- 0.1.0 y 0.1.1 intactos. README: fila DRAFT 0.1.2. YAML validado con ruby. Sin src/tests/tasks.md/logos, sin firma ni [x].
+
+## 2026-12-11 · T3757 diagnóstico R4 (directiva 264, listas, baja RFC 8058 y supresión)
+- Sección «T3757 diagnóstico R4» añadida a `specs/023-invitaciones-carne-novedades-pulido/research.md`: adaptador Resend sin `headers` (`resend-email-sender.adapter.ts:40`, `email-sender.port.ts:8-14`), firma Svix «a confirmar», tablas `email_subscriptions` y `email_suppressions`, token HMAC con clave propia, migraciones PG 0072/0073 y SQLite 0076/0077, orden T3761..T3766.
+- Hallazgos: H-R4-01 ALTA (token solo en cuerpo no sirve para RFC 8058; corregir contrato DRAFT antes de T3759), H-R4-02 (T3761 debe cubrir los 3 envíos transaccionales), H-R4-03 (secretos y exclusión de logs para T3774), H-R4-04 (veredicto descarta Resend). Decisiones D-R4-01..05 para Neo.
+- Sin cambios en src/tests/contratos/tasks.md/logos; sin [x], sin firma ni push.
+
+## 2026-12-11 · R4 contratos DRAFT corregidos (directiva 266, D-R4-01..05, H-R4-01/02)
+- email-subscriptions 0.1.0 (DRAFT, approval null, sin cambio de versión): POST /email/unsubscribe con token en la consulta del URL de List-Unsubscribe (RFC 8058, cuerpo fijo List-Unsubscribe=One-Click) o en el cuerpo JSON del botón «Confirmar baja»; todo fallo = 404 uniforme; solo https sin mailto; sin enlace no sale con Resend; nota (h) exclusión de logs para T3774 (terraform sin tocar); nota (i) consent_at: se conserva tras la baja 24 meses desde updated_at y luego se purga (propuesta para /rama T3766).
+- email-provider-webhooks 0.1.0 (DRAFT): solo Resend (enum [resend]), firma Svix (svix-id, svix-timestamp, svix-signature, tolerancia 5 min, «a confirmar en T3763»), retención de supresión 24 meses desde el último evento. auth-registration 0.6.0: solo precisión del texto del checkbox (newsletterOptIn, default false).
+- README y tasks.md (texto de T3759, T3761 con los 3 envíos transaccionales H-R4-02, T3762, T3763 sin dep T3624, T3774) actualizados. YAML validado con ruby. Sin src/tests/terraform/logos, sin firma ni [x].
+
+## 2026-12-11 · Decisión 7 (directiva 270): spec.md alineado a POST /validate
+- REQ-INV23-023 (spec.md línea 197): `GET /api/email/unsubscribe/validate` -> `POST /api/email/unsubscribe/validate`, igual al contrato email-subscriptions 0.1.0 y al código. Sin cambio de requisitos. plan.md y tasks.md sin menciones GET de /validate. Sin tocar src/tests/contracts/logos, sin [x].
+
+## 2026-12-11 · email-transactional 0.1.3 DRAFT (R5 de #76, prerrequisito de T3767/T3768)
+- Creado `contracts/openapi/email-transactional-0.1.3.openapi.yaml` (DRAFT, `approval: null`, supersedes 0.1.2, MINOR): cierra campos de los 11 tipos de R5 y mapa tipo 016 -> plantilla en x-sdd-derived (i)(j)(k). Corrige drift: CARE_ROUTINE_OVERDUE sin `routineName` (016 solo lo admite en CARE_ROUTINE_DONE), `expiresAt` -> `occurredAt`; `username` en todas las NOTIFICATION y NEWS_PUBLISHED; INVITE_EXISTING_USER con `inviteKind` HOUSEHOLD|CO_OWNER.
+- Enum sin cambios (22 tipos; se conserva NEWS_PUBLISHED). Dudas para Neo: cuidador existente sin tipo 016, nombre de hogar/mascota en invitaciones (016 params NONE), nombre NEWS_PUBLISHED. README fila DRAFT. YAML validado con ruby. Sin src/tests/tasks.md/logos, sin firma ni [x].
+
+## 2026-12-11 · R5 desviaciones del keymaker (737ae70): endpoint de Novedades y reserva NEWS_PUBLISHED
+- Creado `contracts/openapi/admin-novedades-notice-0.1.0.openapi.yaml` (DRAFT, `approval: null`): `POST /admin/email/novedades-notice`, solo SUPER_ADMIN; cuerpo {version, headline<=120, confirm}; 200 {sent, cap, capReached, failed}; 400 CONFIRM-REQUIRED (el catalogo lo fija en 400, no 422: se separa de 422 de cuerpo invalido para calzar con el codigo); 401/403/422/503 SENDING-PAUSED; auditoria ADMIN_NEWS_NOTICE_SENT sin PII. Sin step-up (decision para Neo).
+- Creado `email-transactional-0.1.4.openapi.yaml` (DRAFT, PATCH sobre 0.1.3 APPROVED sin editar): (k)(4) corregido y (l) nuevo: NEWS_PUBLISHED usa `notification_email_dispatch`, clave `NEWS_PUBLISHED:<version>`, reserva antes de enviar, at-most-once, para reanudar sin duplicar. Alternativa descartada: tabla propia (migracion PG+SQLite extra para lo mismo que ya resuelve la tabla con purga de 45 dias).
+- README actualizado (2 filas DRAFT). YAML validado con ruby. Sin src/tests/tasks.md/logos, sin firma ni [x].
+
+## 2026-12-11 · T3784 lista de retiro de declaraciones manuales (v46)
+- Creado `claude/lista-retiro-declaraciones-manuales-T3784-2026-12-11.md`: 11 candidatos retirables (solo tipos de `components['schemas']`, alias que conservan el nombre) y 12 no retirables con motivo.
+- Hecho clave: v46 solo difiere de v45 en `api/openapi-types.ts`; no hay validadores ni tipos nuevos que dupliquen. Hallazgo H-T3784-A: `FinderContactItem.note` (contrato 0.2.1: string opcional) vs servidor `note: null` (drift contrato-código) -> N1/N2 no retirables.
+- Sin cambios en src/tests/contratos/generated/tasks.md; los 5 archivos de Neo intactos; sin [x], sin firma, sin push.
+
+## 2026-12-11 · T3692 care-action-photo 0.1.0 DRAFT ajustado para la firma (B1..B4 de Neo)
+- Contrato (sigue DRAFT, `approval: null`): B1 cliente reduce y servidor valida y sanea (sin recomprimir ni libreria, 2 MiB, 64..4096 px, 8 MP); B2a regla de fin = menor entre revocacion/fin del acceso de cuidador (enlace; o acceso de cuenta a la mascota con `care_until`) y creacion + 90 dias, sin fecha solo 90 dias; B2b cuota 10/dia por cuenta o enlace (`ERR-FOT23-DAILY-LIMIT` 429; 409/413/415 no consumen cupo); B3 multipart acotado solo en `POST /care-links/photo`, clave `care/<petId>/photo/<objectId>`.
+- B2d: no se edita `care.openapi.yaml` (012 APPROVED): nuevo `GET /pets/{petId}/care-photos` (metadatos sin URL) en lugar de `hasPhoto`; `hasPhoto` queda pendiente de version futura de `care`. Esquemas de respuesta, 401/404 uniformes, lectura solo dueno/hogar y cuenta que subio (no VIEW_ONLY).
+- B4: orden registro->foto (actionId = id del registro), ventana de adjuntar = `canRevertUntil`; fallo = Reintentar / Marcar sin foto / Cancelar (revierte); texto de retencion de cuenta como `[TEXTO-RAMA]`; sin borrado del dueño (backlog). Texto de T3693 en tasks.md alineado (sin «recompresion»). README fila actualizada. YAML validado con ruby. Sin src/tests/generated/logos, sin firma, sin [x], sin push.
+
+## 2026-12-11 · Commits firmas T3692 y correccion editorial D23-12
+- Commit local ea1868d: YAML care-action-photo 0.1.0 APPROVED (firma de Neo en disco), README y [x] T3692 (puesta por Neo). YAML parsea con ruby. No firme ni marque nada.
+- Commit local de D23-12 en spec.md: «2 MB tras recompresion» -> tope 2 MiB, validacion de cliente (cliente reduce, servidor valida y sanea sin recompresion). Solo editorial. Sin push, sin src/tests/generated.
+
+## 2026-12-11 · Bloque I: definición de «acceso de cuidador» (/rama T3699 ALTA-1, ALTA-2, MEDIA-2..4)
+- Definición única: acceso EFECTIVO (CAREGIVER ACTIVE + mascota asignada al hogar + nivel BASIC_LOG o superior sin care_until vencido), no solo la fila caregiver_access. Razón: computeMyCareAccess (care-permissions.ts:44-50) niega acceso sin membresía y asignación; el contrato (b) dice «acceso de cuidador a esa mascota», no «fila». Escrita en spec.md REQ-FOT23-003 (con «enlace o acceso», MEDIA-4) y nota en README de contratos; YAML APPROVED intacto.
+- ALTA-1 confirmada: ACCOUNT_DELETED revoca enlaces y sus fotos caen al vencimiento de la revocación (recordRevoked). ALTA-2 confirmada: salida/expulsión, desasignación, pérdida de co-propiedad y baja de nivel recalculan purgeAfter de la cuenta cuidadora. Ambas son código (keymaker). MEDIA-2 queda para Neo, recomendación: purgar al deshacer. Sin src/tests, sin firma, sin [x], sin push.
+
+## 2026-12-11 · M-1 (T3716, Bloque J): nota de titular con catalogo en admin-novedades-notice 0.1.0
+- Decision de Neo: documentar, sin cambio funcional. Con catalogo (content/novedades.json) el servidor toma el titular del catalogo e ignora el headline del cuerpo (solo se valida). Nota en contracts/README.md (notas de 0.1.0) y una frase en REQ-INV23-028 del spec.md.
+- YAML APPROVED sin tocar (ruby parsea). Sin src/tests/generated, sin firmas, sin [x], sin push.
+
+## 2026-12-11 — Regla simplificada de la foto de la acción de cuidado (D23-12, orden de Neo)
+- Editados: spec.md (D23-12, REQ-FOT23-003, INV-023-006, EDGE-023-011, SC-023-009), data-model.md (`care_action_photos`), plan.md (privacidad), contracts/README.md (nota de retención, YAML 0.1.0 intacto), tasks.md (nota en Bloque I, nada marcado).
+- Regla: sin purga ni 90 días; visible para dueño y quien la subió; sin EXIF. Requiere nueva firma de Neo del contrato.
+- Contradicciones reportadas a Morpheus (ver respuesta). Sin tocar src/, tests/ ni push.
+
+### 2026-12-11 — Architect: D23-27 correo cifrado visible + care-action-photo 0.2.0 sin geografia
+- email-invitations-0.2.0 DRAFT creado (firma pendiente Neo); spec D23-27, REQ-INV23-005/010, INV-023-003/004 anotados; data-model, README, tasks nota Bloque I alineados. Sin src/tests/commit.
+
+### 2026-12-13 — Architect: TEST_ACCOUNT y reserva de username 30 días (orden de Neo vía Morpheus)
+- admin-users-0.1.3 DRAFT creado (enum + TEST_ACCOUNT, reserva 30 d, filas históricas múltiples; firma pendiente de Neo, T3831). spec (D23-05 b/c, REQ-USR23-008/013, EDGE-023-017), data-model, plan y tasks (T3586 reescrita; T3830-T3833 nuevas) editados con reemplazos acotados. Acta: claude/diseno-motivo-baja-reserva-username-2026-12-13.md. Migración propuesta PG 0077 / SQLite 0081. Sin src/tests/commit.
+
+### 2026-12-13 — Architect: verificación de correo bajo demanda y copy «Olvidé mi contraseña» (órdenes 1 y 4 de Neo vía Morpheus)
+- account-email-verification-0.1.0 DRAFT (POST /account/email/verification, sesión+CSRF, 202 uniforme, InvitationIpLimiter + enfriamiento 60 s) y auth-password-reset-0.1.1 DRAFT (solo copy). spec (REQ-AUT23-010 enmendado, REQ-AUT23-015, EDGE-023-031, SC-023-015), tasks (T3834-T3838), plan y README editados con reemplazos acotados. MEDIA-2 no se reabre. Firmas pendientes: T3834, T3838 (y T3831). Acta: claude/diseno-verificacion-bajo-demanda-copy-2026-12-13.md. Sin commit.
+
+### 2026-12-13 — Architect: deletionReason en admin-users-0.1.3 DRAFT
+- Anadido `deletionReason` nullable a AdminUserSummary (enum = deactivateUser.reason + null); (b)/(d) y change_note actualizados; README del contrato al dia. YAML parsea. Sin commit. Pendiente firma de Neo (T3831).

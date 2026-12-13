@@ -80,3 +80,25 @@
 - CC-L-T2230: dictamen T2204 (`lock-016-dictamen-2026-11-30.md`) VIGENTE en lo estructural: `resolveBySource` por `source_id` (sin ancla, EDGE-025), `actor_user_id` SET NULL, coherencia petName⇔pet_id en dominio, política de texto y tope de 7 dígitos (EDGE-034), `CHIP_CLAIM`/disputas sin `actorLabel` (EDGE-015/016). UoW PG con `pg_advisory_xact_lock` global y SQLite `BEGIN IMMEDIATE` (EDGE-021/038, carreras). Emisor aún no existe: la cobertura de carreras queda condicionada a T2232/T2233.
 - H-L-T2230 (MEDIA, Caso B): `CARE_ROUTINE_DONE` conserva `routineName` obligatorio (spec tabla de params línea 128, dominio `notification-policy.ts:88`), pero REQ-EMI16-003 dice «sin nombre de rutina» (Q16-08 = B). El JSON schema limita R a rutinas no medicación sin regla de emisor en la prosa. Posible fuga de medicación si el emisor clasifica mal.
 - Pendientes verificables (no bloquean): constantes `NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS`, `NOTIFICATION_PURGE_BATCH`, `NOTIFICATION_SWEEP_STEP_BUDGET_MS` aún no declaradas (EDGE-032, T2234/T2281); substitución «Un miembro de tu Tipi» (EDGE-028) no implementada. Sin ediciones, sin [x], sin commit.
+
+## 2026-12-02 — Lock 018 Fase 0 (gate antes de codear, solo lectura)
+- Revisados spec 018 (EDGE-018-001..006), tasks T2500..T2597, plan ADR-018-03/05/06/07, research; código: origin-verify.ts, app.ts:98, app-config.ts:575, deploy-argos.yml:205-340, infraestructura.yml:108-117, secret_manager.tf:194-230, cloud_run.tf:40-44, limitadores HTTP en memoria, scene-run-use-case.ts:281, scene-global-quota.ts.
+- Hallazgos: H-1 ALTA rollout X-Origin-Verify (orden de despliegue sin tarea); H-2 ALTA deploy-argos.yml fail-open aunque app sea fail-closed; H-3 ALTA límites en memoria ×2 y XFF con entrada directa; H-4 ALTA concurrencia de cuota de escenas sin prueba; H-5 A VERIFICAR limitador de POST /api/auth/login no localizado; H-6..H-11 MEDIA/BAJA.
+- EDGE 001..006 cubiertos salvo prosa de "no relajar aserciones"; 9 EDGE propuestos (007..015) con 9 tareas T-NEW-01..09 sin asignar ID definitivo.
+- Acta: claude/lock-018-fase0-2026-12-02.md. Sin ediciones de código, specs ni contratos; sin [x]; sin commit ni push.
+# Bitácora de /lock (Commander Lock)
+
+- 2026-12-11 lock: T3635 auditoría de casos límite de invitaciones (rango 362a759..b23b30a). Lectura de use-cases, repositorios PG, registro, verificación, purga y Google. Sin cambios en src/, tests/ ni contratos; sin suites.
+- 2026-12-11 lock: H-01 ALTA: el reenvío (email-invitation-use-cases.ts:217-235) revive invitaciones vencidas y no aplica el tope de activas (sí lo aplica el envío, línea 179).
+- 2026-12-11 lock: H-02..H-05 MEDIA (fail-open de verificación sin remitente, purga por created_at, pausa que no cubre verificación, titular único con invitación de 7 días desde el alta); H-06..H-10 BAJA/INFO.
+- 2026-12-11 lock: Casos 1, 2, 3, 5, 6 y 9 cubiertos con evidencia de código; 4, 7 y 8 con hallazgos. Informe en claude/informe-lock-T3635-bloque-f-2026-12-11.md (commit local solo del informe).
+
+## 2026-12-11 — T3770 [AUDIT] casos límite R5 (lock, solo lectura, sin [x])
+- Revisados 3cf297d, cbcc256 y 42769e5 con evidencia de archivo y línea: dispatch (sin correo verificado, cuenta en baja, dedupe 016 y ventana, enlace revocado fail-cerrado), Novedades (tope, reanudación NEWS_PUBLISHED, supresión MARKETING, cabecera de baja) y C-1.
+- Hallazgos: CRIT 0, ALTA 0, MEDIA 5 (M-01 pausa no respetada a mitad de envío; M-02 dedupe de rutinas por hora y no por día, contradice el comentario; M-03 reserva de Novedades purgada a los 45 días; M-04 corte silencioso por tope de escaneo; M-05 sin ruta HTTP), BAJA 3, INFO 9.
+- Acta: claude/informe-lock-T3770-r5-2026-12-11.md. Commit local solo del informe; sin push, sin [x], sin tocar src/tests/contracts/logos.json.
+
+## 2026-12-11 — T3676 [AUDIT] casos límite carné digital Bloque H (lock, solo lectura, sin [x])
+- Revisados 408bfd2, fcd10b2 y 6384e96: pet-card-view, pet-card-render, PetCardDownload, cableado en PetsPage/PetDashboard/EmergencyCard y suites t3674.
+- Hallazgos: CRIT 0, ALTA 0, MEDIA 4 (M-01 foto por red sin reintento real y sin tiempo límite; M-02 QR obsoleto en PNG tras desactivar; M-03 nombre largo sin tope vertical, solapa filas y QR; M-04 READER excluido sin decisión registrada), BAJA 5, INFO 13.
+- Acta: claude/informe-lock-T3676-bloque-h-2026-12-11.md. Sin cambios en src/tests/contratos; sin [x], sin push.

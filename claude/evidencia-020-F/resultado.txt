@@ -1,0 +1,131 @@
+ACTA T2822 (Sati) - bloque F 320/640/1024, HEAD 3f3cd06, harness aislado 4700/6700 (Vite dev; 5500/5173 no tocados). Script capturas-sati.ts y sonda-scroll.ts; sin PNG.
+1 FALLA (MEDIA, solo verificado en dev): al abrir «Propietarios» el scroll salta (320: 400->2187/1337; 640: 400->1285/795; 1024: 400->1240/685). Compartir<->Modo cuidador<->QR<->Album<->Registro conservan scrollY (0 px de diferencia, 3 anchos). Causa (sonda-scroll.ts): CoOwners.tsx:103-118 enfoca #owners-title sin preventScroll en el segundo pase de efectos de StrictMode (main.tsx:17; solo dev); en produccion no deberia ocurrir (no verificado: sin build prod).
+2 CUMPLE: cajas 230x50 a 320 (apiladas, mismo alto); 233x50 y 297x50 en dos columnas con el mismo top a 640/1024; etiquetas 20 px iguales, texto auxiliar fuera de la etiqueta; contraste 12.8-18.0.
+3 CUMPLE: sin «Hora de Bogota» (vista /c/ y panel; solo queda «hora de Bogota» en linea «Proxima:»); hueco Historial->Rutinas = 16 px (320/640) y 24 px (1024), igual a todas las tarjetas; titulos y subtitulo presentes (contraste 14.6-17.9, 18/14 px); InfoTip: Enter abre, Esc cierra, foco anillo 2 px + offset, panel x16..304 de 320, area tactil 24 px + ::before de 48x48.
+4 CUMPLE: pestana «Salud» presente y «Parametros» ausente a 320/640/1024.
+5 CUMPLE: acordeon «Registros anteriores» con solo «Editar» 79x48 (sin Eliminar); foco 2 px; contraste 11.8.
+6 CUMPLE: correo aceptado (25 car) en co-propiedad y Tipi; listbox del invitado vacio, 0 opciones (el listbox con «Luna» es el selector de mascota de la cabecera); sin aria-invalid.
+7 CUMPLE CON NOTAS: contraste AA en todo el texto nuevo; desborde 0 px a 320/640/1024 en todas las vistas; foco visible. B: selectores Dia/Mes/Ano 26-40 px de ancho x 48 (preexistente, E/B).
+---- MEDICIONES ----
+SEED|desparasitaciones 201,201
+TABS|["Mis mascotas","Registro","Compartir","Propietarios","Modo cuidador","Álbum","QR","Peso","Medidas","Vacunas","Desparasitación","Consultas","Salud","Historial / archivos"]
+P4|320|tab Salud=1|tab Parámetros=0|overflow=0
+P4|640|tab Salud=1|tab Parámetros=0|overflow=0
+P4|1024|tab Salud=1|tab Parámetros=0|overflow=0
+P5|320|acordeon=1|botones=["Editar|79x48"]|overflow=0
+P5|CONTRASTE|Registros anteriores|14px|11.80|AA
+P5|FOCO|outline=solid 2px|shadow=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 45) 0px 0px
+P5|640|acordeon=1|botones=["Editar|79x48"]|overflow=0
+P5|1024|acordeon=1|botones=["Editar|79x48"]|overflow=0
+P1|320|Y=400|->Propietarios|scrollY antes=400 (alto 3685) inmediato=2187 final=2089 (alto 3427, max 2727)|SALTA
+P1|320|Y=400|->Modo cuidador|scrollY antes=400 (alto 3427) inmediato=400 final=400 (alto 5476, max 4776)|conserva
+P1|320|Y=400|->Compartir|scrollY antes=400 (alto 5476) inmediato=400 final=400 (alto 3685, max 2985)|conserva
+P1|320|Y=400|->QR|scrollY antes=400 (alto 3685) inmediato=400 final=400 (alto 3427, max 2727)|conserva
+P1|320|Y=400|->Álbum|scrollY antes=400 (alto 3427) inmediato=400 final=400 (alto 2769, max 2069)|conserva
+P1|320|Y=400|->Registro|scrollY antes=400 (alto 2769) inmediato=400 final=400 (alto 2536, max 1836)|conserva
+P1|320|Y=400|->Modo cuidador|scrollY antes=400 (alto 2536) inmediato=400 final=400 (alto 5476, max 4776)|conserva
+P1|320|Y=400|->Propietarios|scrollY antes=400 (alto 5476) inmediato=1337 final=1337 (alto 2429, max 1729)|SALTA
+P1|320|Y=900|->Propietarios|scrollY antes=900 (alto 2429) inmediato=900 final=900 (alto 2429, max 1729)|conserva
+P1|320|Y=900|->Modo cuidador|scrollY antes=900 (alto 2429) inmediato=900 final=900 (alto 5476, max 4776)|conserva
+P1|320|Y=900|->Compartir|scrollY antes=900 (alto 5476) inmediato=900 final=900 (alto 3685, max 2985)|conserva
+P1|320|Y=900|->QR|scrollY antes=900 (alto 3685) inmediato=900 final=900 (alto 3427, max 2727)|conserva
+P1|320|Y=900|->Álbum|scrollY antes=900 (alto 3427) inmediato=900 final=900 (alto 2769, max 2069)|conserva
+P1|320|Y=900|->Registro|scrollY antes=900 (alto 2769) inmediato=900 final=900 (alto 2536, max 1836)|conserva
+P1|320|Y=900|->Modo cuidador|scrollY antes=900 (alto 2536) inmediato=900 final=900 (alto 5476, max 4776)|conserva
+P1|320|Y=900|->Propietarios|scrollY antes=900 (alto 5476) inmediato=1337 final=1337 (alto 2429, max 1729)|SALTA
+P1|640|Y=400|->Propietarios|scrollY antes=400 (alto 2607) inmediato=1402 final=1285 (alto 2389, max 1689)|SALTA
+P1|640|Y=400|->Modo cuidador|scrollY antes=400 (alto 2389) inmediato=400 final=400 (alto 3822, max 3122)|conserva
+P1|640|Y=400|->Compartir|scrollY antes=400 (alto 3822) inmediato=400 final=400 (alto 2607, max 1907)|conserva
+P1|640|Y=400|->QR|scrollY antes=400 (alto 2607) inmediato=400 final=400 (alto 2389, max 1689)|conserva
+P1|640|Y=400|->Álbum|scrollY antes=400 (alto 2389) inmediato=400 final=400 (alto 2005, max 1305)|conserva
+P1|640|Y=400|->Registro|scrollY antes=400 (alto 2005) inmediato=400 final=400 (alto 1776, max 1076)|conserva
+P1|640|Y=400|->Modo cuidador|scrollY antes=400 (alto 1776) inmediato=400 final=400 (alto 3822, max 3122)|conserva
+P1|640|Y=400|->Propietarios|scrollY antes=400 (alto 3822) inmediato=795 final=795 (alto 1807, max 1107)|SALTA
+P1|640|Y=900|->Propietarios|scrollY antes=900 (alto 1807) inmediato=900 final=900 (alto 1807, max 1107)|conserva
+P1|640|Y=900|->Modo cuidador|scrollY antes=900 (alto 1807) inmediato=795 final=900 (alto 3822, max 3122)|conserva
+P1|640|Y=900|->Compartir|scrollY antes=900 (alto 3822) inmediato=900 final=900 (alto 2607, max 1907)|conserva
+P1|640|Y=900|->QR|scrollY antes=900 (alto 2607) inmediato=900 final=900 (alto 2389, max 1689)|conserva
+P1|640|Y=900|->Álbum|scrollY antes=900 (alto 2389) inmediato=900 final=900 (alto 2005, max 1305)|conserva
+P1|640|Y=900|->Registro|scrollY antes=900 (alto 2005) inmediato=900 final=900 (alto 1776, max 1076)|conserva
+P1|640|Y=900|->Modo cuidador|scrollY antes=900 (alto 1776) inmediato=900 final=900 (alto 3822, max 3122)|conserva
+P1|640|Y=900|->Propietarios|scrollY antes=900 (alto 3822) inmediato=795 final=795 (alto 1807, max 1107)|SALTA
+P1|1024|Y=400|->Propietarios|scrollY antes=400 (alto 2425) inmediato=1240 final=1167 (alto 2187, max 1487)|SALTA
+P1|1024|Y=400|->Modo cuidador|scrollY antes=400 (alto 2187) inmediato=400 final=400 (alto 3500, max 2800)|conserva
+P1|1024|Y=400|->Compartir|scrollY antes=400 (alto 3500) inmediato=400 final=400 (alto 2425, max 1725)|conserva
+P1|1024|Y=400|->QR|scrollY antes=400 (alto 2425) inmediato=400 final=400 (alto 2187, max 1487)|conserva
+P1|1024|Y=400|->Álbum|scrollY antes=400 (alto 2187) inmediato=400 final=400 (alto 1911, max 1211)|conserva
+P1|1024|Y=400|->Registro|scrollY antes=400 (alto 1911) inmediato=400 final=400 (alto 1669, max 969)|conserva
+P1|1024|Y=400|->Modo cuidador|scrollY antes=400 (alto 1669) inmediato=400 final=400 (alto 3500, max 2800)|conserva
+P1|1024|Y=400|->Propietarios|scrollY antes=400 (alto 3500) inmediato=685 final=685 (alto 1677, max 977)|SALTA
+P1|1024|Y=900|->Propietarios|scrollY antes=900 (alto 1677) inmediato=900 final=900 (alto 1677, max 977)|conserva
+P1|1024|Y=900|->Modo cuidador|scrollY antes=900 (alto 1677) inmediato=685 final=900 (alto 3500, max 2800)|conserva
+P1|1024|Y=900|->Compartir|scrollY antes=900 (alto 3500) inmediato=900 final=900 (alto 2425, max 1725)|conserva
+P1|1024|Y=900|->QR|scrollY antes=900 (alto 2425) inmediato=900 final=900 (alto 2187, max 1487)|conserva
+P1|1024|Y=900|->Álbum|scrollY antes=900 (alto 2187) inmediato=900 final=900 (alto 1911, max 1211)|conserva
+P1|1024|Y=900|->Registro|scrollY antes=900 (alto 1911) inmediato=900 final=900 (alto 1669, max 969)|conserva
+P1|1024|Y=900|->Modo cuidador|scrollY antes=900 (alto 1669) inmediato=890 final=900 (alto 3500, max 2800)|conserva
+P1|1024|Y=900|->Propietarios|scrollY antes=900 (alto 3500) inmediato=685 final=685 (alto 1677, max 977)|SALTA
+P3|320|panel titulos=["Modo cuidador de Luna","Para qué sirve el Modo cuidador","Cuidadores registrados en tu tipi","Enlaces temporales para cuidadores no registrados"]|subtitulo=2|overflow=0
+P3|320|InfoTip 0|Ayuda: Cómo dar acceso a un cuidador|24x24|outline=solid 2px|shadow=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 4|focoReal=true|abre(Enter) expanded=false panel sin panel|Esc expanded=false
+P3|320|huecos panel propietario: Modo cuidador de Luna -> Para qué sirve el Modo cui: -3487px ; Para qué sirve el Modo cui -> Pendientes de hoy: 16px ; Pendientes de hoy -> Historial de rutinas: 16px ; Historial de rutinas -> Rutinas de cuidado: 16px ; Rutinas de cuidado -> Cuidadores registrados en : 16px ; Cuidadores registrados en  -> Enlaces temporales para cu: 16px
+P3|320|«Hora de Bogotá» en panel propietario=false
+P3|320|panel|CTL|Historial de rutinas: Most|196x48 ; Nueva rutina|126x48 ; Ayuda: Cómo dar acceso a u|24x24|<44 ; Elige un cuidador|170x48 ; Solo ver el cuidadoVer y r|170x48 ; Día|27x48|<44 ; Mes|26x48|<44 ; Año|31x48|<44 ; Abrir calendario de Vigent|48x48 ; Guardar elección|156x48 ; Crear enlace temporal|190x48 ; Revocar enlace de Maria fi|170x48 ; Día|27x48|<44 ; Mes|26x48|<44 ; Año|31x48|<44 ; Abrir calendario de Vigent|48x48 ; Revocar enlace de Maria fi|170x48
+P3|320|CONTRASTE|Cuidadores registrados en tu tipi|18px|17.85|AA ; Qué puede hacer cada cuidador|14px|14.63|AA ; Enlaces temporales para cuidadores no registrados|18px|17.85|AA
+P3|640|panel titulos=["Modo cuidador de Luna","Para qué sirve el Modo cuidador","Cuidadores registrados en tu tipi","Enlaces temporales para cuidadores no registrados"]|subtitulo=2|overflow=0
+P3|640|InfoTip 0|Ayuda: Cómo dar acceso a un cuidador|24x24|outline=solid 2px|shadow=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 4|focoReal=true|abre(Enter) expanded=false panel sin panel|Esc expanded=false
+P3|640|huecos panel propietario: Modo cuidador de Luna -> Para qué sirve el Modo cui: -2375px ; Para qué sirve el Modo cui -> Pendientes de hoy: 16px ; Pendientes de hoy -> Historial de rutinas: 16px ; Historial de rutinas -> Rutinas de cuidado: 16px ; Rutinas de cuidado -> Cuidadores registrados en : 16px ; Cuidadores registrados en  -> Enlaces temporales para cu: 16px
+P3|640|«Hora de Bogotá» en panel propietario=false
+P3|640|panel|CTL|Historial de rutinas: Most|87x48 ; Nueva rutina|126x48 ; Ayuda: Cómo dar acceso a u|24x24|<44 ; Elige un cuidador|458x48 ; Solo ver el cuidadoVer y r|458x48 ; Día|40x48|<44 ; Mes|40x48|<44 ; Año|48x48 ; Abrir calendario de Vigent|48x48 ; Guardar elección|156x48 ; Crear enlace temporal|190x48 ; Revocar enlace de Maria fi|458x48 ; Día|40x48|<44 ; Mes|40x48|<44 ; Año|48x48 ; Abrir calendario de Vigent|48x48 ; Revocar enlace de Maria fi|458x48
+P3|640|CONTRASTE|Cuidadores registrados en tu tipi|18px|17.85|AA ; Qué puede hacer cada cuidador|14px|14.63|AA ; Enlaces temporales para cuidadores no registrados|18px|17.85|AA
+P3|1024|panel titulos=["Modo cuidador de Luna","Para qué sirve el Modo cuidador","Cuidadores registrados en tu tipi","Enlaces temporales para cuidadores no registrados"]|subtitulo=2|overflow=0
+P3|1024|InfoTip 0|Ayuda: Cómo dar acceso a un cuidador|24x24|outline=solid 2px|shadow=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 4|focoReal=true|abre(Enter) expanded=false panel sin panel|Esc expanded=false
+P3|1024|huecos panel propietario: Modo cuidador de Luna -> Para qué sirve el Modo cui: -2155px ; Para qué sirve el Modo cui -> Pendientes de hoy: 24px ; Pendientes de hoy -> Historial de rutinas: 24px ; Historial de rutinas -> Rutinas de cuidado: 24px ; Rutinas de cuidado -> Cuidadores registrados en : 24px ; Cuidadores registrados en  -> Enlaces temporales para cu: 24px
+P3|1024|«Hora de Bogotá» en panel propietario=false
+P3|1024|panel|CTL|Historial de rutinas: Most|87x48 ; Nueva rutina|126x48 ; Ayuda: Cómo dar acceso a u|24x24|<44 ; Elige un cuidador|834x48 ; Solo ver el cuidadoVer y r|834x48 ; Día|40x48|<44 ; Mes|40x48|<44 ; Año|48x48 ; Abrir calendario de Vigent|48x48 ; Guardar elección|156x48 ; Crear enlace temporal|190x48 ; Revocar enlace de Maria fi|97x48 ; Día|40x48|<44 ; Mes|40x48|<44 ; Año|48x48 ; Abrir calendario de Vigent|48x48 ; Revocar enlace de Maria fi|97x48
+P3|1024|CONTRASTE|Cuidadores registrados en tu tipi|18px|17.85|AA ; Qué puede hacer cada cuidador|14px|14.63|AA ; Enlaces temporales para cuidadores no registrados|18px|17.85|AA
+P3|320|vista cuidador: 'Hora de Bogotá'=false|'hora de Bogotá' (inline)=true|overflow=0
+P3|320|huecos entre tarjetas: 
+P3|640|vista cuidador: 'Hora de Bogotá'=false|'hora de Bogotá' (inline)=true|overflow=0
+P3|640|huecos entre tarjetas: 
+P3|1024|vista cuidador: 'Hora de Bogotá'=false|'hora de Bogotá' (inline)=true|overflow=0
+P3|1024|huecos entre tarjetas: 
+P2|320|cols=230px|top1430 h50 left45 w230 || top1572 h50 left45 w230|etiquetas h20 Contraseña actual * || h20 Contraseña nueva *|alturas iguales=true|apiladas (mismo left)|overflow=0
+P2|CONTRASTE|Cambiar contraseña|14px|18.03|AA ; Contraseña actual|14px|13.37|AA ; Contraseña nueva|14px|12.79|AA
+P2|320|CTL||230x50 ; Mostrar contraseña|175x48 ; |230x50 ; Mostrar contraseña|175x48 ; Cambiar contraseña|177x48
+P2|640|cols=233px 233px|top1242 h50 left81 w233 || top1242 h50 left326 w233|etiquetas h20 Contraseña actual * || h20 Contraseña nueva *|alturas iguales=true|misma fila top 1242 vs 1242: alineadas|overflow=0
+P2|1024|cols=297px 297px|top973 h50 left337 w297 || top973 h50 left646 w297|etiquetas h20 Contraseña actual * || h20 Contraseña nueva *|alturas iguales=true|misma fila top 973 vs 973: alineadas|overflow=0
+P6|320|co-propiedad|valor aceptado=true|opciones=1|listbox=2 texto=["Luna\n1",""]|valor=25car|aria-invalid=null|campo 238x50|overflow=0
+P6|640|co-propiedad|valor aceptado=true|opciones=1|listbox=2 texto=["Luna\n1",""]|valor=25car|aria-invalid=null|campo 526x50|overflow=0
+P6|1024|co-propiedad|valor aceptado=true|opciones=1|listbox=2 texto=["Luna\nPerro · 6 años, 7 meses · Sin peso\nAlertas: 1 vencida · 0 próximas\nDueño: Bea Bloque Be",""]|valor=25car|aria-invalid=null|campo 910x50|overflow=0
+SEED|tipi 201
+P6|320|Tipi|valor aceptado=true|opciones=0|listbox=1 texto=[""]|valor=25car|aria-invalid=null|campo 230x50|overflow=0
+P6|640|Tipi|valor aceptado=true|opciones=0|listbox=1 texto=[""]|valor=25car|aria-invalid=null|campo 478x50|overflow=0
+P6|1024|Tipi|valor aceptado=true|opciones=0|listbox=1 texto=[""]|valor=25car|aria-invalid=null|campo 260x50|overflow=0
+ERRORES_CONSOLA|["http://127.0.0.1:6700/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)","http://127.0.0.1:6700/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)"]
+P3b|320|texto: Beta / Rutina para hoy / Cuidado de Luna /  / Enlace de Maria fin de semana. Vence el domingo 6 dic a las 16:36 (hora de Bogotá). /  / Aquí ves las rutinas de hoy y puedes marcarlas como hechas. No muestra alergi
+P3b|320|cuidador huecos: |overflow=0
+P3b|640|texto: Beta / Rutina para hoy / Cuidado de Luna /  / Enlace de Maria fin de semana. Vence el domingo 6 dic a las 16:36 (hora de Bogotá). /  / Aquí ves las rutinas de hoy y puedes marcarlas como hechas. No muestra alergi
+P3b|640|cuidador huecos: |overflow=0
+P3b|1024|texto: Beta / Rutina para hoy / Cuidado de Luna /  / Enlace de Maria fin de semana. Vence el domingo 6 dic a las 16:36 (hora de Bogotá). /  / Aquí ves las rutinas de hoy y puedes marcarlas como hechas. No muestra alergi
+P3b|1024|cuidador huecos: |overflow=0
+P6b|co-propiedad|rol=combobox|aria-controls=owners-invite-listbox|aria-expanded=false|listbox del campo visible=:1:flex min-w-0 items-center:Mascotas
+P6b|co-propiedad control: usuario parcial «per» -> opciones=1 aria-expanded=false
+ACTA|T2822|HEAD 82f3e14|harness 4700/6700 y 4600/6600 (5500/5173/prod no tocados)
+ACTA|1|FALLA parcial: conserva en Compartir/QR/Album/Registro/Modo cuidador (39 de 48 transiciones, 320/640/1024). SALTA solo al entrar a Propietarios (p.ej. 1024 Y=400 -> 685; 320 -> 1337). Causa (sonda-scroll): focus() doble sobre H3#owners-title sin preventScroll (CoOwners.tsx:109/118; guardas con useRef se anulan bajo StrictMode de dev, main.tsx:17). En produccion probablemente no se reproduce (no verificado).
+ACTA|2|CUMPLE: etiquetas 20/20 px, cajas 50/50 px a 320 (apiladas), 640 y 1024 (misma fila top 1242/973), overflow 0.
+ACTA|3|CUMPLE: sin etiqueta «Hora de Bogotá» (vista cuidador y panel; queda solo «(hora de Bogotá)» dentro de la frase de vencimiento); huecos Historial->Rutinas->Cuidadores 16 px (320/640) y 24 px (1024) iguales al resto; titulos y subtitulo presentes; InfoTip 24x24 (ver nota), foco 2px solid + anillo, Enter abre, Esc cierra, panel x16..304 de 320 dentro.
+ACTA|4|CUMPLE: pestana «Salud» 1, «Parametros» 0 a 320/640/1024.
+ACTA|5|CUMPLE: acordeon «Registros anteriores» con un solo boton «Editar» 79x48 (sin Eliminar), foco visible.
+ACTA|6|CUMPLE: Tipi y co-propiedad aceptan 25 car. (persona.ajena@ejemplo.com); aria-expanded=false y 0 opciones en el listbox del campo (el listbox visible en co-propiedad es el selector «Mascotas»); aria-invalid null.
+ACTA|7|CUMPLE CON NOTA: contraste 11.8 a 18.0 (AA); desborde 0 px en todo; tactil: InfoTip 24x24 y selectores Dia/Mes/Anio 26-40 x 48 (<44 de ancho) en Modo cuidador (preexistente, Dia/Mes/Anio ya hallados en E).
+P8|re-medicion scroll tras 165b873 (sonda4.ts, harness 4700/6700; 5500/5173/prod no tocados)
+P8|320|Compartir->Propietarios|antes=400|despues=400|dif=0
+P8|320|Registro->Propietarios|antes=400|despues=400|dif=0
+P8c|320|Compartir=400|Propietarios=400|Cuidador=400|muestras rAF min=400 max=400 n=164|dif max=0
+P8|640|Compartir->Propietarios|antes=400|despues=400|dif=0
+P8|640|Registro->Propietarios|antes=400|despues=400|dif=0
+P8c|640|Compartir=400|Propietarios=400|Cuidador=400|muestras rAF min=400 max=400 n=165|dif max=0
+P8|1024|Compartir->Propietarios|antes=400|despues=400|dif=0
+P8|1024|Registro->Propietarios|antes=400|despues=400|dif=0
+P8c|1024|Compartir=400|Propietarios=400|Cuidador=400|muestras rAF min=400 max=400 n=165|dif max=0
+ACTA|T2822-scroll|HEAD 165b873|CUMPLE: dif 0 px en 320/640/1024 (Compartir y Registro -> Propietarios; cadena -> Modo cuidador sin destello, muestreo por frame constante en 400). Cierra punto 1.

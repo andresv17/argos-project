@@ -15,8 +15,15 @@ export function sqliteAiUsageRepository(db: SqliteDatabase): AiUsageRepository {
   const release = db.prepare('UPDATE ai_usage SET count = count - 1 WHERE scope = ? AND subject_key = ? AND day = ? AND kind = ? AND count > 0');
   const cost = db.prepare("UPDATE ai_usage SET count = count + 1, cost_micros = cost_micros + ? WHERE scope = 'COST' AND subject_key = ? AND day = ? AND kind = 'CALL'");
   const month = db.prepare<[string, string], { total: number | null }>("SELECT SUM(cost_micros) AS total FROM ai_usage WHERE scope = 'COST' AND day >= ? AND day < ?");
-  const removeOwner = db.prepare("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key IN (?, 'sug:' || ?)");
+  const monthOwner = db.prepare<[string, string, string], { total: number | null }>("SELECT SUM(count) AS total FROM ai_usage WHERE scope = 'OWNER' AND kind = 'CALL' AND subject_key = ? AND day >= ? AND day < ?");
+  const removeOwner = db.prepare("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key IN (?, 'sug:' || ?, 'win:' || ?, 'sm:' || ?)");
+  const resetOwner = db.prepare("DELETE FROM ai_usage WHERE scope = 'OWNER' AND subject_key = ? AND day >= ?");
+  const setCount = db.prepare('UPDATE ai_usage SET count = ? WHERE scope = ? AND subject_key = ? AND day = ? AND kind = ?');
   const purge = db.prepare('DELETE FROM ai_usage WHERE day < ?');
+  const linkEnsure = db.prepare('INSERT INTO share_link_ai_usage (link_id, count) VALUES (?, 0) ON CONFLICT (link_id) DO NOTHING');
+  const linkBump = db.prepare('UPDATE share_link_ai_usage SET count = count + 1 WHERE link_id = ? AND count < ?');
+  const linkRelease = db.prepare('UPDATE share_link_ai_usage SET count = count - 1 WHERE link_id = ? AND count > 0');
+  const linkSelect = db.prepare<[string], { count: number }>('SELECT count FROM share_link_ai_usage WHERE link_id = ?');
   return {
     async used(k) {
       return select.get(k.scope, k.subjectKey, k.day, k.kind)?.count ?? 0;
@@ -35,8 +42,28 @@ export function sqliteAiUsageRepository(db: SqliteDatabase): AiUsageRepository {
     async costOfMonth(m) {
       return month.get(`${m}-01`, `${m}-32`)?.total ?? 0;
     },
+    async usedInMonth(userId, m) {
+      return monthOwner.get(userId, `${m}-01`, `${m}-32`)?.total ?? 0;
+    },
     async deleteOwner(userId) {
-      return removeOwner.run(userId, userId).changes;
+      return removeOwner.run(userId, userId, userId, userId).changes;
+    },
+    async resetOwner(subjectKey, fromDay) {
+      return resetOwner.run(subjectKey, fromDay).changes;
+    },
+    async setCount(k, count) {
+      ensure.run(k.scope, k.subjectKey, k.day, k.kind);
+      setCount.run(Math.max(Math.floor(count), 0), k.scope, k.subjectKey, k.day, k.kind);
+    },
+    async consumeLinkTotal(linkId, max) {
+      linkEnsure.run(linkId);
+      return linkBump.run(linkId, max).changes === 1;
+    },
+    async releaseLinkTotal(linkId) {
+      linkRelease.run(linkId);
+    },
+    async usedLinkTotal(linkId) {
+      return linkSelect.get(linkId)?.count ?? 0;
     },
     async purgeBefore(day) {
       return purge.run(day).changes;

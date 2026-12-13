@@ -9,7 +9,8 @@
 import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE, createApiClient } from '../../generated/api/client.ts';
 import type { components } from '../../generated/api/openapi-types.ts';
 import { CLIENT_REJECTED_CODE, CLIENT_UNAVAILABLE_CODE, REJECTED_MESSAGE, UNAVAILABLE_MESSAGE, catalogText, isCatalogCode, type ErrorCode } from './error-translator.ts';
-import { ERROR_CATALOG } from '../../generated/v42/errors/error-codes.ts';
+import { ERROR_CATALOG, type ErrorCode as ErrorCodeV46 } from '../../generated/v46/errors/error-codes.ts';
+import { createApiClient as createAccountApiClient } from '../../generated/v46/api/client.ts';
 import { notifyActivity } from './activity.ts';
 import { businessRuleMessage, humanSchemaMessage } from './schema-messages.ts';
 
@@ -18,6 +19,13 @@ export type ApiClient = ReturnType<typeof createApiClient>;
 
 export function createWebApi(baseUrl = '/api'): ApiClient {
   return createApiClient(baseUrl);
+}
+
+/** 023 (T3820): cliente tipado de `auth-registration` 0.4.0 (`src/generated/v46`) para `PUT /account/primary-email` y `PUT /account/birth-date`; misma cabecera CSRF. La sesión sigue tipada por `ApiClient` (002). */
+export type AccountApi = ReturnType<typeof createAccountApiClient>;
+
+export function createAccountApi(baseUrl = '/api'): AccountApi {
+  return createAccountApiClient(baseUrl);
 }
 
 /** Transporte HTTP crudo de la SPA: recibe la ruta bajo `baseUrl` y devuelve la `Response` (también en 4xx/5xx; un fallo de red lanza). */
@@ -64,6 +72,9 @@ export const RECORD_CONFLICT_CODE = 'ERR-REC-CONFLICT';
 export const RECORD_CONFLICT_MESSAGE = 'El registro cambió; recarga y vuelve a intentarlo.';
 
 /** Código del 409 «microchip registrado por otra cuenta» (012, REQ-CHP12-001): tampoco está en el catálogo 002 de la SPA; abre el diálogo de tres salidas. @implements REQ-CHP12-001 */
+/** 023 (T3803, T3818, REQ-AUT23-009): el código viene del catálogo `v45` (tipado con su `ErrorCode`); el texto visible es su `detailTemplate` (catálogo 0.2.1 APPROVED, T3823, con tilde). */
+export const EMAIL_IN_USE_CODE: ErrorCodeV46 = 'ERR-AUTH23-EMAIL-IN-USE';
+export const EMAIL_IN_USE_MESSAGE: string = ERROR_CATALOG['ERR-AUTH23-EMAIL-IN-USE'].detailTemplate;
 export const MICROCHIP_REGISTERED_CODE = 'ERR-CHP12-MICROCHIP-REGISTERED';
 export const MICROCHIP_REGISTERED_MESSAGE = 'Ese número de microchip no se puede usar en este registro. Revisa que esté bien escrito o elige una de las opciones.';
 export const isMicrochipRegistered = (error: unknown): boolean => error instanceof ApiProblem && error.problem.code === MICROCHIP_REGISTERED_CODE;
@@ -109,6 +120,7 @@ export function toProblem(error: unknown, status?: number): ProblemDetails {
 export function problemMessage(problem: ProblemDetails): string {
   if (problem.code === RECORD_CONFLICT_CODE) return RECORD_CONFLICT_MESSAGE;
   if (problem.code === MICROCHIP_REGISTERED_CODE) return MICROCHIP_REGISTERED_MESSAGE;
+  if (problem.code === EMAIL_IN_USE_CODE) return EMAIL_IN_USE_MESSAGE;
   if (problem.code === CLIENT_UNAVAILABLE_CODE) return UNAVAILABLE_MESSAGE;
   if (problem.code === CLIENT_REJECTED_CODE) return REJECTED_MESSAGE;
   // El detalle de una regla de negocio (p. ej. fecha posterior al fallecimiento) se conserva; el error técnico crudo de esquema cae en el texto llano por campo.

@@ -13,13 +13,13 @@ export const isPromptKey = (key: string): key is PromptKey => (PROMPT_KEYS as re
 
 export const PROMPT_TEXT: Readonly<Record<PromptKey, { readonly heading: string; readonly label: string; readonly help: string }>> = {
   'ai.owner.system_prompt': {
-    heading: 'Instrucciones del asistente (dueño)',
-    label: 'Instrucciones del asistente (dueño)',
+    heading: 'Texto base de asistente de usuario',
+    label: 'Texto base de asistente de usuario',
     help: 'Define el rol, el tono y cómo ayuda el asistente de la ficha y de la Manada. Se aplica en la siguiente pregunta.',
   },
   'ai.vet.system_prompt': {
-    heading: 'Instrucciones del asistente (veterinario)',
-    label: 'Instrucciones del asistente (veterinario)',
+    heading: 'Texto base de asistente de veterinario',
+    label: 'Texto base de asistente de veterinario',
     help: 'Define el rol, el tono y cómo ayuda el asistente de la vista compartida con el veterinario. Es independiente del texto del dueño.',
   },
 };

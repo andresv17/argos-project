@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T3571 · Gestión de usuarios en /admin</title><link rel="stylesheet" href="style-usuarios.css"></head>
+<body class="bg-clay font-sans text-text-primary antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:ring-2 focus:ring-primary">Saltar al contenido</a>
+<header class="border-b border-hairline bg-white px-4 py-4"><p class="text-sm font-semibold text-text-muted">Prototipo T3571 [DESIGN] · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1 class="font-display text-2xl text-primary">/admin → Gestión de usuarios</h1>
+<p class="mt-1 max-w-prose text-sm text-text-muted">REQ-USR23-001 a -003, -006 a -011, D23-05, D23-10, D23-11 y D23-23 (sin edad). Los usuarios, fechas y cuotas son de ejemplo. Ningún dato es real.</p>
+<nav aria-label="Secciones del prototipo" class="mt-2 flex flex-wrap gap-x-4"><a class="inline-flex min-h-12 items-center text-sm font-semibold text-primary underline" href="#lista">(a) Lista y detalle</a><a class="inline-flex min-h-12 items-center text-sm font-semibold text-primary underline" href="#historial">(c) Últimos 10 aceptados</a><a class="inline-flex min-h-12 items-center text-sm font-semibold text-primary underline" href="#estados">(b, d) Estados del detalle</a></nav></header>
+<main id="main" class="mx-auto grid min-w-0 gap-10 px-4 py-6" style="max-width:72rem">
+
+<section aria-labelledby="h-lista" id="lista" class="grid min-w-0 gap-3">
+<div><h2 id="h-lista" class="text-xl font-semibold text-primary">(a) Lista de usuarios y detalle</h2>
+<p class="max-w-prose text-sm text-text-muted">Búsqueda por nombre de usuario, estado (solo Activos, Inactivos o Todos), paginación por cursor y conteo al final. Elige un usuario para ver su detalle. «Ver como» solo sirve para revisar el prototipo.</p></div>
+<div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:items-start">
+<div class="min-w-0 rounded-2xl border border-hairline bg-white p-4">
+<div class="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+<div class="min-w-0"><label for="q" class="block text-base font-semibold text-text-primary">Buscar por nombre de usuario</label>
+<input id="q" type="search" autocomplete="off" aria-describedby="q-h" class="mt-1 min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"><p id="q-h" class="mt-1 text-sm text-text-muted">Escribe parte del nombre. Máximo 64 caracteres.</p></div>
+<div class="min-w-0"><label for="st" class="block text-base font-semibold text-text-primary">Estado</label>
+<select id="st" class="mt-1 min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"><option value="ALL">Todos</option><option value="ACTIVE">Activos</option><option value="INACTIVE">Inactivos</option></select></div></div>
+<ul id="lista-ul" class="mt-3 list-none p-0" aria-label="Usuarios"></ul>
+<div class="mt-3 grid min-w-0 gap-2"><button type="button" id="mas" class="min-h-12 w-full rounded-full border-2 border-primary bg-white px-6 text-base font-semibold text-primary sm:w-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Cargar más usuarios</button></div>
+<p id="conteo" role="status" class="mt-3 border-t border-hairline pt-3 text-sm font-semibold text-text-primary"></p></div>
+<div class="min-w-0"><div class="mb-3 grid min-w-0 gap-1 rounded-2xl border border-hairline bg-white p-3"><label for="rol" class="block text-sm font-semibold text-text-primary">Ver como</label>
+<select id="rol" class="min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:max-w-xs"><option value="SUPER">Superadministrador</option><option value="ADMIN">Administrador</option></select></div>
+<div id="detalle-vivo" tabindex="-1" class="min-w-0 focus:outline-none"></div></div>
+</div></section>
+
+<section aria-labelledby="h-hist" id="historial" class="grid min-w-0 gap-3">
+<div><h2 id="h-hist" class="text-xl font-semibold text-primary">(c) /admin → Solicitudes: últimos 10 aceptados</h2>
+<p class="max-w-prose text-sm text-text-muted">Va debajo de la lista de solicitudes pendientes, que sigue viviendo solo en esta pestaña. Solo usuario, fecha de solicitud y fecha de aceptación (REQ-USR23-006).</p></div>
+<div class="min-w-0 rounded-2xl border border-hairline bg-white p-4"><h3 class="text-lg font-semibold text-primary" id="h-hist-t">Últimos 10 aceptados</h3>
+<div class="mt-3 hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b border-hairline pb-2 text-sm font-semibold text-text-muted lg:grid" aria-hidden="true"><span>Usuario</span><span>Solicitud</span><span>Aceptación</span></div>
+<ol id="hist-ol" class="list-none p-0" aria-labelledby="h-hist-t"></ol>
+<p class="mt-3 border-t border-hairline pt-3 text-sm text-text-muted">Se muestran los 10 más recientes. Para buscar a cualquier otra persona usa «Gestión de usuarios».</p></div></section>
+
+<section aria-labelledby="h-est" id="estados" class="grid min-w-0 gap-3">
+<div><h2 id="h-est" class="text-xl font-semibold text-primary">(b, d) Estados del detalle, listos para revisar</h2>
+<p class="max-w-prose text-sm text-text-muted">Cada tarjeta es una instancia viva (puedes pulsar los botones; la verificación de identidad es simulada). Cubren los casos que cambian la pantalla.</p></div>
+<div id="galeria" class="grid min-w-0 gap-4 lg:grid-cols-2"></div></section>
+</main>
+<script>
+const F='focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
+const BP='min-h-12 w-full rounded-full bg-primary px-6 text-base font-semibold text-white hover:bg-primary-hover sm:w-auto '+F;
+const BS='min-h-12 w-full rounded-full border-2 border-primary bg-white px-6 text-base font-semibold text-primary sm:w-auto '+F;
+const BD='min-h-12 w-full rounded-full bg-danger px-6 text-base font-semibold text-white sm:w-auto '+F;
+const BDO='min-h-12 w-full rounded-full border-2 border-danger bg-white px-6 text-base font-semibold text-danger sm:w-auto '+F;
+const INP='mt-1 min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base '+F;
+const REASONS=[['ABUSE','Abuso de la plataforma'],['DUPLICATE_ACCOUNT','Cuenta duplicada'],['OWNER_REQUEST','Solicitud de la persona titular'],['LEGAL_REQUEST','Requerimiento legal'],['OTHER','Otro motivo']];
+const USERS=[
+{id:'u1',name:'marcela_r',st:'ACTIVE',req:'02 nov 2026, 09:14',acc:'02 nov 2026, 11:40',q:{SCENES:[4,10],ASSISTANT:[37,200],SUGGESTIONS:[1,3]}},
+{id:'u2',name:'tomas.gil',st:'ACTIVE',req:'28 oct 2026, 18:02',acc:'29 oct 2026, 08:15',locked:true,q:{SCENES:[0,10],ASSISTANT:[12,200],SUGGESTIONS:[0,3]}},
+{id:'u3',name:'lucia_pet',st:'ACTIVE',req:'15 sep 2026, 20:31',acc:'16 sep 2026, 07:50',shared:'HOUSEHOLD',q:{SCENES:[9,10],ASSISTANT:[188,200],SUGGESTIONS:[3,3]}},
+{id:'u4',name:'andres.v',st:'ACTIVE',req:'10 ago 2026, 12:20',acc:'10 ago 2026, 12:45',google:true,q:{SCENES:[2,10],ASSISTANT:[5,200],SUGGESTIONS:[0,3]}},
+{id:'u5',name:'veterinaria_sol',st:'ACTIVE',req:'11 jul 2026, 10:02',acc:null,q:{SCENES:[0,10],ASSISTANT:[0,200],SUGGESTIONS:[0,3]}},
+{id:'u6',name:'carlos_m',st:'INACTIVE',req:'03 jun 2026, 10:00',acc:'03 jun 2026, 16:30',del:'14 oct 2026',ch:'ADMIN_BAJA'},
+{id:'u7',name:'pau.ramirez',st:'INACTIVE',req:'21 jul 2026, 08:44',acc:'21 jul 2026, 09:12',del:'02 dic 2026',ch:'SELF_PORTAL'},
+{id:'u8',name:'hernan_b',st:'ACTIVE',req:'05 may 2026, 15:20',acc:'05 may 2026, 17:00',shared:'PETS',q:{SCENES:[1,10],ASSISTANT:[22,200],SUGGESTIONS:[0,3]}},
+{id:'u9',name:'ines.cuida',st:'INACTIVE',req:'14 feb 2026, 09:00',acc:null,del:'20 nov 2026',ch:'SELF_PORTAL'}];
+const PAGE=4;
+const ACC=[['marcela_r','02 nov 2026, 09:14','02 nov 2026, 11:40'],['tomas.gil','28 oct 2026, 18:02','29 oct 2026, 08:15'],['rosa_vet','27 oct 2026, 07:30','27 oct 2026, 09:05'],['camilo88','25 oct 2026, 21:48','26 oct 2026, 08:00'],['ana.pets','24 oct 2026, 13:12','24 oct 2026, 15:22'],['dario_k','22 oct 2026, 19:40','23 oct 2026, 07:41'],['m.sosa','20 oct 2026, 11:05','20 oct 2026, 12:18'],['luna_y_max','18 oct 2026, 16:27','19 oct 2026, 08:03'],['juli.c','15 oct 2026, 09:59','15 oct 2026, 10:30'],['paco.r','12 oct 2026, 14:36','12 oct 2026, 17:02']];
+const FEAT={SCENES:'Escenas',ASSISTANT:'Asistente IA',SUGGESTIONS:'Sugerencias'};
+const BADGE={ACTIVE:['Activo','bg-pastel-mint text-primary'],INACTIVE:['Inactivo','bg-slate-200 text-slate-800']};
+const badge=s=>`<span class="inline-flex min-h-8 items-center rounded-full px-3 text-sm font-semibold ${BADGE[s][1]}">${BADGE[s][0]}</span>`;
+const chan=c=>c==='ADMIN_BAJA'?'Dado de baja':'Eliminación voluntaria por portal web';
+const accTxt=u=>u.acc?`<span class="tabular-nums">${u.acc}</span>`:'Anterior al flujo de aprobación';
+const field=(l,v)=>`<div class="min-w-0"><dt class="text-sm text-text-muted">${l}</dt><dd class="text-base font-semibold text-text-primary">${v}</dd></div>`;
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const E409={HOUSEHOLD:['ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD','La cuenta es propietaria de un hogar compartido con otras personas.'],PETS:['ERR-ACCOUNT-OWNS-SHARED-PETS','La cuenta tiene mascotas asignadas a hogares compartidos con otras personas.']};
+let uid=0,onChange=()=>{};
+function mount(host,user,role,init){
+  const k='d'+(++uid);const S=Object.assign({panel:null,msg:'',err:{},f:{reason:'',ack:false,conf:''},key:null,focus:null,locked:user.locked,quotaDone:{},step:'verify',grant:false,sent:false},init||{});
+  const U=()=>user;
+  function conf(id,title,body,okLabel,okAct,cls){return `<div role="group" aria-labelledby="${k}-${id}-t" class="mt-3 min-w-0 rounded-2xl border-2 border-slate-400 bg-clay p-3"><h5 id="${k}-${id}-t" class="text-base font-semibold text-text-primary">${title}</h5><p class="mt-1 text-sm text-text-muted">${body}</p><div class="mt-3 grid min-w-0 gap-2 sm:flex"><button type="button" data-act="${okAct}" data-key="${id}-ok" class="${cls||BP}">${okLabel}</button><button type="button" data-act="cancel" data-key="${id}-cancel" class="${BS}">Cancelar</button></div></div>`}
+  function bajaPanel(u){
+    const e=S.err;let h=`<div role="group" aria-labelledby="${k}-bj-t" class="mt-3 min-w-0 rounded-2xl border-2 border-danger bg-white p-3"><h5 id="${k}-bj-t" class="text-base font-semibold text-text-primary">Confirmar la baja de ${u.name}</h5>
+    <ul class="mt-2 list-disc pl-5 text-sm text-text-primary"><li>Se elimina la cuenta con sus mascotas y registros. No se puede deshacer.</li><li>Durante 36 meses queda un registro mínimo: usuario, fechas y canal «Dado de baja». Sin correo ni fecha de nacimiento.</li><li>El nombre de usuario queda reservado esos 36 meses.</li></ul>`;
+    if(S.err409){const c=E409[S.err409];
+      h+=`<div role="alert" data-key="e409" tabindex="-1" class="mt-3 min-w-0 rounded-xl border-2 border-danger p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger"><p class="text-base font-semibold text-danger">No se pudo dar de baja a ${u.name}. No se cambió nada.</p><p class="mt-1 text-base text-text-primary">${c[1]} En esta versión la baja no transfiere ni elimina hogares ni mascotas compartidas.</p><p class="mt-1 text-sm text-text-muted">Código: ${c[0]} (409). La verificación de identidad ya se usó.</p></div><div class="mt-3"><button type="button" data-act="cancel" data-key="baja-cancel" class="${BS}">Entendido, cerrar</button></div></div>`;return h}
+    if(!S.grant){
+      h+=`<div class="mt-3 min-w-0 rounded-xl bg-clay p-3"><p class="text-base font-semibold text-text-primary">Paso 1 de 2: reverifica tu identidad</p><p class="mt-1 text-sm text-text-muted">Solo el superadministrador puede dar de baja. La verificación vale 5 minutos y sirve para una sola baja.</p>`;
+      if(e.verify)h+=`<p role="alert" data-key="everify" tabindex="-1" class="mt-2 rounded-xl border-2 border-danger p-3 text-base font-semibold text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-danger">${e.verify==='429'?'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.':'No se pudo verificar tu identidad. Inténtalo de nuevo.'}</p>`;
+      h+=`<div class="mt-3 grid min-w-0 gap-2 sm:flex"><button type="button" data-act="verify" data-key="verify" class="${BP}">Reverificar mi identidad</button><button type="button" data-act="cancel" data-key="baja-cancel" class="${BS}">Cancelar</button></div></div></div>`;return h}
+    h+=`<p class="mt-3 rounded-xl bg-pastel-mint p-3 text-sm font-semibold text-primary">Identidad verificada. Vale 5 minutos y una sola baja.</p><p class="mt-3 text-base font-semibold text-text-primary">Paso 2 de 2: confirma la baja</p>`;
+    if(e.n)h+=`<p role="alert" data-key="errsum" tabindex="-1" class="mt-2 rounded-xl border-2 border-danger p-3 text-base font-semibold text-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-danger">Revisa ${e.n} ${e.n>1?'campos':'campo'} antes de dar de baja.</p>`;
+    h+=`<div class="mt-3 min-w-0"><label for="${k}-r" class="block text-base font-semibold text-text-primary">Motivo de la baja</label><p id="${k}-r-h" class="text-sm text-text-muted">Elige uno. No se escribe texto libre.</p><select id="${k}-r" data-f="reason" aria-describedby="${k}-r-h${e.reason?' '+k+'-r-e':''}" ${e.reason?'aria-invalid="true"':''} class="${INP}"><option value="">Elige un motivo</option>${REASONS.map(r=>`<option value="${r[0]}"${S.f.reason===r[0]?' selected':''}>${r[1]}</option>`).join('')}</select>${e.reason?`<p id="${k}-r-e" class="mt-1 text-sm font-semibold text-danger">${e.reason}</p>`:''}</div>`;
+    h+=`<div class="mt-3 min-w-0"><label for="${k}-c" class="block text-base font-semibold text-text-primary">Escribe el nombre de usuario para confirmar</label><p id="${k}-c-h" class="text-sm text-text-muted">Debe ser exactamente: <span class="font-semibold text-text-primary">${u.name}</span></p><input id="${k}-c" data-f="conf" type="text" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.f.conf)}" aria-describedby="${k}-c-h${e.conf?' '+k+'-c-e':''}" ${e.conf?'aria-invalid="true"':''} class="${INP}">${e.conf?`<p id="${k}-c-e" class="mt-1 text-sm font-semibold text-danger">${e.conf}</p>`:''}</div>`;
+    h+=`<div class="mt-3 min-w-0"><label class="flex min-h-12 min-w-0 items-start gap-3 text-base text-text-primary"><input type="checkbox" data-f="ack" ${S.f.ack?'checked':''} ${e.ack?`aria-invalid="true" aria-describedby="${k}-a-e"`:''} class="mt-1 h-6 w-6 shrink-0 accent-primary ${F}"><span>Entiendo que la baja es definitiva y no se puede deshacer.</span></label>${e.ack?`<p id="${k}-a-e" class="mt-1 text-sm font-semibold text-danger">Marca la casilla para continuar.</p>`:''}</div>`;
+    h+=`<div class="mt-3 grid min-w-0 gap-2 sm:flex"><button type="button" data-act="ok-baja" class="${BD}">Dar de baja definitivamente</button><button type="button" data-act="cancel" data-key="baja-cancel" class="${BS}">Cancelar</button></div></div>`;return h}
+  function render(){
+    const u=U();let h=`<article aria-labelledby="${k}-t" class="min-w-0 rounded-2xl border border-hairline bg-white p-4">`;
+    h+=`<div class="flex min-w-0 flex-wrap items-center gap-2"><h3 id="${k}-t" class="min-w-0 break-words text-xl font-semibold text-primary">${u.name}</h3>${badge(u.st)}</div>`;
+    h+=`<dl class="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">${field('Solicitud',`<span class="tabular-nums">${u.req}</span>`)}${field('Aceptación',accTxt(u))}`;
+    if(u.st==='INACTIVE')h+=field('Eliminado el',`<span class="tabular-nums">${u.del}</span>`)+field('Canal',chan(u.ch));
+    h+=`</dl>`;
+    if(S.msg)h+=`<p role="status" data-key="msg" tabindex="-1" class="mt-3 rounded-xl bg-pastel-mint p-3 text-base font-semibold text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">${S.msg}</p>`;
+    if(u.st==='INACTIVE')h+=`<p class="mt-4 rounded-xl border border-dashed border-slate-400 p-3 text-sm text-text-muted">La cuenta ya no existe. Solo se conserva este registro mínimo (usuario, fechas y canal) hasta 36 meses después de la baja. No hay correo, mascotas, cuotas ni acciones.</p>`;
+    if(u.st==='ACTIVE'){
+      h+=`<div role="group" aria-labelledby="${k}-q" class="mt-5 min-w-0"><h4 id="${k}-q" class="text-lg font-semibold text-primary">Consumo de cuotas</h4><ul class="mt-1 list-none p-0">`;
+      for(const f of Object.keys(FEAT)){const used=S.quotaDone[f]?0:u.q[f][0],lim=u.q[f][1];
+        h+=`<li class="min-w-0 border-t border-hairline py-3 first:border-t-0"><div class="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><div class="min-w-0"><p class="text-base font-semibold text-text-primary">${FEAT[f]}</p><p class="text-sm text-text-muted tabular-nums">${used} de ${lim} usadas</p></div>`;
+        if(role==='SUPER')h+=`<button type="button" data-act="open" data-p="q-${f}" data-key="q-${f}" aria-label="Reiniciar cuota de ${FEAT[f]} de ${u.name}" class="${BS}">Reiniciar</button>`;
+        h+=`</div>`;
+        if(S.panel==='q-'+f)h+=conf('q'+f,`¿Reiniciar la cuota de ${FEAT[f]} de ${u.name}?`,`El contador vuelve a 0. Queda registrado en la auditoría.`,'Sí, reiniciar','ok-q-'+f);
+        h+=`</li>`}
+      h+=`</ul></div>`;
+      if(role!=='SUPER')h+=`<p class="mt-5 rounded-xl border border-dashed border-slate-400 p-3 text-sm text-text-muted">Con tu rol solo puedes consultar. Reiniciar cuotas, emitir clave temporal, revocar sesiones, desbloquear y dar de baja corresponde al superadministrador.</p>`;
+      else{
+        h+=`<div role="group" aria-labelledby="${k}-a" class="mt-5 min-w-0"><h4 id="${k}-a" class="text-lg font-semibold text-primary">Acceso a la cuenta</h4>`;
+        if(S.locked)h+=`<p class="mt-1 rounded-xl border-2 border-danger p-3 text-base font-semibold text-danger" role="status">Cuenta bloqueada por intentos fallidos de ingreso.</p>`;else h+=`<p class="mt-1 text-sm text-text-muted">La cuenta no está bloqueada.</p>`;
+        h+=`<p class="mt-2 text-sm text-text-muted">Revocar sesiones y desbloquear son acciones distintas: una no hace la otra.</p><div class="mt-3 grid min-w-0 gap-2 sm:flex sm:flex-wrap">`;
+        if(u.google)h+=`<button type="button" aria-disabled="true" aria-describedby="${k}-g" data-act="google" data-key="pw" class="min-h-12 w-full rounded-full border-2 border-slate-400 bg-slate-100 px-6 text-base font-semibold text-slate-700 sm:w-auto ${F}">Emitir clave temporal</button>`;
+        else h+=`<button type="button" data-act="open" data-p="pw" data-key="pw" class="${BS}">Emitir clave temporal</button>`;
+        h+=`<button type="button" data-act="open" data-p="rev" data-key="rev" class="${BS}">Revocar sesiones</button>`;
+        if(S.locked)h+=`<button type="button" data-act="open" data-p="unl" data-key="unl" class="${BS}">Desbloquear cuenta</button>`;
+        h+=`</div>`;
+        if(u.google)h+=`<p id="${k}-g" class="mt-2 text-sm text-text-muted" ${S.err.google?'role="alert"':''}>${S.err.google?'No se puede: esta cuenta entra con Google y no tiene contraseña local (ERR-USR23-GOOGLE-ONLY).':'Esta cuenta entra con Google y no tiene contraseña local; no admite clave temporal.'}</p>`;
+        if(S.panel==='pw')h+=conf('pw',`¿Emitir una clave temporal para ${u.name}?`,`Se muestra una sola vez, aquí. La persona deberá cambiarla al entrar y se cierran sus sesiones activas. Tú se la entregas; no se envía por correo.`,'Sí, emitir clave','ok-pw');
+        if(S.key)h+=`<div role="status" data-key="keybox" tabindex="-1" class="mt-3 min-w-0 rounded-2xl border-2 border-primary bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"><p class="text-base font-semibold text-text-primary">Clave temporal de ${u.name}</p><p class="mt-1 break-all rounded-xl bg-clay p-3 font-mono text-lg font-semibold tabular-nums text-text-primary">${S.key}</p><p class="mt-2 text-sm text-text-muted">Cópiala ahora: no se vuelve a mostrar ni queda en la auditoría. Sesiones anteriores cerradas.</p><div class="mt-2 grid gap-2 sm:flex"><button type="button" data-act="copy" class="${BS}">Copiar clave</button><button type="button" data-act="hidekey" class="${BS}">Ya la copié, ocultar</button></div></div>`;
+        if(S.panel==='rev')h+=conf('rev',`¿Revocar las sesiones de ${u.name}?`,`Se cierra su sesión en todos los dispositivos. Podrá volver a entrar con su clave. No desbloquea la cuenta. Queda en la auditoría.`,'Sí, revocar sesiones','ok-rev');
+        if(S.panel==='unl')h+=conf('unl',`¿Desbloquear la cuenta de ${u.name}?`,`Se borran los intentos fallidos y la persona puede volver a entrar. No cierra sesiones: si las quieres cerrar, usa «Revocar sesiones». Queda en la auditoría.`,'Sí, desbloquear','ok-unl');
+        h+=`</div>`;
+        h+=`<div role="group" aria-labelledby="${k}-b" class="mt-5 min-w-0 rounded-2xl border-2 border-danger p-3"><h4 id="${k}-b" class="text-lg font-semibold text-danger">Zona de riesgo: dar de baja</h4><p class="mt-1 text-sm text-text-muted">Elimina la cuenta, sus mascotas y sus registros. No se puede deshacer. Pide reverificar tu identidad.</p><button type="button" data-act="open" data-p="baja" data-key="baja" class="mt-2 ${BDO}">Dar de baja…</button>`;
+        if(S.panel==='baja')h+=bajaPanel(u);
+        h+=`</div>`}
+    }
+    h+=`</article>`;host.innerHTML=h;
+    if(S.focus){const t=host.querySelector(`[data-key="${S.focus}"]`)||host.querySelector('[data-key="msg"]');if(t)t.focus();S.focus=null}
+  }
+  host.addEventListener('input',ev=>{const f=ev.target.dataset&&ev.target.dataset.f;if(!f)return;S.f[f]=ev.target.type==='checkbox'?ev.target.checked:ev.target.value});
+  host.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,u=U();S.msg='';
+    if(a==='open'){S.panel=b.dataset.p;S.err={};S.key=null;S.err409=null;S.focus=b.dataset.p==='baja'?(S.grant?'errsum':'verify'):b.dataset.p.replace('q-','q')+'-ok';if(b.dataset.p==='baja')S.focus='verify'}
+    else if(a==='cancel'){const p=S.panel;S.panel=null;S.err={};S.err409=null;S.f={reason:'',ack:false,conf:''};S.focus=p==='baja'?'baja':p}
+    else if(a==='verify'){S.grant=true;S.err={};S.focus=null}
+    else if(a==='google'){S.err.google=true;S.focus=null}
+    else if(a.startsWith('ok-q-')){const f=a.slice(5);S.quotaDone[f]=true;S.panel=null;S.msg=`Cuota de ${FEAT[f]} reiniciada para ${u.name}.`;S.focus='msg'}
+    else if(a==='ok-pw'){S.panel=null;S.key='Tm7k-Qx2p-Ra9d';S.focus='keybox'}
+    else if(a==='hidekey'){S.key=null;S.msg='Clave oculta. Ya no se puede volver a ver.';S.focus='msg'}
+    else if(a==='copy'){S.msg='Clave copiada.';S.focus=null}
+    else if(a==='ok-rev'){S.panel=null;S.msg=`Sesiones de ${u.name} revocadas. La cuenta sigue como estaba (bloqueo sin cambios).`;S.focus='msg'}
+    else if(a==='ok-unl'){S.panel=null;S.locked=false;S.msg=`Cuenta de ${u.name} desbloqueada. Sus sesiones no se tocaron.`;S.focus='msg'}
+    else if(a==='ok-baja'){const e={n:0};
+      if(!S.f.reason){e.reason='Elige un motivo de la lista.';e.n++}
+      if(S.f.conf!==u.name){e.conf=`Escribe exactamente «${u.name}», respetando mayúsculas y minúsculas.`;e.n++}
+      if(!S.f.ack){e.ack=true;e.n++}
+      if(e.n){S.err=e;S.focus='errsum'}
+      else if(u.shared){S.err409=u.shared;S.grant=false;S.err={};S.focus='e409'}
+      else{S.panel=null;S.err={};u.st='INACTIVE';u.del='10 dic 2026';u.ch='ADMIN_BAJA';S.msg=`Baja registrada: ${u.name} ya no existe. Canal: Dado de baja. Su nombre queda reservado 36 meses.`;S.focus='msg';setTimeout(onChange,0)}}
+    render();if(a==='open'&&b.dataset.p==='baja'){const t=host.querySelector('[data-key="verify"]');if(t)t.focus()}if(a==='verify'){const t=host.querySelector('select[data-f]');if(t)t.focus()}});
+  render();
+  return {setRole:r=>{role=r;S.panel=null;render()}};
+}
+const ul=document.getElementById('lista-ul'),cnt=document.getElementById('conteo'),det=document.getElementById('detalle-vivo'),mas=document.getElementById('mas');
+let sel='u1',role='SUPER',shown=PAGE;
+function showDetail(){const u=USERS.find(x=>x.id===sel);det.innerHTML='<div></div>';mount(det.firstChild,u,role)}
+function renderList(reset){if(reset!==false)shown=PAGE;const q=document.getElementById('q').value.trim().toLowerCase(),s=document.getElementById('st').value;
+  const all=USERS.filter(u=>(s==='ALL'||u.st===s)&&u.name.toLowerCase().includes(q)),r=all.slice(0,shown);
+  ul.innerHTML=r.length?r.map(u=>`<li class="min-w-0 border-t border-hairline py-3 first:border-t-0"><div class="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><div class="min-w-0"><div class="flex min-w-0 flex-wrap items-center gap-2"><span class="min-w-0 break-words text-base font-semibold text-text-primary">${u.name}</span>${badge(u.st)}</div>
+  <p class="mt-1 text-sm text-text-muted">Solicitud: <span class="tabular-nums">${u.req.split(',')[0]}</span> · ${u.acc?'Aceptación: <span class="tabular-nums">'+u.acc.split(',')[0]+'</span>':'Anterior al flujo de aprobación'}</p>${u.st==='INACTIVE'?`<p class="text-sm text-text-muted">Eliminado el <span class="tabular-nums">${u.del}</span> · ${chan(u.ch)}</p>`:''}</div>
+  <button type="button" data-sel="${u.id}" aria-label="Ver detalle de ${u.name}" ${u.id===sel?'aria-current="true"':''} class="min-h-12 w-full rounded-full border-2 ${u.id===sel?'border-primary bg-primary text-white':'border-primary bg-white text-primary'} px-5 text-base font-semibold sm:w-auto ${F}">Ver detalle</button></div></li>`).join(''):`<li class="py-4 text-base text-text-muted">Ningún usuario coincide con «${esc(document.getElementById('q').value)}».</li>`;
+  mas.hidden=r.length>=all.length;
+  cnt.textContent=`${all.length} ${all.length===1?'usuario coincide':'usuarios coinciden'}. Mostrando ${r.length}.`}
+ul.addEventListener('click',ev=>{const b=ev.target.closest('[data-sel]');if(!b)return;sel=b.dataset.sel;renderList(false);showDetail();det.focus()});
+mas.addEventListener('click',()=>{const prev=ul.querySelectorAll('li').length;shown+=PAGE;renderList(false);const n=ul.querySelectorAll('li')[prev];if(n){const bt=n.querySelector('button');if(bt)bt.focus()}});
+document.getElementById('q').addEventListener('input',()=>renderList());document.getElementById('st').addEventListener('change',()=>renderList());
+document.getElementById('rol').addEventListener('change',e=>{role=e.target.value;showDetail()});
+onChange=()=>renderList(false);
+renderList();showDetail();
+document.getElementById('hist-ol').innerHTML=ACC.map(r=>`<li class="grid min-w-0 gap-1 border-t border-hairline py-3 first:border-t-0 lg:grid-cols-3 lg:gap-3"><p class="min-w-0 break-words text-base font-semibold text-text-primary">${r[0]}</p><p class="text-sm text-text-primary"><span class="text-text-muted lg:sr-only">Solicitud: </span><span class="tabular-nums">${r[1]}</span></p><p class="text-sm text-text-primary"><span class="text-text-muted lg:sr-only">Aceptación: </span><span class="tabular-nums">${r[2]}</span></p></li>`).join('');
+const G=[['1. Baja, paso 1: reverificar identidad (step-up)','u1','SUPER',{panel:'baja'}],['2. Baja, paso 1: verificación fallida (403) o limitada (429)','u1','SUPER',{panel:'baja',err:{verify:'403'}}],['3. Baja, paso 2: motivo, nombre de usuario y casilla (con errores)','u1','SUPER',{panel:'baja',grant:true,f:{reason:'',ack:false,conf:'marcela'},err:{n:3,reason:'Elige un motivo de la lista.',conf:'Escribe exactamente «marcela_r», respetando mayúsculas y minúsculas.',ack:true}}],['4. Baja bloqueada: hogar compartido (409)','u3','SUPER',{panel:'baja',err409:'HOUSEHOLD'}],['5. Baja bloqueada: mascotas compartidas (409)','u8','SUPER',{panel:'baja',err409:'PETS'}],['6. Clave temporal mostrada una sola vez','u2','SUPER',{key:'Tm7k-Qx2p-Ra9d'}],['7. Cuenta con Google: sin clave temporal','u4','SUPER',{}],['8. Administrador: solo lectura','u1','ADMIN',{}],['9. Inactivo, eliminación voluntaria por portal web','u7','SUPER',{}],['10. Inactivo sin aceptación registrada (anterior al flujo)','u9','SUPER',{}]];
+const gal=document.getElementById('galeria');
+G.forEach(g=>{const w=document.createElement('div');w.className='min-w-0';w.innerHTML=`<h3 class="mb-2 text-base font-semibold text-text-primary">${g[0]}</h3><div></div>`;gal.appendChild(w);mount(w.lastChild,Object.assign({},USERS.find(x=>x.id===g[1])),g[2],g[3])});
+</script>
+</body></html>

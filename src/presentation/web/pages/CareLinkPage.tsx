@@ -10,8 +10,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { browserRenewal } from '../browser-scheduler.ts';
 import { CareLinkPublicError, createCareLinkPublicApi, type CareLinkPublicApi, type CareLinkPublicView } from '../care-link-public-api.ts';
 import * as t from '../care-link-public-view.ts';
+import { careProblemMessage } from '../care-api.ts';
+import { CarePhotoPrepareError, prepareCarePhoto } from '../care-photo-reduce.ts';
+import { CARE_PHOTO_TEXTS, CARE_PHOTO_UI_ENABLED } from '../care-photo-view.ts';
 import { captureLinkToken, forgetLinkToken, MAX_TOKEN_CHARS, type TokenHistory, type TokenLocation } from '../care-link-token.ts';
-import { PUBLIC_HEADING_ID, PUBLIC_TODAY_ID, PublicReady, StatusScreen, UndoMedicationDialog, publicCardId, publicUndoId, type StatusScreenKind } from '../components/CareLinkPublic.tsx';
+import { PUBLIC_HEADING_ID, PUBLIC_TODAY_ID, PublicReady, type PublicCardPhoto, StatusScreen, UndoMedicationDialog, publicCardId, publicUndoId, type StatusScreenKind } from '../components/CareLinkPublic.tsx';
 
 type Failure = { readonly kind: 'INACTIVE' | 'RATE_LIMITED' | 'ERROR'; readonly retryAfter?: number | null };
 type Phase = { readonly kind: 'OPENING' | 'MISSING' | 'INACTIVE' | 'RATE_LIMITED' | 'ERROR'; readonly lostWork?: boolean; readonly retryAfter?: number | null } | { readonly kind: 'READY'; readonly view: CareLinkPublicView; readonly nowMs: number };
@@ -25,7 +28,12 @@ const setMeta = (name: string, content: string): (() => void) => {
 };
 
 export function CareLinkPage({ api, location: loc, history: hist }: { readonly api?: CareLinkPublicApi; readonly location?: TokenLocation; readonly history?: TokenHistory }): JSX.Element {
-  const client = useRef<CareLinkPublicApi>(api ?? createCareLinkPublicApi());
+  const client = useRef<CareLinkPublicApi>(api ?? createCareLinkPublicApi(undefined, '/api', prepareCarePhoto));
+  // 023 Bloque I: foto opcional. Un cliente inyectado (pruebas) la ofrece si trae `attachPhoto`; el real, solo con el interruptor de la interfaz encendido (APAGADO por defecto).
+  const photosOn = api !== undefined ? api.attachPhoto !== undefined : CARE_PHOTO_UI_ENABLED;
+  const [photos, setPhotos] = useState<Readonly<Record<string, File | null>>>({});
+  const [photoFailure, setPhotoFailure] = useState<{ readonly key: string; readonly entryId: string; readonly file: File; readonly text: string } | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   // El token se lee una sola vez y vive en memoria: ni estado persistente, ni URL (INV-ENL15-010).
   const [token] = useState<string | null>(() => captureLinkToken(loc ?? window.location, hist ?? window.history));
 
@@ -125,6 +133,27 @@ export function CareLinkPage({ api, location: loc, history: hist }: { readonly a
     setCardErrors((prev) => ({ ...prev, [key]: e !== null && e.status === 429 ? t.ACTION_RATE_LIMITED : onOther(e) }));
   };
 
+  /** Reduce la foto en el cliente y la sube; `null` = guardada, texto = por que fallo (la tarea YA esta registrada). Un 404 es el fin del enlace: pantalla de enlace inactivo. */
+  const uploadPhoto = async (entryId: string, file: File): Promise<string | null> => {
+    const send = client.current.attachPhoto;
+    if (send === undefined) return null;
+    try {
+      await send(token ?? '', entryId, client.current.prepare === undefined ? file : await client.current.prepare(file));
+      return null;
+    } catch (error) {
+      if (error instanceof CarePhotoPrepareError) return error.message;
+      if (error instanceof CareLinkPublicError) {
+        if (error.status === 404) {
+          setNotice(null);
+          setPhase({ kind: 'INACTIVE', lostWork: true });
+          return CARE_PHOTO_TEXTS.failedTitle;
+        }
+        return error.status === 0 ? t.PUBLIC_NETWORK_ERROR : careProblemMessage(error.code, null, error.retryAfterSeconds);
+      }
+      return t.PUBLIC_NETWORK_ERROR;
+    }
+  };
+
   const mark = async (card: t.PublicCard): Promise<void> => {
     setBusyKey(card.key);
     setNotice(null);
@@ -135,6 +164,14 @@ export function CareLinkPage({ api, location: loc, history: hist }: { readonly a
       setCardErrors((prev) => ({ ...prev, [card.key]: '' }));
       setNotice(t.markedNotice(card.title, entry.loggedAt, entry.canRevertUntil));
       askFocus(publicUndoId(card.key));
+      const file = photosOn ? (photos[card.key] ?? null) : null;
+      if (file !== null) {
+        // Orden registro -> foto (B4): la tarea ya existe; si la foto falla NO se da por hecha en silencio: Reintentar, Marcar sin foto o Cancelar.
+        const failure = await uploadPhoto(entry.entryId, file);
+        setPhotos((prev) => ({ ...prev, [card.key]: null }));
+        if (failure === null) setNotice(`${t.markedNotice(card.title, entry.loggedAt, entry.canRevertUntil)} ${CARE_PHOTO_TEXTS.doneWithPhoto}`);
+        else setPhotoFailure({ key: card.key, entryId: entry.entryId, file, text: failure });
+      }
     } catch (error) {
       fail(error, card.key, (e) => {
         const code = e?.code ?? '';
@@ -212,13 +249,48 @@ export function CareLinkPage({ api, location: loc, history: hist }: { readonly a
     setAttempt((n) => n + 1);
   };
 
+  const retryPhoto = async (): Promise<void> => {
+    if (photoFailure === null) return;
+    setPhotoBusy(true);
+    const failure = await uploadPhoto(photoFailure.entryId, photoFailure.file);
+    if (failure === null) {
+      setPhotoFailure(null);
+      setNotice(`${CARE_PHOTO_TEXTS.doneWithPhoto}`);
+    } else setPhotoFailure((prev) => (prev === null ? prev : { ...prev, text: failure }));
+    setPhotoBusy(false);
+  };
+  const cancelPhotoAction = async (): Promise<void> => {
+    if (photoFailure === null) return;
+    const target = photoFailure;
+    const title = cards.find((c) => c.key === target.key)?.title ?? '';
+    setPhotoBusy(true);
+    const ok = await revert(target.key, target.entryId, title, false); // la reversion existente, dentro de `canRevertUntil`
+    if (ok) setPhotoFailure(null);
+    else setPhotoFailure((prev) => (prev === null ? prev : { ...prev, text: CARE_PHOTO_TEXTS.cancelFailed }));
+    setPhotoBusy(false);
+  };
+  const photoFor = !photosOn
+    ? undefined
+    : (card: t.PublicCard): PublicCardPhoto => ({
+        file: photos[card.key] ?? null,
+        onFile: (file) => setPhotos((prev) => ({ ...prev, [card.key]: file })),
+        failure: photoFailure !== null && photoFailure.key === card.key ? { text: photoFailure.text } : null,
+        busy: photoBusy,
+        onRetry: () => void retryPhoto(),
+        onSkip: () => {
+          setPhotoFailure(null);
+          setNotice(CARE_PHOTO_TEXTS.doneWithoutPhoto);
+        },
+        onCancel: () => void cancelPhotoAction(),
+      });
+
   if (phase.kind !== 'READY') {
     const kind: StatusScreenKind = phase.kind;
     return <StatusScreen kind={kind} lostWork={phase.lostWork === true} retryReady={retryReady} {...(kind === 'ERROR' || kind === 'RATE_LIMITED' ? { onRetry: retry } : {})} />;
   }
   return (
     <>
-      <PublicReady view={phase.view} cards={cards} nowMs={phase.nowMs} busyKey={busyKey} cardErrors={cardErrors} notice={notice} onMark={(card) => void mark(card)} onUndo={onUndo} />
+      <PublicReady view={phase.view} cards={cards} nowMs={phase.nowMs} busyKey={busyKey} cardErrors={cardErrors} notice={notice} onMark={(card) => void mark(card)} onUndo={onUndo} photoFor={photoFor} />
       {undoing === null ? null : <UndoMedicationDialog checked={confirmed} error={undoError} busy={busyKey !== null} onChecked={(v) => { setConfirmed(v); if (v) setUndoError(null); }} onConfirm={confirmUndo} onCancel={cancelUndo} />}
     </>
   );

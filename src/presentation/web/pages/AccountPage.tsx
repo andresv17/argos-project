@@ -24,15 +24,21 @@ import { ImageLightbox } from '../components/ImageLightbox.tsx';
 import { TimeZoneSelect } from '../components/TimeZoneSelect.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
+import { AccountBirthDateSection } from '../components/AccountBirthDate.tsx';
+import { AccountEmailVerificationSection } from '../components/AccountEmailVerification.tsx';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
+import { EmailInvitationsSection } from '../components/EmailInvitations.tsx';
 import { NotificationPreferences } from '../components/NotificationPreferences.tsx';
+import { NotificationEmailPreferencesSection } from '../components/NotificationEmailPreferences.tsx';
 import { AiConsentProfile } from '../components/AiConsentProfile.tsx';
-import { ApiProblem, CSRF_PARAMS, catalogProblem, problemMessage, unwrap } from '../api.ts';
+import { ApiProblem, CSRF_PARAMS, catalogProblem, createAccountApi, problemMessage, unwrap } from '../api.ts';
 import { DeletionApiError, createAccountDeletionApi, deletionFeedback, type AffectedHousehold, type DeletionFeedback } from '../account-deletion-google.ts';
 import { humanSchemaMessage } from '../schema-messages.ts';
 import { createUserAvatarApi } from '../user-avatar-api.ts';
 import { GOOGLE_LINK_FIELD, googleLinkFeedback, startGoogleLink } from '../google-login.ts';
 import { useSession } from '../session.tsx';
+import { EMAIL_FORMAT_MESSAGE, EMAIL_HINT, EMAIL_LABEL, isEmailShaped } from '../birth-date.ts';
+import { readSelfEmails, resolvePrimaryEmail, setPrimaryEmail, type PrimaryEmailSource } from '../self-emails.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import { nextFocusIndex, type Schemas } from '../view-model.ts';
@@ -133,11 +139,65 @@ function AvatarSection(): JSX.Element {
   );
 }
 
+/**
+ * Correos de la cuenta (023, T3803, REQ-AUT23-011, REQ-AUT23-012): con un correo de Google vinculado se muestran el local (con su estado de verificación) y el de Google, y el titular elige cuál es el
+ * principal (notificaciones y actividad). Si el elegido falta, el principal efectivo vuelve al local. Nada se borra ni se sobrescribe (INV-023-009). Sin correo de Google no se muestra.
+ */
+export function EmailsBlock(): JSX.Element | null {
+  const { user, setUser } = useSession();
+  const api = useMemo(() => createAccountApi(), []); // cliente tipado v45 (T3820); referencia estable (lección PR #101)
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ readonly variant: 'success' | 'error'; readonly text: string } | null>(null);
+  const emails = readSelfEmails(user);
+  if (user === null || emails === null || emails.google === null) return null; // sin correo de Google no hay nada que elegir (`emails` siempre existe desde 0.4.0 por `birthDateSet`)
+  const effective = resolvePrimaryEmail(emails);
+  const choose = (source: PrimaryEmailSource): void => {
+    if (busy || effective?.source === source) return;
+    setBusy(true);
+    setNotice(null);
+    setPrimaryEmail(api, source)
+      .then((next) => {
+        setUser({ ...user, emails: { ...(user as { emails?: object }).emails, ...next } } as unknown as typeof user); // conserva `birthDateSet`
+        setNotice({ variant: 'success', text: 'Correo principal actualizado.' });
+      })
+      .catch(() => setNotice({ variant: 'error', text: 'No se pudo cambiar el correo principal. Intenta de nuevo.' }))
+      .finally(() => setBusy(false));
+  };
+  const OPTIONS: ReadonlyArray<readonly [PrimaryEmailSource, string, string | null]> = [
+    ['LOCAL', 'Correo de tu cuenta', emails.local === null ? null : `${emails.local.address}${emails.local.verified ? ' (verificado)' : ' (sin verificar)'}`],
+    ['GOOGLE', 'Correo de Google', emails.google === null ? null : emails.google.address],
+  ];
+  return (
+    <fieldset aria-labelledby="primary-email-legend" className="mt-4 grid gap-2 border-t border-slate-200 pt-4">
+      <legend id="primary-email-legend" className="text-sm font-semibold text-slate-800">
+        Correo principal
+      </legend>
+      <p className="text-sm text-text-muted">Es el correo para tus notificaciones y actividad. Puedes iniciar sesión con cualquiera de los dos y no se borra ninguno.</p>
+      {OPTIONS.map(([source, label, value]) => (
+        <label key={source} className={`flex min-h-12 items-center gap-3 text-sm ${value === null ? 'text-slate-500' : 'font-semibold text-slate-800'}`}>
+          <input type="radio" name="primary-email" value={source} checked={effective?.source === source} disabled={value === null || busy} onChange={() => choose(source)} className="h-6 w-6 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2" />
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {label}: {value ?? 'sin correo'}
+          </span>
+        </label>
+      ))}
+      <StatusBubble variant={notice?.variant ?? 'success'}>{notice?.text}</StatusBubble>
+    </fieldset>
+  );
+}
+
 function ProfileSection(): JSX.Element {
   const { api, user, setUser } = useSession();
   const [saved, setSaved] = useState<string | null>(null);
+  const hadEmail = user?.email !== null && user?.email !== undefined && user.email !== '';
   const form = useContractForm({
     schema: 'UpdateProfileInput',
+    // 023 (T3520): un correo con formato inválido muestra el mensaje del prototipo; vacío sigue permitido (cuentas previas sin correo no se bloquean).
+    validateOverride: (body) => {
+      const { email: _email, ...rest } = validateInput('UpdateProfileInput', body);
+      const email = typeof body['email'] === 'string' && !isEmailShaped(body['email']) ? EMAIL_FORMAT_MESSAGE : undefined;
+      return { ...rest, ...(email === undefined ? {} : { email }) };
+    },
     initial: {
       displayName: user?.displayName ?? '',
       email: user?.email ?? '',
@@ -149,7 +209,7 @@ function ProfileSection(): JSX.Element {
       // Un correo vacío sobre un perfil que tenía correo lo borra (el contrato admite `null`).
       const payload = body.email === undefined && user?.email !== null && user?.email !== undefined ? { ...body, email: null } : body;
       setUser(await unwrap(api.PATCH('/account/profile', { params: CSRF_PARAMS, body: payload as Schemas['UpdateProfileInput'] })));
-      setSaved('Perfil actualizado.');
+      setSaved(hadEmail || body.email === undefined ? 'Perfil actualizado.' : 'Correo guardado.');
     },
   });
   return (
@@ -161,7 +221,7 @@ function ProfileSection(): JSX.Element {
         <p className="text-sm text-text-muted">{`Usuario: ${user?.username ?? ''} (no editable)`}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField id="profile-displayName" label="Nombre visible" name="displayName" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
-          <TextField id="profile-email" label="Correo (opcional)" name="email" type="email" autoComplete="email" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
+          <TextField id="profile-email" label={EMAIL_LABEL} hint={EMAIL_HINT} errorIcon name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
           <SelectField id="profile-preferredLanguage" label="Idioma" name="preferredLanguage" value={form.values.preferredLanguage ?? 'es'} options={LANGUAGES} onChange={form.onChange} errors={form.errors} />
           <TimeZoneSelect id="profile-timezone" label="Zona horaria" value={form.values.timezone ?? ''} onChange={(zone) => form.onChange('timezone', zone)} />
         </div>
@@ -173,6 +233,9 @@ function ProfileSection(): JSX.Element {
           <SavedNotice text={saved} />
         </div>
       </form>
+      <AccountBirthDateSection />
+      <AccountEmailVerificationSection />
+      <EmailsBlock />
     </section>
   );
 }
@@ -348,7 +411,7 @@ export function DeleteGoogleView(props: DeleteGoogleViewProps): JSX.Element {
             {households.length === 0 ? null : (
               <div data-delete-households className="grid gap-2 rounded-2xl border border-danger bg-white p-4">
                 <h3 id="delete-google-households-title" className="text-base font-semibold">
-                  {HP.p} afectadas
+                  {HP.p} afectados
                 </h3>
                 <ul aria-labelledby="delete-google-households-title" className="grid gap-2">
                   {households.map((household) => (
@@ -597,6 +660,7 @@ export function AccountPage(): JSX.Element {
         <AvatarSection />
         <ProfileSection />
         <AccountPhoneSection initial={(user as { readonly phone?: string | null } | null)?.phone} refresh={refresh} />
+        <EmailInvitationsSection />
       </>
     ),
     seguridad: (
@@ -615,6 +679,7 @@ export function AccountPage(): JSX.Element {
     preferencias: (
       <>
         <NotificationPreferences onSettled={onNotificationsSettled} />
+        <NotificationEmailPreferencesSection />
         <AiConsentProfile />
       </>
     ),

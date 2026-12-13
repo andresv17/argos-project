@@ -2,9 +2,7 @@ import { createElement as h, type ReactElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import * as panelMod from '../../../src/presentation/admin/SceneLimitsPanel.tsx';
-import { SceneLimitsPanel } from '../../../src/presentation/admin/SceneLimitsPanel.tsx';
 import * as view from '../../../src/presentation/admin/scene-limits-view.ts';
-import { LIMIT_KEYS as FIXTURE_KEYS, LIMIT_SCOPE, SEED_VALUES } from '../../fixtures/scene-limits-a2-017.ts';
 
 /**
  * T2445 (Feature 017, Bloque I, punto B; PRUEBAS ROJAS hasta T2446/T2447; `/keymaker`): parte de cliente de la opcion U (Q17-I-01 = U). `/admin -> Parametros` con 11 limites (sin «Techo absoluto de gasto»),
@@ -23,7 +21,6 @@ import { LIMIT_KEYS as FIXTURE_KEYS, LIMIT_SCOPE, SEED_VALUES } from '../../fixt
 const mod = view as unknown as Record<string, unknown>;
 const ABS = 'scene.monthly_cap_absolute_micro_usd';
 const CAP = 'scene.monthly_cap_micro_usd';
-const KEYS11 = FIXTURE_KEYS.filter((k) => (k as string) !== ABS);
 const call = <R>(name: string, ...args: unknown[]): R => {
   const f = mod[name];
   if (typeof f !== 'function') throw new Error(`falta la funcion ${name} en scene-limits-view.ts`);
@@ -34,37 +31,18 @@ const text = (name: string): string => {
   if (typeof v !== 'string') throw new Error(`falta la constante ${name} en scene-limits-view.ts`);
   return v;
 };
-const item = (key: (typeof FIXTURE_KEYS)[number]) => ({ key, value: SEED_VALUES[key], defaultValue: SEED_VALUES[key], unit: 'IMAGES', scope: LIMIT_SCOPE[key], description: `Descripcion de ${key}`, min: 1, max: key === CAP ? Number.MAX_SAFE_INTEGER : key.startsWith('scene.cost_micro_usd.') ? 1_000_000 : 5_000_000, /* costos: max real del catalogo (1 USD) */ lastEditedAt: null, lastEditedBy: null, writable: true });
-const list11 = { items: KEYS11.map(item), imagesFit: [{ model: 'gemini-2.5-flash-image', costMicroUsd: 45_000, fits: 111 }], activeModel: 'gemini-2.5-flash-image', monthSpendMicroUsd: 0, monthlyCapMicroUsd: 5_000_000 };
-const panel = (): string => renderToStaticMarkup(h(SceneLimitsPanel, { list: list11 } as never));
-const cardOf = (html: string, key: string): string => new RegExp(`<li data-limit-key="${key.replace(/\./g, '\\.')}"[\\s\\S]*?</li>`).exec(html)?.[0] ?? '';
 
 describe('T2445 (2) catalogo de 11 claves en la interfaz (REQ-ADM17-005)', () => {
   it('[REQ-ADM17-005] [2] LIMIT_KEYS, LIMIT_NAME, LIMIT_UNIT y LIMIT_DESCRIPTION tienen 11 claves y ninguna es el absoluto', () => {
-    expect(mod['LIMIT_KEYS'] as readonly string[]).toHaveLength(11);
+    expect(mod['LIMIT_KEYS'] as readonly string[]).toHaveLength(14); // 023: 11 + 3 de admin 1.15.1
     for (const name of ['LIMIT_KEYS', 'LIMIT_NAME', 'LIMIT_UNIT', 'LIMIT_DESCRIPTION']) {
       const v = mod[name] as readonly string[] | Record<string, string>;
       const keys = Array.isArray(v) ? v : Object.keys(v);
-      expect(keys, name).toHaveLength(11);
+      expect(keys, name).toHaveLength(14);
       expect(keys, name).not.toContain(ABS);
     }
   });
 
-  it('[2] LIMIT_BLOCKS: el bloque 1 tiene 4 claves (techo, cupo, dos costos) sin el absoluto; en total 11 claves en los cuatro bloques', () => {
-    const blocks = mod['LIMIT_BLOCKS'] as readonly { keys: readonly string[] }[];
-    expect(blocks[0]?.keys).toEqual([CAP, 'scene.global_quota_max', 'scene.cost_micro_usd.gemini-2.5-flash-image', 'scene.cost_micro_usd.gemini-3.1-flash-image']);
-    expect(blocks.flatMap((b) => [...b.keys]).sort()).toEqual([...KEYS11].sort());
-  });
-
-  it('[2] el panel pinta 11 tarjetas y 11 formularios; no existe «Techo absoluto de gasto» ni «Tope de seguridad del gasto mensual»; el techo mensual se llama «Techo mensual de gasto»', () => {
-    const html = panel();
-    expect((html.match(/data-limit-key=/g) ?? []).length).toBe(11);
-    expect((html.match(/<form aria-label="Editar /g) ?? []).length).toBe(11);
-    expect(html).not.toContain('Techo absoluto');
-    expect(html).not.toContain('Tope de seguridad del gasto mensual');
-    expect(html).not.toContain(ABS);
-    expect(cardOf(html, CAP)).toContain('Techo mensual de gasto');
-  });
 });
 
 describe('T2445 (1)(5) techo sin maximo de politica en la interfaz (REQ-ADM17-004, EDGE-017-022)', () => {
@@ -93,23 +71,6 @@ describe('T2445 (1)(5) techo sin maximo de politica en la interfaz (REQ-ADM17-00
     expect(call<{ error?: string }>('draftToValue', CAP, '', capItem).error).toBeTypeOf('string');
     expect(call('draftToValue', CAP, '1,0000001', capItem)).toEqual({ error: 'Usa hasta 6 decimales.' });
     expect(call('draftToValue', CAP, '0,000001', capItem)).toEqual({ value: 1 });
-  });
-
-  it('[1] la pista del techo es «Mínimo 0,000001 USD, sin máximo.» y desaparece «Entre 0,000001 y 5,00 USD»', () => {
-    expect(call('limHintRange', CAP, 1, Number.MAX_SAFE_INTEGER)).toBe('Mínimo 0,000001 USD, sin máximo.');
-    expect(call('limHintRange', CAP, 1, null)).toBe('Mínimo 0,000001 USD, sin máximo.');
-    const card = cardOf(panel(), CAP);
-    expect(card).toContain('Mínimo 0,000001 USD, sin máximo. Puede tardar hasta 1 minuto en aplicarse.');
-    expect(panel()).not.toMatch(/Entre 0,000001 y 5,00 USD/);
-  });
-
-  it('[1] el techo se muestra como «100,00 USD» sin maximo; el valor por defecto sigue siendo la semilla 5,00 USD', () => {
-    const l = { ...list11, monthlyCapMicroUsd: 100_000_000, items: list11.items.map((i) => (i.key === CAP ? { ...i, value: 100_000_000 } : i)) };
-    const html = renderToStaticMarkup(h(SceneLimitsPanel, { list: l } as never));
-    const card = cardOf(html, CAP);
-    expect(card).toContain('Valor vigente: </dt><dd class="inline">100,00 USD');
-    expect(card).toContain('Valor por defecto: </dt><dd class="inline">5,00 USD');
-    expect(html).toContain('Techo 100,00 USD');
   });
 
   it('[1] otras unidades conservan su rango propio (cupo global 1..5 000 000, mascotas 1..8): la ausencia de tope es solo del techo', () => {

@@ -8,9 +8,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Icon } from '../components/icons.tsx';
+import { FinderContactForm } from '../components/FinderContactForm.tsx';
 import { PublicHeader } from '../components/PublicHeader.tsx';
 import { EmergencyApiError, fetchEmergencyPublic, type EmergencyPublicView } from '../emergency-api.ts';
 import { EMERGENCY_TEXTS, EMERGENCY_UI, publicHeading } from '../emergency-texts.ts';
+import type { FinderContactSender } from '../finder-contact-api.ts';
 
 /** Forma cerrada de la ruta de la foto (contrato `emergency-photo.schema.json`): cualquier otra cosa (otro origen, `javascript:`, ruta ajena) se ignora y no se dibuja imagen. */
 const PHOTO_URL_PATTERN = /^\/api\/emergency\/[A-Za-z0-9_-]{43}\/photo$/;
@@ -32,7 +34,14 @@ function PublicPetPhoto({ src, petName, fallback }: { readonly src: string; read
 
 export type EmergencyPublicState = { readonly kind: 'LOADING' } | { readonly kind: 'READY'; readonly view: EmergencyPublicView } | { readonly kind: 'NOT_FOUND' } | { readonly kind: 'RATE_LIMITED' } | { readonly kind: 'ERROR' };
 
-export function EmergencyPublicDocument({ state, onRetry }: { readonly state: EmergencyPublicState; readonly onRetry?: () => void }): JSX.Element {
+/** 023 (T3656): el formulario del lector solo se pinta si la pagina aporta el token y que hacer con el 404 uniforme del envio. */
+export interface FinderFormProps {
+  readonly token: string;
+  readonly onUnavailable: () => void;
+  readonly sender?: FinderContactSender;
+}
+
+export function EmergencyPublicDocument({ state, onRetry, finderForm }: { readonly state: EmergencyPublicState; readonly onRetry?: () => void; readonly finderForm?: FinderFormProps }): JSX.Element {
   if (state.kind === 'LOADING')
     return (
       <main className="mx-auto grid max-w-xl gap-2 p-4 text-slate-800">
@@ -96,6 +105,7 @@ export function EmergencyPublicDocument({ state, onRetry }: { readonly state: Em
           </section>
           <p className="mt-4 border-t border-white/10 pt-6 text-center text-sm text-white/70">{EMERGENCY_TEXTS.publicFooter}</p>
         </div>
+        {finderForm === undefined ? null : <FinderContactForm token={finderForm.token} petName={petName} onUnavailable={finderForm.onUnavailable} {...(finderForm.sender === undefined ? {} : { sender: finderForm.sender })} />}
       </main>
     );
   }
@@ -122,7 +132,7 @@ export function EmergencyPublicDocument({ state, onRetry }: { readonly state: Em
   );
 }
 
-export function EmergencyPublicPage({ fetcher }: { readonly fetcher?: typeof fetchEmergencyPublic }): JSX.Element {
+export function EmergencyPublicPage({ fetcher, sender }: { readonly fetcher?: typeof fetchEmergencyPublic; readonly sender?: FinderContactSender }): JSX.Element {
   const { token = '' } = useParams();
   const [state, setState] = useState<EmergencyPublicState>({ kind: 'LOADING' });
   const [attempt, setAttempt] = useState(0);
@@ -150,6 +160,7 @@ export function EmergencyPublicPage({ fetcher }: { readonly fetcher?: typeof fet
       <PublicHeader width="max-w-xl" />
       <EmergencyPublicDocument
         state={state}
+        finderForm={{ token, onUnavailable: () => setState({ kind: 'NOT_FOUND' }), ...(sender === undefined ? {} : { sender }) }}
         onRetry={() => {
           setState({ kind: 'LOADING' });
           setAttempt((n) => n + 1);

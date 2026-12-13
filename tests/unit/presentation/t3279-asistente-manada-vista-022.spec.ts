@@ -16,7 +16,7 @@ import { askErrorView } from '../../../src/presentation/web/assistant-view.ts';
 const noop = (): void => undefined;
 const PETS = [{ id: 'p1', name: 'Luna' }, { id: 'p2', name: 'Toby' }, { id: 'p3', name: 'Kira' }];
 const base: AssistantChatViewProps = {
-  idPrefix: 'mn', scope: 'HERD', headingLevel: 4, petName: null, phase: 'CHAT', noticeOutdated: false, quota: { dailyLimit: 10, remaining: 6 }, turns: [], draft: '', pending: false, failure: null,
+  idPrefix: 'mn', scope: 'HERD', headingLevel: 4, petName: null, phase: 'CHAT', noticeOutdated: false, quota: { dailyLimit: 10, remaining: 6, monthlyLimit: 200, monthlyRemaining: 148, monthResetsLabel: 'el 1 de enero' }, turns: [], draft: '', pending: false, failure: null,
   fieldError: null, consentBusy: false, showNotice: false, noticeError: null, historyMessage: null, historyError: null, emptyLog: 'Elige una mascota para empezar la conversación.', canWrite: false,
   herd: { pets: PETS, selectedId: '', onSelect: noop, goneName: null },
   textareaRef: { current: null }, onDraft: noop, onSubmit: noop, onRetry: noop, onAccept: noop, onShowNotice: noop, onCloseNotice: noop, onClearHistory: noop, onReload: noop, onReloadStatus: noop,
@@ -40,7 +40,7 @@ describe('T3279 estado 1: sin mascota seleccionada', () => {
     expect(html).toContain('Elige una mascota arriba para poder escribir.');
     expect(html).toContain('Elige una mascota para empezar la conversación.');
     expect(html).toContain('>Tu pregunta</label>');
-    expect(html).toContain('Te quedan 6 de 10 preguntas hoy. Se reinician mañana a las 00:00.');
+    expect(html).toContain('Te quedan 6 de 10 preguntas. Se renuevan mañana a las 00:00.');
   });
   it('no usa un combobox personalizado: ni role=combobox ni listbox', () => {
     expect(html).not.toMatch(/role="(combobox|listbox)"/);
@@ -92,14 +92,14 @@ describe('T3279 estados 6 a 9: rechazo, cuota agotada, error e interruptor apaga
   });
   it('cuota agotada: texto adaptado a la Manada («en sus fichas»), selector y campo inactivos, historial conservado', () => {
     const failure = askErrorView({ code: 'ERR-AI-QUOTA-EXCEEDED', status: 429, scope: 'USER' }, 'Toby', 'HERD', 10);
-    const html = render({ petName: 'Toby', canWrite: true, quota: { dailyLimit: 10, remaining: 0 }, failure, herd: { ...base.herd!, selectedId: 'p2' }, turns: [{ question: '¿Y las vacunas?', answer: 'Están al día.', refused: false }] });
+    const html = render({ petName: 'Toby', canWrite: true, quota: { dailyLimit: 10, remaining: 0, monthlyLimit: 200, monthlyRemaining: 148, monthResetsLabel: 'el 1 de enero' }, failure, herd: { ...base.herd!, selectedId: 'p2' }, turns: [{ question: '¿Y las vacunas?', answer: 'Están al día.', refused: false }] });
     expect(html).toContain('Hoy ya has hecho todas tus preguntas');
     expect(html).toContain('Mientras tanto, el historial de tus mascotas sigue a tu disposición en sus fichas.');
     expect(html).not.toContain('Historial / archivos');
     expect(html).toMatch(/<select[^>]*\sdisabled=""/);
     expect(html).toMatch(/<textarea[^>]*\sdisabled=""/);
     expect(html).toContain('Están al día.');
-    expect(html).toContain('Te quedan 0 de 10 preguntas hoy.');
+    expect(html).toContain('Agotado. Hiciste tus 10 preguntas de hoy.');
   });
   it('error de servicio: texto aprobado, la pregunta sigue en el campo y «Reintentar»', () => {
     const failure = askErrorView({ code: 'ERR-AI-UNAVAILABLE', status: 503 }, 'Toby', 'HERD', 10);

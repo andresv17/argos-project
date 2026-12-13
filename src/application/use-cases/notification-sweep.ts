@@ -80,6 +80,7 @@ export async function runNotificationSweep(deps: ApplicationDeps): Promise<Notif
         petId: link.petId,
         sourceId: null,
         dedupeKey: `CARE_LINK_EXPIRING:${careLinkNotificationRef(link.id)}`,
+        emailCareLinkId: link.id,
         params: { petName, occurredAt: link.expiresAt },
       });
     }

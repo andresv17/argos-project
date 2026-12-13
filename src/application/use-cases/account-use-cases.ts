@@ -13,9 +13,10 @@
  *   miembros ACTIVE y aserción de asignaciones ajenas en los hogares en cascada.
  * - T265: la fila ACCOUNT_DELETE (HMAC) y la seudonimización pasan por AuditLogPort/AuditPseudonymPort; el checkpoint del WAL va tras el commit (ADR-002-13).
  *
- * @implements REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-TIME-001, STATE-ACCOUNT-DELETE-001, INV-AUTH2-001, INV-AUTH-005, INV-AUTH-003, INV-ARCH-001, INV-ARCH-005, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-INVALID-CREDENTIALS, ERR-ACCOUNT-CONFIRMATION-MISMATCH, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-INTERNAL-UNEXPECTED
+ * @implements REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-TIME-001, STATE-ACCOUNT-DELETE-001, INV-AUTH2-001, INV-AUTH-005, INV-AUTH-003, INV-ARCH-001, INV-ARCH-005, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-INVALID-CREDENTIALS, ERR-ACCOUNT-CONFIRMATION-MISMATCH, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-INTERNAL-UNEXPECTED, EDGE-023-007, EDGE-023-022, REQ-INV23-005, REQ-INV23-017
  */
 
+import { deliverEmailVerification, issueEmailVerification, type PendingVerification } from './email-verification-use-cases.ts';
 import { reconcileSuggestionGroups } from './suggestion-retention.ts';
 import {
   DomainError,
@@ -27,6 +28,7 @@ import {
   type UpdateProfileInput,
   type UserSelfProfile,
 } from '../../generated/index.ts';
+import { parseBirthDateChange } from '../../domain/auth/birth-date.ts';
 import { isConfirmationTokenShape, planHouseholdsForDeletion, planPetAssignmentsForDeletion } from '../../domain/account/account-deletion-guards.ts';
 import type { LegacyHouseholdMember } from '../../domain/households/household-policies.ts';
 import { userAvatarObjectKey } from '../../domain/media/media-keys.ts';
@@ -44,6 +46,12 @@ import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { runOwnershipTransaction, settledRequest, withEffectiveStatus } from './co-ownership-support.ts';
 import { applyLeave } from './co-ownership-use-cases.ts';
 import { anonymizeActorNotices } from './notification-retention.ts';
+import { recordRevoked } from './care-link-support.ts';
+import { EmailInUseError, type SelfEmails } from '../../domain/auth/email-in-use.ts';
+import { purgeAfterOf, reservedUntilOf, type DeactivationReason, type DeletionChannel } from '../../domain/account/user-existence-trace.ts';
+import { selfEmailsOf } from './self-emails.ts';
+import { deliverTransactional, pendingForPrimaryEmail, type PendingTransactional } from './transactional-email.ts';
+import { mapEmailViolation } from './email-violation.ts';
 import { assertMatchesAnnotatedSchema, assertMatchesSchema, toSelfProfile, type ApplicationDeps } from './use-case-support.ts';
 
 async function requireAccount(repositories: RepositorySet, userId: string): Promise<UserAccount> {
@@ -75,18 +83,86 @@ export class UpdateProfileUseCase {
   async execute(userId: string, input: unknown): Promise<UserSelfProfile> {
     const patch = assertMatchesSchema<UpdateProfileInput>('UpdateProfileInput', validateUpdateProfileInput, input);
     if (patch.timezone !== undefined) assertIanaTimeZone(patch.timezone);
-    return this.deps.uow.runInTransaction(async (repositories) => {
+    let verification: PendingVerification | null = null;
+    const profile = await this.deps.uow.runInTransaction(async (repositories) => {
       const account = await requireAccount(repositories, userId);
+      // 023 (REQ-AUT23-009, INV-023-010): el correo nuevo no puede ser el de otra cuenta (local ni de Google); 409 uniforme. Repetir el propio no cambia nada.
+      if (typeof patch.email === 'string' && patch.email.toLowerCase() !== (account.email ?? '').toLowerCase() && (await repositories.users.isEmailInUse(patch.email.trim().toLowerCase(), userId))) throw new EmailInUseError();
+      // 023 (BAJA-3 /trinity T3805, D23-19): cambiar el correo local limpia su verificación; repetir el propio (otra capitalización) no la toca.
+      const emailChanged = typeof patch.email === 'string' && patch.email.trim().toLowerCase() !== (account.email ?? '').trim().toLowerCase();
+      const { emailVerifiedAt: _previousVerification, ...unverified } = account;
       const updated: UserAccount = {
-        ...account,
+        ...(emailChanged ? unverified : account),
         ...(patch.displayName === undefined ? {} : { displayName: patch.displayName }),
         ...(patch.email === undefined ? {} : { email: patch.email }),
         ...(patch.preferredLanguage === undefined ? {} : { preferredLanguage: patch.preferredLanguage }),
         ...(patch.timezone === undefined ? {} : { timezone: patch.timezone }),
       };
-      await repositories.users.update(updated);
+      await mapEmailViolation(() => repositories.users.update(updated));
+      if (emailChanged && account.emailVerifiedAt !== undefined) await repositories.users.clearEmailVerification(userId);
+      // 023 F (T3810, D23-19): con la verificacion activa, el correo local nuevo emite su enlace (los tokens del correo anterior quedan consumidos); el envio va despues de la respuesta.
+      if (emailChanged) {
+        await repositories.emailVerifications.invalidateForUser(userId, this.deps.clock.nowIsoTimestamp());
+        // 023 R1 (MEDIA-1 /trinity, EDGE-023-024): cambiar el correo local deja sin efecto un enlace de restablecimiento pendiente.
+        await repositories.passwordResets.invalidateForUser(userId, this.deps.clock.nowIsoTimestamp());
+        verification = await issueEmailVerification(this.deps, repositories, updated, this.deps.clock.nowIsoTimestamp());
+      }
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: updated });
-      return toSelfProfile(updated);
+      const emails = selfEmailsOf(updated, await repositories.authIdentities.listByUser(userId));
+      return { ...toSelfProfile(updated), emails };
+    });
+    deliverEmailVerification(this.deps, verification);
+    return profile;
+  }
+}
+
+/**
+ * 023 (REQ-AUT23-012, contrato `auth-registration` 0.2.0, `setPrimaryEmail`): el titular elige su correo principal (local o de Google). La fuente elegida debe existir (sin correo local o sin Google vinculado:
+ * 422 uniforme). Solo cambia `users.primary_email_source`; ningún correo se borra ni se sobrescribe (INV-023-009). Devuelve los correos propios.
+ * @implements REQ-AUT23-011, REQ-AUT23-012, INV-023-009
+ */
+export class SetPrimaryEmailUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, input: unknown): Promise<SelfEmails> {
+    const source = typeof input === 'object' && input !== null && !Array.isArray(input) && Object.keys(input).length === 1 ? (input as { source?: unknown }).source : undefined;
+    if (source !== 'LOCAL' && source !== 'GOOGLE') throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'source: se requiere LOCAL o GOOGLE.', 'source');
+    return this.deps.uow.runInTransaction(async (repositories) => {
+      const account = await requireAccount(repositories, userId);
+      const identities = await repositories.authIdentities.listByUser(userId);
+      const current = selfEmailsOf(account, identities);
+      const hasLocal = account.email !== null && account.email !== '';
+      const hasGoogle = current.google !== null;
+      if ((source === 'LOCAL' && !hasLocal) || (source === 'GOOGLE' && !hasGoogle)) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'source: la fuente elegida no existe en la cuenta.', 'source');
+      await repositories.users.setPrimaryEmailSource(userId, source);
+      const next = { ...account, primaryEmailSource: source };
+      await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next });
+      return {
+        primarySource: source,
+        local: hasLocal ? { address: account.email!, verified: account.emailVerifiedAt !== undefined } : null,
+        google: current.google,
+        birthDateSet: account.birthDate !== undefined,
+      };
+    });
+  }
+}
+
+/**
+ * 023 E2 (D23-23, REQ-AUT23-014, contrato `auth-registration` 0.3.0, `setBirthDate`): el titular ingresa, cambia o borra su fecha de nacimiento OPCIONAL. Si la ingresa se valida >= 18 (y <= 120) en el
+ * día civil del reloj; `null` la borra. Devuelve solo `{ birthDateSet }`: nunca la fecha. La auditoría de `USER` ya retira `birthDate` (INV-023-001) y nada se escribe en logs.
+ * @implements REQ-AUT23-014, INV-023-001, EDGE-023-004
+ */
+export class SetBirthDateUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, input: unknown): Promise<{ readonly birthDateSet: boolean }> {
+    const birthDate = parseBirthDateChange(input, this.deps.clock.todayIsoDate());
+    return this.deps.uow.runInTransaction(async (repositories) => {
+      const account = await requireAccount(repositories, userId);
+      await repositories.users.setBirthDate(userId, birthDate);
+      const { birthDate: _previous, ...rest } = account;
+      await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: birthDate === null ? rest : { ...rest, birthDate } });
+      return { birthDateSet: birthDate !== null };
     });
   }
 }
@@ -99,17 +175,52 @@ export class ChangePasswordUseCase {
   async execute(userId: string, sessionToken: string | null, input: unknown): Promise<204> {
     const valid = assertMatchesAnnotatedSchema<ChangePasswordInput>('ChangePasswordInput', validateChangePasswordInput, input);
     const now = this.deps.clock.nowIsoTimestamp();
+    let notice: PendingTransactional | null = null;
     const changed = await this.deps.uow.runInTransaction(async (repositories) => {
+      notice = null;
       const account = await requireAccount(repositories, userId);
       if (!(await verifyCurrentPassword(this.deps, repositories, account, valid.currentPassword, now))) return false;
       const changedAccount: UserAccount = { ...account, passwordHash: await this.deps.hasher.hash(valid.newPassword) };
       await repositories.users.update(changedAccount);
+      // 023 R1 (MEDIA-1 /trinity, EDGE-023-024): un enlace de restablecimiento ya emitido deja de servir al cambiar la clave.
+      await repositories.passwordResets.invalidateForUser(userId, now);
       // La vista canónica excluye passwordHash: la fila existe pero ambos hashes coinciden (INV-AUD-001).
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: changedAccount });
       if (sessionToken !== null) await repositories.sessions.revokeOthers(userId, sessionToken, now);
+      // 023 F R2 (T3746, REQ-INV23-017): aviso de cambio de clave al correo PRINCIPAL (solo el instante; nunca la clave ni su pista), enviado despues de la respuesta.
+      notice = await pendingForPrimaryEmail(this.deps, repositories, changedAccount, 'PASSWORD_CHANGED', { changedAt: now, scope: 'OTHERS' });
       return true;
     });
     if (!changed) throw invalidCredentialsError();
+    deliverTransactional(this.deps, notice);
+    return 204;
+  }
+}
+
+/**
+ * `changeTemporaryPassword` (023, T3579; auth-registration 0.5.0): desde la sesion restringida fija la contrasena definitiva SIN pedir la actual; limpia `must_change_password`, invalida la clave temporal (el hash se reemplaza), revoca las demas
+ * sesiones y conserva la actual. La nueva cumple la politica de contrasena y no puede ser igual a la temporal (422 ERR-AUTH-WEAK-PASSWORD). La guarda de sesion ya exigio la restriccion (403 si la sesion es normal).
+ * @implements REQ-USR23-009, REQ-USR23-010, INV-023-001
+ */
+export class ChangeTemporaryPasswordUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(userId: string, sessionToken: string | null, input: unknown): Promise<204> {
+    const body = typeof input === 'object' && input !== null && !Array.isArray(input) ? (input as Record<string, unknown>) : null;
+    if (body === null || Object.keys(body).some((key) => key !== 'newPassword')) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'ChangeTemporaryPasswordRequest: solo newPassword.', null);
+    // Misma politica que `Password` (INV-AUTH2-001): se reutiliza el esquema anotado de ChangePasswordInput con un `currentPassword` de relleno que nunca se lee.
+    const valid = assertMatchesAnnotatedSchema<ChangePasswordInput>('ChangePasswordInput', validateChangePasswordInput, { currentPassword: 'x', newPassword: body['newPassword'] });
+    const now = this.deps.clock.nowIsoTimestamp();
+    await this.deps.uow.runInTransaction(async (repositories) => {
+      const account = await requireAccount(repositories, userId);
+      if (await this.deps.hasher.verify(valid.newPassword, account.passwordHash)) throw new DomainError('ERR-AUTH-WEAK-PASSWORD', undefined, 'newPassword');
+      const changedAccount: UserAccount = { ...account, passwordHash: await this.deps.hasher.hash(valid.newPassword) };
+      await repositories.users.update(changedAccount);
+      await repositories.users.setTemporaryPasswordState(userId, null);
+      await repositories.passwordResets.invalidateForUser(userId, now);
+      await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'UPDATE', entityType: 'USER', entityId: userId, previous: account, next: changedAccount });
+      if (sessionToken !== null) await repositories.sessions.revokeOthers(userId, sessionToken, now);
+    });
     return 204;
   }
 }
@@ -135,8 +246,10 @@ export class DeleteAccountUseCase {
     // REQ-GCS-004: claves de medios y avatares de todas las mascotas propias; se encolan en la transacción y se borran tras el COMMIT.
     const objectKeys: string[] = [];
     let ownedPetIdsForCleanup: string[] = [];
+    let deletionNotice: PendingTransactional | null = null;
     await runOwnershipTransaction(this.deps, async (repositories) => {
       objectKeys.length = 0;
+      deletionNotice = null;
       // B2: la sesión y la cuenta siguen vigentes (petición simultánea).
       const account = await repositories.users.findById(userId);
       const session = sessionToken === null ? null : await repositories.sessions.findByToken(sessionToken);
@@ -151,11 +264,14 @@ export class DeleteAccountUseCase {
         account,
         pseudonym,
         now,
+        channel: 'SELF_PORTAL',
         rejectBlocked: (block) => new DomainError(block.blockingHouseholdIds.length > 0 ? 'ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD' : 'ERR-ACCOUNT-OWNS-SHARED-PETS'),
       });
       objectKeys.push(...erased.objectKeys);
       ownedPetIdsForCleanup = erased.ownedPetIds;
+      deletionNotice = erased.notice;
     });
+    deliverTransactional(this.deps, deletionNotice); // 023 F R2 (T3746): aviso de baja tras el commit (destinatario ya resuelto antes del borrado)
     // Tras el commit: borrado inmediato de los objetos y refuerzo por `list` (REQ-GCS-004); lo que falle lo reintenta el mantenimiento.
     await purgeObjects(this.deps, objectKeys);
     await reinforcePrefix(this.deps, ownedPetIdsForCleanup);
@@ -178,6 +294,8 @@ export interface ErasureOutcome {
   /** Claves de medios encoladas en la transacción; se borran tras el COMMIT (REQ-GCS-004). */
   readonly objectKeys: string[];
   readonly ownedPetIds: string[];
+  /** 023 F R2 (T3746): aviso `ACCOUNT_DELETED` resuelto ANTES de borrar el correo (el destinatario solo vive en memoria hasta el envio tras el commit). */
+  readonly notice: PendingTransactional | null;
 }
 
 /**
@@ -190,9 +308,9 @@ export interface ErasureOutcome {
 export async function eraseAccountInTransaction(
   deps: ApplicationDeps,
   repositories: RepositorySet,
-  params: { readonly userId: string; readonly account: UserAccount; readonly pseudonym: string; readonly now: string; readonly rejectBlocked: (block: ErasureBlock) => Error },
+  params: { readonly userId: string; readonly account: UserAccount; readonly pseudonym: string; readonly now: string; readonly channel: DeletionChannel; readonly deletionReason?: DeactivationReason; readonly rejectBlocked: (block: ErasureBlock) => Error },
 ): Promise<ErasureOutcome> {
-  const { userId, account, pseudonym, now } = params;
+  const { userId, account, pseudonym, now, channel } = params;
   const objectKeys: string[] = [];
   // B4: hogares de la persona con otro miembro ACTIVE (releído dentro de la transacción).
   const own = await repositories.households.listMembershipsOfUsers([userId]);
@@ -255,6 +373,8 @@ export async function eraseAccountInTransaction(
     await repositories.assignments.deleteForPet(pet.id);
     await repositories.pets.delete(pet.id);
   }
+  // 023 F (T3632, REQ-INV23-005, EDGE-023-007): las invitaciones por correo PENDIENTES del invitador quedan REVOKED (el enlace deja de servir); la fila solo guarda hashes y no referencia a la cuenta borrada por clave foranea.
+  await repositories.emailInvitations.anonymizeForUser(userId, pseudonym); // C-5: las PENDING quedan REVOKED y la fila deja de enlazar a la persona y a su correo (inviter -> seudonimo, consumed_by -> NULL, email_hash -> ceros)
   await repositories.invitations.deleteForUser(userId);
   for (const householdId of plan.cascadeHouseholdIds) {
     await repositories.invitations.deleteForHousehold(householdId);
@@ -282,11 +402,12 @@ export async function eraseAccountInTransaction(
     await repositories.mediaQueue.enqueue(avatarKey, 'DELETE', now);
     objectKeys.push(avatarKey);
   }
+  // 023 I (0.2.0): las fotos que esta cuenta subio como cuidadora NO se borran con la baja; la FK `ON DELETE SET NULL` las deja sin autor y se muestran como «Cuidador».
   // 015 Bloque E (A-1, EDGE-015-023, REQ-ENL15-005): ANTES de `users.delete` (la FK pondría `created_by_user_id` y la autoría en NULL) los enlaces ACTIVOS del creador se revocan con `ACCOUNT_DELETED` (traza solo con el id del enlace, N-1)
   // y las filas de cuidado de la cuenta autora reciben «Usuario eliminado»: tras el `SET NULL` la autoría sigue siendo no nula y el `CHECK` de autoría (fase B del despliegue) queda íntegro. Misma transacción.
-  for (const link of await repositories.careLinks.revokeActiveOfCreator(userId, { revokedAt: now, revokedByUserId: null, reason: 'ACCOUNT_DELETED' }, now)) {
-    await repositories.careLinkAudit.record({ linkId: link.id, event: 'REVOKED', petId: link.petId, actorUserId: null, occurredAt: now, expiresAt: link.expiresAt, revokeReason: 'ACCOUNT_DELETED' });
-  }
+  // 023 I (ALTA-1 de /rama T3699, D23-12): `recordRevoked` (traza + aviso del enlace) en lugar de solo la traza.
+  const accountDeletedRevocation = { revokedAt: now, revokedByUserId: null, reason: 'ACCOUNT_DELETED' } as const;
+  await recordRevoked(repositories, await repositories.careLinks.revokeActiveOfCreator(userId, accountDeletedRevocation, now), accountDeletedRevocation);
   await repositories.careLog.markDeletedAuthor(userId, CARE_AUTHOR_DELETED_LABEL);
   // 016 (Q16-16 = B, EDGE-016-028, REQ-RET16-003): ANTES de `users.delete` (la FK `SET NULL` pondría `actor_user_id` en NULL pero dejaría el nombre en `params`), el nombre del actor se sustituye en los avisos ajenos; misma transacción.
   await anonymizeActorNotices(repositories, userId, null);
@@ -301,11 +422,15 @@ export async function eraseAccountInTransaction(
   await repositories.aiAssistantTurns.deleteByUser(userId);
   // 022 (T3316, D22-14, REQ-SUG22-012): las sugerencias caen por la cascada de la FK; el grupo que se queda SIN autores (los de grupos fusionados cuentan) se borra con su embedding y titulos, en esta transaccion.
   const suggestionGroupIds = await repositories.suggestions.groupIdsOfUser(userId);
+  // 023 (Bloque C, T3573, D23-05 a, REQ-USR23-004, EDGE-023-006): traza minima en la MISMA transaccion y para AMBOS canales (una sola fila por cuenta; `reserved_until` = baja + 30 dias, `purge_after` = baja + 36 meses, motivo solo en la baja admin). Solo el nombre y las fechas: sin correo, nacimiento, edad ni id.
+  await repositories.userExistenceTrace.recordDeletion({ id: deps.ids.nextId(), username: account.username, requestedAt: account.createdAt, acceptedAt: null, deletedAt: now, channel, reason: params.deletionReason ?? null, reservedUntil: reservedUntilOf(now), purgeAfter: purgeAfterOf(now) });
+  // 023 F R2 (T3746, REQ-INV23-017): el destinatario (correo principal) se lee AHORA, antes de que `users.delete` y la cascada borren el correo y las identidades; el aviso no repite datos de la cuenta y sale tras el commit.
+  const notice = await pendingForPrimaryEmail(deps, repositories, account, 'ACCOUNT_DELETED', { deletedAt: now });
   await repositories.users.delete(userId);
   await reconcileSuggestionGroups(repositories, suggestionGroupIds);
   // B10: poscondición: ninguna fila referencia al usuario (la cascada de la clave foránea elimina también `auth_identities` y los estados de flujo).
   if ((await repositories.users.countReferences(userId)) !== 0) {
     throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'La eliminación de la cuenta dejó filas que referencian al usuario; se revierte.');
   }
-  return { objectKeys, ownedPetIds };
+  return { objectKeys, ownedPetIds, notice };
 }

@@ -56,7 +56,7 @@ export function sceneFixture(options: SceneFixtureOptions = {}): SceneFixture {
     // 017 A2 (T2414): los topes heredados del fixture (`quotaMax`, `maxPets`, `maxClosedWithoutCallPerDay`) ya no gobiernan; se traducen a la configuracion por solicitud `limits` para conservar la intencion de las suites 006/009.
     // Una prueba A2 que pasa `limits` propio manda sobre esta traduccion.
     ...(rest.limits === undefined
-      ? { limits: { 'scene.user_quota.max': legacyQuotaMax ?? 10, 'scene.limit.max_pets': legacyMaxPets ?? 8, 'scene.limit.closed_without_call_per_user_scene_day': rest.maxClosedWithoutCallPerDay ?? 20 } }
+      ? { limits: { 'scene.user_quota.max': legacyQuotaMax ?? 10, 'scene.user_monthly_quota_max': 50, 'scene.limit.max_pets': legacyMaxPets ?? 8, 'scene.limit.closed_without_call_per_user_scene_day': rest.maxClosedWithoutCallPerDay ?? 20 } }
       : {}),
     images: {
       strip: (mime, bytes) => stripImageMetadata(mime as StrippableMime, bytes),

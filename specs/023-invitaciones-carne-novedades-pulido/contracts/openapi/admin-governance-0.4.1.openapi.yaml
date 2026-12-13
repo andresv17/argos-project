@@ -1,0 +1,69 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (admin-governance: step-up del restablecimiento de contrasena; #164)"
+  version: 0.4.1
+  description: >
+    Enmienda aditiva sobre admin-governance 0.4.0 (APPROVED T3572, NO se edita). Anade la accion reset_password al enum StepUpAction de createGovernanceStepUp (0.4.0: set_person_id, enable_solo, execute_solo, deactivate_user). Misma forma que deactivate_user: solo SUPER_ADMIN raiz, grant de UN SOLO USO ligado a (adminId, targetId, action), vigente ADMIN_STEPUP_WINDOW_MINUTES = 5, reverificacion de identidad como stepUpAdminDispute de 012, limite 429 antes de la reverificacion. Para action = reset_password, targetId es users.id de la cuenta cuya contrasena se restablece. Un grant de otra accion no sirve para reset_password ni a la inversa. Falla: 403 generico de /admin SIN codigo de catalogo. Sin codigos de error nuevos. El consumidor es adminResetUserPassword de admin-users (T3579, stepUpGrantId), en la enmienda de admin-users que lo declare.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.4.1
+    status: APPROVED
+    approval: "0.4.1 firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-10, T3826"
+    supersedes: null
+    amends: "admin-governance 0.4.0 (specs/023-invitaciones-carne-novedades-pulido/contracts/openapi/admin-governance-0.4.0.openapi.yaml, APPROVED T3572)"
+    change_type: PATCH
+    change_note: "0.4.1 DRAFT (Architect 2026-12-10, orden de Neo, sin firma): +reset_password en StepUpAction de createGovernanceStepUp; resto de 0.4.0 sin cambio. Reemplaza explicitamente createGovernanceStepUp de 0.4.0 (enum ampliado); la rama compila solo 0.4.1 para esa ruta tras firma. Requiere firma de Neo (tarea [CONTRACT] nueva a anadir por /morpheus)."
+    traceability: [REQ-USR23-009, REQ-USR23-010, INV-ADM15-004]
+servers:
+  - url: /api
+security:
+  - adminSession: []
+paths:
+  /admin/governance/step-up:
+    post:
+      tags: [admin-persons]
+      operationId: createGovernanceStepUp
+      summary: "Emite un grant de step-up de una accion de gobernanza (amplia el enum con reset_password)"
+      x-sdd-change: MODIFIED
+      description: "Igual que 0.4.0; action admite ademas reset_password (targetId = users.id de la cuenta cuya contrasena se restablece). Solo SUPER_ADMIN raiz; grant de un solo uso ligado a (adminId, targetId, action), 5 min; reverificacion SUPER_ADMIN. Falla: 403 generico de /admin sin codigo de catalogo. No cambia ningun estado; se audita sin datos personales."
+      parameters:
+        - { name: X-Argos-Request, in: header, required: true, schema: { type: string, const: "1" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GovernanceStepUpRequest' }
+      responses:
+        '200':
+          description: "Grant emitido (misma forma GovernanceStepUpGrant de 0.3.0)"
+          headers: { Cache-Control: { schema: { type: string, enum: ["no-store"] } } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GovernanceStepUpGrant' }
+        '401': { description: "Sin sesion de admin (sin cambio)" }
+        '403': { description: "Generico de /admin SIN codigo de catalogo: rol distinto de SUPER_ADMIN, reverificacion fallida o accion no permitida (sin cambio de forma)" }
+        '404': { description: "targetId inexistente (sin cambio)" }
+        '422': { description: "Esquema (sin cambio)" }
+        '429': { description: "Limite por admin autenticado e IP, antes de la reverificacion (sin cambio)" }
+components:
+  schemas:
+    GovernanceStepUpGrant:
+      type: object
+      additionalProperties: false
+      required: [grantId, expiresAt]
+      description: "Copia inline de GovernanceStepUpGrant (015 admin-governance.schema.json, forma identica)."
+      properties:
+        grantId: { type: string, pattern: '^[A-Za-z0-9_-]{8,64}$', minLength: 8, maxLength: 64 }
+        expiresAt: { type: string, format: date-time, minLength: 20, maxLength: 30 }
+    StepUpAction:
+      type: string
+      enum: [set_person_id, enable_solo, execute_solo, deactivate_user, reset_password]
+      description: "0.4.0 + reset_password (023). cancel_solo sigue sin step-up."
+    GovernanceStepUpRequest:
+      type: object
+      additionalProperties: false
+      required: [action, targetId]
+      properties:
+        action: { $ref: '#/components/schemas/StepUpAction' }
+        targetId: { type: string, format: uuid, minLength: 36, maxLength: 36, description: "adminId destino si set_person_id; disputeId si enable_solo o execute_solo; users.id de la cuenta si deactivate_user o reset_password." }

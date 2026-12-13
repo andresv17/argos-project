@@ -28,8 +28,8 @@ const tabsOf = (markup: string): string[] => {
 describe('T2751 pestana QR [REQ-QRF20-001]', () => {
   it('[REQ-QRF20-001] «QR» va justo despues de «Album» y solo con la ranura', () => {
     expect(visibleSections(FLAGS)).toEqual(['registro', 'share', 'owners', 'care', 'album', 'qr']);
-    expect(tabsOf(render('weights'))).toEqual(['Registro', 'Compartir', 'Propietarios', 'Modo cuidador', 'Álbum', 'QR']);
-    expect(tabsOf(render('weights', { qrSlot: undefined }))).toEqual(['Registro', 'Compartir', 'Propietarios', 'Modo cuidador', 'Álbum']);
+    expect(tabsOf(render('weights'))).toEqual(['Registro', 'Compartir con veterinario', 'Propietarios', 'Modo cuidador', 'Álbum', 'QR']);
+    expect(tabsOf(render('weights', { qrSlot: undefined }))).toEqual(['Registro', 'Compartir con veterinario', 'Propietarios', 'Modo cuidador', 'Álbum']);
     expect(visibleSections({ ...FLAGS, showQr: undefined })).not.toContain('qr');
   });
   it('[REQ-QRF20-001] la seccion qr muestra solo su ranura; Compartir ya no la lleva', () => {

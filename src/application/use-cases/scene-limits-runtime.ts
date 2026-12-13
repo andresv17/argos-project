@@ -1,5 +1,5 @@
 /**
- * Lectura de los limites de escenas en la GENERACION (feature 017, Bloque A2, T2414; AD-17-13, AD-17-18, AD-17-27): cada solicitud lee los 11 valores del catalogo cerrado y los traduce a
+ * Lectura de los limites de escenas en la GENERACION (feature 017, Bloque A2, T2414; AD-17-13, AD-17-18, AD-17-27): cada solicitud lee los 14 valores del catalogo cerrado y los traduce a
  * valores tipados. Fuente: `SceneServices.limits` (objeto o funcion, doble de pruebas o lector de la composicion) y, sin ella, la FILA directa de `platform_parameters` por el repositorio de
  * la transaccion (sin cache de 60 s: resuelve BAJA-1 de `/oracle` T2413, EDGE-009-045). Un valor ausente o fuera de rango cae al defecto de la semilla (INV-CFG9-003) salvo el techo y el costo
  * del modelo activo, que fallan cerrado (EDGE-017-014): se devuelven como `null` y el llamador responde `ERR-SCENE-DISABLED` sin intento ni llamada. `T_GEN` y `T_LEASE` no son claves.
@@ -26,13 +26,19 @@ const COST_PREFIX = 'scene.cost_micro_usd.';
 const CANONICAL_INTEGER = /^(0|[1-9]\d*)$/;
 const PERIODS: readonly string[] = ['DAY', 'WEEK', 'MONTH'];
 
-/** Valores de los 11 limites tal como los usa la generacion. `null` = fila presente e invalida del techo o del costo (falla cerrado). */
+/** Valores de los limites tal como los usa la generacion. `null` = fila presente e invalida del techo o del costo (falla cerrado). */
 export interface SceneLimitValues {
   readonly monthlyCapMicroUsd: number | null;
   /** Costo por imagen por modelo; `null` = invalido. */
   readonly costs: Readonly<Record<string, number | null>>;
   readonly globalQuotaMax: number;
   readonly userQuotaMax: number;
+  /** 023 (T3618, 1.15.2 (c1)): tope GLOBAL de escenas por ventana del periodo `scene.user_quota.period`. */
+  readonly globalPeriodQuotaMax: number;
+  /** 023 (T3618, 1.15.2 (c2)): tope PERSONAL de escenas por mes civil (independiente del periodo). */
+  readonly userMonthlyQuotaMax: number;
+  /** 023 (T3618, 1.15.2 (c3)): porcentaje del techo mensual desde el que se emite la alerta `scene-usd-threshold` (no bloquea). */
+  readonly usdAlertThresholdPercent: number;
   readonly userQuotaPeriod: SceneUserQuotaPeriod;
   readonly failedPerUserSceneDay: number;
   readonly closedPerUserSceneDay: number;
@@ -40,7 +46,7 @@ export interface SceneLimitValues {
   readonly cooldownSeconds: number;
   readonly maxPets: number;
   /**
-   * Claves cuya fila esta PRESENTE pero es invalida (fuera de rango, tipo o formato). Fila ausente = defecto de codigo (no entra aqui). Los 12 valores fallan cerrado (AD-17-28, EDGE-017-014): ver
+   * Claves cuya fila esta PRESENTE pero es invalida (fuera de rango, tipo o formato). Fila ausente = defecto de codigo (no entra aqui). Los valores del catalogo fallan cerrado (AD-17-28, EDGE-017-014): ver
    * `isSceneGenerationUnavailable`. Los valores de arriba conservan el defecto de la semilla solo para la lectura de pantalla.
    */
   readonly invalidKeys: readonly string[];
@@ -66,7 +72,7 @@ async function rawSourceOf(r: RepositorySet, svc: SceneServices): Promise<RawSou
 }
 
 /**
- * Lee los 11 limites vigentes de ESTA solicitud (sin congelar nada al arrancar, AD-17-18); `r` es el repositorio de la transaccion en curso.
+ * Lee los limites vigentes (14 claves; los tres de 023 -cupo global por periodo, cupo personal mensual y umbral de alerta- se aplican desde admin-parameters 1.15.2) de ESTA solicitud (sin congelar nada al arrancar, AD-17-18); `r` es el repositorio de la transaccion en curso.
  */
 export async function readSceneLimits(r: RepositorySet, svc: SceneServices): Promise<SceneLimitValues> {
   const source = await rawSourceOf(r, svc);
@@ -88,6 +94,9 @@ export async function readSceneLimits(r: RepositorySet, svc: SceneServices): Pro
     costs,
     globalQuotaMax: orSeed('scene.global_quota_max'),
     userQuotaMax: orSeed('scene.user_quota.max'),
+    globalPeriodQuotaMax: orSeed('scene.global_period_quota_max'),
+    userMonthlyQuotaMax: orSeed('scene.user_monthly_quota_max'),
+    usdAlertThresholdPercent: orSeed('scene.usd_alert_threshold'),
     userQuotaPeriod: (typeof period === 'string' ? period : (SCENE_LIMITS_SEED['scene.user_quota.period'] as string)) as SceneUserQuotaPeriod,
     failedPerUserSceneDay: orSeed('scene.limit.failed_per_user_scene_day'),
     closedPerUserSceneDay: orSeed('scene.limit.closed_without_call_per_user_scene_day'),
@@ -98,7 +107,7 @@ export async function readSceneLimits(r: RepositorySet, svc: SceneServices): Pro
 }
 
 /**
- * Fallo cerrado (AD-17-28 (b), EDGE-017-014, EDGE-017-018): cualquiera de los 11 valores con fila PRESENTE e invalida deja la generacion no disponible (`ERR-SCENE-DISABLED`, sin intento, descuento ni
+ * Fallo cerrado (AD-17-28 (b), EDGE-017-014, EDGE-017-018): cualquiera de los valores con fila PRESENTE e invalida deja la generacion no disponible (`ERR-SCENE-DISABLED`, sin intento, descuento ni
  * llamada). El costo de un modelo que NO es el activo no interviene (ese modelo no es seleccionable, pero no bloquea al activo).
  */
 export function isSceneGenerationUnavailable(limits: SceneLimitValues, activeModel: string): boolean {
@@ -120,6 +129,17 @@ export async function activeSceneModel(svc: SceneServices): Promise<string> {
     /* sin lectura valida rige el modelo por defecto */
   }
   return SCENE_DEFAULT_MODEL;
+}
+
+/**
+ * Alerta operativa de gasto (023, T3618, admin-parameters 1.15.2 (c3), `scene.usd_alert_threshold`): si el gasto del mes alcanza el umbral porcentual del techo efectivo emite el registro estructurado
+ * `scene-usd-threshold` (solo el umbral, nunca gasto exacto, texto ni datos personales; igual que `ai-usd-threshold` del Asistente). NO bloquea: el bloqueo es el techo.
+ */
+export async function alertSceneSpendThreshold(deps: ApplicationDeps, r: RepositorySet, limits: SceneLimitValues): Promise<void> {
+  const cap = effectiveCapOf(limits);
+  if (cap === null) return;
+  const spent = await monthSpendOf(deps, r);
+  if (spent * 100 >= cap * limits.usdAlertThresholdPercent) deps.structuredLog?.warn('scene-usd-threshold', { thresholdPercent: limits.usdAlertThresholdPercent });
 }
 
 /** Techo vigente (valor de la fila, AD-17-39) o `null` si el techo es invalido. */

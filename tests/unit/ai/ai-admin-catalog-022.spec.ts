@@ -11,7 +11,8 @@ import { ADMIN_PARAMETER_CATALOG, ADMIN_PARAMETER_KEYS, effectiveParameter, type
 const AI_KEYS = [
   'ai.owner.enabled',
   'ai.owner.daily_quota',
-  'ai.global_daily_cap',
+  'ai.global_quota_max',
+  'ai.global_quota_period',
   'ai.model',
   'ai.embedding_model',
   'ai.monthly_usd_cap',
@@ -22,7 +23,7 @@ const AI_KEYS = [
 const spec = (key: string) => ADMIN_PARAMETER_CATALOG[key as AdminParameterKey];
 
 describe('T3271 catalogo admin: claves ai.*', () => {
-  it('[REQ-CFG9-001] las 9 claves van tras las de 009/015, en el orden de la enmienda, sin ai.max_output_tokens', () => {
+  it('[REQ-CFG9-001] las 10 claves (9 de 022 + el periodo global de 023) van tras las de 009/015, en el orden de la enmienda, sin ai.max_output_tokens', () => {
     expect(ADMIN_PARAMETER_KEYS.slice(9, 9 + AI_KEYS.length)).toEqual(AI_KEYS); // 022 (T3312): le siguen las 4 suggestions.*
     expect(ADMIN_PARAMETER_KEYS as readonly string[]).not.toContain('ai.max_output_tokens');
   });
@@ -35,7 +36,7 @@ describe('T3271 catalogo admin: claves ai.*', () => {
 
   it.each([
     ['ai.owner.daily_quota', '20', 1, 1000],
-    ['ai.global_daily_cap', '150', 1, 100000],
+    ['ai.global_quota_max', '150', 1, 100000],
     ['ai.usd_alert_threshold', '80', 1, 100],
   ])('[D22-09] %s: entero, defecto %s, rango %i..%i, texto canonico exacto', (key, def, min, max) => {
     expect(spec(key)).toMatchObject({ valueType: 'INTEGER', defaultValue: def, writable: true, constraints: { min, max } });

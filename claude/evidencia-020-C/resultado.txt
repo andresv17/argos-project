@@ -1,0 +1,193 @@
+ACTA T2783 (020, Bloque C) - Sati - HEAD 6a73bd7 - 2026-12-03 - harness aislado 4300/6300 (admin 4400/6400); PNG fuera del repo
+VEREDICTO: CUMPLE CON ESCALADA (1 defecto funcional-visual MEDIA, 1 BAJA)
+CUMPLE (320/640/1024, desborde 0 px en todas las capturas):
+- Lightbox 1x: barra Cerrar/Alejar/Acercar/Descargar/Siguiente visible a 3 anchos, botones 48x48, Esc cierra y devuelve el foco al disparador, foco 2 px terracota con offset blanco; tecla 0 vuelve a 1x.
+- Album: tanda con cupo (3 subidas + 12 elegidas) -> aviso accesible «se agregaron las primeras 7 (es lo que cabe en el album)»; contador «10 de 10 fotos»; «Album lleno / 10 de 10 fotos. Elimina alguna foto.»; tarjetas solo con fecha (el nombre solo vive en la cola de subida y en el aria-label «Borrar <archivo>», que ya era accesible).
+- Mi cuenta: «Eliminar foto» (48 px) -> alertdialog «¿Eliminar tu foto de perfil? Volveras a ver tus iniciales.» foco dentro, «Si, eliminar foto» 6.47:1, Esc/Cancelar; resultado «Foto eliminada» y vuelven las iniciales.
+- Acerca de (admin y publica): campo «Texto debajo de la foto (tambien es el texto alternativo)», figcaption = alt, 7.58:1; confirmacion de borrado de foto con textos 6.47 a 18.03:1; Esc cierra.
+- Contraste de texto nuevo >= 6.28:1 (el 1.00 de «3 dic 2026» es falso positivo: texto blanco sobre degradado oscuro de la foto, verificado en captura).
+HALLAZGOS:
+- C-1 (MEDIA) src/presentation/web/components/ImageLightbox.tsx (barra ~l.235): con zoom > 1 a 640 y 1024 la imagen ampliada TAPA la barra (elementFromPoint de Alejar/Acercar/Descargar/Siguiente cae en la imagen: «TAPADO»); a 320 la solapa a medias. Con raton o toque la persona no puede reducir el zoom ni descargar ni navegar, solo Cerrar o teclado. Arreglo: recortar la imagen en su contenedor (overflow-hidden en el figure) o dar a la barra position relative + z por encima.
+- C-2 (BAJA) src/presentation/web/pages/AccountPage.tsx:114: el texto de ayuda dice «con «Quitar foto» vuelven tus iniciales» pero el control se llama «Eliminar foto». Cambiar a «Eliminar foto».
+RESIDUAL: tras eliminar, la foto de perfil/Acerca puede verse hasta 300/60 s por cache (aceptado en T2776).
+--- medidas crudas ---
+PASO|album inicial: "Volver a la ficha\nÁlbum de fotos\nÁlbum de Luna\n\nGuarda y organiza los momentos más especiales de tu mascota en un solo lugar.\n\n0 de 10 fotos\n\nAún no hay fotos.\n\nElegir fotos\n\nHasta 20 fotos por vez. JPEG, PNG o WebP, máximo 10 MB cada una.\n\nSubir"
+PASO|botones: ["","Bea Bloque Be","Quitar","Quitar","Quitar","","Subir 3 fotos"]
+PASO|tras seleccionar 12 con 3 ya subidas: ["","Elegiste 12 fotos; se agregaron las primeras 7 (es lo que cabe en el álbum). Las otras 5 no se subieron.",""]
+CAP|album-tanda-320|overflowX=0
+CAP|album-tanda-640|overflowX=0
+CAP|album-tanda-1024|overflowX=0
+PASO|tras subir 3 + seleccionar 12: "Volver a la ficha\nÁlbum de fotos\nÁlbum de Luna\n\nGuarda y organiza los momentos más especiales de tu mascota en un solo lugar.\n\n10 de 10 fotos\n\nÁlbum lleno\n\n10 de 10 fotos. Elimina alguna foto.\n\nElegiste 12 fotos; se agregaron las primeras 7 (es lo que cabe en el álbum). Las otras 5 no se subieron.\n\nSubida de fotos\n\nListo: 7 fotos subidas.\n\nfoto-secreta-1.jpg16,1 KB\n\nSubida\n\nfoto-secreta-2.jpg16,1 KB\n\nSubida\n\nfoto-secreta-3.jpg16,1 KB\n\nSubida\n\nfoto-secreta-4.jpg16,1 KB\n\nSubida\n\nfoto-secreta-5.jpg16,1 KB\n\nSubida\n\nfoto-secreta-6.jpg16,1 KB\n\nSubida\n\nfoto-secreta-7.jpg16,1 KB\n\nSubida\n\nTerminar\n\n3 dic 2026\n\nBorrar\n\n3 dic 2026\n\nBorrar\n\n3 dic 2026\n\nBorrar\n\n3 dic 2026\n\nBorrar\n\n3 dic 2026\n\nBorrar\n\n3 dic 2026\n\nBorrar\n\n3 dic 2026\n\nBorrar\n\n3 dic 2026\n\nBorrar\n\n3 dic 2026\n\nBorrar\n\n3 dic 2026\n\nBorrar"
+PASO|aviso tanda: ["","Álbum lleno\n\n10 de 10 fotos. Elimina alguna foto.","Elegiste 12 fotos; se agregaron las primeras 7 (es lo que cabe en el álbum). Las otras 5 no se subieron.","Listo: 7 fotos subidas."]
+PASO|nombre de archivo en el texto de la pagina: true; en tarjetas (li con imagen): false
+PASO|contador: ["10 de 10 fotos","10 de 10 fotos. Elimina alguna foto."]
+PASO|mensaje lleno: ["10 de 10 fotos. Elimina alguna foto."]
+CAP|album-320|overflowX=0
+CAP|album-640|overflowX=0
+CAP|album-1024|overflowX=0
+ALB|TXT|Volver a la ficha|14px|10.32
+ALB|TXT|Álbum de fotos|12px|18.03
+ALB|TXT|Álbum de Luna|60px|18.03
+ALB|TXT|Guarda y organiza los moment|18px|9.20
+ALB|TXT|10 de 10 fotos|14px|6.28
+ALB|TXT|Álbum lleno|14px|10.32
+ALB|TXT|10 de 10 fotos. Elimina algu|14px|10.32
+ALB|TXT|Elegiste 12 fotos; se agrega|14px|10.32
+ALB|TXT|Subida de fotos|16px|17.85
+ALB|TXT|Listo: 7 fotos subidas.|14px|17.85
+ALB|TXT|foto-secreta-1.jpg16,1 KB|14px|17.85
+ALB|TXT|16,1 KB|14px|10.35
+ALB|TXT|Subida|14px|14.63
+ALB|TXT|foto-secreta-2.jpg16,1 KB|14px|17.85
+ALB|TXT|foto-secreta-3.jpg16,1 KB|14px|17.85
+ALB|TXT|foto-secreta-4.jpg16,1 KB|14px|17.85
+ALB|TXT|foto-secreta-5.jpg16,1 KB|14px|17.85
+ALB|TXT|foto-secreta-6.jpg16,1 KB|14px|17.85
+ALB|TXT|foto-secreta-7.jpg16,1 KB|14px|17.85
+ALB|TXT|Terminar|14px|11.80
+ALB|TXT|3 dic 2026|14px|1.00|FALLA
+ALB|TXT|Borrar|14px|6.47
+ALB|CTL|Volver a la ficha|166x44
+ALB|CTL|Terminar|103x48
+ALB|CTL|Ampliar foto 1 de 10 de Luna|218x218
+ALB|CTL|Borrar foto-secreta-7.jpg|84x48
+ALB|CTL|Ampliar foto 2 de 10 de Luna|218x218
+ALB|CTL|Borrar foto-secreta-6.jpg|84x48
+ALB|CTL|Ampliar foto 3 de 10 de Luna|218x218
+ALB|CTL|Borrar foto-secreta-5.jpg|84x48
+ALB|CTL|Ampliar foto 4 de 10 de Luna|218x218
+ALB|CTL|Borrar foto-secreta-4.jpg|84x48
+ALB|CTL|Ampliar foto 5 de 10 de Luna|218x218
+ALB|CTL|Borrar foto-secreta-3.jpg|84x48
+ALB|CTL|Ampliar foto 6 de 10 de Luna|218x218
+ALB|CTL|Borrar foto-secreta-1.jpg|84x48
+ALB|CTL|Ampliar foto 7 de 10 de Luna|218x218
+ALB|CTL|Borrar foto-secreta-2.jpg|84x48
+ALB|CTL|Ampliar foto 8 de 10 de Luna|218x218
+ALB|CTL|Borrar foto-secreta-3.jpg|84x48
+ALB|CTL|Ampliar foto 9 de 10 de Luna|218x218
+ALB|CTL|Borrar foto-secreta-2.jpg|84x48
+ALB|CTL|Ampliar foto 10 de 10 de Lun|218x218
+ALB|CTL|Borrar foto-secreta-1.jpg|84x48
+PASO|disparadores de lightbox: 10
+PASO|dialogo: 1; toolbar: ["Cerrar","−","+","Descargar","Siguiente"]
+PASO|lightbox img box: {"x":212,"y":130,"width":600,"height":600}
+PASO|toolbar 1x a 320: ["Alejar:visible","Acercar:visible","Descargar:visible","Siguiente:visible"]
+PASO|toolbar 1x a 640: ["Alejar:visible","Acercar:visible","Descargar:visible","Siguiente:visible"]
+PASO|toolbar 1x a 1024: ["Alejar:visible","Acercar:visible","Descargar:visible","Siguiente:visible"]
+CAP|lightbox-1x-320|overflowX=0
+CAP|lightbox-1x-640|overflowX=0
+CAP|lightbox-1x-1024|overflowX=0
+PASO|boton Acercar estabilidad: {"x":435.140625,"y":778,"width":48,"height":48} -> {"x":435.140625,"y":778,"width":48,"height":48}
+PASO|escala tras 2 clics en +: ["1.5×"]
+PASO|toolbar tapada (zoom 1.5x a 320) ["Alejar:visible@594","Acercar:visible@594","Descargar:visible@594","Siguiente:visible@650"]; backdrop=n/a
+PASO|toolbar tapada (zoom 1.5x a 640) ["Alejar:TAPADO@778","Acercar:TAPADO@778","Descargar:TAPADO@778","Siguiente:TAPADO@778"]; backdrop=n/a
+PASO|toolbar tapada (zoom 1.5x a 1024) ["Alejar:TAPADO@778","Acercar:TAPADO@778","Descargar:TAPADO@778","Siguiente:TAPADO@778"]; backdrop=n/a
+CAP|lightbox-zoom-320|overflowX=0
+CAP|lightbox-zoom-640|overflowX=0
+CAP|lightbox-zoom-1024|overflowX=0
+PASO|tras tecla 0: ["1×"]
+FOCO|lightbox Acercar|outline=solid 2px|shadow=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 45) 0px 0px 0px 4px, 
+FOCO|lightbox Descargar|outline=solid 2px|shadow=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 45) 0px 0px 0px 4px, 
+PASO|Esc cierra: dialogos=0; foco vuelve a: Ampliar foto 1 de 10 de Luna
+PASO|boton Eliminar foto: 1; ampliar perfil: 1
+CAP|cuenta-con-foto-320|overflowX=0
+CAP|cuenta-con-foto-640|overflowX=0
+CAP|cuenta-con-foto-1024|overflowX=0
+CTA|TXT|Volver a Mascotas|14px|10.32
+CTA|TXT|Ajustes|10px|9.19
+CTA|TXT|Configuración de cuenta|14px|1.10|FALLA
+CTA|TXT|Perfil|60px|1.14|FALLA
+CTA|TXT|Gestiona tus datos personale|18px|1.10|FALLA
+CTA|TXT|Datos personales y contacto|12px|9.19
+CTA|TXT|Seguridad y sesión|12px|6.28
+CTA|TXT|Preferencias|12px|6.28
+CTA|TXT|Foto de perfil|24px|15.76
+CTA|TXT|Tienes una foto de perfil.|16px|14.23
+CTA|TXT|Solo tú ves esta foto. Sube |14px|6.62
+CTA|TXT|Foto actualizada|16px|14.23
+CTA|TXT|Elegir una foto (JPEG, PNG o|14px|12.79
+CTA|TXT|Eliminar foto|14px|11.80
+CTA|TXT|Datos de perfil|24px|15.76
+CTA|TXT|Usuario: satic20 (no editabl|14px|6.62
+CTA|TXT|Nombre visible *|14px|12.79
+CTA|TXT|*|14px|12.79
+CTA|TXT|Correo (opcional)|14px|12.79
+CTA|TXT|Idioma|14px|12.79
+CTA|TXT|Zona horaria|14px|12.79
+CTA|TXT|Guardar cambios|14px|18.03
+CTA|TXT|Teléfono de contacto|24px|15.76
+CTA|TXT|Opcional. Elige tu país y es|14px|6.62
+CTA|TXT|Teléfono (opcional)|14px|12.79
+CTA|TXT|País o región|14px|12.79
+CTA|TXT|▾|16px|12.79
+CTA|TXT|Número, sin el código de paí|14px|12.79
+CTA|TXT|Ejemplo para Colombia: 300 1|14px|6.62
+CTA|TXT|Guardar|14px|18.03
+CTA|CTL|Volver a Mascotas|183x44
+CTA|CTL|Datos personales y contacto|216x48
+CTA|CTL|Seguridad y sesión|216x48
+CTA|CTL|Preferencias|216x48
+CTA|CTL|Ampliar tu foto de perfil|128x128
+CTA|CTL|Elegir una foto nueva de per|48x48
+CTA|CTL|Eliminar foto|127x48
+CTA|CTL||297x50
+CTA|CTL||297x50
+CTA|CTL|EspañolInglésPortugués|297x48
+CTA|CTL||297x50
+CTA|CTL|Guardar cambios|156x48
+CTA|CTL||288x48
+CTA|CTL|Mostrar países|48x48
+CTA|CTL||306x48
+CTA|CTL|Guardar|95x48
+PASO|confirmacion: ["¿Eliminar tu foto de perfil? Volverás a ver tus iniciales.\n\nSí, eliminar foto\nCancelar"]; dialog=1
+CAP|cuenta-confirma-320|overflowX=0
+CAP|cuenta-confirma-640|overflowX=0
+CAP|cuenta-confirma-1024|overflowX=0
+CTAD|TXT|¿Eliminar tu foto de perfil?|14px|9.16
+CTAD|TXT|Sí, eliminar foto|14px|6.47
+CTAD|TXT|Cancelar|14px|11.80
+CTAD|CTL|Sí, eliminar foto|145x48
+CTAD|CTL|Cancelar|103x48
+PASO|foco dentro del dialogo: ¿Eliminar tu foto de perfil? Volverás a ver tus iniciales.Sí, eliminar fotoCancelar
+PASO|tras eliminar: estado=["","Foto eliminada","",""]; ampliar perfil=0
+CAP|cuenta-sin-foto-320|overflowX=0
+CAP|cuenta-sin-foto-640|overflowX=0
+CAP|cuenta-sin-foto-1024|overflowX=0
+PASO|admin about: etiqueta campo="Texto debajo de la foto (también es el texto alternativo)"; boton eliminar=1
+CAP|admin-acerca-320|overflowX=0
+CAP|admin-acerca-640|overflowX=0
+CAP|admin-acerca-1024|overflowX=0
+ADM|TXT|Acerca de|24px|18.03
+ADM|TXT|Texto y foto de la página pú|14px|7.58
+ADM|TXT|Foto|18px|18.03
+ADM|TXT|Reemplazar foto (JPEG, PNG o|14px|16.28
+ADM|TXT|Eliminar foto|14px|18.03
+ADM|TXT|Se publica sin metadatos (ub|14px|7.58
+ADM|TXT|Texto debajo de la foto (tam|14px|16.28
+ADM|TXT|Texto (Markdown básico)|14px|16.28
+ADM|TXT|Vista previa|14px|18.03
+ADM|TXT|0 de 20000 caracteres. El HT|14px|7.58
+ADM|TXT|Guardar texto|14px|14.77
+ADM|TXT|Texto guardado.|14px|11.80
+ADM|CTL|Eliminar foto|127x48
+ADM|CTL||702x42|<44
+ADM|CTL|Vista previa|122x48
+ADM|CTL||702x306
+ADM|CTL|Guardar texto|135x48
+PASO|admin confirmacion: ["¿Eliminar la foto de «Acerca de»? Dejará de verse en la página pública. El texto y el pie de la foto se conservan.\n\nSí, eliminar foto\nCancelar"]
+CAP|admin-acerca-confirma-320|overflowX=0
+CAP|admin-acerca-confirma-640|overflowX=0
+CAP|admin-acerca-confirma-1024|overflowX=0
+ADMD|TXT|¿Eliminar la foto de «Acerca|14px|9.16
+ADMD|TXT|Sí, eliminar foto|14px|6.47
+ADMD|TXT|Cancelar|14px|18.03
+ADMD|CTL|Sí, eliminar foto|147x48
+ADMD|CTL|Cancelar|103x48
+PASO|Esc cierra confirmacion admin: 0
+PASO|/acerca-de publica en el origen del admin (la foto vive en su base)
+PASO|acerca-de: figcaption=["Equipo de ARGOS cuidando mascotas en el parque"]; img alt=["Equipo de ARGOS cuidando mascotas en el parque"]
+CAP|acerca-publica-320|overflowX=0
+CAP|acerca-publica-640|overflowX=0
+CAP|acerca-publica-1024|overflowX=0
+ABT|TXT|Equipo de ARGOS cuidando mas|14px|7.58

@@ -162,7 +162,9 @@ describe('fase B de la eliminación de cuenta: una transacción atómica (STATE-
     expect(after.memberships.filter((m) => m.householdId === HOUSEHOLD_ANA.id)).toHaveLength(2);
     expect(after.loginFailures['elena.solo']).toBeUndefined();
     expect(JSON.stringify(after)).not.toContain(ELENA);
-    expect(JSON.stringify(after)).not.toContain('elena.solo');
+    // 023 (Bloque C, D23-05 a): la traza minima conserva SOLO el nombre y las fechas de la baja; en ninguna otra parte queda el username.
+    expect(JSON.stringify({ ...after, userExistenceTrace: undefined })).not.toContain('elena.solo');
+    expect(after.userExistenceTrace).toEqual([expect.objectContaining({ username: 'elena.solo', deletionChannel: 'SELF_PORTAL', deletedAt: REFERENCE_NOW })]);
     expect(await t.tokenUsable(ELENA, token)).toBe(false);
     const pseudonym = t.deps.auditPseudonym.hmacUserId(ELENA, AUDIT_SECRET_HEX);
     expect(pseudonym).toMatch(/^[0-9a-f]{64}$/);

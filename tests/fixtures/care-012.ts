@@ -115,7 +115,7 @@ export function careCases(deps: ApplicationDeps) {
       deps.uow.runInTransaction(async (r) => {
         const account = await r.users.findById(userId);
         if (account === null) throw new DomainError('ERR-AUTH-UNAUTHENTICATED');
-        return eraseAccountInTransaction(deps, r, { userId, account, pseudonym: deps.auditPseudonym.hmacUserId(userId, deps.auditHmacSecret), now: deps.clock.nowIsoTimestamp(), rejectBlocked: () => new DomainError('ERR-ACCOUNT-OWNS-SHARED-PETS') });
+        return eraseAccountInTransaction(deps, r, { userId, account, pseudonym: deps.auditPseudonym.hmacUserId(userId, deps.auditHmacSecret), now: deps.clock.nowIsoTimestamp(), channel: 'SELF_PORTAL', rejectBlocked: () => new DomainError('ERR-ACCOUNT-OWNS-SHARED-PETS') });
       }),
   };
 }

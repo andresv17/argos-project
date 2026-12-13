@@ -24,7 +24,7 @@ const NOW = '2026-11-05T12:00:00.000Z';
 const CODE_422 = 'ERR-MEN10-ADULT-DECLARATION-REQUIRED';
 const PASSWORD = 'Clave2026x!';
 const SEMVER = /^\d+\.\d+\.\d+$/;
-const BODY = { username: 'solicitante.t1422', displayName: 'Solicitante', password: PASSWORD, confirmPassword: PASSWORD };
+const BODY = { username: 'solicitante.t1422', displayName: 'Solicitante', email: 'solicitante.t1422@ejemplo.test', password: PASSWORD, confirmPassword: PASSWORD };
 
 const disposers: Array<() => Promise<void>> = [];
 afterEach(async () => {
@@ -106,7 +106,7 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
     }
   }, 120_000);
 
-  it.skipIf(skip)('[REQ-MEN10-001][SC-010-022][REQ-MEN10-003] con adultDeclaration: true la cuenta nace PENDING y guarda adult_declared_at (reloj inyectado) y adult_notice_version; nada de fecha de nacimiento', async () => {
+  it.skipIf(skip)('[REQ-MEN10-001][SC-010-022][REQ-MEN10-003] con adultDeclaration: true la cuenta nace PENDING y guarda adult_declared_at (reloj inyectado) y adult_notice_version; 023 (D23-04) sustituye REQ-MEN10-003: la fecha de nacimiento es la UNICA columna de ese tipo (sin documento)', async () => {
     const engine = await open(name);
     const created = await new RegisterUserUseCase(engine.deps).execute({ ...BODY, adultDeclaration: true, termsAccepted: true });
     expect(created).toEqual({ accountStatus: 'PENDING' });
@@ -120,7 +120,8 @@ describe.each(ENGINE_NAMES)('T1422 declaración de mayoría de edad (%s)', (name
       expect(columns[0]!['adult_notice_version']).toBe(stored?.adultNoticeVersion);
     }
     const names = engine.sqlite === null ? null : (engine.sqlite.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>).map((c) => c.name);
-    if (names !== null) expect(names.filter((n) => /birth|born|nacim|document/i.test(n))).toEqual([]);
+    // 023 (REQ-AUT23-005, D23-04): `birth_date` es la unica columna de nacimiento; sigue sin documento de identidad.
+    if (names !== null) expect(names.filter((n) => /birth|born|nacim|document/i.test(n))).toEqual(['birth_date']);
   }, 120_000);
 
   it.skipIf(skip)('[INV-MEN10-001][SC-010-023] el rechazo es UNIFORME: un username ya existente y uno libre reciben el mismo código, estado, mensaje y campo (no revela existencia de usuario ni correo)', async () => {

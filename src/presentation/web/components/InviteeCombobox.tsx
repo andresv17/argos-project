@@ -49,7 +49,7 @@ export function InviteeComboboxView({ id, label, name, errors, state, onType, on
     <div className="relative flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium text-slate-800">
         {label}
-        {required ? <span aria-hidden="true"> *</span> : null}
+        {required ? <span aria-hidden="true" className="text-danger"> *</span> : null}
       </label>
       <input
         id={id}

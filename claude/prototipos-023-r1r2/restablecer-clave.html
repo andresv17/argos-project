@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Restablecer clave (R1)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="clave.css"><link rel="stylesheet" href="correo.css"></head>
+<body class="bg-clay font-sans text-text-primary antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:ring-2 focus:ring-primary">Saltar al contenido</a>
+<header class="border-b border-hairline bg-white px-4 py-4"><p class="text-sm font-semibold text-text-muted">Prototipo [DESIGN] T3736 · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1 class="font-display text-2xl text-primary">Restablecer clave por correo (/restablecer-clave)</h1>
+<p class="mt-1 max-w-prose text-sm text-text-muted">Contrato auth-password-reset 0.1.0 (DRAFT). Solicitar: 202 siempre con el mismo mensaje, exista o no la cuenta y sea local o solo-Google. Confirmar: token en el fragmento (#token=…), un solo uso, 30 min; token inexistente, vencido o usado = 404 uniforme. Los correos están en <a class="underline" href="correos-restablecer.html">correos-restablecer.html</a>.</p></header>
+<main id="main" class="mx-auto cl-grid px-4 py-6" style="max-width:72rem">
+<section class="cl-sec" aria-labelledby="s1"><div><h2 id="s1">1. Solicitar (interactivo)</h2><p>Escribe cualquier correo con forma válida y envía: el resultado es siempre el mismo. Un correo sin «@» muestra el único error posible (forma, 422).</p></div><div id="rq-demo"></div></section>
+<section class="cl-sec" aria-labelledby="s2"><div><h2 id="s2">2. Solicitud enviada (202 neutro)</h2><p>Mismo texto para cuenta local, solo-Google e inexistente. No dice «te enviamos un enlace»: dice «si corresponde a una cuenta». El foco pasa al aviso.</p></div><div id="rq-sent"></div></section>
+<section class="cl-sec" aria-labelledby="s3"><div><h2 id="s3">3. Demasiados intentos (429)</h2><p>Contador por IP y por correo; el mensaje no distingue cuentas.</p></div><div id="rq-429"></div></section>
+<section class="cl-sec" aria-labelledby="s4"><div><h2 id="s4">4. Definir clave nueva (interactivo)</h2><p>Se llega desde el enlace del correo. Política visible: 10 a 128 caracteres, mayúscula, número y símbolo. Prueba «corta», «Mascota2026» y «Tipi-2026-Luna».</p></div><div id="df-demo"></div></section>
+<section class="cl-sec" aria-labelledby="s5"><div><h2 id="s5">5. Clave débil (422)</h2><p>Mensaje en el campo y aviso de formulario con role=alert.</p></div><div id="df-weak"></div></section>
+<section class="cl-sec" aria-labelledby="s6"><div><h2 id="s6">6. Enlace vencido o ya usado (404 uniforme)</h2><p>Un solo mensaje para token inexistente, vencido, usado, reemplazado o de cuenta eliminada. Ofrece pedir un enlace nuevo.</p></div><div id="df-404"></div></section>
+<section class="cl-sec" aria-labelledby="s7"><div><h2 id="s7">7. Clave cambiada</h2><p>Sesiones previas cerradas y aviso enviado al correo principal. La clave no se repite en ningún texto.</p></div><div id="df-ok"></div></section>
+<section class="cl-sec" aria-labelledby="s8"><div><h2 id="s8">8. Error de conexión</h2><p>Lo escrito se conserva y se puede reintentar.</p></div><div id="df-err"></div></section>
+</main>
+<script>
+const REQS=['10 a 128 caracteres','Una mayúscula','Un número','Un símbolo'];
+const NAMES=['','Débil','Media','Fuerte'];
+function score(v){return [v.length>=10&&v.length<=128,/[A-ZÁÉÍÓÚÑ]/.test(v),/\d/.test(v),/[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ\s]/.test(v)]}
+function level(v){if(!v)return 0;const r=score(v),n=r.filter(Boolean).length;if(!r[0])return 1;return n===4?3:n>=3?2:1}
+const NEUTRAL='Si el correo corresponde a una cuenta, te enviamos las instrucciones. Revisa tu bandeja de entrada y la carpeta de spam. El enlace dura 30 minutos.';
+const hdr=`<div class="cl-top"><span class="cl-brand">Tipi</span><a class="cl-link" href="#" data-act="login">Iniciar sesión</a></div>`;
+function reqList(v){const r=score(v);return REQS.map((t,i)=>`<li class="${r[i]&&v?'ok':''}"><span aria-hidden="true">${r[i]&&v?'✓':'○'}</span><span>${t}${r[i]&&v?' (cumple)':''}</span></li>`).join('')}
+function meter(L){return [1,2,3,4].map(i=>`<span class="cl-seg ${L&&i<=(L===3?4:L)?'on-'+L:''}"></span>`).join('')}
+
+function request(id,o={}){
+ const el=document.getElementById(id),u=id,sent=o.state==='sent',lim=o.state==='429',bad=o.state==='bad';
+ el.innerHTML=`<div class="cl-card" data-id="${u}">${hdr}
+ <h3 class="cl-h">${sent?'Revisa tu correo':'Recuperar acceso'}</h3>
+ ${sent?`<p class="cl-msg ok" role="status" tabindex="-1" id="${u}-st"><span aria-hidden="true">✓</span><span>${NEUTRAL}</span></p>
+  <p class="cl-p" style="margin-top:1rem">¿No llegó? Puedes pedirlo de nuevo en unos minutos. Si ingresas con Google, usa ese botón en el inicio de sesión.</p>
+  <div class="cl-actions"><button type="button" class="cl-link" style="justify-content:center;width:100%" data-act="again">Usar otro correo</button></div>`:`
+ <p class="cl-p">Escribe el correo de tu cuenta. Si corresponde a una cuenta, te enviaremos las instrucciones para entrar de nuevo.</p>
+ ${lim?`<p class="cl-msg warn" role="alert" id="${u}-top"><span aria-hidden="true">⚠</span><span>Hiciste varios intentos seguidos. Espera unos minutos e inténtalo otra vez.</span></p>`:''}
+ <form class="cl-form" novalidate data-form="${u}" style="${lim?'margin-top:1rem':''}">
+  <p class="text-xs text-text-muted" style="margin:0"><span class="text-danger" aria-hidden="true">*</span> Campo obligatorio</p>
+  <div class="cl-field"><label class="cl-label" for="${u}-e">Correo electrónico <span class="text-danger" aria-hidden="true">*</span></label>
+   <input class="cl-input" id="${u}-e" type="email" inputmode="email" autocomplete="email" maxlength="254" required value="${o.v||''}" ${bad?'aria-invalid="true"':''} aria-describedby="${u}-ee">
+   <p class="cl-fe" id="${u}-ee" ${bad?'':'hidden'}><span aria-hidden="true">⚠</span><span>Escribe un correo con formato válido, por ejemplo nombre@dominio.com.</span></p></div>
+  <div class="cl-actions"><button type="submit" class="cl-btn"${lim?' disabled':''}>Enviar instrucciones</button></div>
+  <p class="cl-timer">Por seguridad, siempre mostramos este mismo mensaje.</p>
+ </form>`}</div>`;
+ const f=el.querySelector('form');
+ if(f&&u==='rq-demo')f.addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById(u+'-e').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){request(u,{state:'bad',v});document.getElementById(u+'-e').focus();return}
+  request(u,{state:'sent'});document.getElementById(u+'-st').focus()});
+ const ag=el.querySelector('[data-act=again]');if(ag)ag.addEventListener('click',()=>{request(u);document.getElementById(u+'-e').focus()});
+}
+
+function define(id,o={}){
+ const el=document.getElementById(id),u=id,st=o.state||'',nv=o.nv||'',cf=o.cf||'';
+ const L=level(nv),gone=st==='404',ok=st==='ok',wk=st==='weak',er=st==='err';
+ const dis=gone||ok?' disabled':'';
+ const title=ok?'Clave cambiada':gone?'Este enlace ya no sirve':'Crea tu clave nueva';
+ el.innerHTML=`<div class="cl-card" data-id="${u}">${hdr}
+ <h3 class="cl-h" id="${u}-t">${title}</h3>
+ ${ok?`<p class="cl-msg ok" role="status" tabindex="-1" id="${u}-ok"><span aria-hidden="true">✓</span><span>Listo, tu clave quedó cambiada. Cerramos tus sesiones abiertas y te enviamos un aviso al correo de la cuenta.</span></p>
+  <div class="cl-actions" style="margin-top:1rem"><button type="button" class="cl-btn" data-act="login">Iniciar sesión</button></div>`
+ :gone?`<p class="cl-msg warn" role="alert" id="${u}-top"><span aria-hidden="true">⚠</span><span>El enlace venció, ya se usó o fue reemplazado por uno más reciente. Pide uno nuevo.</span></p>
+  <div class="cl-actions" style="margin-top:1rem"><button type="button" class="cl-btn" data-act="new">Pedir un enlace nuevo</button><button type="button" class="cl-link" style="justify-content:center;width:100%" data-act="login">Volver a iniciar sesión</button></div>`
+ :`<p class="cl-p">Elige una clave que solo tú conozcas. El enlace funciona una sola vez y dura 30 minutos.</p>
+ ${wk?`<p class="cl-msg err" role="alert" id="${u}-top"><span aria-hidden="true">⚠</span><span>Esta clave es débil. Usa 10 o más caracteres con mayúscula, número y símbolo.</span></p>`:''}
+ ${er?`<p class="cl-msg err" role="alert" id="${u}-top"><span aria-hidden="true">⚠</span><span>No pudimos cambiar tu clave. Revisa tu conexión e inténtalo de nuevo; el enlace sigue vigente.</span></p>`:''}
+ <form class="cl-form" novalidate data-form="${u}" style="${wk||er?'margin-top:1rem':''}">
+  <p class="text-xs text-text-muted" style="margin:0"><span class="text-danger" aria-hidden="true">*</span> Campos obligatorios</p>
+  <div class="cl-field"><label class="cl-label" for="${u}-n">Nueva clave <span class="text-danger" aria-hidden="true">*</span></label>
+   <div class="cl-row"><input class="cl-input" id="${u}-n" type="password" autocomplete="new-password" required value="${nv}" ${wk?'aria-invalid="true"':''} aria-describedby="${u}-s ${u}-q${wk?` ${u}-ne`:''}">
+   <button type="button" class="cl-eye" data-eye="${u}-n" aria-label="Ver la nueva clave" aria-pressed="false">Ver</button></div>
+   ${wk?`<p class="cl-fe" id="${u}-ne"><span aria-hidden="true">⚠</span><span>Esta clave es débil. Usa 10 o más caracteres con mayúscula, número y símbolo.</span></p>`:''}
+   <div class="cl-meter" aria-hidden="true" id="${u}-m">${meter(L)}</div>
+   <p class="cl-str" id="${u}-s" aria-live="polite">Fortaleza: ${L?NAMES[L]:'escribe tu nueva clave'}</p>
+   <ul class="cl-reqs" id="${u}-q" aria-label="Requisitos de la clave">${reqList(nv)}</ul></div>
+  <div class="cl-field"><label class="cl-label" for="${u}-c">Confirmar la nueva clave <span class="text-danger" aria-hidden="true">*</span></label>
+   <div class="cl-row"><input class="cl-input" id="${u}-c" type="password" autocomplete="new-password" required value="${cf}" aria-describedby="${u}-ce">
+   <button type="button" class="cl-eye" data-eye="${u}-c" aria-label="Ver la confirmación" aria-pressed="false">Ver</button></div>
+   <p class="cl-fe" id="${u}-ce" hidden><span aria-hidden="true">⚠</span><span>Las dos claves no coinciden.</span></p></div>
+  <div class="cl-actions"><button type="submit" class="cl-btn">Cambiar clave</button></div>
+  <p class="cl-timer">Al cambiarla cerraremos tus sesiones abiertas en otros dispositivos.</p>
+ </form>`}</div>`;
+ const root=el.firstElementChild;
+ root.querySelectorAll('[data-eye]').forEach(b=>b.addEventListener('click',()=>{const i=document.getElementById(b.dataset.eye);const s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Ocultar':'Ver';b.setAttribute('aria-pressed',s);b.setAttribute('aria-label',(s?'Ocultar ':'Ver ')+(b.dataset.eye.endsWith('-n')?'la nueva clave':'la confirmación'))}));
+ const n=document.getElementById(u+'-n');
+ if(n)n.addEventListener('input',()=>{const v=n.value,l=level(v);document.getElementById(u+'-s').textContent='Fortaleza: '+(l?NAMES[l]:'escribe tu nueva clave');document.getElementById(u+'-m').innerHTML=meter(l);document.getElementById(u+'-q').innerHTML=reqList(v)});
+ if(u==='df-demo'){const f=root.querySelector('form');if(f)f.addEventListener('submit',e=>{e.preventDefault();const v=n.value,c=document.getElementById(u+'-c').value;
+  if(v!==c){document.getElementById(u+'-ce').hidden=false;document.getElementById(u+'-c').setAttribute('aria-invalid','true');document.getElementById(u+'-c').focus();return}
+  if(level(v)<3){define(u,{state:'weak',nv:v,cf:c});document.getElementById(u+'-n').focus();return}
+  define(u,{state:'ok'});document.getElementById(u+'-ok').focus()})}
+}
+request('rq-demo');request('rq-sent',{state:'sent'});request('rq-429',{state:'429',v:'ana@ejemplo.com'});
+define('df-demo');define('df-weak',{state:'weak',nv:'corta1',cf:'corta1'});define('df-404',{state:'404'});define('df-ok',{state:'ok'});define('df-err',{state:'err',nv:'Tipi-2026-Luna',cf:'Tipi-2026-Luna'});
+</script></body></html>

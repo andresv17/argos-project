@@ -17,6 +17,11 @@ import { LogViaCareLinkUseCase, OpenCareLinkUseCase, RevertViaCareLinkUseCase } 
 import type { ApplicationDeps } from '../../../application/use-cases/use-case-support.ts';
 import { CARE_LINK_PUBLIC_BODY_LIMIT_BYTES, CARE_LINK_PUBLIC_PROBLEM_INSTANCE, CARE_LINK_READS_PER_IP_PER_MINUTE } from '../../../domain/platform/feature-015-limits.ts';
 import { DomainError } from '../../../generated/v39/index.ts';
+import { DomainError as DomainErrorV46 } from '../../../generated/v46/index.ts';
+import { AttachCareActionPhotoByLinkUseCase } from '../../../application/use-cases/care-action-photo-use-cases.ts';
+import { AVATAR_FULL_MAX_BYTES } from '../../../domain/media/avatar-full-limits.ts';
+import { CARE_PHOTO_MULTIPART_ENVELOPE_BYTES } from '../../../domain/platform/feature-023-limits.ts';
+import { MultipartFormError, multipartBoundary, parseCarePhotoLinkForm } from '../care-photo-multipart.ts';
 import { CareLinkRateLimiter } from '../care-link-rate-limit.ts';
 import { EmergencyScanLimiter } from '../emergency-scan-limiter.ts';
 import { PROBLEM_CONTENT_TYPE } from '../plugins/problem-details.ts';
@@ -72,6 +77,9 @@ const isDomainError = (error: unknown): error is DomainErrorLike =>
   typeof error === 'object' && error !== null && typeof (error as DomainErrorLike).code === 'string' && typeof (error as DomainErrorLike).status === 'number' && typeof (error as DomainErrorLike).toProblemDetails === 'function';
 
 const INSTANCE = CARE_LINK_PUBLIC_PROBLEM_INSTANCE;
+/** Unica ruta del espacio con multipart y mayor limite (023, Bloque I, B3): `POST /api/care-links/photo`. */
+const PHOTO_PATH = '/api/care-links/photo';
+const PHOTO_BODY_LIMIT_BYTES = AVATAR_FULL_MAX_BYTES + CARE_PHOTO_MULTIPART_ENVELOPE_BYTES;
 
 function sendProblem(reply: FastifyReply, status: number, problem: Record<string, unknown>, retryAfterSeconds?: number): FastifyReply {
   applyPublicHeaders(reply);
@@ -140,6 +148,7 @@ export async function registerCareLinkPublicRoutes(app: FastifyInstance, deps: A
   const open = new OpenCareLinkUseCase(deps);
   const log = new LogViaCareLinkUseCase(deps);
   const revert = new RevertViaCareLinkUseCase(deps);
+  const attachPhoto = new AttachCareActionPhotoByLinkUseCase(deps);
   /** Cuenta la petición del espacio por IP y, si superó el tope, responde el 429 uniforme. */
   const count = (request: FastifyRequest, reply: FastifyReply): boolean => {
     const verdict = ipLimiter.hit(request.ip);
@@ -167,6 +176,8 @@ export async function registerCareLinkPublicRoutes(app: FastifyInstance, deps: A
         if (isDomainError(error)) return sendDomain(reply, error);
         const code = (error as { code?: unknown }).code;
         if (error instanceof PublicHttpError) return sendProblem(reply, error.statusCode, { ...new DomainError('ERR-SCHEMA-VALIDATION-FAILED').toProblemDetails(INSTANCE) });
+        if (error instanceof MultipartFormError) return sendProblem(reply, 400, { ...new DomainError('ERR-SCHEMA-VALIDATION-FAILED').toProblemDetails(INSTANCE) });
+        if (code === 'FST_ERR_CTP_BODY_TOO_LARGE' && request.url.split('?', 1)[0] === PHOTO_PATH) return sendDomain(reply, new DomainErrorV46('ERR-FOT23-TOO-LARGE') as unknown as DomainErrorLike);
         if (code === 'FST_ERR_CTP_BODY_TOO_LARGE') return sendProblem(reply, 413, { ...new DomainError('ERR-SCHEMA-VALIDATION-FAILED').toProblemDetails(INSTANCE) });
         if (typeof code === 'string' && code.startsWith('FST_')) return sendProblem(reply, 400, { ...new DomainError('ERR-SCHEMA-VALIDATION-FAILED').toProblemDetails(INSTANCE) });
         request.log.error({ err: error }, 'error no previsto en la superficie pública del enlace temporal');
@@ -179,6 +190,25 @@ export async function registerCareLinkPublicRoutes(app: FastifyInstance, deps: A
         const { entry, created } = await log.execute(body['token'], body, afterToken);
         return reply.status(created ? 201 : 200).send(entry);
       });
+      // 023 Bloque I (B3, REQ-FOT23-004): unica ruta con multipart y mayor limite. Orden: X-Argos-Request (global) -> limite por IP (hook del espacio) -> disponibilidad (404 uniforme) -> tipo multipart (415, ANTES de leer)
+      // -> lectura acotada (413 por Content-Length/limite) -> multipart estricto (400) -> token (404 uniforme) -> limite por token -> cuota diaria -> accion propia y ventana -> validacion y saneo de la imagen.
+      plugin.post(
+        '/photo',
+        {
+          bodyLimit: PHOTO_BODY_LIMIT_BYTES,
+          onRequest: async (request) => {
+            if (deps.carePhotoEnabled !== true) throw new DomainError('ERR-ENL15-LINK-NOT-FOUND');
+            if (multipartBoundary(request.headers['content-type']) === null) throw new PublicHttpError(415);
+          },
+        },
+        async (request, reply) => {
+          const boundary = multipartBoundary(request.headers['content-type'])!;
+          const body = request.body instanceof Uint8Array ? request.body : new Uint8Array();
+          const form = parseCarePhotoLinkForm(body, boundary);
+          const stored = await attachPhoto.execute(form.token, form.actionId, form.photo, afterToken);
+          return reply.status(200).send({ actionId: stored.actionId });
+        },
+      );
       plugin.post('/log/revert', routeOptions, async (request, reply) => {
         const body = readBody(request);
         await revert.execute(body['token'], body, afterToken);

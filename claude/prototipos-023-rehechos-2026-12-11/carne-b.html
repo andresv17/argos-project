@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alt B · Rehecho · Carné digital UI + PNG (Bloque H, ADN Superdesign)</title><link rel="stylesheet" href="base.css"></head>
+<body data-theme="b" class="bg-slate-50 [background-image:none] font-sans text-text-primary antialiased">
+<div class="border-b border-hairline bg-white px-4 py-3"><p class="mx-auto max-w-5xl text-sm text-text-muted">Prototipo rehecho 2026-12-11 · alternativa B (familia forest, acento lime) · carné digital (UI de la ficha + PNG 1080×1440) · solo tokens de tailwind.config.ts · QR de maqueta NO escaneable · pendiente de revisión de Neo</p></div>
+<main class="mx-auto grid max-w-5xl gap-10 px-4 py-6 sm:px-6">
+
+<section aria-labelledby="s1" class="grid gap-3">
+<p id="s1" class="text-sm font-semibold text-text-muted">1 · Bloque «Carné digital» dentro de la ficha (PetCardDownload.tsx)</p>
+<section aria-labelledby="pet-card-title" data-testid="pet-card-download" class="grid min-w-0 gap-4 rounded-panel border border-hairline bg-white p-card shadow-glass">
+ <h3 id="pet-card-title" class="font-display text-2xl tracking-tight text-midnight">Carné digital</h3>
+ <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+  <div class="mx-auto w-full max-w-sm min-w-0"><img id="ui-preview" alt="Carné de Luna, perro, criollo, edad 3 años y 4 meses. Incluye QR de la ficha de emergencia." width="1080" height="1440" class="aspect-[3/4] w-full rounded-block border border-hairline bg-slate-50 object-contain shadow-admin"></div>
+  <div class="grid min-w-0 gap-4">
+   <div class="grid gap-1 rounded-block border border-hairline bg-slate-50 p-4">
+    <label class="flex min-h-11 items-center gap-3 text-sm text-text-primary"><input type="checkbox" class="h-5 w-5 accent-forest"> Incluir el microchip</label>
+    <label class="flex min-h-11 items-center gap-3 text-sm text-text-primary"><input type="checkbox" class="h-5 w-5 accent-forest" checked> Incluir la fecha de nacimiento</label>
+   </div>
+   <div class="flex flex-wrap gap-3">
+    <button type="button" class="min-h-12 inline-flex items-center justify-center rounded-panel px-5 py-2 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 bg-midnight text-white shadow-lg shadow-midnight/10 hover:bg-forest">Descargar PNG</button>
+    <button type="button" class="min-h-12 inline-flex items-center justify-center rounded-panel px-5 py-2 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 border border-primary bg-white text-primary shadow-sm hover:bg-slate-100">Compartir</button>
+    <button type="button" class="min-h-12 inline-flex items-center justify-center rounded-panel px-5 py-2 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 border border-primary bg-white text-primary shadow-sm hover:bg-slate-100">Ver a tamaño completo</button>
+   </div>
+   <p class="rounded-block border border-hairline bg-slate-50 p-4 text-sm text-text-muted">Una imagen con los datos básicos de tu mascota para guardarla o enviarla. No incluye tu teléfono ni tus datos.</p>
+  </div>
+ </div>
+</section>
+</section>
+
+<section aria-labelledby="s2" class="grid gap-3">
+<p id="s2" class="text-sm font-semibold text-text-muted">2 · Carné PNG 1080×1440: completo (QR, microchip y fecha), sin foto y sin QR, nombre largo y «En memoria» (sin QR)</p>
+<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" id="gallery"></ul>
+</section>
+</main>
+<script src="carne-render.js"></script>
+<script>
+(async()=>{
+ try{await Promise.race([Promise.all([document.fonts.load('800 48px "Tipi Display"'),document.fonts.load('400 24px Inter'),document.fonts.load('600 24px Inter')]),new Promise(r=>setTimeout(r,3000))]);}catch(e){}
+ const P=window.ARGOS_PROTO,names={luna:'Completo',milo:'Sin foto, sin QR',largo:'Nombre largo',memoria:'En memoria'},alts={luna:'Carné de Luna, perro criollo, con QR',milo:'Carné de Milo, gato mestizo, sin foto ni QR',largo:'Carné de Sir Bartholomew Fernández de la Vega, perro',memoria:'Carné en memoria de Nube, conejo, sin QR'};
+ document.getElementById('ui-preview').src=P.render('luna');
+ const g=document.getElementById('gallery');
+ for(const k of Object.keys(P.VARIANTS)){const li=document.createElement('li');li.className='grid min-w-0 gap-2';li.innerHTML='<p class="text-sm font-semibold text-text-muted">'+names[k]+'</p><img width="1080" height="1440" class="aspect-[3/4] w-full rounded-block border border-hairline shadow-admin" alt="'+alts[k]+'" data-v="'+k+'">';li.querySelector('img').src=P.render(k);g.appendChild(li);}
+ document.body.dataset.ready='1';
+})();
+</script>
+</body></html>

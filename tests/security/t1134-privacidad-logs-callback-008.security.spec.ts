@@ -6,6 +6,7 @@ import { googleFailed } from '../../src/application/use-cases/google-errors.ts';
 import { cloudLoggerOptions, redactSecrets } from '../../src/infrastructure/http/cloud-logging.ts';
 import { GoogleRateLimiter } from '../../src/infrastructure/http/google-rate-limit.ts';
 import { registerProblemDetails } from '../../src/infrastructure/http/plugins/problem-details.ts';
+import { LoginIpRateLimiter } from '../../src/infrastructure/http/login-rate-limit.ts';
 import { registerGoogleAuthRoutes } from '../../src/infrastructure/http/routes/google-auth.routes.ts';
 import { RegistrationRateLimiter } from '../../src/infrastructure/http/registration-rate-limit.ts';
 import type { UseCases } from '../../src/infrastructure/http/routes/use-cases.ts';
@@ -44,7 +45,7 @@ async function callbackApp(complete: () => Promise<unknown>): Promise<{ app: Fas
   await app.register(cookie);
   registerProblemDetails(app);
   const useCases = { googleComplete: { execute: complete } } as unknown as UseCases;
-  registerGoogleAuthRoutes(app, { useCases, cookieSecure: true, publicBaseUrl: 'http://127.0.0.1:5173' }, new GoogleRateLimiter(() => Date.now()), new RegistrationRateLimiter(() => Date.now()));
+  registerGoogleAuthRoutes(app, { useCases, cookieSecure: true, publicBaseUrl: 'http://127.0.0.1:5173' }, new GoogleRateLimiter(() => Date.now()), new RegistrationRateLimiter(() => Date.now()), new LoginIpRateLimiter(() => Date.now()));
   return { app, lines };
 }
 

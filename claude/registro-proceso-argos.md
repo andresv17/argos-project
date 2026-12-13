@@ -4704,3 +4704,870 @@
 - 2026-12-07 sati: T3233 foco admin -> opción (c) live region sr-only; claude/sati-022-T3233-admin-foco.md.
 - 2026-12-07 morpheus: sati (c) aria-live; keymaker MEDIA-1 en paralelo.
 - 2026-12-07 keymaker: ALTA-1 (T3237) corregida en f8218be: columna izquierda anclada arriba (justify-start, mt-24), formulario revertido a justify-center; gates etapa 1 verdes; MEDIA-1 sin tocar.
+- 2026-12-08 morpheus: 6884c3f [x] T3313..T3317; tablero sin sync (regla Neo).
+- 2026-12-07 morpheus: ALTA-1 f8218be; espera MEDIA-1.
+- 2026-12-07 keymaker: MEDIA-1 T3237 anuncio live sr-only en /admin (commit local, sin push); t1235 A14 rojo por about-cache.ts (T3235).
+- 2026-12-07 morpheus: MEDIA-1 5689237; regresion t1235 A14; keymaker fix.
+- 2026-12-07 keymaker: MEDIA-1 about-cache.ts reescrito sin /admin ni 'portal de administracion' (t1235 A14 verde); commit local.
+- 2026-12-07 morpheus: bdba6fc; oracle revalidacion corta.
+- 2026-12-07 oracle: T3237 revalidacion corta ALTA-1 CUMPLE, MEDIA-1 CUMPLE (pendiente lector de pantalla); acta-022-T3237-revalidacion.md.
+- 2026-12-07 morpheus: bloque C revalidado; T3238 Neo.
+- 2026-12-07 morpheus: Neo aprueba enmiendas, cierre bloque C y arranque D.
+- 2026-12-07 architect: contrato about-cache 0.1.0 DRAFT (v44), enmienda REQ-ADM13-004 y T3230..T3238 [x]; traceability 022/013/010 CUMPLE.
+- 2026-12-07 morpheus: sync filtrado #157 y #155; #154 pendiente T3220.
+- 2026-12-07 keymaker: Bloque D (#151) T3240..T3247 listos (commits 67e221e..23d77a3); T3248 [DESIGN] /sati pendiente; T3249 bloqueada. Gates etapa 1 verdes.
+- 2026-12-07 morpheus: Bloque D T3240..T3247 listo; despacho sati T3248.
+- 2026-12-07 sati: T3248 copy Manada revisado (3 errores de concordancia A1-A3, 7 de estilo; CARE_ACCESS_TITLE ratificado); nota claude/sati-022-T3248-manada-copy.md.
+- 2026-12-07 morpheus: sati T3248 A1-A3; keymaker correccion + T3249.
+- 2026-12-07 keymaker: T3248 A1-A3 en 06bac54; gate D (T3249) verde salvo e2e no ejecutado. Sin [x].
+- 2026-12-07 morpheus: bloque D gates verdes; oracle T3250.
+- 2026-12-07 morpheus: Neo aprueba B1..B3, T3220 [x], identificadores.
+- 2026-12-07 architect: T3220 [x] por orden de Neo; traceability 022 CUMPLE; commit a28406c local.
+- 2026-12-07 morpheus: #154 Done; T3220 a28406c.
+- 2026-12-07 oracle: T3250 bloque D (#151) CUMPLE CON ESCALADA (4 decisiones a Neo, solo BAJA/INFO); gates etapa 1 verdes; acta claude/acta-022-T3250-oracle.md
+- 2026-12-07 morpheus: oracle T3250 CUMPLE CON ESCALADA; B1..B3 keymaker.
+- 2026-12-07 Keymaker: B1-B3 estilo Manada aplicadas en commit local (T3248), gates OK.
+- 2026-12-07 morpheus: B1..B3 946fe47; bloque D listo T3251.
+- 2026-12-07 morpheus: Bloque D cerrado por Neo; arranca E.
+- 2026-12-07 architect: cierre Bloque D #151 (T3240..T3251 [x], spec punto 13), traceability 022 CUMPLE, commit 8087f19.
+- 2026-12-07 keymaker: Bloque E 022 (#27) bloqueado: faltan T3261 (architect), T3262 (Neo firma), T3260 (sati). Sin commits.
+- 2026-12-07 morpheus: E bloqueado; despacho sati T3260 y architect T3261.
+- 2026-12-07 morpheus: #151 Done; E en curso.
+- 2026-12-07 architect: T3261 ai-assistant 0.1.0 DRAFT redactado (contracts/openapi/ai-assistant.openapi.yaml); pendiente firma Neo T3262.
+- 2026-12-07 morpheus: contrato ai-assistant DRAFT 72f68ad; Neo revisa derivadas a..g.
+- 2026-12-07 sati: T3260 prototipo asistente en ficha listo (claude/prototipos/022-27-asistente-ficha.html), axe 0; espera aprobación de Neo; sin commit.
+- 2026-12-07 morpheus: T3260 prototipo listo; Neo decide.
+- 2026-12-07 morpheus: LLAMADO DE ATENCION Neo; tablero y HUM no tocar; corregir HouseholdsPage:796; reactivar G.
+- 2026-12-07 architect: T3262 firmada por Neo (ai-assistant 0.1.0 APPROVED); Bloque G #28 reactivado (E→F→G) en 022; commit local sin push.
+- 2026-12-07 keymaker: correccion descripcion Manadas (#151) en commit local; ver log-keymaker.
+- 2026-12-07 sati: T3278 prototipo Manada listo (claude/prototipos/022-27-asistente-manada.html); axe 0/0/0; Neo decide textos PROPUESTA.
+- 2026-12-07 morpheus: 42cc883 T3262 y G reactivado; tablero intacto.
+- 2026-12-07 morpheus: 3114d79 #151 texto; aria-label Mis tipis a Neo.
+- 2026-12-07 morpheus: T3278 firma; aria-label; keymaker E desde T3263.
+- 2026-12-07 architect: T3278 [x] firmada por Neo; spec punto 14; traceability 022 CUMPLE.
+- 2026-12-07 morpheus: T3278 aa8f0b5; tablero intacto.
+- 2026-12-07 keymaker: PARTE 1 nav «Mis Manadas» (5aa6915); Bloque E T3263..T3269 + T3272 servidor commiteados (ff3758e..f5f17e1); T3270/T3271/T3279 bloqueadas (T3260 DESIGN sin firma, T3281 aviso, contrato admin ai.*); driver real NO activado.
+- 2026-12-07 morpheus: E servidor listo; oracle servidor; architect T3281 borrador.
+- 2026-12-07 /architect: T3281 borrador aviso/matriz/consentimiento + enmienda DRAFT admin ai.* (commit 25aeb2e); pendiente de Neo; N-5 y H-08 abiertos.
+- 2026-12-07 morpheus: borradores T3281 25aeb2e; consolidado Neo.
+- 2026-12-07 morpheus: 15 decisiones Neo; despacho architect, rama, link, keymaker.
+- 2026-12-07 oracle: Bloque E servidor CUMPLE CON ESCALADA (0 CRIT/ALTA; M-1 tarifas USD en 0, M-2 catalogo ai.* a T3271, M-3 day TEXT); PG real pendiente /link; acta claude/acta-022-E-servidor-oracle.md.
+- 2026-12-07 morpheus: oracle E servidor CUMPLE CON ESCALADA; M-1 tarifas.
+- 2026-12-07 18:31 link: H-08 retención real (solo lectura): dumps 14 d, logs 30 d/400 d, sin Cloud SQL; Neon pendiente Neo. Informe claude/link-022-H08-retencion-real.md
+- 2026-12-07 architect: T3260 [x]; aviso/matriz T3281 y enmienda admin 1.8.0 aprobados por Neo (N-5 cerrado, H-08 pendiente delegado rama/link); commit local, gate CUMPLE
+- 2026-12-07 morpheus: H-08 link verificado; Neon PITR a Neo.
+- 2026-12-07 morpheus: d6c6d19; gap retiro consentimiento a Neo.
+- 2026-12-07 rama: H-08 copias/registros/export en claude/rama-022-H08-copias-logs.md; export NO incluye sugerencias/asistente (verificado); plazos reales (dumps 14 d, _Default 30 d, PITR Neon) pendientes /link solo lectura.
+- 2026-12-07 morpheus: rama H-08; export sin sugerencias; decisiones Neo.
+- 2026-12-07 morpheus: decisiones Neo 1..6; architect y link.
+
+- 2026-12-07 | link | H-08 V1/V2/V4/V5 solo lectura: lifecycle dumps/ 14d OK, soft delete 0s, bucket vacio, _Default 30d, _Required 400d locked. Informe claude/link-022-H08-V1-V2-V4-V5.md
+- 2026-12-07 morpheus: V1 V2 V4 V5 verificados; soft delete 0s hallazgo para Neo.
+- 2026-12-07 architect: T3281 matriz de retención (14 d/30 d BORRADOR pendiente /link) + enmienda DRAFT ai-assistant 0.2.0 (retiro consent); commit 85a6294; traceability 022 CUMPLE
+- 2026-12-07 morpheus: 85a6294; decisiones Neo numeracion y 404 retiro.
+- 2026-12-07 keymaker: Bloque E CLIENTE T3270/T3271/T3279(+T3280) commiteados local (ca1cdc9..siguiente); fake, sin push/[x]; H-08 marcador intacto; retiro consent espera servidor 0.2.0; E2E fake 7/7.
+- 2026-12-07 morpheus: cliente E local; oracle cliente.
+- 2026-12-07 oracle: Bloque E CLIENTE auditado (HEAD 82f7e91): CUMPLE CON ESCALADA; ALTA-1 publicacion H-08 visible, MEDIA-1 retiro sin servidor; acta claude/acta-022-E-cliente-oracle.md
+- 2026-12-07 morpheus: oracle cliente E CUMPLE CON ESCALADA.
+- 2026-12-07 morpheus: Neo firma 0.2.0 B; architect primero.
+- 2026-12-07 architect: ai-assistant 0.2.0 (opcion B) y admin 1.8.0 (ai.*) APPROVED por Neo, commit 56aff57; pendiente keymaker integra/compila (T3270/T3271)
+- 2026-12-07 morpheus: 56aff57; keymaker retiro/M-2/build; numeracion 1.8.0 a Neo.
+- 2026-12-07 keymaker: retiro consent servidor 1cef774; M-2 51075b0; gate build marcadores 222c05b (npm run verify:notice; falla en produccion por H-08). 0.2.0->v45 no compilado (T3263 solo 0.1.0). Sin push/[x].
+- 2026-12-07 morpheus: 1cef774 51075b0 222c05b; oracle; build prod bloqueado por H-08.
+- 2026-12-07 oracle: retiro/M-2/gate build CUMPLE CON ESCALADA (ALTA-1 deploy bloqueado por H-08 -> Neo/link; MEDIA-1 tarifas 0 post-encendido). Acta claude/acta-022-retiro-M2-build-oracle.md. T3270..T3281 [ ].
+- 2026-12-07 morpheus: oracle CUMPLE CON ESCALADA; keymaker MEDIA-1.
+- 2026-12-07 keymaker: MEDIA-1 cerrada (M-2 vigente mientras enabled=true con driver real; usdAllows cierra con tarifa 0). Commit local.
+- 2026-12-07 morpheus: 2c93351 MEDIA-1; oracle revalidacion corta.
+- 2026-12-07 oracle: revalidación MEDIA-1 (2c93351) CUMPLE; acta claude/acta-022-MEDIA1-revalidacion.md
+- 2026-12-07 morpheus: MEDIA-1 CUMPLE.
+- 2026-12-07 morpheus: admin 1.9.0; Bloque F arranca.
+- 2026-12-07 keymaker: Bloque F bloqueado en T3300 (contrato suggestions 0.1.0 no existe; es de /architect; luego T3301 firma Neo). Sin commits.
+- 2026-12-07 architect: enmienda admin ai.* renumerada a 1.9.0 APPROVED (commit local); gates 022/009/011 CUMPLE.
+- 2026-12-07 morpheus: F bloqueado en T3300; architect redacta suggestions 0.1.0 DRAFT.
+- 2026-12-07 morpheus: ff2d406 admin 1.9.0.
+- 2026-12-07 architect: T3300 suggestions 0.1.0 DRAFT redactado (eeb89e8); espera firma Neo T3301
+- 2026-12-07 morpheus: eeb89e8 suggestions DRAFT; derivadas a Neo.
+- 2026-12-07 morpheus: suggestions 0.1.0 ajustes Neo; architect.
+- 2026-12-07 architect: T3301 [x] por Neo; suggestions 0.1.0 APPROVED (sin 403/requireAnalysis); T3304 enmienda admin 1.10.0 DRAFT creada; traceability CUMPLE.
+- 2026-12-07 morpheus: 6f11d2a; keymaker F T3303.
+- 2026-12-07 keymaker: Bloque F T3303/T3310/T3311/T3316 en commits locales (f052ee5..1df5a22); bloqueado T3312+ por T3304 DRAFT / T3302 DESIGN.
+- 2026-12-07 morpheus: F1 datos listo; sati T3302; oracle.
+- 2026-12-07 oracle: auditoría F1 datos (T3303/T3310/T3311/T3316) CUMPLE CON ESCALADA (BAJA/INFO); PG real pendiente; acta claude/acta-022-F1-datos-oracle.md
+- 2026-12-07 morpheus: oracle F1 datos CUMPLE CON ESCALADA.
+- 2026-12-07 | /sati | T3302 [DESIGN] prototipo sugerencias #34: claude/prototipos/022-34-sugerencias.html + nota claude/sati-022-T3302-sugerencias.md; axe 0 violaciones; 10 textos PROPUESTA pendientes de Neo; /admin no incluido; sin commit ni [x].
+- 2026-12-07 morpheus: T3302 prototipo listo; Neo textos.
+- 2026-12-08 morpheus: CIERRE sesion. F022 en curso (rama 022 @ 1df5a22, sin push). Handover claude/handover-morpheus-2026-12-08.md.
+- 2026-12-08 morpheus: inicio de sesion; estado leido (022 @ 1df5a22); sin despachos.
+- 2026-12-08 morpheus: Neo aprueba T3302; despacho architect (T3304 DRAFT), sati (/admin), keymaker (Bloque F).
+- 2026-12-08 architect: T3304 enmienda admin suggestions.* 1.10.0 DRAFT redactada y commiteada (solo contratos); pendiente firma de Neo.
+- 2026-12-08 morpheus: architect T3304 DRAFT 1.10.0 listo (5223fd0); pendiente firma Neo.
+- 2026-12-08 keymaker: BAJA-2 purgeExpiredSuggestions con rastro sin PII (39354a0); T3312+ bloqueadas por T3304 DRAFT.
+- 2026-12-08 morpheus: keymaker BAJA-2 cerrada (39354a0); T3312+ bloqueado por T3304.
+- 2026-12-08 sati: T3302 prototipo /admin entregado (claude/prototipos/022-34-sugerencias-admin.html); axe 0 violaciones 320/1024/1280; textos nuevos PROPUESTA; sin commit ni [x].
+- 2026-12-08 morpheus: sati prototipo /admin listo (axe 0); pendiente Neo visto bueno textos escenas 2-5.
+- 2026-12-08 morpheus: Neo firma T3304 APPROVED y aprueba admin; despacho architect + sati; keymaker tras architect.
+- 2026-12-08 Sati: 022-34 admin sin insignias «Propuesta»; capturas regeneradas; axe 0 en 320/1024/1280 (ver log-sati).
+- 2026-12-08 architect: T3304 enmienda 1.10.0 APPROVED y T3302 [x] por orden de Neo; commit local; traceability CUMPLE.
+- 2026-12-08 morpheus: CC retirar insignias PROPUESTA del prototipo publico (textos aprobados); sati.
+- 2026-12-08 morpheus: d1b4a86 T3304 APPROVED, [x] T3302/T3304; keymaker compila 1.10.0 y T3312->T3317.
+- 2026-12-08 Sati: prototipo público 022-34 sin insignias «Propuesta» (11 + 3 aclaraciones), capturas regeneradas, axe 0 en 320/1024/1280.
+- 2026-12-08 morpheus: sati publico sin insignias; prototipos 022-34 cerrados (axe 0).
+- 2026-12-08 keymaker: Bloque F 633f67f (catalogo suggestions.* 22 claves) y 7d1465a (T3312 casos de uso/rutas); gates tsc/vitest/oracles/traceability verdes; sin [x]; sigue T3313.
+- 2026-12-08 morpheus: Neo datos Neon H-08 + pide gemini-api; conflicto con D22-14/15 y NFR-022-006 escalado; link control Vertex.
+- 2026-12-08 link: T3281 Vertex control: 4/4 HTTP 404 HTML genérico (no JSON Vertex), disponibilidad no concluyente; sin llamadas extra; evidencia claude/diag-022-T3281-vertex-control.md.
+- 2026-12-08 morpheus: link control Vertex no concluyente (404 GFE); pedir autorizacion Neo para 1 llamada GET models.
+- 2026-12-08 morpheus: Neo opcion A; H-08 cierre a architect+rama; ai.model en espera de verificacion Vertex.
+- 2026-12-08 architect: T3281 H-08 cerrado en specs (commit local); verify:notice aun bloqueado por marcador en src assistant-view.ts:44 (pendiente keymaker).
+- 2026-12-08 morpheus: aea708b H-08 specs cerradas; falta marcador assistant-view.ts; NOTICE_VERSION a Neo.
+- 2026-12-08 keymaker: T3313 servidor f697f9c + UI panel/tarjeta (commit al cerrar gate); oraculos CUMPLE, tsc rc0; sigue T3314.
+- 2026-12-08 keymaker: f29c309 (T3313 UI + T3314 servidor); T3315 detenida por T3281 [ ] y falta de consent/mine en servidor; gate dirigido en curso; sin [x].
+- 2026-12-08 keymaker: gate dirigido final tras f29c309: 3 fallos PREEXISTENTES de Bloque E (t1407 AssistantChat.tsx:129 bg-primary; t778 y t805 hash/script de package.json por verify:notice); resto 13214 verdes.
+- 2026-12-08 morpheus: keymaker 633f67f 7d1465a f697f9c f29c309; bloqueado T3315/T3317; 3 rojos preexistentes E.
+- 2026-12-08 morpheus: Neo firma T3281 y decisiones Bloque F; despacho architect y keymaker.
+- 2026-12-08 architect: T3281 [x] (orden Neo 2026-12-08) y enmienda suggestions 0.2.0 APPROVED (fotos firmadas, admin PLATFORM_ADMIN 403 ERR-SUG-ADMIN-FORBIDDEN, auditoria SUGGESTION_* sin PII); sin compilar; derivada: PLATFORM_ADMIN=SUPER_ADMIN a confirmar.
+- 2026-12-08 morpheus: architect 2a0b3af suggestions 0.2.0 APPROVED; despacho keymaker completo.
+- 2026-12-08 keymaker: Bloque F pasos 1-3 (compila suggestions 0.2.0, roles SUPER_ADMIN 403 ERR-SUG-ADMIN-FORBIDDEN, auditoria SUGGESTION_* sin PII).
+- 2026-12-08 keymaker: paso 4 H-08 retirado del aviso assistant-1 (14 d / 30 d / 6 h); verify:notice OK.
+- 2026-12-08 keymaker: paso 5 endpoints /suggestions/mine y /consent[/withdraw] (t3315 server, 8 verdes).
+- 2026-12-08 keymaker: T3315 UI portal (/sugerencias, aviso suggestions-1, entrada de barra condicionada a config 200); t3315 UI 29 verdes.
+- 2026-12-08 keymaker: T3314 UI /admin personajes y cabecera (t3314 UI 9 verdes).
+- 2026-12-08 keymaker: paso 7 t1407 (codigo), t778/t805 (pin de package.json y script verify:notice) en verde.
+- 2026-12-08 keymaker: paso 8 paridad PG real verde (t3311/t3316/t3268 + parity/maintenance/composition); contenedor eliminado.
+- 2026-12-08 keymaker: T3317 gate F1 (t3317 integracion 4 + E2E 7 verdes); gates de etapa verdes; sin test:gate.
+- 2026-12-08 keymaker: cierre pasos 1-8 Bloque F (8 commits locales, gates verdes, PG real verde); decisiones pendientes de Neo en el reporte.
+- 2026-12-08 morpheus: keymaker 7b3f178 pasos 1-8 OK; despacho oracle y trinity T3318.
+- 2026-12-08 oracle: T3318 F1 CUMPLE CON ESCALADA (gates verdes; escala mapeo PLATFORM_ADMIN y textos PROPUESTA); acta-022-T3318-oracle.md
+- 2026-12-08 morpheus: oracle T3318 CUMPLE CON ESCALADA (0 CRIT/ALTA); pendiente trinity.
+- 2026-12-08 trinity: T3318 seguridad Bloque F: 0 CRIT/0 ALTA/1 MEDIA (signedPhotoUrl descarga objeto completo sin limitador en config)/3 BAJA/4 INFO; acta-022-T3318-trinity.md
+- 2026-12-08 morpheus: trinity APTO CON 1 MEDIA; keymaker corrige MEDIA-1 (getMetadata); revalidacion corta.
+- 2026-12-08 keymaker: MEDIA-1 (T3318) corregida, signedPhotoUrl sin descarga (contentTypeOf), prueba roja->verde, gates cortos OK, commit local.
+- 2026-12-08 morpheus: a06bdb3 MEDIA-1; revalidacion corta trinity.
+
+- 2026-12-08 [trinity] T3318 MEDIA-1 revalidada sobre a06bdb3: CERRADA, sin hallazgos nuevos (acta-022-T3318-trinity.md).
+- 2026-12-08 morpheus: MEDIA-1 CERRADA (trinity); F1 listo para decision de Neo.
+- 2026-12-08 morpheus: Neo pulido UX (8 ajustes #27/#34); architect aviso+selector; keymaker UI.
+- 2026-12-08 morpheus: Neo aprueba F1 (decisiones 1-5) y firma T3313..T3317; F2 desbloqueado.
+- 2026-12-08 /architect: 022 pulido aviso IA (ai-notice-retention §6 DRAFT, propuesta assistant-2/suggestions-2) y selector de modelos (enmienda 1.9.1 DRAFT, todo NO VERIFICADO); traceability CUMPLE.
+- 2026-12-08 morpheus: Neo copy «Deja tu sugerencia» en portal; pendiente en pasada de pulido.
+- 2026-12-08 morpheus: architect 93374eb aviso y selector DRAFT; decisiones a Neo.
+- 2026-12-08 morpheus: Neo conteo de manadas bajo «Gestionar Manadas»; a la pasada de pulido.
+- 2026-12-08 keymaker: pulido UX #27/#34 commit local (ver log-keymaker); selector de modelos PENDIENTE de /architect.
+- 2026-12-08 morpheus: Neo aprueba selector (listado Vertex), aviso §6 + bump, rotulo chat; despacho link, keymaker, architect.
+- 2026-12-08 architect: tasks.md 022 T3313..T3317 [x] por orden literal de Neo; traceability CUMPLE; commit local.
+- 2026-12-08 · /link · T3281: listado Vertex us-central1 (2 GET solo lectura) devolvió 404 GFE en /v1 y /v1beta1; lista de modelos NO VERIFICADA. Evidencia: claude/diag-022-T3281-vertex-listado.md
+- 2026-12-08 morpheus: keymaker 9f6ea15 de278ae; caption sin invisibles; incidente stash restaurado; oracle revalidacion pendiente.
+- 2026-12-08 · /link · T3281: tercera llamada de listado (v1, pageSize=200) devolvió 404 GFE; parada. Modelos NO VERIFICADOS; sugerida verificación en Model Garden us-central1. Evidencia: claude/diag-022-T3281-vertex-listado.md
+- 2026-12-08 morpheus: link 3/3 listados 404; selector sin lista; pedir consola a Neo.
+- 2026-12-08 morpheus: keymaker 63cdef2 caption centrado; pendiente validacion viva.
+- 2026-12-08 morpheus: keymaker 223f131 titulo sobre foto; E2E intermitente sin causa; validacion viva.
+- 2026-12-08 morpheus: Neo visual OK; selector con candidatos pendientes; luego oracle y F2.
+- 2026-12-08 morpheus: ba0dd72 baa26fa selector y anclas; embeddings a Neo.
+- 2026-12-08 morpheus: Neo aprueba embeddings, tarjeta operador y boton limpieza; despacho keymaker y architect.
+- 2026-12-08 architect: contrato suggestions 0.3.0 APPROVED (cleanup admin) redactado y commiteado local; gates CUMPLE.
+- 2026-12-08 morpheus: suggestions 0.3.0 APPROVED 045c09e; keymaker implementa cleanup; rama independiente.
+- 2026-12-08 morpheus: keymaker 51976f8 embeddings y tarjeta; cleanup pendiente de confirmar.
+- 2026-12-08 morpheus: keymaker bloqueado por ArgosRequest 0.3.0; decision Neo.
+- 2026-12-08 morpheus: Neo autoriza alinear X-Argos-Request 0.3.0; architect.
+- 2026-12-08 architect: ArgosRequest de suggestions-0.3.0 alineado a 0.1.0/ai-assistant; compile rc=0; gates CUMPLE; commit local.
+- 2026-12-08 morpheus: keymaker bloqueado por NotFoundUniform 0.3.0; pedir autorizacion Neo.
+- 2026-12-08 morpheus: Neo autoriza igualar NotFoundUniform 0.3.0; architect.
+- 2026-12-08 architect: NotFoundUniform 0.3.0 igualado a 0.1.0 (orden Neo); 0.3.0 registrado en compile-contracts.sh; compile 022 rc0; gates CUMPLE; commit local 2d012eb
+- 2026-12-08 morpheus: keymaker 22a667f limpieza OK; despacho oracle revalidacion.
+- 2026-12-08 oracle: pulido #27/#34 y limpieza sugerencias 0.3.0 (22a667f) CUMPLE (4 BAJA, 4 INFO); gates etapa 1 verdes; acta claude/acta-022-pulido-limpieza-oracle.md
+- 2026-12-08 morpheus: oracle pulido+limpieza CUMPLE; BAJA fix y F2 readiness.
+- 2026-12-08 architect: revision F2 (T3330..T3341) solo lectura: ejecutable con fake; falta puerto de embeddings y casillas T3266/T3303/T3318 por conciliar; ver log-architect.
+- 2026-12-08 morpheus: architect readiness F2; keymaker T3330-T3333 fake; casillas desfasadas a Neo.
+- 2026-12-08 morpheus: Neo excepcion F2, 0.3.0 registro OK, boton eliminar grupo; F2 y luego G.
+- 2026-12-08 morpheus: Neo ordena encender Logos y enviar mensaje; resume + write.
+- 2026-12-08 morpheus: directiva Logos: F2 y luego Bloque G hasta T3381.
+- 2026-12-08 morpheus: Neo confirma F2 en curso; sigue keymaker; architect T3380 despues.
+- 2026-12-08 morpheus: Neo enciende Logos; escalado index.lock por Logos.
+- 2026-12-08 morpheus: Neo retira lock y decide G; keymaker commit F2, architect T3380.
+
+- 2026-12-08 oracle: T3334 F2 db72898 CUMPLE (3 BAJA/3 INFO); PG sin ejecutar, real no verificado; acta-022-T3334-oracle.md
+- 2026-12-08 morpheus: oracle T3334 CUMPLE db72898; cedo turno a Neo.
+- 2026-12-08 architect: T3380 DRAFT ai-assistant 0.3.0 + admin 1.11.0 ai.vet.* redactados (pendiente firma Neo T3381); gates CUMPLE
+- 2026-12-08 morpheus: Neo firma T3381 y [x] F2; despacho architect y keymaker (Bloque G).
+- 2026-12-08 architect: contratos ai-assistant 0.3.0 y admin 1.11.0 APPROVED; [x] T3330/T3331/T3333/T3334/T3381 (firmado por Neo); commit local.
+- 2026-12-08 morpheus: 9ecf75d B-01/B-02; G bloqueado AssistantTurn description; Neo decide.
+- 2026-12-08 morpheus: Neo autoriza AssistantTurn; architect; keymaker G.
+- 2026-12-08 architect 022: AssistantTurn igualado y yaml registrados en compile-contracts.sh; compile rc!=0 por falta de x-sdd-error-catalog en admin-ai-vet-parameters; sin commit, pendiente decision.
+- 2026-12-08 morpheus: compilar bloquea admin-ai-vet sin error-catalog; opciones a/b/c a Neo.
+- 2026-12-08 morpheus: Neo opcion c; architect compila ai-assistant 0.3.0; keymaker G.
+- 2026-12-08 architect: compile-contracts 022 solo ai-assistant-0.3.0 (admin 1.11.0 referencia), rc 0, commit c5fec87
+- 2026-12-08 morpheus: G commiteado 5d8e545 6b3ec08; T3386 trinity+oracle.
+- 2026-12-08 morpheus: keymaker T3385 lista; trinity+oracle T3386 en curso.
+- 2026-12-08 [trinity] T3386 Bloque G (#28): apto con 1 MEDIA (reembolso por rechazo sin tope), 2 BAJA, 4 INFO; acta claude/acta-022-T3386-trinity.md
+- 2026-12-08 oracle: T3386 G CUMPLE CON ESCALADA (1 MEDIA: fixes trinity sin commitear; 3 BAJA/3 INFO); PG sin ejecutar, real no verificado; acta-022-T3386-oracle.md
+- 2026-12-08 oracle: T3386 revalidacion corta 4421255 CUMPLE (H-G1 cerrado); gates verdes
+- 2026-12-08 morpheus: T3386 CUMPLE; Bloque G listo para T3387 (Neo).
+- 2026-12-08 morpheus: Neo aprueba G y [x]; ejecutar cierre T3400-T3403.
+- 2026-12-08 /architect: 9 casillas 022 marcadas por orden de Neo (commit tasks.md), T3400 contenido escrito en entorno-y-lecciones.md; T3400 sigue [ ].
+- 2026-12-08 morpheus: T3401 estricto falla (51 IDs); decision Neo.
+- 2026-12-08 morpheus: Neo opcion 1 saneo estricto + PG; keymaker.
+- 2026-12-08 morpheus: correccion de protocolo Logos (sin mensajes de estado); espero T3402.
+- 2026-12-08 morpheus: Neo detiene la Logos; modo manual.
+- 2026-12-08 morpheus: CIERRE sesion. HEAD c59cb5e; 55 [x]/48 [ ]; T3402 pausada por Neo; index.lock stale; handover claude/handover-morpheus-2026-12-08.md.
+- 2026-12-08 morpheus: inicia sesion; estado verificado (HEAD c59cb5e, index.lock stale, T3402 pendiente); modo manual.
+- 2026-12-08 morpheus: NEO firma T3275 y ordena 1..6; despacho architect y link en paralelo; keymaker despues.
+- 2026-12-08 link: T3275 insumo listo (solo lectura): acta claude/acta-022-ia-activacion.md; gemini-2.5-flash y flash-lite retirados 2026-10-20 según docs; firma Neo PENDIENTE.
+- 2026-12-08 architect: 022 Bloque H DRAFT: admin 1.12.0 (ai.*.system_prompt) y suggestions 0.4.0 (publicDescription); tasks T3410..T3423; pendiente firma Neo T3411/T3416; sin commit.
+- 2026-12-08 morpheus: architect DRAFT admin 1.12.0 y suggestions 0.4.0 (T3410..T3423); link acta T3275 con bloqueos; consolidado a Neo.
+- 2026-12-08 morpheus: NEO aprueba admin 1.12.0 y suggestions 0.4.0; index.lock retirado; despacho architect/link/keymaker; sin test:gate ni commit.
+- 2026-12-08 link: T3275 control us-central1: 3.1 y 3.5 flash-lite 404 GFE (NO VERIFICADO), embeddings no probados, precios NO VERIFICADOS; detenido; acta sec. 10.
+- 2026-12-08 /architect 022: Neo firmo admin 1.12.0 y suggestions 0.4.0 -> APPROVED; T3411/T3416 [x]; gates CUMPLE; hallazgo pendiente: constraints min/max como largo STRING (ver log-architect).
+- 2026-12-08 keymaker: orden Neo 1/6 (#34 clasifica y muestra «Clasificado como») en disco; hueco de contrato category; sin commit.
+- 2026-12-08 keymaker: orden Neo 2 (pestaña Asistente IA en Manadas) en disco.
+- 2026-12-08 keymaker: orden Neo 4 (panel /admin Sugerencias) en disco.
+- 2026-12-08 keymaker: orden Neo 6 (chat veterinario en contenedor) en disco.
+- 2026-12-08 keymaker: bloque H (prompts T3412..T3414) + selector modelos en disco; falta batch de regresion.
+- 2026-12-08 keymaker: cierre de orden de Neo (1,2,4,6,H,0.4.0,selector,token local) en disco; gates etapa 1 en curso; sin commit.
+- 2026-12-08 keymaker: gates etapa 1 OK (tsc, oracles, traceability 022, vitest dirigido 402 archivos con PG real: 9 fallos de numeracion/pestañas corregidos y verdes); sin commit.
+- 2026-12-08 morpheus: keymaker entrega 1,2,4,6,H,0.4.0 sin commit; oracle y architect (enmienda category) despachados.
+- 2026-12-08 architect: suggestions 0.5.0 DRAFT (category en CreateSuggestionResponse); enmienda 1.12.0 constraints:{} pendiente Neo A/B; gates CUMPLE; sin commit.
+- 2026-12-08 oracle: entrega keymaker pulido CUMPLE CON ESCALADA (1 ALTA category fuera de contrato, 2 MEDIA, 3 BAJA); gates etapa 1 verdes; acta-022-pulido-entrega-oracle.md
+- 2026-12-08 morpheus: oracle CUMPLE CON ESCALADA entrega 022 (ALTA category; MEDIA 0.1.0); consolidado a Neo.
+- 2026-12-08 morpheus: NEO firma 0.5.0, ratifica 0.1.0, aprueba 1.12.0 linea 61; commits por bloque; revalidacion oracle; despacho architect primero.
+- 2026-12-08 architect: Neo firma suggestions 0.5.0 -> APPROVED (category omitida con NOT_ANALYZED), ratifica 0.1.0, corrige frase constraints 1.12.0 l.61 ({}; 20..2000 en servidor/panel); gates CUMPLE; sin commit.
+- 2026-12-08 keymaker: category 0.5.0 integrada; 6 commits locales 13fbb15..0b00748 (sin push); gates etapa 1 verdes.
+- 2026-12-08 oracle: revalidacion corta 13fbb15^..0b00748 CUMPLE (ALTA-1 y MEDIA-1 cerradas; mezclas de tema BAJA/INFO); tsc/oracles/traceability 022 rc 0, vitest dirigido 2034 pass; acta-022-pulido-revalidacion-oracle.md
+- 2026-12-08 morpheus: NEO orden 1..4 (subpestanas, contenedor, bug clasificacion fake, selector y AI_REAL_DRIVER_ACTIVATED); despacho keymaker y link.
+- 2026-12-08 link: T3275 prueba unica gemini-3.1-flash-lite us-central1 -> HTTP 404 JSON NOT_FOUND (no GFE HTML) = BLOCKED; 3.5-flash(-lite) NO VERIFICADOS; precios NO VERIFICADOS; acta sec. 11; sin commit.
+- 2026-12-08 keymaker: orden Neo 1..5 en disco (subpestanas, tarjeta chat, t3500 clasificacion HTTP sin defecto reproducible: falta consentimiento SUGGESTIONS en BD dev, selector 3.1/3.5, AI_REAL_DRIVER_ACTIVATED=true); gates etapa 1 verdes; sin commit.
+- 2026-12-09 morpheus: NEO autoriza 4 sondas Vertex y commit de 1,2,4,5; despacho link y keymaker.
+- 2026-12-09 link: T3341 4 sondas generateContent (us-central1: 3.5-flash-lite, 3.5-flash, 2.5-flash-lite = 404 NOT_FOUND JSON; us host 3.1-flash-lite = 400 Invalid hostname) -> NINGUN 200; acta sec. 12; sin commit, firma sin marcar.
+- 2026-12-09 keymaker: 3 commits locales dacf880, 7def0bc, 96ad8d1 (022, orden Neo); pendientes ai-parameters-view.ts + t3271 por sonda /link. Gates etapa 1 verdes.
+- 2026-12-09 morpheus: NEO autoriza 4 sondas en global (aiplatform.googleapis.com) y us-central1 2.5-flash; despacho link.
+- 2026-12-09 link: T3342 4 sondas generateContent (global 3.1-flash-lite, 3.5-flash-lite, 3.5-flash y us-central1 2.5-flash) -> todas 404 HTML genérico, NINGUN 200; acta sec. 13; sin commit, firma sin marcar.
+- 2026-12-09 morpheus: NEO verifica 3.1-flash-lite y 3.5-flash-lite en global (200 OK); despacho keymaker para habilitar global, selector, privacidad y commits.
+- 2026-12-09 keymaker: orden Neo global asistente IA: 3 commits locales e96d39c (global+tests), 4b08abe (selector 2 modelos), a193160 (privacidad s.12 + nota region); gates etapa 1 verdes; anomalia 404 HTML de /link anotada; condicion juridica D22-15 solo para produccion.
+- 2026-12-09 oracle: revalidacion corta e96d39c^..a193160 (global Vertex, selector 2 modelos, privacidad s.12) CUMPLE; 0 CRIT/ALTA/MEDIA, 2 BAJA docs; tsc/oracles/traceability rc 0, vitest dirigido 107 pass; D22-15 anotada solo para produccion; acta-022-global-vertex-oracle.md
+- 2026-12-09 morpheus: NEO ordena token local universal Vertex (Asistente + Escenas); despacho keymaker.
+- 2026-12-09 keymaker: token local Vertex universal (Asistente+Escenas) 5ab2698 y 58e7f06 locales; excepcion local Escenas real -> despacho en proceso (sin Cloud Tasks); gates etapa 1 verdes.
+- 2026-12-09 morpheus: NEO aprueba defectos, 422 legible, embeddings reales us-central1 y localInProcessDispatch; despacho keymaker.
+- 2026-12-09 keymaker: defectos ai.* de Neo, 422 legible, embeddings reales Vertex us-central1 (NO VERIFICADO EN VIVO) + selector; commits locales por tema; gates etapa 1 verdes; sin test:gate.
+- 2026-12-09 keymaker: commits c4512ee, 32ea8ce, b973b04 (defectos, 422 legible, embeddings Vertex); gates verdes; 4 fallos preexistentes en HEAD (T1525, T2536, T2073, ui-invitation-logs).
+- 2026-12-09 oracle: revalidacion corta c4512ee/32ea8ce/b973b04 CUMPLE (0 CRIT/ALTA/MEDIA; 2 BAJA, 2 INFO); gates etapa 1 verdes; 4 archivos rojos fallan igual en c4512ee^. Acta claude/acta-022-embeddings-oracle.md
+- 2026-12-09 morpheus: NEO 4 ajustes; punto 1 conflicto con T3272 escalado; keymaker 2,3,4.
+- 2026-12-09 keymaker: orden Neo A (rechazo del modelo fuera de tema ya no cae a 503: texto fijo del servidor), B (Sugerencias bloqueadas sin consentimiento IA), C (sin max-w-prose en tarjeta operador); commits locales; gates etapa 1 verdes.
+- 2026-12-09 oracle: revalidacion corta 954481c/e568fd2 CUMPLE CON ESCALADA (0 CRIT, 1 ALTA: bloqueo Sugerencias sin consentimiento contradice REQ-SUG22-005/D22-16 y texto visible del aviso; 1 BAJA, 2 INFO); gates etapa 1 verdes. Acta claude/acta-022-rechazo-consentimiento-oracle.md
+- 2026-12-09 morpheus: NEO decide historial en BD, bloqueo Sugerencias, consentimiento unico IA; architect primero (enmiendas).
+- 2026-12-09 morpheus: NEO aclara migracion consentimiento: cuentas dev y andresv17 prod con consentimiento IA asumido; no eliminar andresv17.
+- 2026-12-09 morpheus: NEO: en prod todos los usuarios beta cerrada asumen consentimiento IA (con baja y terminos vigentes).
+- 2026-12-09 architect: Enmienda E1 DRAFT (D22-17 historial en BD, D22-18 Sugerencias con IA, D22-19 consentimiento unico): 4 contratos DRAFT + aviso ai-1 + spec/data-model + Bloque I T3430..T3447; /rama antes de firma; traceability y oracles CUMPLE; sin commit.
+- 2026-12-09 morpheus: architect DRAFT Bloque I; despacho rama T3432 antes de firmas Neo.
+2026-12-09 | rama | T3432 (feature 022, Enmienda E1): REQUIERE REVISIÓN JURÍDICA (base legal del consentimiento único, punto 1) y APROBADO CON CONDICIONES en los puntos 2-7 (copias 14 d y PITR 6 h con nota exacta; borrado al perder acceso a la mascota; retiro sin revocar 006 y referencia errónea a D6-17). Acta claude/acta-022-T3432-rama.md. Sin commit, sin [x].
+- 2026-12-09 morpheus: NEO decide casilla unica IA, borrado inmediato historial, J1-J5 condicion publico prod; architect incorpora condiciones y prepara T3431.
+- 2026-12-09 architect: E1 DRAFT incorpora condiciones /rama T3432 (C2..C7), D22-20/21, T3448..T3454 y resumen de 7 firmas T3431; J1–J5 = condicion previa de produccion; traceability/oracles CUMPLE; sin commit.
+- 2026-12-09 morpheus: NEO firma T3431 (7 puntos); architect aprueba contratos y marca T3431; link T3454.
+- 2026-12-09 /architect 022: T3431 firmada por Neo; ai-assistant 0.4.0, admin 1.13.0, suggestions 0.6.0 y ai-consent 0.1.0 pasan a APPROVED; solo T3431 [x]; aviso publicado intacto. Ver log-architect.
+- 2026-12-09 morpheus: Bloque I contratos APPROVED y T3431 [x]; despacho keymaker T3434..T3443 sin commit.
+2026-12-09 | link | T3454 (feature 022, GOV, solo lectura): procedimiento documental claude/procedimiento-022-restauracion-borrados.md. Brechas B-1 (formato dump), B-2 (escrituras), B-3 (borrados de consentimiento/turnos/sugerencias sin fuente en src). Cifrado en reposo Neon/GCS PENDIENTE DE VERIFICACION EXTERNA (no afirmado). Dry-run no ejecutado. Sin commit, sin [x].
+- 2026-12-09 morpheus: NEO decide T3454: auditoria de borrados en Bloque I; respaldos custom; dry-run tras Bloque I.
+- 2026-12-09 keymaker: Bloque I E1 en curso: T3443 compile OK (adelantada), migraciones PG 0056/SQLite 0060 y repos de ai_assistant_turns en disco; sin commit.
+- 2026-12-09 morpheus: NEO ajustes factuales privacy/terms dentro del Bloque I; enviado a keymaker.
+- 2026-12-09 keymaker: Bloque I backend en disco (historial, consentimiento unico, alias, 403 sugerencias, borrado propio, auditoria HMAC, parametros 1.13.0); suites existentes de 022 ajustadas; pendientes pruebas nuevas y UI; sin commit.
+- 2026-12-09 keymaker: UI consentimiento unico (perfil, banner, casilla alta) en disco; pendientes UI chat/Manada/Sugerencias/Escenas, legal texts, pruebas de vista, gates.
+- 2026-12-09 keymaker: UI chat/Manada con historial del servidor, Sugerencias bloqueo + borrar, Escenas sin boton de retiro, perfil/banner/casilla alta en disco; siguen pruebas de vista a corregir y textos legales.
+- 2026-12-09 keymaker: pruebas de vista actualizadas/nuevas (t3441, t3270/t3279/t3315, escena t877/t879/t949); sigue legal Morpheus y gates.
+- 2026-12-09 keymaker: Bloque I E1 en disco completo (T3434..T3443 sin commit): backend, UI, textos legales, fixtures; gates etapa 1 tsc/oracles/traceability verdes; vitest dirigido en corrida final.
+- 2026-12-09 oracle: Bloque I E1 (T3434..T3443, T3448/T3449) CUMPLE: 0 CRIT/ALTA/MEDIA, 3 BAJA, 5 INFO; gates etapa 1 verdes (43 archivos/779 tests); t1525 y t2536 fallan igual en HEAD; t3111 requiere commit de src/generated. Acta claude/acta-022-bloque-I-oracle.md
+- 2026-12-09 morpheus: NEO decide a/b/c del Bloque I y autoriza commit local; despacho keymaker.
+- 2026-12-09 keymaker: Bloque I a (N/D desde history + enmienda DRAFT ai-consent 0.2.0), b (borrado al revocar caregiverAccess y cambiar a lector), c (aviso Escenas sin boton) en disco; gates etapa 1 verdes; COMMIT NO HECHO: .git/index.lock obsoleto (11:02) requiere a Neo.
+- 2026-12-09 morpheus: NEO quita lock, firma ai-consent-0.2.0-notice-limits, confirma revocacion cuidador; despacho keymaker commit.
+- 2026-12-09 keymaker: commit Bloque I NO hecho; .git/index.lock (11:02) sigue presente, sin proceso git; requiere que Neo lo elimine.
+- 2026-12-09 keymaker: commit local Bloque I d64f02d (132 archivos; excluidos claude/, .claude/, logos.py, FotosSugerencias/); sin push.
+- 2026-12-09 morpheus: commit Bloque I d64f02d; despacho architect para aprobar ai-consent-0.2.0-notice-limits.
+- 2026-12-09 architect: ai-consent 0.2.0 (yaml nuevo + enmienda + README) APPROVED por Neo; sin tarea de firma en tasks.md; keymaker implementa N/D en servidor/cliente/compile-contracts.
+- 2026-12-09 morpheus: ai-consent 0.2.0 APPROVED; despacho keymaker implementar N y D.
+- 2026-12-09 keymaker: ai-consent 0.2.0 N/D en disco (viewOf, cliente, compile-contracts reemplaza 0.1.0, generated v44); rojo 6 fallos previo; gates etapa 1 verdes; sin commit.
+- 2026-12-09 morpheus: N y D en disco; despacho oracle corta antes de commit.
+- 2026-12-09 oracle: revalidacion corta ai-consent 0.2.0 N/D CUMPLE (0 CRIT/ALTA/MEDIA, 1 BAJA, 3 INFO); gates etapa 1 verdes; t3111 falla solo por src/generated sin commit. Acta claude/acta-022-notice-limits-oracle.md
+- 2026-12-09 morpheus: oracle CUMPLE N/D; NEO autoriza commit N/D y ajustes 2a (cupo) y 2b (textos); despacho keymaker.
+- 2026-12-09 keymaker: commit N/D 5bf48aa; 2a cupo diario (contador ai_usage sug:) y 2b limpieza de textos en disco SIN commit; gates etapa 1 verdes.
+- 2026-12-09 oracle: revalidacion corta 5bf48aa + 2a cupo (ai_usage sug:) + 2b textos CUMPLE (0 CRIT/ALTA/MEDIA, 2 BAJA, 3 INFO); gates etapa 1 verdes. Acta claude/acta-022-cupo-textos-oracle.md
+- 2026-12-09 morpheus: NEO autoriza limpieza total de notas legales, commit 2a/2b y PG efimero; despacho keymaker.
+- 2026-12-09 keymaker: pasos 1..4: commits 74fb87b (2a+2b+limpieza legal), 910a6f1 (prueba PG efimera 38/38), t1525 y t2536 corregidos (causa: pruebas desactualizadas, no codigo); sin push; gates etapa 1 verdes.
+- 2026-12-09 morpheus: NEO valida 2a/2b; oracle corta 34a0776; luego test:gate UNA vez; sin push.
+- 2026-12-09 morpheus: NEO ORDENA DETENER TODO; oracle 34a0776 detenida; sin gate, commits ni push.
+- 2026-12-09 morpheus: NEO reanuda: texto casilla IA y leyenda asterisco; despacho keymaker.
+- 2026-12-09 keymaker: casilla IA «Acepto... (opcional)» y leyenda de obligatorios (registro y primer acceso); gates etapa 1 verdes; commit local, sin push.
+- 2026-12-09 morpheus: NEO punto 3 SceneConsent GRANTED sin tarjeta; despacho keymaker.
+- 2026-12-09 keymaker: SceneConsent no pinta tarjeta en GRANTED (t877 ajustada); gates etapa 1 verdes; commit local f774cf1, sin push.
+- 2026-12-09 morpheus: NEO pide layout Sugerencias y fotos estaticas public/suggestions; despacho keymaker.
+- 2026-12-09 keymaker: layout operador sin foto (10rem solo con foto) y fotos estaticas public/suggestions con fallback; gates etapa 1 verdes; commit local, sin push.
+- 2026-12-09 morpheus: commit 23f7d3b; oracle corta sobre 4 commits; luego test:gate una vez.
+- 2026-12-09 oracle: cierre cuatro commits (34a0776,64e58d2,f774cf1,23f7d3b) CUMPLE CON ESCALADA: MEDIA-1 edicion de ai-notice-unified.md APPROVED requiere ratificacion de Neo; gates etapa 1 verdes; acta claude/acta-022-cierre-cuatro-commits-oracle.md.
+- 2026-12-09 morpheus: oracle CUMPLE CON ESCALADA 4 commits; MEDIA-1 ratificacion Neo; gate final una vez.
+- 2026-12-09 keymaker: gates cierre 022: tsc/oracles/traceability OK; test:gate 2 fallos (t1235/t1236, cadena /admin en comentarios de 3 archivos web; 2 heredados, 1 anadido por 23f7d3b). Sin cambios.
+- 2026-12-09 morpheus: NEO autoriza fix comentarios /admin y ratifica casilla; keymaker fix + test:gate una vez.
+- 2026-12-09 keymaker: fix comentarios /admin BLOQUEADO: t1235 prohibe tambien la frase «portal de administraci…»; sin commit ni test:gate; archivos revertidos a HEAD.
+- 2026-12-09 morpheus: NEO aprueba «el panel de administracion» en comentarios; keymaker aplica, commit y gate una vez.
+- 2026-12-09 keymaker: commit 28a05f1 comentarios sin /admin; gates rapidos OK; test:gate VERDE (13542 pass, 0 fallos, 717 omitidos). Sin push.
+- 2026-12-09 morpheus: CIERRE sesion. HEAD 47f52ce (PR #171 fusionado); rama chore/022-cierre-version-1.3.0 con bump 1.3.0 sin commit; handover claude/handover-morpheus-2026-12-09.md.
+- 2026-12-09 morpheus: T3406 rotacion 021 a claude/archivo (21 artefactos, sin commit); condiciones previas IA prod registradas; T3407 en espera.
+- 2026-12-09 morpheus: PR #172 merged; local ff a origin/main f63f426; T3406 en disco; espera orden para T3407.
+- 2026-12-09 morpheus: NEO inicia Feature 023 (inbox 10 items); despacho architect.
+- 2026-12-09 architect: Feature 023 DRAFT creada en specs/023-invitaciones-carne-novedades-pulido (144 tareas, 10 GH, 7 contratos DRAFT, D23-01..18 para Neo); verify-traceability no reconoce 023 (T3502); sin commit ni [x].
+- 2026-12-09 morpheus: 023 paquete DRAFT; sync GH ejecutado (10 issues In Progress); feature.json 023; firmas pendientes.
+- 2026-12-09 morpheus: NEO reporta cache de Deja tu sugerencia al cambiar pestana; despacho keymaker diagnostico.
+- 2026-12-09 morpheus: bug cache Deja tu sugerencia diferido a 023; keymaker detenido; borrador a claude/archivo.
+- 2026-12-09 morpheus: NEO aprueba D23-01..18 con ajustes; architect incorpora; keymaker T3502; mouse T3503 despues.
+- 2026-12-09 keymaker: T3502 rama OWNED_023 en verify-traceability.sh (en disco, sin commit): 023 reconocida, 1:1 109/117; 8 ERR del catalogo no citados en tasks.md (exit 1); 022/021 CUMPLE.
+- 2026-12-09 morpheus: T3502 script listo; 8 ERR-*23 sin citar en tasks; architect los citara tras su pasada.
+- 2026-12-09 architect: 023 incorpora D23-01..18 aprobadas por Neo (D23-05 36 meses + reserva username; D23-18 B) y bloque K T3730..T3734 (cache Deja tu sugerencia, sin GH); T3586 nueva; T3602 resuelta por referencia; sin commit ni [x].
+- 2026-12-09 morpheus: architect 023 decisiones incorporadas; keymaker SUG23; architect cita 8 ERR; firmas tras verde.
+- 2026-12-09 keymaker: SUG23 anadido a OWNED_023 en verify-traceability.sh; 023 FALLA solo por 9 ERR-* sin citar en tasks.md; 022/021/oracles CUMPLE (sin commit)
+2026-12-09 /architect 023: 9 códigos ERR citados en tasks.md (T3603,T3575,T3579,T3627,T3693,T3694); ver log-architect
+- 2026-12-09 morpheus: T3502 verde (023/022/021 CUMPLE); despacho mouse T3503 una vez.
+- 2026-12-09 mouse: T3503 compuerta estructural 023 BLOCKED (ALTA: 0/7 contratos con additionalProperties; MEDIA: 54 tareas sin literal «Prueba local:», plantilla plan/spec incompleta); trazabilidad 1:1 OK; informe specs/023-invitaciones-carne-novedades-pulido/mouse-validacion.md
+- 2026-12-09 morpheus: mouse BLOCKED 023 (D-1..D-3); architect corrige; revalidacion corta mouse.
+- 2026-12-09 /architect 023: corregidos D-1 (additionalProperties en 7 contratos), D-2 (54 'Prueba local:'), D-3 (spec alcance; plan Constitution Check + pruebas). Gates CUMPLE. Sin commit.
+- 2026-12-09 mouse: T3503 revalidación corta 023 PASS (D-1 20/20 objetos cerrados, D-2 0 «Prueba local previa:», D-3 secciones presentes; gates exit 0). Acta en specs/023-invitaciones-carne-novedades-pulido/mouse-validacion.md.
+- 2026-12-09 morpheus: CIERRE sesion. 023 paquete DRAFT (150 tareas), mouse PASS, firmas Neo pendientes; sin commits; handover seccion 7.
+- 2026-12-10 morpheus: inicio de sesion; estado leido (023 DRAFT, mouse PASS, firmas Neo pendientes, rama sin crear).
+- 2026-12-10 morpheus: NEO firma T3509 y T3512; rama 023-invitaciones-carne-novedades creada desde origin/main; commit 2d5208e (arranque 023 + T3406 + trazabilidad). Despacho architect (registro firmas) y luego keymaker Bloque A.
+- 2026-12-10 architect: registra firmas Neo T3509 (spec/plan/tasks APPROVED) y T3512 (auth-registration + error-catalog APPROVED, displayName conservado); sin [x], sin commit.
+- 2026-12-10 morpheus: H-1 displayName: architect añadio campo a contrato firmado sin base en disco; escalado a Neo; keymaker en espera (sin commit de firmas).
+- 2026-12-10 morpheus: NEO confirma displayName existente (DisplayName, obligatorio 1..60); architect alinea contrato; [x] T3509/T3512 y keymaker Bloque A tras gates.
+- 2026-12-10 architect: displayName obligatorio 1..60 (REQ-AUTH-001) en RegisterUserRequestDelta; gates yaml/traceability/oracles exit 0; sin commit ni [x].
+- 2026-12-10 morpheus: [x] T3509/T3512 por orden de Neo; displayName alineado; keymaker Bloque A despachado.
+- 2026-12-10 keymaker: Bloque A #169 en curso: T3510 diagnostico y T3513 conteos (18 cuentas, 6 sin correo, 0 duplicados) listos; T3514/T3515/T3516/T3517 implementados en disco, sin commit; T3511/T3518 bloqueadas por prototipo /sati.
+- 2026-12-10 keymaker: Bloque A servidor listo en disco (T3510,T3513,T3514..T3517,T3519,T3520; T3518/UI bloqueada por T3511); gates etapa 1 y commit local en curso.
+- 2026-12-10 keymaker: Bloque A commit local 22c25e8 (T3510,T3513..T3517,T3519..T3521 servidor); gates etapa 1 verdes (tsc 0; vitest 453 archivos/5106 tests 0 fallos; oracles CUMPLE; traceability 023 CUMPLE); T3518 bloqueada por T3511; sin push.
+- 2026-12-10 morpheus: Bloque A commit 22c25e8 verificado (gates verdes); H-A1 ALTA a Neo; despacho sati T3511, trinity T3522, rama T3523.
+- 2026-12-10 trinity: T3522 auditoria Bloque A (22c25e8) lista: 0 CRIT/0 ALTA/2 MEDIA/3 BAJA/4 INFO, apto con MEDIA (correo sin unicidad/verificacion; release de correo en Google); solo lectura, sin [x].
+- 2026-12-09 rama T3523: auditoria fecha de nacimiento/correo/Terminos-Politica; H-A1 CONFIRMADA como CRIT (privacy-content.ts:55, :265 y :43 contradicen birth_date persistido y correo obligatorio); sin cambios en src/tests, sin commit, sin [x].
+- 2026-12-10 sati: T3511 prototipos en claude/prototipos-023-auth/ (registro, google, mi-cuenta; 320/1024/1280); 6 decisiones UX esperan firma de Neo; sin commit, T3511 sin [x].
+- 2026-12-10 morpheus: consolidado a Neo: CRIT texto Politica (rama), M-1/M-2 (trinity), 7 decisiones UX sati T3511.
+- 2026-12-10 morpheus: inicio de sesion; PR #173 integrado en rama 023 (merge); sin respuesta nueva de Neo a decisiones 1..7.
+- 2026-12-10 morpheus: LOGOS ON; Neo decide 1..7 (Politica actualizar, M-1 correo unico+verificacion F, M-2 conservar ambos correos, sin re-aceptacion, diseno T3511 aprobado); despacho architect + keymaker.
+- 2026-12-10 architect 023: Enmienda E1 (D23-19..22; M-1 correo único+verificación, M-2 conservar ambos correos, sin re-aceptación, Política); auth-registration y error-catalog vuelven a DRAFT 0.2.0 (re-firma T3799); tareas T3799..T3812; sin src/tests/commit; traceability y oracles exit 0.
+- 2026-12-10 sati: T3800 delta de correo en claude/prototipos-023-auth/ (correo-en-uso, verifica-correo, mi-cuenta-correos; 320/1024/1280, axe 0); espera firma de Neo; sin commit ni [x].
+- 2026-12-10 morpheus: sati T3800 listo; B1 reenvio con sesion (contrato) y B2 a Neo en lote tras keymaker.
+- 2026-12-10 keymaker: T3518 UI, T3520 UI y Politica de Privacidad alineada (0.2.0 se conserva) listas; gates etapa 1 verdes; commit local; sigue T3801..T3803.
+- 2026-12-10 keymaker: T3801..T3803 en disco (correo unico 0062/0058, conservar ambos correos, correo principal + UI); gates en curso; sin compile 023 (EmailInUseError declarado en dominio).
+- 2026-12-10 keymaker: commit local 908287c (T3801..T3803) con gates etapa 1 verdes (tsc 0; vitest dirigido unit+integration+security 1005 archivos 13558 pruebas 0 fallos tras ajustes; oracles CUMPLE; traceability 023 CUMPLE); e7d3b26 = T3518 UI/T3520 UI/Politica; sin push ni [x].
+- 2026-12-10 trinity: T3805 audit M-1/M-2 cerrados (908287c); 0 CRIT/0 ALTA/1 MEDIA (limitador no frena 409 correo)/3 BAJA/3 INFO; solo lectura.
+- 2026-12-09 oracle: Bloque A e7d3b26/908287c etapa 1 verde (tsc 0, vitest 493 pass, oraculos 0, trazab 023 CUMPLE). 2 MEDIA (Politica sin 'correo unico/dos correos' T3807; contratos 0.2.0 sin commit). Sin commit/bump.
+- 2026-12-09 architect: MEDIA-2 change_note 0.2.0 APPROVED (T3799) en auth-registration, error-catalog y README; sin commit.
+- 2026-12-09 rama T3806: revalidación Política/Términos; H-01 (scene-notice.ts:88,102) sigue ABIERTA en disco, H-02 abierta, H-03 no localizada; /admin edad sin código (MEDIA); pendientes abogado H-04/H-05; sin src/tests, sin commit, sin [x].
+- 2026-12-10 morpheus: rama T3806 Blocked (ALTA H-RAMA-01 scene-notice fuera de 023, MEDIA edad /admin, frase borrado); consolidar a Neo tras keymaker.
+- 2026-12-09 keymaker: MEDIA-1 /trinity T3805 (limitador sondeo correo 30/15min), BAJA-3 (clearEmailVerification) y MEDIA-1 /oracle (Politica correo unico/dos correos) con gates etapa 1 verdes; commit local; sin push ni [x].
+- 2026-12-09 oracle: revalidacion 9c1f923 CUMPLE (0 CRIT/ALTA/MEDIA, 2 BAJA); gates etapa 1 verdes (tsc 0, vitest 327 pass, oraculos 0, trazab 023 CUMPLE). Sin commit/[x].
+- 2026-12-09 keymaker: EMAIL_PROBE_LIMIT tambien en /api/auth/google/username (limitador compartido con registro, solo 409 correo); gates etapa 1 verdes; commit local.
+- 2026-12-10 keymaker: textos legales y scene-notice alineados (H-RAMA-01/02, edad fuera de /admin, plazos 14 d/24 m); gates etapa 1 verdes; commit local.
+- 2026-12-10 architect 023: Enmienda E2 (D23-23): registro sin birthDate (solo adultDeclaration), fecha opcional en Mi cuenta; auth-registration 0.3.0 DRAFT (firma T3813); T3813..T3815; sin src/tests/commit/firmas.
+- 2026-12-10 rama T3806 revalidación 649992a: H-RAMA-01 CERRADA; H-RAMA-02 ABIERTA PARCIAL (MEDIA: scene-notice:53 y privacy:288 afirman no-entrenamiento de Vertex, privacy:169 lo marca pendiente); audit 24 m y copias 14 d verificados en código (sin ALTA); sin src/tests/commit/[x].
+- 2026-12-10 morpheus: T3806 revalidada (plazos OK); MEDIA entrenamiento Vertex a decision Neo; ARBITER 36m a abogado.
+- 2026-12-10 oracle 649992a revalidacion: NO CUMPLE MEDIA-1 (t949:85 falla por scene-notice.ts:53; ordenes Neo textos OK; tsc/oraculos/traza verdes)
+- 2026-12-10 keymaker: T3520 MissingEmailBanner retirado (AccountPage + tests); tsc/oraculos/trazab verdes, vitest 2 fallos preexistentes de scene-notice (649992a); SIN commit, a la espera de decision.
+- 2026-12-10 sati: T3814 prototipos mi-cuenta-fecha.html y registro-sin-fecha.html (+style-fecha.css, 6 capturas); axe 0, overflow 0; pendiente firma Neo; sin commit/[x].
+- 2026-12-10 keymaker: dbb874d (MissingEmailBanner + scene-notice t949/t3241), e8b6ee2 T3515, 61ea7b1 T3518, 7f8cc1d T3521 y T3815 (Mi cuenta fecha opcional) commiteados local; gates etapa 1 verdes; sin push, bump, [x] ni test:gate.
+- 2026-12-10 oracle: dbb874d,e8b6ee2,61ea7b1,7f8cc1d,1e0f1a5 CUMPLE (5 BAJA; MEDIA heredada scene-notice:53 vs privacy:169); T3815 adelantado a T3814 sin firma; gates etapa 1 verdes
+- 2026-12-10 keymaker: limpieza 3 BAJA de /oracle (t3521 menor/futura, google-login, comentario memoria); gates etapa 1 verdes; commit local.
+- 2026-12-10 morpheus: NEO decide Vertex (sin cambio, pendiente legal), T3814 aprobado, birthDateSet via contrato 0.4.0 DRAFT; despacho architect.
+- 2026-12-10 architect: E3/D23-24 auth-registration 0.4.0 DRAFT (birthDateSet en perfil propio), T3816 firma Neo nueva, T3815 ajustada; sin commit.
+- 2026-12-10 keymaker: T3815 birthDateSet en perfil propio (servidor+UI Mi cuenta, E3/D23-24); compile-contracts sin rama 023 (no compilado); gates etapa 1 verdes; commit local.
+- 2026-12-10 oracle: 5b25104 (T3815 birthDateSet, contrato 0.4.0) CUMPLE (2 BAJA; emails condicional implicito en contrato); gates etapa 1 verdes
+- 2026-12-10 trinity: T3522 Bloque A (5b25104) re-auditado: 0 CRIT/0 ALTA/0 MEDIA/2 BAJA/4 INFO; birthDateSet no filtra fecha ni edad; solo lectura, sin [x].
+- 2026-12-10 rama T3806 auditoría D23-23/24: registro sin fecha OK y birthDateSet/no-store OK; ALTA Términos:47 y Política:54/:265 aún piden fecha al registrarse (t3519:32/:35 lo fijan); MEDIA Política sin 'opcional en Mi cuenta/nunca pública'; sin src/tests/commit/[x].
+- 2026-12-10 keymaker: BAJA trinity T3522 (limitador sondeos en PATCH perfil) y BAJA oracle 5b25104 (estado fecha en cliente) corregidas; gates etapa 1 verdes; commit local
+- 2026-12-10 morpheus: LOGOS ON; firma T3816 commiteada; reporte consolidado de Bloque A a Neo (textos legales, emails opcional, compile-contracts 023).
+- 2026-12-10 morpheus: NEO autoriza textos legales, emails siempre y compile-contracts 023; despacho keymaker textos y architect compile.
+- 2026-12-10 architect: diseño compile-contracts --feature 023 (v45) y emails siempre en contracts/README.md; tareas T3817..T3822 (#169); gates traza/oráculos OK; sin commit.
+- 2026-12-10 keymaker: textos legales (Términos:47, Política:43/54/265) alineados a D23-23; gates etapa 1 verdes; commit local
+- 2026-12-10 rama T3806 revalidación 926f6be: registro sin fecha OK y Términos:47/Política:46,269 alineados; MEDIA auditoría 24 m ausente del texto (privacy:54) y MEDIA Vertex no-entrenamiento sin matiz (privacy:292, scene-notice:53); 0 CRIT/0 ALTA; pendientes abogado; sin src/tests/commit/[x].
+- 2026-12-10 keymaker: T3817 rama --feature 023 de compile-contracts compilada a src/generated/v45 (157 códigos); gates etapa 1 verdes; commit local.
+- 2026-12-10 keymaker: T3818 parcial (catalogo v45 en EmailInUseError/rutas); detail con tilde e invariantRef literales por divergencia con catalogo firmado; gates etapa 1 verdes; commit local.
+- 2026-12-10 keymaker: T3819 (emails siempre), T3820 (clientes v45 sin casts) y T3821 (tests) listos; gates etapa 1 verdes (vitest 13580 pass); commits locales.
+- 2026-12-10 keymaker: comentarios obsoletos fecha 18+ (AuthPages, t3519) corregidos; Política ya trae 24 meses; gates etapa 1 verdes; commit local.
+- 2026-12-10 oracle: 926f6be..3ec3bb1 (T3817..T3821) CUMPLE (0 CRIT/ALTA, 1 MEDIA divergencia catalogo 0.2.0 tilde/invariantRef no detectada por gates, 2 BAJA); gates etapa 1 verdes; sin commit/[x].
+- 2026-12-10 architect: error-catalog 0.2.1 DRAFT (tilde + INV-023-010 en EMAIL-IN-USE), T3823 nueva (firma Neo), T3818 depende de ella; gates verdes; sin commit/[x]/firma.
+- 2026-12-10 keymaker: T3530 diagnóstico Bloque B (#163) escrito en research.md (cupo diario/tope global asistente vs mensual Escena; retención ai_usage 35d < 62d); solo documento, commit local.
+2026-12-10 keymaker: T3818 sobre catalogo v45 0.2.1 (compile + email-in-use/api.ts + t3818 contrato); gates etapa 1 verdes; T3818 sin [x] (Morpheus/Neo)
+- 2026-12-10 sati: T3531 prototipo cupos en claude/prototipos-023-cupos/ (cupos-limites.html + 3 capturas); axe 0, sin overflow; pendiente firma de Neo; sin commit/[x].
+- 2026-12-10 oracle: validacion 393a3aa..09dae54 (T3818 sobre catalogo v45 0.2.1, T3822) CUMPLE etapa 1 (0 CRIT/ALTA/MEDIA; 1 INFO); MEDIA-1 catalogo resuelta; sin commit/[x].
+- 2026-12-10 rama T3539: validación retención ai_usage: 35 d ya cubre el mes civil (30 d atrás); 62 recomendado por orden de Neo (cubre mes anterior); Política privacy-content.ts:290 a corregir (contador por día y mes, plazo); 0 CRIT/0 ALTA; sin src/tests/textos/commit/[x].
+- 2026-12-10 keymaker: T3533 (ai.owner.monthly_quota, 050edf0) y T3534 parcial (retención 62 d + Política, 605c611) con gates etapa 1 verdes; compile 023 no soporta contratos de Bloque B (sin improvisar); sin push/[x]; T3534 resto, T3535, T3536 pendientes.
+- 2026-12-10 oracle: validacion ff3bd40, 050edf0, 605c611 (T3532 firma, T3533, T3534 parcial) CUMPLE etapa 1 (0 CRIT/ALTA/MEDIA; 2 BAJA); sin commit/[x].
+- 2026-12-10 oracle: validacion e9c8106, db62ac7, b5275b6 (T3534 resto, T3535, T3536 parcial): e9c8106 y b5275b6 CUMPLEN, db62ac7 NO CUMPLE (MEDIA estado D prototipo globalCapReached sin render); 2 BAJA (concurrencia mensual PG, orden refusal/USD); gates etapa 1 verdes; sin commit/[x].
+- 2026-12-10 oracle: revalidacion 4f844e8 (estado D, MEDIA-1 resuelta) y 8c55d88 (Escena, decision 4) CUMPLEN etapa 1 (0 CRIT/ALTA/MEDIA; 1 BAJA); e2e pulido-017 sin correr; sin commit/[x].
+2026-12-10 mifune: T3538 auditoria Bloque B (solo lectura): ALTA contrato 0.5.0 AssistantStatusDelta no casa con v44 (quota.dailyLimit), no compilar sin /architect; BAJA monthOf/MONTH_NAMES duplicados; sin src/tests/specs/[x]/commit.
+2026-12-10 architect: analisis A1 mifune: 0.5.0 es delta aditivo mal redactado (AssistantStatusDelta no casa con runtime quota.*); recomienda enmienda 0.5.1 (opcion a) a Neo; sin cambios, sin firma/[x]/commit.
+2026-12-10 architect: ai-assistant 0.5.1 DRAFT (errata 0.5.0, alinea AssistantStatusDelta con runtime); T3824 firma de Neo, T3534 depende; sin firma/[x]/commit.
+- 2026-12-10 keymaker: T3538 B1/B2/M1 de mifune aplicadas (monthOf única, MONTH_NAMES compartida, estado mensual releído del servidor); gates etapa 1 verdes; commit local; sin [x]/push.
+- 2026-12-10 keymaker: compile --feature 023 con ai-assistant 0.5.1 + admin-parameters 1.14.0 (v45 openapi-types), TODO(T3534 compile) retirados salvo parameters-api.ts; gates etapa 1 verdes.
+- 2026-12-10 oracle: validacion e6e9fe4 (firma T3824) y fc75d30 (compile 023 con ai-assistant 0.5.1 y admin-parameters 1.14.0, v45) CUMPLEN etapa 1 (0 CRIT/ALTA/MEDIA; 1 BAJA TODO PARAMETER_KEYS parameters-api.ts:8); compile determinista; sin commit/[x].
+- 2026-12-10 keymaker: T3570 diagnóstico Bloque C en research.md (traza no existe; eraseAccountInTransaction punto único de baja; ageInYears sin llamadores); sin [x].
+2026-12-10 architect: Bloque C propuestas Q1-Q5 del diagnostico T3570; admin-users 0.1.0 DRAFT ajustado (deactivate: confirmUsername+reason, 409 bloqueo); pendiente firma Neo T3572; sin [x]/commit.
+- 2026-12-10 sati: T3571 prototipo Gestión de usuarios en claude/prototipos-023-usuarios/ (usuarios.html + 3 capturas); axe 0, sin overflow; pendiente firma de Neo; sin commit/[x].
+- 2026-12-10 sati: T3571 prototipo Gestión de usuarios en claude/prototipos-023-usuarios/ (usuarios.html + 3 capturas); axe 0, sin overflow; pendiente firma de Neo; sin commit/[x].
+- 2026-12-10 morpheus: CIERRE sesion. HEAD b155d65 (023, sin push). A y B cerrados tecnicamente; C esperando 7 decisiones de Neo y firma T3572. Handover claude/handover-morpheus-2026-12-10.md.
+- 2026-12-10 morpheus: INICIO sesión (manual). Estado = handover; esperando decisiones 1..7 de Neo (Bloque C) y firma T3572; sin despachos/commit/[x].
+- 2026-12-10 morpheus: LOGOS ON por orden de Neo; publico consolidado decisiones 1..7 Bloque C; en espera de Neo.
+- 2026-12-10 morpheus: directiva Neo leída; commit 58aa716; architect despachado para ajuste admin-users 0.1.0 (sin firma/[x]).
+- 2026-12-10 architect: admin-users 0.1.0 DRAFT ajustado a decisiones de Neo (status 3 valores, paginación+total, sin ageYears, unlock separado, stepUpGrantId, REJECTED fuera); sin firma.
+- 2026-12-10 architect: spec (USR23-001/002/008/010/012), data-model y tasks (T3571,3573,3575,3576,3578,3579,3586) propagados; verify-traceability 023 = 0; sin [x] ni commit.
+- 2026-12-10 morpheus: commit ajuste admin-users (architect) hecho; escalo a Neo step-up deactivate_user y age_years_at_exit.
+- 2026-12-10 morpheus: Neo autoriza admin-governance DRAFT deactivate_user y retirar age_years_at_exit; despacho architect + sati en paralelo; sin firmas.
+- 2026-12-10 architect: admin-governance-0.4.0 DRAFT (deactivate_user) creado; age_years_at_exit retirado de spec/data-model; nota en T3578; sin firmas ni [x].
+- 2026-12-10 Sati: T3571 prototipo /admin Gestión de usuarios rehecho con decisiones de Neo (claude/prototipos-023-usuarios/); axe 0, overflow 0; pendiente de firma de Neo, sin [x].
+- 2026-12-10 morpheus: Neo aprueba a)-e), firma T3571 [x]; architect inlinea GovernanceStepUpGrant y limpia research.md; firmas 0.4.0 y T3572 pendientes.
+- 2026-12-10 architect: admin-governance-0.4.0 sin refs cross-feature; age_years_at_exit retirado de research (grep 0).
+- 2026-12-10 keymaker: Bloque C datos T3573/T3574/T3586/T3809 implementados (migración 0063/0059 user_existence_trace, traza en aceptar/baja, purga 36 m, reserva de username, Política §10); commit local; sin [x]/push/test:gate.
+- 2026-12-10 keymaker: Bloque C API+UI T3575/T3576/T3577/T3578/T3580 implementados y T3579 parcial (sin cambio forzado de clave); contratos admin-users/governance NO compilan a tipos (tipado a mano); commit local pendiente de wide run; sin [x]/push/test:gate.
+- 2026-12-10 architect: admin-users-0.1.1 DRAFT + decisiones-admin-users-0.1.1.md (userRef, locked, roles, cambio forzado de clave pendiente de Neo); sin firma ni commit.
+- 2026-12-10 oracle: validacion 4a6fe9f y bcef8a0 (Bloque C): 0 CRIT, 1 ALTA (T3579 sin cambio forzado), 3 MEDIA; gates tsc 0, vitest 216 pass, oraculos 0 debiles, trazabilidad CUMPLE; PG sin verificar.
+- 2026-12-10 /trinity T3582 auditoria Bloque C: 0 CRIT, 0 ALTA, 1 MEDIA (password-reset sin step-up/limite), 3 BAJA, 3 INFO; Semgrep 0 hallazgos del bloque. Solo lectura.
+- 2026-12-10 morpheus: architect 0.1.1 DRAFT y trinity T3582 (MEDIA-1 password-reset) recibidos; esperando oracle y rama para lote de fixes.
+- 2026-12-10 rama: T3583 auditoría datos Bloque C (4a6fe9f, bcef8a0): sin CRIT; ALTA documental `removed_at` vs `deleted_at` (data-model/D23-05 a corregir); MEDIA copias dumps/PITR no citadas en §10 para la traza; solo lectura, sin [x]/commit.
+- 2026-12-10 morpheus: consolidado auditorias Bloque C; fixes locales a keymaker/architect; decisiones a Neo en paquete Logos.
+- 2026-12-10 architect: T3583 ALTA documental corregida, deleted_at -> removed_at en spec/data-model/research 023; traceability 023 ok; sin commit.
+- 2026-12-10 keymaker: correcciones locales Bloque C (429 en 4 acciones de usuarios, SCENES falla explicito, pruebas de cuotas t3589, log en purga de traza); sin contratos, sin [x].
+- 2026-12-10 trinity: MEDIA-1 y B-1 cerrados en 828ab84 (429 en 4 acciones, sin bypass por userRef); abierto: step-up de password-reset (Neo); BAJA: clave incluye IP.
+- 2026-12-10 oracle: revalidacion corta d914ef7 y 828ab84 CUMPLE (MEDIA-4 resuelta, 1 BAJA sin prueba del log de purga); gates etapa 1 verdes.
+- 2026-12-10 morpheus: Bloque C sin hallazgos CRIT/ALTA/MEDIA de código; pendientes decisiones Neo (T3579, 0.1.1, step-up, Politica 10). Escalo por Logos.
+- 2026-12-10 architect: DRAFT auth-registration 0.5.0 (cambio forzado clave) y admin-governance 0.4.1 (reset_password); D-1 anotado en spec; notas en T3578-T3580; pendientes firma Neo; sin commit.
+- 2026-12-10 architect: admin-users 0.1.2 DRAFT (step-up reset_password) + T3825/T3826/T3827 [CONTRACT] firma Neo; README anotado; sin commit.
+- 2026-12-10 keymaker: locked 0.1.1 en API/UI y Politica de Datos §10 (respaldos 14 dias, nombre en claro); commits locales cee4c60 a552b70 ; gates etapa 1 verdes; sin [x].
+- 2026-12-10 oracle: revalidacion a552b70 CUMPLE (BAJA t3580 sin asercion del boton), cee4c60 CUMPLE; gates etapa 1 verdes; 0 CRIT/ALTA/MEDIA.
+- 2026-12-10 keymaker: BAJA oracle cerrada; t3580 afirma «Desbloquear cuenta» solo con locked (mutacion detectada); export de UserDetail; gates etapa 1 verdes; sin [x].
+- 2026-12-10 keymaker: T3579 completo (must_change_password, sesion restringida, 24 h, changeTemporaryPassword) y step-up reset_password (0.5.0/0.4.1/0.1.2); compilador sin tocar; sin [x]; pendiente UI de cambio forzado (sati).
+- 2026-12-10 oracle: 05f0e76 (T3579) CUMPLE etapa 1; 0 CRIT/ALTA/MEDIA/BAJA, 2 INFO; gates tsc 0, vitest 36 pass, oraculos 1165/0, trazabilidad 023 CUMPLE; PG 0060 sin ejecutar en vivo (pendiente).
+- 2026-12-10 sati: prototipo cambio-clave-temporal.html (+style-clave.css, capturas 320/1024/1280) en prototipos-023-auth; axe 0, sin overflow, objetivos >=48 px; pendiente de aprobacion de Neo.
+- 2026-12-10 morpheus: Neo aprueba prototipo y decisiones 1-6; despacho keymaker (pantalla cambio clave + compilador reemplaza).
+- 2026-12-10 keymaker: pantalla cambio de clave temporal (T3579 UI) y compilador 023 en modo REEMPLAZA (v45 regenerado); gates etapa 1 verdes; T3579 sigue REVIEW; sin push.
+- 2026-12-10 oracle: validados c5f022d/7b94724/0b9e1c3 (T3579 pantalla + compilador REEMPLAZA): CUMPLE, 0 CRIT/ALTA/MEDIA, 3 BAJA; gates etapa 1 verdes.
+- 2026-12-10 keymaker: BAJA de oracle sobre compile-contracts.sh (4xx /admin/ exige descripcion); gates etapa 1 verdes; sin push.
+- 2026-12-10 /trinity: auditoria seguridad T3579 (05f0e76, 7b94724): 0 CRIT/ALTA/MEDIA, 3 BAJA, 3 INFO; Semgrep 0; no bloquea cierre Bloque C.
+- 2026-12-10 rama: Bloque C datos clave temporal (05f0e76/7b94724): sin CRIT/ALTA; MEDIA documental (data-model.md sin must_change_password ni temporary_password_issued_at; Política sin clave temporal); clave nunca en claro, borrado y migración PG 0060 PASS; sin cambios en src/tests/specs.
+- 2026-12-10 architect: data-model.md documenta must_change_password/temporary_password_issued_at (H-RAMA-T3579-01); D23-10 «un solo uso» queda como discrepancia para Neo.
+- 2026-12-10 morpheus: Neo decide 1-5 Bloque C; keymaker (Politica + vencimiento Google) y architect (D23-10 2b).
+- 2026-12-10 architect: D23-10 enmendada en spec.md y tasks.md T3579 (clave temporal válida hasta cambio o 24 h); traceability 023 exit 0.
+- 2026-12-10 keymaker: Politica con caducidad de clave temporal (7e91e43) y fix Google con clave temporal vencida (ver log); gates etapa 1 verdes; sin push.
+- 2026-12-10 oracle: revalidacion 7e91e43 CUMPLE / c07e4ae CUMPLE CON HALLAZGO (1 BAJA, 1 INFO); gates etapa 1 verdes; detalle en log-oracle.
+- 2026-12-10 morpheus: Neo decide A, BAJA revocar sesiones restringidas (keymaker ya), summary como nota; T3579 [x] tras validar BAJA.
+- 2026-12-10 keymaker: login con Google que limpia la marca de clave temporal vencida revoca las sesiones restringidas previas (t3579 (d)); gates etapa 1 verdes; sin push.
+- 2026-12-10 oracle: revalidacion corta bb27d98 CUMPLE (0 hallazgos; tsc 0, t3579 4/4, oraculos 1168/0, traz 023 CUMPLE)
+- 2026-12-10 keymaker: T3600 diagnóstico Bloque D escrito en research.md (sin código, sin [x]); 2 decisiones para Neo (alcance Bogotá, rótulo pending_cap).
+- 2026-12-10 sati: T3601 prototipo Parámetros en claude/prototipos-023-parametros/ (axe 0, sin overflow, 48 px); pendiente de firma de Neo, sin [x].
+- 2026-12-10 architect: error-catalog-0.2.2.json DRAFT (4 plantillas «hora local» via textOverrides, amenda 0.2.1); sin firma ni commit.
+- 2026-12-10 keymaker: Bloque D: T3608 sin cambio (modelos verificados, ya con prueba); vaciado de bandeja solo SUPER_ADMIN (bcc01db); inventario T3607 en research.md (6537586); gates etapa 1 verdes; sin push.
+- 2026-12-10 sati: T3601 iteración 2 (valores reales del código, resets de cuota T3603/T3604 separados del vaciado, sin Bogotá); axe 0; pendiente de firma de Neo, sin [x].
+- 2026-12-10 oracle: revalidacion corta bcc01db/6537586 CUMPLE, 0 hallazgos; gates etapa 1 verdes (ver log-oracle).
+- 2026-12-10 morpheus: Neo redefine Parametros (6 tarjetas, reset solo admins, vet 10 por enlace, Sugerencias config a Parametros). Pausado, pendiente confirmacion.
+- 2026-12-10 morpheus: Neo confirma reset admins global SUPER_ADMIN, vet 10 por vida de enlace (default ajustable), bandeja en Parametros.
+- 2026-12-10 architect: admin-parameters 1.15.0 DRAFT + bloque-d-replanificacion.md (A-F de Neo); tasks.md sin tocar; sin firma ni commit.
+2026-12-10 | architect | D23-25 y REQ-ADM23-009..013 en spec; data-model y bloque-d-replanificacion §5 actualizados; sin commit, tasks.md intacto
+- 2026-12-10 [architect] tasks.md 023: T3613-T3619 añadidas para mapear REQ-ADM23-009..013; traceability 023 CUMPLE, [x]=22 sin cambio.
+- 2026-12-10 [architect] error-catalog-0.2.3.json DRAFT (+ERR-VET-LINK-CAP-REACHED) y tareas T3828/T3829 añadidas; README anotado; sin firma ni commit; traceability 023 exit 0.
+2026-12-10 | Sati | T3614 prototipo iteración 3 Parámetros en seis tarjetas (claude/prototipos-023-parametros/); axe 0, sin overflow a 320/1024/1280; pendiente de Neo.
+- 2026-12-10 Sati: T3614 prototipo Parámetros iteración 4 con rótulos literales de Neo (axe 0, sin overflow a 320/1024/1280); pendiente de firma de Neo.
+- 2026-12-10 sati: prototipo Parametros reaplicado al ADN Superdesign (ADN-superdesign.md, CSS nuevo); axe 0, overflow 0 a 320/1024/1280; sin commit.
+- 2026-12-10 morpheus: recordatorio fotos por defecto Sugerencias (public/suggestions) para implementacion; prototipo sin etiqueta AJUSTABLE.
+- 2026-12-10 keymaker: Bloque D backend: v45 compila con 1.15.0/0.2.3 (78b7f40); T3619 69b8832, T3615 94c62fd, T3616 ea51d7b, T3617 0df2ccc; gates etapa 1 verdes; falta UI T3618; sin push.
+- 2026-12-10 keymaker: T3618 UI Parámetros PARCIAL (seis tarjetas, reinicio admin, Sugerencias reubicada); gates etapa 1 verdes; sin push.
+- 2026-12-10 /trinity T3611: revision seguridad Bloque D (5 commits): 0 CRIT/ALTA, 2 MEDIA (scene-quota/reset abierto a OPERATOR; sin limitador en reinicios), 2 BAJA, 3 INFO; Semgrep 0. Detalle en log-trinity.
+- 2026-12-10 oracle: Bloque D (T3615-T3619, v45) validado: 0 CRIT/ALTA, 1 MEDIA (scene-quota/reset abierto a OPERATOR), t2538 previo falla; gates etapa 1 verdes; sin commit.
+- 2026-12-10 morpheus: CIERRE sesion. HEAD 5fb0eeb (023, sin push). Bloque D en curso (T3618 parcial); 6 decisiones pendientes de Neo; handover actualizado; Logos OFF.
+- 2026-12-10 morpheus: H-T3618 estructura Parametros no coincide con prototipo aprobado (acordeones anidados vs filas planas); despacho keymaker para rehacer segun prototipo.
+- 2026-12-10 keymaker: T3618 rehecho con estructura/estilo del prototipo (filas planas, 6 tarjetas, subbloques solo donde el prototipo los tiene); gates etapa 1 verdes; commit local sin push.
+- 2026-12-10 morpheus: keymaker 28c708b T3618 estructura prototipo entregada; oracle etapa 1 en curso.
+- 2026-12-10 oracle: T3618 28c708b CUMPLE CON HALLAZGO (0 CRIT/0 ALTA/1 MEDIA previa/2 BAJA/1 INFO)
+- 2026-12-10 morpheus: oracle 28c708b CUMPLE CON HALLAZGO; T3618 en REVIEW; keymaker corrige test 015.
+- 2026-12-10 keymaker: T3618 BAJA oracle cerrada; test admin-governance-parameter-015 offset at(-23)->at(-25) (test desfasado, backend/contrato intactos); gates etapa 1 verdes.
+- 2026-12-10 morpheus: keymaker 4c1e219 corrige test 015 (at(-23) a at(-25), desfase por claves 023); 26/26; sin push. Commit arrastro cambios ajenos de registro-proceso-argos.md. Verifico con git show.
+- 2026-12-10 morpheus: H-T3618 Escena no sigue prototipo (bloques antiguos y filas mal ordenadas); reabro T3618, rehacer fila por fila.
+- 2026-12-10 architect: borrador admin-parameters 1.15.1 DRAFT (6 claves nuevas por prototipo Parametros); sin firma ni commit; D1-D3 pendientes de Neo.
+- 2026-12-10 keymaker: T3618 reabierta, Parametros fila a fila vs prototipo; test nuevo t3618-parametros-fila-a-fila; Sugerencias sin pending_cap; 6 filas pendientes de clave (1.15.1). Gates etapa 1 CUMPLE.
+- 2026-12-10 oracle: T3618 5d5b4be CUMPLE CON HALLAZGO (0 CRIT/ALTA/MEDIA, 1 BAJA, 2 INFO); gates etapa 1 verdes.
+- 2026-12-10 morpheus: decisiones Neo 1-6 registradas; architect cierra 1.15.1; keymaker cablea.
+- 2026-12-10 architect: admin-parameters 1.15.1 APPROVED (firma Neo); +ai.owner.period_quota_max, daily_quota DEPRECATED, INV-BUG17-006 a 14 claves; trazabilidad 023 CUMPLE; commit local de contratos+bitacora.
+- 2026-12-10 morpheus: architect 4a0460b admin-parameters 1.15.1 APPROVED por orden de Neo; keymaker cablea 7 claves, costos 0,039/0,067, migracion daily con respaldo, ocultar sin fila, borrar codigo muerto en commit aparte.
+- 2026-12-10 keymaker: T3618 commit 1 cableado admin-parameters 1.15.1 (7 claves, Escena 14, costos 0,039/0,067, ai.owner.period_quota_max con respaldo, 6 filas del prototipo); gates etapa 1 OK. Detalle en claude/log-keymaker.md
+- 2026-12-10 keymaker: T3618 commit 2 retiro de codigo muerto de bloques antiguos de Escena (LIMIT_BLOCKS, AI_GROUPS, LimitCard, etc.) y sus tests 017; gates etapa 1 OK
+- 2026-12-10 oracle: T3618 64b5b45+a78672e CUMPLE CON HALLAZGO (0 CRIT/ALTA, 2 MEDIA funcionalidad no entregada: ventana personal ai y 6 claves sin aplicacion; 1 BAJA, 2 INFO); gates etapa 1 verdes.
+- 2026-12-10 morpheus: orden Neo: T3618 sin deuda; implementar H-1/H-2; costos 39000/67000; default 74. architect primero.
+- 2026-12-10 architect: admin-parameters 1.15.2 DRAFT (default 74, Anexo A 39000/67000, contadores H-1/H-2, reinicio) + plan T3618 en bloque-d-replanificacion §6; pendiente firma Neo y D-1..D-4; sin commit.
+- 2026-12-10 morpheus: 1.15.2 firmada por Neo; D-2 migracion autorizada (/rama); D-4 architect redacta 0.5.2/0.2.4 DRAFT; keymaker arranca H-1/H-2.
+- 2026-12-10 [architect] D-4 T3618: DRAFT ai-assistant-0.5.2.openapi.yaml + error-catalog-0.2.4.json (textos por periodo DAY/WEEK/MONTH, quota.period, monthlyResetsAt). Sin firma, sin commit, src/ intacto; traceability 023 CUMPLE. Pendiente firma Neo.
+- 2026-12-10 morpheus: orden Neo detener test gate; procesos vitest detenidos; sin test:gate en curso.
+- 2026-12-10 Morpheus: Neo reportó pruebas no detenidas (laptop apagado a la fuerza). Verificado: sin procesos de test activos tras reinicio. Regla de parada inmediata registrada.
+- 2026-12-10 morpheus: T3618 H-2 en curso (base 54b91f1). Orden Neo: pruebas acotadas al bloque; despacho keymaker sobre pasos 4-6 del plan §6.
+- 2026-12-10 morpheus: regla de tope 2 workers y pruebas acotadas documentada en CLAUDE.md §7.1 y claude/entorno-y-lecciones.md (orden Neo).
+- 2026-12-10 keymaker: T3618 H-2 pasos 4-6 cerrados (reinicio win:/sm: + pruebas); tsc 0, unit dirigido y gates OK; commit local, sin push.
+- 2026-12-10 morpheus: commits 7e043a8 (H-2) y bd44fb0 (gobernanza) sin push; suites dirigidas asistente 8/8, reinicio 5/5, sugerencias 21/21.
+- 2026-12-10 morpheus: precios oficiales verificados: el Anexo A da 45 000 / 75 000; los 39 000 / 67 000 de 1.15.2 omitían la entrada máxima. Decisión de costo pendiente de Neo; pasos 3 y 7 despachados.
+- 2026-12-10 keymaker: T3618 pasos 3 y 7 (textos por periodo DAY/WEEK/MONTH + ayudas c1-c6); tsc 0, unit dirigido 271 ok, gates OK; commit local sin push. Detalle en claude/log-keymaker.md
+- 2026-12-10 oracle: T3618 pasos 3 y 7 (7e043a8/bd44fb0/80a788e) FAIL por 1 MEDIA (globalCapReached sin tope mensual global); gates etapa 1 verdes; veredicto en claude/veredicto-oracle-T3618-pasos-3-7-2026-12-10.md
+- 2026-12-10 architect: MEDIA-1 T3618: DRAFT ai-assistant-0.5.3 (globalCapWindow opcional nullable DAY|WEEK|MONTH). 0.5.2 intacta; sin firma/commit; src/ intacto.
+- 2026-12-10 morpheus: Logos encendida por orden de Neo; reporte consolidado con decisiones de costo y 0.5.3 dejado en el canal.
+- 2026-12-10 morpheus: directiva Neo por Logos: costos 45000/75000, defecto 66, D-2 con /rama, 0.5.3 APPROVED. Despacho rama -> keymaker -> oracle.
+- 2026-12-10 rama: D-2 escena 80→66 dictamen APROBADA CON CONDICIÓN (criterio updated_at<=applied_at de 0049/0045; updated_by NULL no discrimina); SQL propuesto en claude/migraciones-propuestas-023-D2/ (0066 SQLite, 0062 PG) sin aplicar; sin commit.
+- 2026-12-10 morpheus: Neo aprueba D-2 (opción A) por Logos; keymaker incluye migraciones 0066/0062 en el commit.
+- 2026-12-10 keymaker: T3618 MEDIA-1/BAJA-1 (globalCapWindow 0.5.3), costos 45000/75000, defecto 66; sin migracion D-2 (pendiente confirmacion directa de Neo); detalle en claude/log-keymaker.md
+- 2026-12-10 architect: admin-parameters 1.15.3 DRAFT (costos 45000/75000, defecto 66) redactado; bloque-d §6 alineado; sin firma.
+- 2026-12-10 oracle: T3618 7629bf4 PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO); MEDIA-1 y BAJA-1 cerradas; gates etapa 1 verdes; veredicto en claude/veredicto-oracle-T3618-7629bf4-2026-12-10.md
+- 2026-12-10 morpheus: Neo movió migraciones D-2 y firmó 1.15.3; keymaker ajusta tests de lista e integración a 66/45000/75000.
+- 2026-12-10 morpheus: Neo ordena compilar contratos firmados (0.5.3, 0.2.4, 1.15.3) tras commit D-2; keymaker notificado.
+- 2026-12-10 keymaker: T3618 D-2 migraciones 0066/0062 + tests de lista e integracion a 66 y 45000/75000; commit local sin push
+- 2026-12-10 keymaker: T3618 contratos 023 compilados en v45 (ai-assistant 0.5.3, error-catalog 0.2.4); commit local sin push
+
+- 2026-12-10 oracle: T3618 20d3454+208e654 PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Migraciones 0066/0062 condicionales e idempotentes, listas coinciden, v45 coherente con 0.5.3/0.2.4, assistant-api.ts limpio. Gates etapa 1 verdes (tsc 0, 23 archivos vitest, oraculos, trazabilidad). Veredicto: claude/veredicto-oracle-T3618-20d3454-208e654-2026-12-10.md
+- 2026-12-10 morpheus: commit df9f4e2 (contratos firmados y docs Bloque D, sin push); Bloque E arranca con T3550 diagnóstico.
+- 2026-12-10 keymaker: T3550 diagnostico UX en research.md (parpadeo = AppShell remontado por ruta con estado suggestionsEnabled local; puntos 3 y 9 ya cerrados por 022); no reproducido en navegador; commit local sin push
+- 2026-12-10 sati: T3551 prototipos Bloque E en claude/prototipos-023-bloque-e/ (4 piezas, 320/1024/1280 sin desborde); pendiente aprobación de Neo; commit local sin push
+- 2026-12-10 morpheus: Neo aprueba prototipos Bloque E; keymaker implementa T3552-T3561; T3554 por referencia.
+- 2026-12-10 keymaker: Bloque E T3552 banner Solicitudes (PortalHero, Bandeja); commit local sin push
+- 2026-12-10 keymaker: Bloque E T3553 PetForm foto primero y tres secciones; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3555 estado vacio ilustrativo de Escena; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3556 Compartir con veterinario; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3557 requisitos de contrasena dinamicos; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3558 sin tarjeta vacia de consentimiento en Sugerencias; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3559 PortalLayout compartido y estado de tres valores de Sugerencias; commit local sin push
+- 2026-12-10 keymaker: Bloque E T3560 verificado sin codigo (ya cumple desde 022); commit local sin push
+- 2026-12-10 keymaker: Bloque E T3561 suites dirigidas del bloque (13 nuevas + 33 specs verdes); commit local sin push
+- 2026-12-10 morpheus: Bloque E implementado en dcc8c2c; sati audita T3562; oracle T3563 después.
+- 2026-12-10 sati: T3562 informe Bloque E (0 CRIT, 0 ALTA, 1 MEDIA, 4 BAJA, 6 INFO); no bloquea a /oracle; claude/informe-sati-T3562-bloque-e-2026-12-10.md
+- 2026-12-10 morpheus: sati T3562 terminado (0 CRIT/ALTA, 1 MEDIA M-1); keymaker corrige M-1; oracle T3563 después.
+- 2026-12-10 keymaker: T3562 M-1 role img movido al svg del estado vacio de Escena; gates OK; commit local sin push
+- 2026-12-10 oracle: T3563 Bloque E FAIL (1 MEDIA: hex sueltos en SceneBlock rompen t2618; resto OK); veredicto en claude/veredicto-oracle-T3563-bloque-e-2026-12-10.md
+- 2026-12-10 morpheus: oracle T3563 FAIL por hex sueltos en svg de Escena; keymaker corrige a tokens; revalidación corta.
+- 2026-12-10 keymaker: T3563 M-1 hex del svg de Escena a tokens (fill-forest, fill-accent-soft, fill-terracota); t2618/t3561/t875 verdes; commit local sin push
+- 2026-12-10 oracle: T3563 revalidación a1c5c55 PASS (M-1 cerrada; tsc, t2618/t3561/t875, oracles, trazabilidad OK); claude/veredicto-oracle-T3563-revalidacion-a1c5c55-2026-12-10.md
+- 2026-12-10 morpheus: Bloque E validado en código (Neo); arranca Bloque F con T3620 diagnóstico.
+- 2026-12-10 keymaker: T3620 diagnóstico invitaciones por correo en research.md (sin puerto de correo, /register sin ?invite=); commit local sin push
+- 2026-12-10 sati: T3621 prototipos Bloque F listos en claude/prototipos-023-bloque-f/ (320/1024/1280 sin desborde); pendientes de aprobación de Neo (ruta /registro vs /register; lista sin correo en claro)
+- 2026-12-10 merovingian: T3623 veredicto proveedor de correo en claude/veredicto-merovingian-T3623-proveedor-correo-2026-12-10.md (recomienda Mailgun región UE; SES UE alternativa; decisiones D23-03 para Neo); commit local de6b760 sin push
+- 2026-12-10 morpheus: directiva Neo en terminal: ajuste Bloque E y decisiones Bloque F aprobadas; Logos OFF.
+- 2026-12-10 keymaker: Ajuste Bloque E (Escena sin imagen -> estado vacio a la izquierda; PetForm 2 columnas alineadas); tsc, 14 specs, oracles y trazabilidad OK; commit local sin push
+- 2026-12-10 oracle: Bloque E ajuste 1609e53 PASS (0 CRIT/ALTA/MEDIA/BAJA, 1 INFO); claude/veredicto-oracle-bloque-e-1609e53-2026-12-10.md
+- 2026-12-10 sati: validación visual Bloque E 1609e53: Escena PASS; PetForm defecto MEDIA (form con columnas implícitas por sm:col-span-2); claude/validacion-sati-bloque-e-1609e53-2026-12-10.md
+- 2026-12-10 sati: PetForm 324c7d0 PASS visual a 320/1024/1280 (informe claude/validacion-sati-bloque-e-324c7d0-2026-12-10.md, commit 1b14fa7).
+- 2026-12-10 keymaker: orden Neo, quitado subtitulo «Lo que espera tu respuesta» del banner de Solicitudes; gates OK; commit local sin push
+- 2026-12-10 oracle: Bloque E 324c7d0 PASS (0 CRIT/ALTA/MEDIA, 1 BAJA ReviveConfirmation col-span residual); claude/veredicto-oracle-bloque-e-324c7d0-2026-12-10.md
+- 2026-12-10 keymaker: orden Neo, burbujas de banner sin iconos (Tu opinion, Seguridad, Album de fotos); gates OK; commit local sin push
+- 2026-12-10 keymaker: Bloque F T3625 puerto de correo + Resend por fetch + plantilla (362a759); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3626 migracion email_invitations solo hashes (692ff3c); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3627 enviar/listar/reenviar/revocar con 202 neutro (d6a5956); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3628 registro con inviteToken sin precarga (b46c872); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3629 integracion Manada/cuidador/co-propiedad (a4a2687); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3630 parametros /admin de invitaciones (c4559d4); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3631 UI invitar/pendientes y /register?invite= (0daf09d); commit local sin push
+- 2026-12-10 keymaker: Bloque F T3632 revocar pendientes al eliminar cuenta (93f0a30) y T3633 suites dirigidas 107 verdes; commit local sin push
+- 2026-12-10 architect: borradores DRAFT email-invitations 0.1.1 (resend {email}, validate sin correo) y admin-parameters 1.15.4 (4 claves, catalogo 38->42); pendientes de firma de Neo; commit local sin push
+- 2026-12-11 keymaker: Bloque F cero deuda: 4B Google con invitacion (94aebb8), 5B invitado por X (0eb4ab2), T3810-T3812 verificacion de correo (3d20440), retencion cableada (8278683), compilacion v45 de 0.1.1 y 1.15.4 (b23b30a); commits locales sin push
+- 2026-12-11 architect: borradores DRAFT email-invitations 0.1.2, admin-parameters 1.15.5 (catálogo 44) y admin-registrations 1.8.1 pendientes de firma de Neo; commit local sin push
+- 2026-12-11 trinity: T3634 informe Bloque F (0 CRIT, 0 ALTA, 2 MEDIA, 4 BAJA, 5 INFO); no bloquea a /oracle; claude/informe-trinity-T3634-bloque-f-2026-12-11.md (commit 0fa35b8 local)
+- 2026-12-11 lock: T3635 auditoría casos límite invitaciones (362a759..b23b30a): H-01 ALTA (reenvío revive vencidas y salta tope), 4 MEDIA, 4 BAJA, 1 INFO; 0 CRIT; informe claude/informe-lock-T3635-bloque-f-2026-12-11.md; sin push ni [x].
+- 2026-12-11 rama: T3636 dictamen APROBADO CON CONDICIÓN (0 CRIT, 1 ALTA proveedor sin decisión de Neo, 5 MEDIA: retención PENDING al doble, HMAC compartido, baja de cuenta, token en logs, aviso de privacidad, remitente); claude/dictamen-rama-T3636-bloque-f-2026-12-11.md; commit local sin push; T3636 sigue sin [x]
+- 2026-12-11 keymaker: correcciones /lock y /trinity H-01, H-02, H-07, H-08, H-10, T-3 en un commit local; sin tocar H-03..H-06, T-1, T-2
+- 2026-12-11 oracle: T3638 Bloque F PASS con condiciones (0 CRIT/ALTA, 2 MEDIA: DRAFT usados por el código y .env local con EMAIL_DRIVER=resend); claude/veredicto-oracle-T3638-bloque-f-2026-12-11.md
+- 2026-12-11 link: T3637 preparación Terraform (secretos Resend/HMAC, IAM run+viewer deployer, exclusión /register?invite=, inyección en deploy-argos.yml opcional); sin apply ni push; informe claude/preparacion-T3637-2026-12-11.md; commit local
+- 2026-12-11 keymaker: cierre Bloque F sin deuda: 508ac17 (T-1, T-2, H-03, H-04, H-05, C-4, C-5, C-6, C-2) y 1d722aa (compilacion 0.1.2, 1.15.5, 1.8.1); commits locales sin push
+- 2026-12-11 oracle: cierre Bloque F FAIL (0 CRIT, 1 ALTA workflow/HMAC en produccion, 1 MEDIA firmas sin commit); claude/veredicto-oracle-cierre-bloque-f-2026-12-11.md
+- 2026-12-11 oracle: revalidación A-1 3bb3ac6 -> A-1 resuelta; FAIL por M-1 (oráculo débil en t3637 spec L17, verify-oracles rojo). Ver veredicto-oracle-A1-3bb3ac6.
+- 2026-12-11 keymaker: T3650 diagnóstico del contacto del lector QR en research.md (sin cambios de código; migración 0067 y limitador nuevo necesarios); commit local sin push
+- 2026-12-11 architect: T3653 limitador del contacto QR: opcion (b) sobre pet_finder_contacts (limit_key HMAC); borrador DRAFT emergency-finder-contact 0.1.1 pendiente de firma de Neo; commit local
+- 2026-12-11 sati: T3651 prototipos del contacto del lector QR en claude/prototipos-023-bloque-g/ (320/1024/1280 sin desborde); pendientes de aprobación de Neo; commit local sin push
+- 2026-12-11 architect: Bloque G borrador DRAFT emergency-finder-contact 0.2.0 (leido compartido, borrar; listado +id +readAt) pendiente de firma de Neo; commit local sin push
+- 2026-12-11 keymaker: Bloque G T3653 migración PG 0067 / SQLite 0071 pet_finder_contacts + POST /api/emergency/{token}/finder-contact con limitador 3/IP+token/h (commit local sin push)
+- 2026-12-11 keymaker: Bloque G T3654 aviso QR_CONTACT_LEFT a titulares (dedupeKey = id de contacto, sin coalescer) y GET /api/pets/{petId}/finder-contacts (commit local sin push)
+- 2026-12-11 keymaker: Bloque G T3655 purga de contactos del lector a los 45 días en el barrido diario (purgeFinderContacts); T3656 y acciones leído/borrar pendientes (commit local sin push)
+- 2026-12-11 keymaker: corregidos t3156, t3268, t3311 (por prefijo, no por cola) y h07 (excepción justificada user-existence-trace); documentada numeración SQLite = PG + 4; commit local
+- 2026-12-11 trinity: T3658 informe contacto lector QR (0 CRIT, 0 ALTA, 2 MEDIA, 3 BAJA, 5 INFO); claude/informe-trinity-T3658-qr-2026-12-11.md; commit local sin push
+- 2026-12-11 oracle: Bloque G T3653..T3655 + b60c2b7 PASS (0 CRIT/ALTA, 1 MEDIA documental {contacts} para 0.2.0); claude/veredicto-oracle-bloque-g-2026-12-11.md
+- 2026-12-11 rama: T3659 dictamen APROBADO CON CONDICIÓN (0 CRIT; 2 ALTA: aviso no implementado en UI y privacidad sin QR/lector; 2 MEDIA: «terceros» y canal de supresión; purga tras pasos sin catch; cadencia real cada 15 min; B-1 clave del limitador); claude/dictamen-rama-T3659-qr-2026-12-11.md; commit local sin push; T3659 sigue sin [x]
+- 2026-12-11 morpheus: órdenes Neo Bloque G y ampliación de #76; architect 0.2.0 y plan; keymaker B.1-B.3.
+- 2026-12-11 architect: emergency-finder-contact 0.2.0 ajustado (envoltorio {contacts}, 429/404, supresión, tope 10/día) y plan de ampliación de #76 (T3735..T3789) en claude/plan-ampliacion-76-2026-12-11.md; pendientes de Neo; commit local sin push
+- 2026-12-11 keymaker: correcciones Neo B.1 (8cacbde), B.2 (c0f216c), B.3 (c798f27); commits locales sin push; falla preexistente t3618-fila-a-fila (filas de correo sin prototipo)
+- 2026-12-11 morpheus: cierre de sesión; handover claude/handover-morpheus-2026-12-11.md; HEAD c798f27, sin push.
+- 2026-12-11 morpheus: inicio de sesión; estado leído de disco, HEAD c798f27, Logos OFF; a la espera de decisiones de Neo (1..8 del handover).
+- 2026-12-11 morpheus: Logos ON; directiva Neo aprobada; despachados keymaker (Bloque G T3656) y architect (ampliación #76).
+- 2026-12-11 architect: Enmienda E4 (D23-26) aplicada: spec/plan/tasks T3735..T3789 (R1..R7, REQ-INV23-012..030), backlog-futuro.md y 8 contratos DRAFT (5 nuevos + auth-registration 0.6.0, admin-parameters 1.16.0, error-catalog 0.2.6) pendientes de firma de Neo; commits locales sin push
+- 2026-12-11 morpheus: hand-back architect recibido (E4 aplicada, contratos DRAFT); hallazgo new Date() en finder-contact.ts:20 enviado a keymaker; Logos en espera del keymaker y oracle.
+- 2026-12-11 keymaker: T3656 UI lector/titular, leer/borrar, tope 10/día (ERR-RATE-LIMITED) y privacidad §13; t3618 Opción A; gates tsc/oracles/traceability OK; PG no verificado; commits locales sin push
+- 2026-12-11 oracle: Bloque G T3656 (4bb3e0e) PASS con condiciones (0 CRIT/ALTA, 2 MEDIA: contrato 0.2.0/firmas sin commit y PG real sin verificar); claude/veredicto-oracle-bloque-g-T3656-2026-12-11.md
+- 2026-12-11 morpheus: Oracle Bloque G PASS con condiciones (0 CRIT/ALTA, 2 MEDIA); consolidado a Neo por Logos con decisiones 1..N.
+- 2026-12-11 morpheus: directiva Neo 253 (decisiones 1-8); despachados architect (0.2.1 DRAFT), keymaker (B-1..B-3) y sati (R1+R2 prototipos).
+- 2026-12-11 architect: emergency-finder-contact 0.2.1 DRAFT (tope diario = ERR-RATE-LIMITED, sin ERR-QRC23-DAILY-CAP-REACHED); pendiente de firma de Neo; commit local sin push
+- 2026-12-11 keymaker: lote BAJA Bloque G B-1/B-2/B-3 aplicado (purga en try independientes, aviso con 10/día, canal {contact}); gates verdes; commits locales sin push
+- 2026-12-11 morpheus: architect 0.2.1 DRAFT (6250d37) y keymaker B-1..B-3 (6e90b4b, 7d02d75) verificados; pendiente sati R1+R2.
+- 2026-12-11 sati: T3736 y T3743 prototipos R1/R2 en claude/prototipos-023-r1r2/ (320/1024/1280 sin desborde, axe 0); pendientes de aprobación de Neo; commit local sin push
+- 2026-12-11 morpheus: sati R1/R2 entregado (99214ae); consolidado a Neo: firma 0.2.1 y aprobación de prototipos.
+- 2026-12-11 morpheus: directiva 254 de Neo; firmas commiteadas; prototipos R1/R2 aprobados; R1+R2 desbloqueados.
+- 2026-12-11 keymaker: R1 (873f560) restablecimiento de contraseña y R2 (6301c83) correos de cuenta aplicados sobre error-catalog 0.2.6 compilado (ca5b3c9); gates verdes; commits locales sin push, sin [x]
+- 2026-12-11 morpheus: R1+R2 implementados (ca5b3c9..d418c2d); despachadas auditorías trinity/seraph y rama antes del oracle.
+- 2026-12-11 trinity: T3742 informe R1 restablecer clave (0 CRIT, 0 ALTA, 2 MEDIA, 4 BAJA, 6 INFO); claude/informe-trinity-R1-restablecer-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: trinity R1 (35271bb) 0 CRIT/ALTA, 2 MEDIA; se batchea con seraph y rama antes de keymaker.
+- 2026-12-11 rama: T3748 dictamen R2 cuenta APROBADO CON CONDICIÓN (0 CRIT; C1 ALTA Política §12 sin correos de cuenta/reset; C2 MEDIA marca Tipi vs ARGOS en prototipos aprobados, decisión Neo; C3 MEDIA texto de sesiones); claude/dictamen-rama-R2-cuenta-2026-12-11.md; commit local sin push; sin [x]
+- 2026-12-11 morpheus: rama R2 APROBADO CON CONDICIÓN (0b04cc7); decisiones Tipi/ARGOS y Política §12 a Neo; seraph pendiente.
+- 2026-12-11 seraph: T3742 R1 restablecer clave CUMPLE CON OBSERVACIONES (0 CRIT/ALTA, 2 MEDIA: carrera sin oráculo fuerte y bloqueo por intentos no limpiado; 2 BAJA, 3 INFO); claude/informe-seraph-R1-restablecer-2026-12-11.md; commit local sin push
+- 2026-12-11 keymaker: correcciones auditoria R1/R2 (MEDIA-1/2 trinity, S-R1-01 seraph, C3 rama) aplicadas; S-R1-02 pendiente de Neo; gates verdes; commits locales sin push, sin [x]
+- 2026-12-11 oracle: revalidación R1/R2 PASS (0 CRIT/ALTA/MEDIA código; 1 MEDIA producto, 2 BAJA, 3 INFO); claude/veredicto-oracle-R1-R2-revalidacion-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: oracle R1/R2 PASS (28106e3); decisiones consolidadas a Neo; architect 0.1.1 DRAFT en curso.
+- 2026-12-11 architect: email-transactional 0.1.1 DRAFT (scope ALL|OTHERS en PASSWORD_CHANGED, sin supportHint; BAJA-1); commit local sin push
+- 2026-12-11 morpheus: architect 0.1.1 DRAFT (a0fbf70) listo para firma de Neo; drift de contrato registrado.
+- 2026-12-11 morpheus: directiva 258 de Neo; firmas commiteadas; despachados sati (prototipos Tipi) y keymaker (S-R1-02 + Política).
+- 2026-12-11 sati: prototipos de correo/restablecer de #76 con marca Tipi y tipi.pet; grep limpio; capturas regeneradas
+- 2026-12-11 keymaker: S-R1-02 (reset borra intentos de login) y borrador de Política §12 (C1) aplicados; texto pendiente de Neo; gates verdes; commits locales sin push, sin [x]
+- 2026-12-11 morpheus: S-R1-02 (c0f3687) y Política borrador (6405690..cd4d88e) verificados; oracle corto y R3 T3749 despachados.
+- 2026-12-11 oracle: revalidación S-R1-02 + Política §12 borrador PASS (0 CRIT/ALTA/MEDIA, 1 BAJA, 2 INFO); claude/veredicto-oracle-S-R1-02-politica-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: oracle corto S-R1-02 y Política PASS (0f18671); R3 T3749 en curso.
+- 2026-12-11 architect: T3749 diagnóstico R3 en research.md (f7aab42); H-R3-01 dedupe con in-app apagado, H-R3-02 defecto QR vs correo verificado; commit local sin push, sin [x]
+- 2026-12-11 morpheus: T3749 diagnóstico R3 (f7aab42); sati T3750 despachado; H-R3-01/02 a Neo en T3751.
+- 2026-12-11 sati: T3750 prototipo Preferencias de correo en claude/prototipos-023-r3/ (320/1024/1280 sin desborde, axe 0); pendiente de aprobación de Neo; commit local sin push
+- 2026-12-11 morpheus: sati T3750 (a3ce81d) listo; consolidado a Neo decisiones R3 (H-R3-01/02, dudas de diseño).
+- 2026-12-11 morpheus: directiva 260 de Neo (R3 decisiones); despachados architect, sati y keymaker.
+- 2026-12-11 sati: R3 T3750 prototipo Preferencias sin «Reenviar confirmación» (3b); axe 0, sin desborde; commit local en prototipos-023-r3.
+- 2026-12-11 keymaker: lote BAJA Política (directiva 260): aviso borrador con retiro en T3808 antes de T3624; huella y fixture actualizadas; gates verdes.
+- 2026-12-11 architect: R3 H-R3-01/02 aplicadas (data-model notification_email_dispatch, contrato preferencias DRAFT con emailStatus, README, research); migraciones PG 0070/0071, SQLite 0074/0075; commit local sin push
+- 2026-12-11 morpheus: BAJA-1 (ef78017) y sati 3b (34482dd) listos; architect pendiente para T3751.
+- 2026-12-11 morpheus: architect R3 (8f7f46f) listo; consolidado a Neo firma T3751 y decisión PUT.
+- 2026-12-11 morpheus: directiva 262 de Neo; firma T3751 commiteada; despachado keymaker R3 (T3752..T3755).
+- 2026-12-11 keymaker: R3 T3752..T3755 (preferencias de correo y despachador, migraciones PG 0070/0071 y SQLite 0074/0075, UI en Mi cuenta); gates verdes; commits locales sin push, sin [x]
+- 2026-12-11 morpheus: R3 implementado (6a6e690..7af2234); oracle T3780, rama T3756 y architect 0.1.2 despachados.
+- 2026-12-11 architect: email-transactional 0.1.2 DRAFT (username en QR_CONTACT_LEFT/QR_SCANNED/QR_AUTO_DEACTIVATED); pendiente firma de Neo.
+- 2026-12-11 morpheus: architect 0.1.2 DRAFT (26ce562) listo; pendiente firma con oracle y rama.
+- 2026-12-11 rama: T3756 dictamen R3 correo APROBADO CON CONDICIÓN (0 CRIT; C1 ALTA §13 «no se envía por correo» falso; C2 ALTA §12 sin canal de correo; C3 MEDIA base legal default; C4 MEDIA supresión R4); claude/dictamen-rama-R3-correo-2026-12-11.md; commit local sin push; sin [x]
+- 2026-12-11 morpheus: rama R3 APROBADO CON CONDICIÓN (536b9e6); C1/C2 ALTA texto de Política; C3 decisión Neo.
+- 2026-12-11 oracle: T3780 validación R3 PASS (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO); claude/veredicto-oracle-R3-T3780-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: oracle R3 PASS (32fbec3); consolidado a Neo: rama R3 condiciones, firma 0.1.2, [x] T3752..T3756 y T3780.
+- 2026-12-11 morpheus: directiva 264 de Neo; R3 cerrado (0.1.2 firmado); despacho textos Política y arranque R4.
+- 2026-12-11 keymaker: Política C1 (§13 correo opt-in) y C2 (§12 correo de notificaciones, borrador) de rama R3 aplicadas; fixture y huella al día; gates verdes; commit local sin push, sin [x]
+- 2026-12-11 morpheus: textos Política (8743801) listos; rama revalida C1/C2.
+- 2026-12-11 rama: revalidación textos Política R3 (8743801) BLOQUEADO: §13:328 y §12:315 dicen «solo si lo activas»/«con tu activación» y QR_CONTACT_LEFT viene activo por defecto; C2 (a)-(g) conforme salvo esas frases; claude/dictamen-rama-R3-textos-revalidacion-2026-12-11.md; commit local sin push
+- 2026-12-11 architect: T3757 diagnóstico R4 en research.md; H-R4-01 ALTA token de baja en consulta (RFC 8058), H-R4-02..04; D-R4-01..05 para Neo; migraciones PG 0072/0073, SQLite 0076/0077; commit local sin push, sin [x]
+- 2026-12-11 morpheus: T3757 R4 (97dcd18) listo; consolidado a Neo C3 y D-R4-01..05.
+- 2026-12-11 keymaker: textos Politica hallazgos 1, 2 y 4 de /rama corregidos (sha t3519 470c32d7); gates verdes; Base 'con tu activacion' pendiente C3.
+- 2026-12-11 · /rama · Revalidación 2 textos Política 886ce71 (hallazgos 1, 2 y 4): APROBADO CON CONDICIÓN (solo C3). Dictamen: claude/dictamen-rama-R3-textos-revalidacion2-2026-12-11.md
+- 2026-12-11 morpheus: Logos ON; directiva 266 de Neo; despachados keymaker, architect y sati.
+- 2026-12-11 architect: R4 contratos DRAFT corregidos (email-subscriptions y email-provider-webhooks 0.1.0, auth-registration 0.6.0 nota; D-R4-01..05, H-R4-01/02); T3759/T3761..T3763/T3774 ajustadas; sin firma ni [x]; commit local sin push
+- 2026-12-11 keymaker: directiva 266 (C3 Politica base interes legitimo, textos Bloque G, QR_CONTACT_LEFT abre ?pet=<id>&tab=qr); gates verdes; version legal pendiente al cierre de 023; commits locales sin push
+- 2026-12-11 morpheus: architect contratos R4 DRAFT (e8937f7, 9b870eb); pendientes keymaker y sati.
+- 2026-12-11 morpheus: keymaker C3 y Bloque G listos (3333e09..c64c18f); pendiente sati T3758.
+- 2026-12-11 sati: T3758 prototipos R4 en claude/prototipos-023-r4/ (baja-correo, casilla registro, pies de baja, Novedades en Mi cuenta); axe 0, sin desborde 320/1024/1280; pendiente aprobación de Neo; commit local sin push
+- 2026-12-11 morpheus: sati T3758 (62ae1c9) listo; consolidado a Neo por Logos.
+- 2026-12-11 morpheus: directiva 268; firmas R4 commiteadas; keymaker R4 y sati despachados.
+- 2026-12-11 morpheus: sati 18de58e (registro-novedades sin variante de correo vacío); keymaker R4 en curso.
+- 2026-12-11 keymaker: R4 T3761..T3765 (listas Novedades, baja RFC 8058, supresión, webhook Svix Resend, UI) commits 5bb1bb3, ba5ca9d, 4bbf8ca; gates verdes; sin push, sin [x]
+- 2026-12-11 morpheus: R4 implementado (5bb1bb3..f04e0af); trinity y rama T3766 despachados.
+- 2026-12-11 trinity: T3766 R4 auditado: CRIT 0, ALTA 0, MEDIA 2, BAJA 3, INFO 6; semgrep 0; acta claude/informe-trinity-R4-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: trinity R4 (3274dc8); keymaker corrige M-R4-01 y BAJA; M-R4-02 condición de R5.
+- 2026-12-11 · /rama · T3766 dictamen R4 (listas, baja, supresión, webhook): APROBADO CON CONDICIÓN. Condiciones: exclusión de logs para ?token= (H-R4-C ALTA), textos Política §9:233 y §12 (ALTA, Neo), rotación _PREV de supresión y baja (H-R4-A/B MEDIA). Dictamen: claude/dictamen-rama-R4-2026-12-11.md; commit local sin push, sin [x]
+- 2026-12-11 morpheus: rama R4 APROBADO CON CONDICIÓN (041f153); pendiente keymaker M-R4-01 para oracle T3781.
+- 2026-12-11 keymaker: correccion trinity R4 (M-R4-01 limite por IP solo en fallo, B-R4-02 bodyLimit 4096, B-R4-03 aviso http con Resend); gates verdes
+- 2026-12-11 oracle: T3781 validación R4 PASS (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO); M-R4-02 condición R5, H-R4-A/B/C condiciones de rotación/despliegue; claude/veredicto-oracle-R4-T3781-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: oracle R4 PASS (27590f7); consolidado a Neo: [x] R4, rotación, textos §9/§12, alta atómica, exportación, T3624, M-R4-02 para R5, T3774 antes de desplegar.
+- 2026-12-11 morpheus: directiva 270 de Neo; [x] R4 commiteado; despacho architect, keymaker A y B.
+- 2026-12-11 morpheus: spec REQ-INV23-023 alineado a POST (d42c29b); decisión 7 cerrada.
+- 2026-12-11 keymaker: directiva 270 Politica §9/§12 Novedades + fallos preexistentes ui-invitation-logs y FinderContactsPanel; ver log-keymaker
+- 2026-12-11 morpheus: keymaker A (0ffb779, 7b7bca6) listo; espera B (_PREV) para tsc y revalidación de rama.
+- 2026-12-11 keymaker: directiva 270 soporte _PREV de baja y supresion (H-R4-A/B) con pruebas; gates verdes; sin push, sin [x]
+- 2026-12-11 · /rama · Revalidación textos Política §9/§12 Novedades (0ffb779): BLOQUEADO. §9 conforme; §12:316 con 3 ALTA (queja suprime la lista; 730 días no purga suscripciones activas; «o antes si eliminas tu cuenta» falso para supresiones). Dictamen: claude/dictamen-rama-R4-textos-revalidacion-2026-12-11.md; commit local sin push, sin [x].
+- 2026-12-11 oracle: revalidación _PREV/Política §9§12/fallos preexistentes PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO); B-R4-ORA-01 cerrado; claude/veredicto-oracle-PREV-politica-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: rama revalidación §12 BLOQUEADO (6d243de); decisiones de redacción/código a Neo por Logos.
+- 2026-12-11 morpheus: oracle _PREV PASS (d19d8d4); H-R4-A/B resueltas en código; pendiente decisiones Neo en Logos.
+- 2026-12-11 morpheus: directiva 270b; T3808/T3624 (f5b0cdf); despachados keymaker textos §12 y keymaker R6.
+- 2026-12-11 keymaker: directiva 270 decisiones 1-3, Politica §12 Novedades H-1..H-4 (solo texto), fixture+sha t3519; gates verdes
+- 2026-12-11 morpheus: textos §12 H-1..H-3 aplicados (66c1a86); rama revalida en curso; R6 en curso.
+- 2026-12-11 rama: revalidacion 3 textos §12 (66c1a86): APROBADO CON CONDICION (C-1 aviso mascotas en queja, C-2 emisor R5 MARKETING, C-3 bump version). Dictamen claude/dictamen-rama-R4-textos-revalidacion3-2026-12-11.md
+- 2026-12-11 morpheus: rama revalidación 3 §12 APROBADO CON CONDICIÓN (68b2cfe); C-1 pendiente de Neo.
+- 2026-12-11 keymaker: R6 T3772/T3773 (catalogo 52 claves, modo de envio en invitaciones, subbloque Correo de Tipi en /admin, oraculos 44->52, suites t3772); gates verdes; contratos sin recompilar; sin push, sin [x]
+- 2026-12-11 morpheus: R6 implementado (b047cb2, 41572d8); oracle T3783 en curso.
+- 2026-12-11 oracle: R6 T3783 BLOQUEADO (1 MEDIA oráculo t3618-claves slice(-13,-6) roto, 1 INFO); resto conforme; claude/veredicto-oracle-R6-T3783-2026-12-11.md; commit local sin push
+- 2026-12-11 Revalidacion corta R6-T3783 sobre 531382f: PASS (R6-ORA-01 cerrada). tsc 0, vitest dirigido 24 archivos 269 verdes, oraculos y trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-R6-T3783-revalidacion-2026-12-11.md. Sin [x], sin push.
+- 2026-12-11 morpheus: R6 PASS (6cd64b1); architect 0.1.3 DRAFT para R5 en curso.
+- 2026-12-11 architect: email-transactional 0.1.3 DRAFT (R5: campos y mapa 016->plantilla de 11 tipos); README; sin firma ni [x]
+- 2026-12-11 morpheus: 0.1.3 DRAFT (a477109); consolidado a Neo: firma, [x] R6, C-1, tarjeta, dudas R5.
+- 2026-12-11 keymaker: R5 T3767/T3768/T3769 (plantillas y mapa de 11 tipos, aviso de Novedades por caso de uso sin ruta HTTP, suites) + C-1 Politica §12; gates verdes; sin push, sin [x]
+- 2026-12-11 morpheus: R5 T3767..T3769 y C-1 hechos (737ae70); despacho lock T3770, architect contrato endpoint y rama C-1.
+- 2026-12-11 architect: R5 contratos DRAFT admin-novedades-notice 0.1.0 (endpoint) y email-transactional 0.1.4 (reserva NEWS_PUBLISHED:<version>); README; sin firma ni [x]
+- 2026-12-11 morpheus: architect contratos Novedades DRAFT (546f5db); pendiente firma Neo.
+- 2026-12-11 · /rama · Cierre R5 (C-1 cerrado, C-2 conforme, RFC 8058 y plantillas R5 verificadas): APROBADO CON CONDICIÓN (solo bump C-3 de cierre). Dictamen claude/dictamen-rama-R5-cierre-2026-12-11.md; commit local sin push, sin [x].
+- 2026-12-11 morpheus: rama R5 APROBADO CON CONDICIÓN (74caf4d); lock T3770 pendiente; oracle T3782 después.
+- 2026-12-11 lock: T3770 auditoría R5 (CRIT 0, ALTA 0, MEDIA 5, BAJA 3, INFO 9); acta claude/informe-lock-T3770-r5-2026-12-11.md; sin [x], sin push
+- 2026-12-11 morpheus: lock T3770 (1925bb8); keymaker corrige M-01 y M-04; decisiones M-02/M-03 a Neo.
+- 2026-12-11 keymaker: R5 M-01 (pausa a mitad de envio Novedades, 503) y M-04 (capReached en corte de escaneo) corregidas; t3768 +2 pruebas; gates verdes.
+- 2026-12-11 oracle: R5 T3782 PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA nuevas; M-05 ruta HTTP pendiente de firma, M-02/M-03 decisiones de Neo); claude/veredicto-oracle-R5-T3782-2026-12-11.md; commit local sin push
+- 2026-12-11 morpheus: oracle R5 PASS CON CONDICIONES (b48ce13); consolidado a Neo por Logos.
+- 2026-12-11 morpheus: cierre de sesión; handover claude/handover-morpheus-2026-12-11.md; HEAD b48ce13, sin push; R5 espera decisiones de Neo.
+- 2026-12-11 morpheus: inicio de sesión; estado leído; espera decisiones de Neo (9) y destino de 5 archivos editados a mano.
+- 2026-12-11 morpheus: Logos ON; directiva Neo (firmas 0.1.0/0.1.4, decisiones 1-9); commit firmas y despacho keymaker.
+- 2026-12-11 merovingian: T3775 revalidación proveedor 5.000/envío (claude/informe-merovingian-T3775-2026-12-11.md); H: Free Resend límite diario 100 y falta prueba de List-Unsubscribe-Post; sin [x], sin push.
+- 2026-12-11 link: T3774 informe de secretos (webhook, baja, supresión y _PREV) y exclusiones de logs en terraform/logging.tf (escrito, sin apply); claude/informe-link-T3774-2026-12-11.md; sin [x], sin push.
+- 2026-12-11 keymaker: ruta POST /api/admin/email/novedades-notice (ef33198, sincrona segun contrato: desviacion), M-02 dia civil y Tipi (dab96aa); gates verdes; sin push, sin [x]
+- 2026-12-11 oracle: R5 ruta Novedades + dedupe M-02/Tipi (ef33198, dab96aa) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 INFO; desviacion sincrona conocida); claude/veredicto-oracle-R5-ruta-dedupe-ef33198-dab96aa-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: directiva Neo 1-4 recibida (sync aceptada, Tipi en terms.ts, Resend, infra T3774 autorizada); despacho keymaker.
+- 2026-12-11 keymaker: Manada->Tipi en terms.ts (1c8965a) y T3774 secretos webhook/baja/supresion en terraform y deploy (4b75b3a); gates verdes; sin push, sin [x]
+- 2026-12-11 oracle: T3774 infra + Manada->Tipi (4b75b3a, 1c8965a) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 INFO; PetsPage 'asignada' pendiente de Neo); claude/veredicto-oracle-T3774-terms-4b75b3a-1c8965a-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: oracle 4b75b3a/1c8965a PASS CON CONDICIONES (a4de5c6); despacho keymaker T3784.
+- 2026-12-11 keymaker T3784: compile-contracts --feature 023 -> src/generated/v46 (APPROVED completos, rc 0); gates 4/4 OK; imports v45 intactos; sin push/[x].
+- 2026-12-11 oracle: T3784 v46 (3ed47af) y T3776 R1..R6 PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA); claude/veredicto-oracle-T3784-T3776-3ed47af-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 keymaker T3784 2a mitad: imports v45->v46 migrados (21 archivos); retiro de declaraciones manuales pendiente; gates verdes; commit local.
+- 2026-12-11 morpheus: dab1b7b migración v46 hecha; oracle en curso; T3784 pendiente retiro manual; T3776 bloqueado.
+- 2026-12-11 oracle: T3784 migración v45->v46 (dab1b7b) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO; retiro manual pendiente); claude/veredicto-oracle-T3784-migracion-dab1b7b-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: directiva Neo 1-5; despacho architect (lista tipos T3784) y Bloque H (T3670, T3671).
+- 2026-12-11 keymaker: «Sin Tipi asignado» (PetsPage.tsx:560 + pin t1617) y commit docs de bitacoras/tasks; gates etapa 1 CUMPLE; sin push.
+- 2026-12-11 keymaker T3670: diagnóstico carné digital en research.md (QR solo conocible al activar; recomendada opción QR-1; 5 decisiones D-H-01..05); sin push, sin [x]
+- 2026-12-11 architect: T3784 lista de retiro manual (claude/lista-retiro-declaraciones-manuales-T3784-2026-12-11.md): 11 retirables (tipos), 12 no retirables; H-T3784-A drift FinderContactItem.note; sin cambios de código, sin [x], sin push.
+- 2026-12-11 sati: T3671 prototipo carné digital (claude/prototipos-023-carne/, 3 capturas; axe 0); pendiente aprobación de Neo y cruce con T3670; sin [x], sin push.
+- 2026-12-11 keymaker T3784: retiro de 11 tipos manuales a alias v46 (8 entradas, presentación/aplicación/puertos); N1..N12 intactos; gates etapa 1 OK; commit local; sin push, sin [x].
+- 2026-12-11 morpheus: directiva Neo 1-7; orden note→Bloque H (T3672..T3675).
+- 2026-12-11 /oracle: T3784 retiro 461aa91 PASS CON CONDICIONES (tsc 0, vitest 118 verdes, oraculos/trazabilidad 023 CUMPLE); acta claude/veredicto-oracle-T3784-retiro-461aa91-2026-12-11.md
+- 2026-12-11 keymaker: servidor omite note vacio (decision Neo, H-T3784-A); FinderContactView/Item note?: string; gates etapa 1 OK; commit local; sin push, sin [x].
+- 2026-12-11 /oracle: T3784 note 4a053e6 PASS (tsc 0, vitest 45 verdes, oraculos/trazabilidad 023 CUMPLE); acta claude/veredicto-oracle-T3784-note-4a053e6-2026-12-11.md
+- 2026-12-11 keymaker: Bloque H T3672 `408bfd2` / T3673 `fcd10b2` / T3674 `6384e96` (carné digital PNG, QR-1, ficha); gates etapa 1 verdes; sin push, sin [x]
+- 2026-12-11 mifune: T3675 auditoría simplicidad Bloque H (408bfd2..6384e96): APTO CON AJUSTES MENORES (0 CRIT/ALTA, 1 MEDIA M-1 doble carné tras activar); informe claude/informe-mifune-T3675-bloque-h-2026-12-11.md; sin [x], sin push.
+- 2026-12-11 lock: T3676 auditoría carné digital Bloque H (CRIT 0, ALTA 0, MEDIA 4, BAJA 5, INFO 13); acta claude/informe-lock-T3676-bloque-h-2026-12-11.md; sin [x], sin push
+- 2026-12-11 keymaker: Bloque H lote de correcciones mifune/lock (un solo carne, foto con reintento, nombre sin solapar, guardas); M-02/M-04 sin tocar; gates etapa 1 verdes; sin push, sin [x]
+- 2026-12-11 oracle: T3677 Bloque H carné digital (587f247, 0332115) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 INFO; M-02 y M-04 de Neo); claude/veredicto-oracle-T3677-bloque-h-587f247-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: directiva Neo Bloque H cerrado; arranco M-02/M-04 y Bloque I (T3690, T3691).
+- 2026-12-11 sati: T3691 prototipo foto opcional del cuidador (claude/prototipos-023-foto-evidencia/, 3 capturas; axe 0); 7 decisiones pendientes de Neo; sin [x], sin push.
+- 2026-12-11 keymaker: Bloque H M-02 aviso carné con tarjeta desactivada e534b6e; M-04 READER excluido registrado en spec/research; ADMIN incluido; gates etapa 1 verdes; sin push
+- 2026-12-11 oracle: M-02/M-04 (e534b6e, 0971f0c) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA, 3 INFO); claude/veredicto-oracle-M02-M04-e534b6e-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 keymaker T3690: diagnóstico foto del cuidador en research.md (almacén y saneo existen; brechas B-1 recompresión solo cliente, B-4 multipart en espacio público 4 KiB, B-7 cuota sin tabla, B-9 retención de cuenta); 7 decisiones de Sati cruzadas; sin [x], sin push.
+- 2026-12-11 morpheus: directiva Neo iter 286; despacho architect (care-action-photo) y keymaker (3 ajustes UX).
+- 2026-12-11 architect: T3692 care-action-photo 0.1.0 DRAFT ajustado (B1..B4: cliente reduce/servidor sanea, regla de fin cuenta, cuota 10/dia, listado care-photos en lugar de hasPhoto, multipart acotado); README y T3693 alineados; sin firma, sin [x], sin push.
+- 2026-12-11 keymaker: 3 ajustes UX (pestaña Carné ?tab=carne 0b8da9b, intro del carné retirada dd547e4, foto al inicio en edición ccb777b); gates etapa 1 verdes salvo 4 fallos preexistentes ajenos; sin push, sin [x]
+- 2026-12-11 oracle: tres ajustes UX (dd547e4, ccb777b, 0b8da9b) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 INFO; t2618/t3014 preexistentes confirmados en base limpia); claude/veredicto-oracle-UX-dd547e4-ccb777b-0b8da9b-2026-12-11.md; sin push, sin [x]
+2026-12-11 keymaker: deuda Bloque H cerrada (t2618, t3014 en verde; StatusBubble/aria-live en 3 vistas; cardCaps).
+- 2026-12-11 oracle: 8641e46 (t2618/t3014 en verde) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA apariencia StatusBubble para Neo, 2 INFO); claude/veredicto-oracle-8641e46-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: directiva Neo firmas T3692 y decisiones 1-8; despacho architect (commit firmas, D23-12) y rama (texto retención).
+2026-12-11 architect: commits locales firmas T3692 (ea1868d) y correccion editorial D23-12 en spec.md; sin push
+- 2026-12-11 rama: texto de retención de la foto del cuidador con cuenta (regla de fin = min(acceso de cuidador, 90 d)) propuesto en claude/texto-retencion-foto-cuidador-cuenta-2026-12-11.md; H-RAMA-FOT-01..04 (REQ-FOT23-003 sin caso cuenta, Política sin foto del cuidador ALTA); pendiente de Neo; sin [x], sin push.
+- 2026-12-11 keymaker Bloque I (T3693 d79c4b1, T3694 eebfc70, T3695 da6d1a6, T3696 2860278, T3697 3881e05): foto opcional del cuidador (PG 0074 / SQLite 0078), APAGADA por defecto (ARGOS_CARE_PHOTO_ENABLED y CARE_PHOTO_UI_ENABLED); textos de retencion PENDIENTES de Neo; Politica de Privacidad sin tocar (H-RAMA-FOT-03); gates etapa 1 verdes; sin push, sin [x].
+- 2026-12-11 morpheus: Bloque I implementado (apagado); despacho oracle, trinity, rama en paralelo.
+- 2026-12-11 trinity: T3698 auditoría foto del cuidador Bloque I (CRIT 0, ALTA 0, MEDIA 0, BAJA 4, INFO 8); claude/informe-trinity-T3698-bloque-i-2026-12-11.md; sin [x], sin push.
+- 2026-12-11 oracle: Bloque I T3693..T3697 (d79c4b1..3881e05) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 BAJA, 3 INFO; 415 por dimensiones, PG real sin correr, textos de retencion de Neo); claude/veredicto-oracle-T3693-T3697-bloque-i-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 · /rama T3699 (023 Bloque I): auditoría de retención y purga de la foto del cuidador. Conforme la regla central; ALTA: baja de cuenta sin recálculo de enlace (account-use-cases:404), membresía/asignación perdidas sin recálculo (household:402-411), Política sin foto del cuidador (H-RAMA-FOT-03). Informe: claude/informe-rama-T3699-retencion-bloque-i-2026-12-11.md (commit 1acc91e). Sin [x], sin push.
+- 2026-12-11 architect: «acceso de cuidador» = acceso efectivo (membresía+asignación+BASIC_LOG) definido en REQ-FOT23-003 y README de contratos (ALTA-1/2 son código, MEDIA-4 aplicada); MEDIA-2 pendiente de Neo; sin src/tests, sin push
+- 2026-12-11 keymaker Bloque I correcciones (ALTA-1 c61a5c8, ALTA-2 4465514, MEDIA-1 0fc094e, B-3 f322a5a, B-4/BAJA-2 c7224e5): retencion por acceso efectivo, cola de borrado, cuota atomica, pruebas de /care-links/photo; MEDIA-2/ALTA-3/BAJA-1 sin tocar (Neo); gates etapa 1 verdes; sin push, sin [x].
+- 2026-12-11 oracle: T3700 cierre Bloque I (d79c4b1..7e7c9e0) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA cascada de baja de hogar; PG real y decisiones de Neo pendientes); claude/veredicto-oracle-T3700-bloque-i-cierre-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: directiva Neo Bloque I decisiones 1-8; despacho keymaker (cierre Bloque I), rama (texto Política), sati T3711 (Bloque J).
+- 2026-12-11 rama: borrador de texto de Política para la foto del cuidador en claude/borrador-politica-foto-cuidador-2026-12-11.md (ALTA-3; H-RAMA-ALTA3-01 deshacer sin purga bloquea una frase); sin editar privacy-content.ts; sin [x], sin push.
+- 2026-12-11 oracle: revalidación cierre Bloque I (64648b5..8579974) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA falta prueba deshacer por enlace, 2 INFO); claude/veredicto-oracle-cierre-bloque-i-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 rama: nota localStorage del indicador de Novedades (tipi.novedades.visto) en claude/nota-rama-localstorage-novedades-2026-12-11.md; recomienda una frase en Política §8 (H-RAMA-NOV-01, decide abogado); sin editar privacy-content.ts; sin [x], sin push.
+- 2026-12-11 keymaker Bloque J (T3712 efec0ee, T3713 6761b6d, T3714 508369c, B-1..B-3 930fdb0, T3715 suites): página pública de Novedades, indicador en el pie, aviso validado contra el JSON y bloque en /admin; gates etapa 1 verdes; sin push, sin [x], sin bump.
+- 2026-12-11 oracle: T3717 Bloque J Novedades (efec0ee..301282a) PASS CON CONDICIONES (0 CRIT/ALTA, 1 MEDIA contenido 1.3.0 asistente/sugerencias apagados, 3 BAJA, 3 INFO); claude/veredicto-oracle-T3717-bloque-j-2646ea2-2026-12-11.md; sin push, sin [x]
+2026-12-11 mifune: T3716 auditoría KISS Bloque J (efec0ee..2646ea2): APTO CON AJUSTES MENORES (0 CRIT/ALTA, 1 MEDIA M-1 titular del cuerpo descartado con catálogo); informe claude/informe-mifune-T3716-bloque-j-2026-12-11.md; sin [x], sin push, sin código.
+- 2026-12-11 oracle: T3717 revalidación limpieza Bloque J (7051a6b..520c820) PASS (0 CRIT/ALTA/MEDIA, 1 BAJA historial, 1 INFO); claude/veredicto-oracle-T3717-limpieza-7051a6b-520c820-2026-12-11.md; sin push, sin [x]
+- 2026-12-11 morpheus: directiva Neo cierre Bloque J; ajuste menor J y arranque Bloque K (T3730..T3734) pendientes.
+- 2026-12-11 oracle: T3734 Bloque K (c01a269..d0bf1fd) PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA flash 404 y sin prueba de componente, 4 INFO); claude/veredicto-oracle-T3734-bloque-k-d0bf1fd-2026-12-11.md; WIP de Neo intacto; sin push, sin [x]
+- 2026-12-11 rama: T3808 borrador consolidado Términos y Política en claude/borrador-terminos-politica-consolidado-2026-12-11.md (foto cuidador, lector QR/teléfono ficha, correo RFC 8058 sin cambio, localStorage); H-CONS-01 ALTA (copia «solo la ven quienes tienen acceso» vs código), H-CONS-03 ALTA (teléfono de cuenta fuera de Política); sin editar legal, sin [x], sin push; bus sin commit.
+- 2026-12-11 rama: T3808 borrador consolidado actualizado con decisiones de Neo (commit e0261da, solo borrador y log-rama); H-CONS-12 ALTA: legal-documents.ts ya está en 0.2.0, Neo confirma versión; lista final para abogado A1–A10; sin editar legal/src, sin [x], sin push; bus sin commit.
+- 2026-12-11 morpheus: cierre de sesión; handover claude/handover-morpheus-2026-12-11.md; HEAD ab7dce6, sin push; pendiente decisiones de Neo y [HUM].
+- 2026-12-11 morpheus: inicio de sesión; lectura de handover, bus y git (HEAD 6bf94ef, sin push); a la espera de las decisiones 1..4 de Neo.
+- 2026-12-11 morpheus: Logos encendida por Neo (logos.json reinicializado, 0/10); directiva: reportar estado de la cola y ceder turno.
+- 2026-12-11 morpheus: decisiones 1..4 de Neo registradas en borrador consolidado (H-CONS-12 = 0.3.0); preparo guía [HUM] y cedo turno.
+- 2026-12-11 morpheus: wait salió con código 2 (LOGOS STOPPED, estado PAUSE_NEO, iter 4/200). Sin acción en disco; guía [HUM] enviada en iter 3.
+- 2026-12-11 morpheus: Neo (pegado en manual) rechaza estilo de /novedades y carné; despacho /sati para rehacer prototipos con ADN-superdesign. Sin src, sin Logos.
+- 2026-12-11 morpheus: Neo pide eliminar copy «Lo nuevo que hicimos para cuidar mejor a tu mascota. Sin tecnicismos.» (NovedadesPage.tsx:20, prototipo index.html:16); pasado a /sati en el rediseño en curso.
+- 2026-12-11 sati: rehechos visuales J/H con el ADN real en claude/prototipos-023-rehechos-2026-12-11/ (+ retirado texto «Sin tecnicismos» del prototipo de novedades); pendiente revisión de Neo.
+- 2026-12-11 morpheus: informe de /sati recibido (prototipos rehechos en claude/prototipos-023-rehechos-2026-12-11/, capturas 320/1024/1280, copy eliminado en prototipos). Pendiente aprobación visual de Neo. Sin src.
+- 2026-12-11 morpheus: Neo rechaza la entrega de /sati (crema dominante y mezcla verde/crema en carné). Devuelto a /sati con 2 alternativas por pieza. Sin src.
+- 2026-12-11 sati: 2.ª ronda visual J/H: alternativas A (midnight) y B (forest) sin crema en claude/prototipos-023-rehechos-2026-12-11/; Neo elige.
+- 2026-12-11 morpheus: /sati entrega dos alternativas (A midnight/terracota, B forest/lima) sin crema; pendiente elección de Neo. Sin src.
+- 2026-12-11 morpheus: Neo ve A y B iguales; pide contraste lima. Orden a /sati: alternativa C (lima dominante, midnight, sin crema). Sin src.
+- 2026-12-11 morpheus: Neo elige B con anillo lima. Despacho /keymaker para portar B a NovedadesPage.tsx, PetCardDownload.tsx, pet-card-render.ts (commit local, gates etapa 1). Sin push, sin bump.
+- 2026-12-11 morpheus: Neo ordena cambio estético en ambos portales: ring-terracota→lima en todo lo que aplique; chat IA: fondo, burbujas usuario (verde) y asistente (crema) a paleta Superdesign; sin cambiar texto de cabecera. En cola tras el commit de keymaker (solapa NovedadesPage).
+- 2026-12-11 keymaker: porta alternativa B de /novedades y carné (NovedadesPage, PetCardDownload, pet-card-render + 2 specs ajustados); gates etapa 1 verdes; commit local, sin push.
+- 2026-12-11 morpheus: keymaker e0e3ea4 (port B) entregado; oracle valida en disco; sati prepara paleta de chat IA. Pendiente anillo lima global tras el veredicto. Sin push.
+- 2026-12-11 sati: prototipo chat-a.html (asistente IA sin crema/verde) en rehechos-2026-12-11; pendiente Neo.
+- 2026-12-11 [Oracle] Veredicto e0e3ea4 (porta B /novedades y carne): PASS; gates etapa 1 verdes (tsc 0, 31/31 tests, oraculos 0 debiles, trazabilidad 023 201/201); 2 fallos de ui-invitation-logs preexistentes demostrados. Ver claude/veredicto-oracle-e0e3ea4-port-B-2026-12-11.md.
+- 2026-12-11 oracle: e0e3ea4 (port B) PASS (0 CRIT/ALTA/MEDIA/BAJA, 2 INFO); los 2 fallos de ui-invitation-logs son preexistentes (lista blanca INV-AUTH2-002), a corregir antes del test:gate. Keymaker en curso: anillos decorativos terracota→lima (foco se deja terracota).
+
+- 2026-12-11 Keymaker: anillos terracota->lima: 0 decorativas encontradas (166 ring-terracota son todas de foco); sin cambios ni commit.
+- 2026-12-11 keymaker: 0 anillos decorativos ring-terracota; todos son foco (166). Neo quizá habla de bordes/fondos terracota de selección (border-terracota, bg-terracota ~10 líneas). Consulta a Neo. Sin cambios de código.
+- 2026-12-11 morpheus: Neo: solo anillos; sin anillos decorativos terracota, no se cambia nada. Bordes/fondos terracota quedan como están. Sin cambios de código.
+- 2026-12-11 morpheus: Neo aprueba chat (familia A). Keymaker aplica en AssistantChat.tsx y SharedAssistant.tsx (commit local). Después /oracle.
+- 2026-12-11 Keymaker: style(023) chat del asistente paleta A, commit 8365581, gates etapa 1 OK (pendiente /oracle).
+- 2026-12-11 keymaker: chat aplicado en 8365581 (AssistantChat, SharedAssistant); gates etapa 1 verdes. Oracle en curso. Pendiente Neo: hover del botón Enviar (Button global forest vs midnight/90 local).
+- 2026-12-11 Oracle: veredicto 8365581 chat PASS (tsc 0, vitest 9/93, oracles 0 debiles, trazab 201/201) -> claude/veredicto-oracle-8365581-chat-2026-12-11.md
+- 2026-12-11 morpheus: Neo pregunta por el texto de Novedades (1.3.0 solo foto; asistente y carné/correo). Propuesta de 1.4.0 y Próximamente=024 pendiente de alcance de Neo. Sin cambios en content/.
+- 2026-12-11 morpheus: Neo pide habilitar foto del cuidador (flag env ARGOS_CARE_PHOTO_ENABLED y const CARE_PHOTO_UI_ENABLED=false en care-photo-view.ts:13); cambiar tarjeta Estado de vacunación (PetDashboard AlertsCard) → sati prototipo; mensaje Novedades pedido. Pendiente alcance (local vs prod) de Neo.
+- 2026-12-11 sati: vacunacion-a.html + capturas + fila en cumplimiento-adn.md (solo prototipo, sin src/)
+- 2026-12-11 morpheus: Neo aprueba tarjeta vacunación y ordena activar foto del cuidador (local y prod-ready, sin preguntas). Keymaker: commit tarjeta + commit flags (ARGOS_CARE_PHOTO_ENABLED=true, CARE_PHOTO_UI_ENABLED=true). Sin push, sin deploy. Riesgos abiertos: PG real, H-ORC-FOT-01, H-RAMA-FOT-03.
+- 2026-12-11 morpheus: Neo pregunta por qué «Emergencia activa» (hero, PetDashboard.tsx:309) es verde. Causa: desde 020 (964219c) todo estado distinto de En memoria usa bg-lime text-forest; no es regresión reciente. Propuesta: rojo (danger) para Emergencia activa. Sin cambios.
+- 2026-12-11 morpheus: Neo define insignia hero: En memoria blanco, Emergencia activa rojo (bg-danger), Perfil activo verde. Encolado al keymaker a0b5746 como COMMIT 3 tras COMMIT 2.
+- 2026-12-11 keymaker: 3 commits locales: 60abfdc (vacunación), fc2c5f9 (foto activada local/prod-ready, sin push ni deploy), f8e9fca (insignia Emergencia roja). Oracle en curso (a33dcd3). Riesgos: PG real, H-ORC-FOT-01, despliegue no hecho, H-RAMA-FOT-03 Política, t1407 fallos preexistentes.
+- 2026-12-11 morpheus: Neo pregunta por qué aparece el correo invitado hasheado. Diseño: invitaciones guardan solo HMAC del correo (INV-023-003, email-invitation.ts:36). No localicé en UI dónde se muestra el hash; pido pantalla exacta.
+- 2026-12-11 oracle: veredicto PASS CON CONDICIONES commits 60abfdc/fc2c5f9/f8e9fca -> claude/veredicto-oracle-foto-vacunacion-insignia-2026-12-11.md
+- 2026-12-11 morpheus: Neo ordena foto ON por defecto (sin depender de variable). Keymaker a27fd23: default ON, verificar migraciones 0074/0078 en deploy. H-ORC-FOT-01 estaba CERRADO según log-oracle (línea 1959); yo lo di por abierto por error.
+- 2026-12-11 morpheus: Neo: correo hasheado en Perfil (Mi cuenta > Invitaciones pendientes, EmailInvitations.tsx:106 «código xxxxxxxx» = invitationCode(row.id)). Diseño: correo no se guarda en claro (INV-023-004). Decisión pendiente de Neo.
+- 2026-12-11 keymaker: b2eb19c foto ON por defecto (4 archivos). Migraciones: job migrate antes de deploy (workflow), 0078 SQLite al abrir. PG real no corrido. Comentarios desfasados: deploy-argos.yml:351, care-photo-view.ts:7. Oracle af70cb4 en curso.
+- 2026-12-11 morpheus: Neo: quiere ver el correo invitado; acepta hash reversible o cifrado. Explicado: hash no es reversible; propuesta cifrado AES-GCM reversible con clave en Secret Manager. Requiere migración, contrato email-invitations y Política. Pendiente confirmación.
+- 2026-12-11 oracle: b2eb19c foto ON por defecto: PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 BAJA comentarios desfasados). tsc ok, app-config 91/91, oraculos 0 debiles, traza 023 201/201. Sin evidencia de despliegue real. claude/veredicto-oracle-b2eb19c-foto-default-on-2026-12-11.md
+- 2026-12-11 oracle: b2eb19c PASS CON CONDICIONES (sin CRIT/ALTA/MEDIA). Keymaker corrige 5 comentarios desfasados (commit docs). Neo pide correo visible sin claro: pendiente su «sí, cifrado».
+- 2026-12-11 keymaker: 4fd9396 comentarios foto (solo docs), sobre b2eb19c. Sin oracle (§7.3).
+- 2026-12-11 morpheus: Neo: la foto de la acción NO se borra, queda en historial; la ven dueño y quien la subió. Architect a5109bb ajusta REQ-FOT23-003/D23-12/EDGE (docs). Keymaker después quita purga en código (tras revisión de Neo).
+- 2026-12-11 morpheus: Neo exige texto de Novedades ya. Entregado borrador final 1.4.0 con foto de la acción (historial).
+- 2026-12-11 architect: D23-12 foto de acción de cuidado sin purga (spec/data-model/plan/contracts README/tasks nota Bloque I); requiere nueva firma de Neo; contradicciones reportadas.
+- 2026-12-11 morpheus: Neo decide foto: ven todos los propietarios; sigue asociada a la rutina tras baja del cuidador. Autoría tras baja: default «Cuidador» genérico (mío, pendiente confirmación). Contrato 0.2.0 requiere firma de Neo. Architect a5109bb actualiza docs.
+- 2026-12-11 architect: care-action-photo-0.2.0.openapi.yaml DRAFT creado (sin firma; Neo firma). Pendiente firma Neo, default «Cuidador», y después keymaker quita purga. tasks.md:272 pendiente alinear.
+- 2026-12-11 morpheus: Neo responde: b) Cuidador sí; c) Novedades 1.4.0 aprobado; d) correo cifrado sí, mostrar en pendientes; e) hover forest; f) no push. Architect a6050cf: retirar mención geográfica 0.2.0 (d), alinear tasks.md 272, borrador cifrado correo. Neo estampa APPROVED 0.2.0. Keymaker después: purga + cifrado + hover (ya forest vía Button).
+- 2026-12-11 architect: D23-27 (correo cifrado visible al titular) + email-invitations 0.2.0 DRAFT + care-action-photo 0.2.0 (sin geografia); firma Neo pendiente.
+- 2026-12-12 morpheus: Neo firmó care-action-photo 0.2.0 y email-invitations 0.2.0 (APPROVED, verificado en disco). (a) invitaciones pendientes previas no se listan. Trinity ab99bf0 valida cifrado; después keymaker aplica purga y email_ciphertext. Sin push, sin bump.
+- 2026-12-12 trinity: veredicto del cifrado de correo de invitaciones (D23-27): APROBADO CON CONDICIONES, 3 MEDIA (purga EXPIRED por reloj, limpieza en toda transición, aislamiento de columna); detalle en claude/veredicto-trinity-email-cifrado-2026-12-12.md. Sin cambios de código.
+- 2026-12-12 trinity: cifrado APROBADO CON CONDICIONES (0 CRIT/ALTA, 3 MEDIA M-1..M-3, 3 BAJA). Keymaker a6984eb: purga foto fuera + email_ciphertext con criterios M-1..M-3. Nuevo secreto ARGOS_INVITE_EMAIL_ENC_KEY que hay que crear en Secret Manager antes de desplegar.
+- 2026-12-12 keymaker: commits 3ea27b9 (foto sin purga, contrato 0.2.0; migr. PG 0075/SQLite 0079) y 62f19db (correo cifrado AES-256-GCM, M-1..M-3; migr. PG 0076/SQLite 0080). Gates etapa 1 verdes (fallos preexistentes ajenos listados en log-keymaker). Falta crear en producción el secreto ARGOS_INVITE_EMAIL_ENC_KEY (+ versión) y cablearlo en deploy/terraform (/link). Sin push.
+- 2026-12-12 keymaker a6984eb: commits 3ea27b9 (foto sin purga) y 62f19db (correo cifrado). Pendientes: secreto ARGOS_INVITE_EMAIL_ENC_KEY no cableado en deploy (/link), 0075/0076 sin PG real, deshacer borra foto (decisión Neo), textos UI pendientes de aprobación. Oracle ad98a1c en curso.
+- 2026-12-12 oracle: veredicto 3ea27b9+62f19db PASS CON CONDICIONES (0 CRIT/ALTA; MEDIA-1 deshacer borra foto = decision Neo; MEDIA-2 0075/0076 sin PG real; textos UI y secreto pendientes). 4 fallos (ui-invitation-logs x2, t2536 x2) preexistentes confirmados en 4fd9396. Detalle: claude/veredicto-oracle-3ea27b9-62f19db-2026-12-12.md
+- 2026-12-12 oracle: 3ea27b9 y 62f19db PASS CON CONDICIONES (0 CRIT/ALTA, 2 MEDIA: deshacer borra foto (decisión Neo); 0075/0076 sin PG real). Textos UI pendientes Neo. Secreto ENC_KEY no creado. Los 4 fallos previos son preexistentes (oracle verificó; keymaker se equivocó en 3 de persistencia).
+- 2026-12-12 morpheus: Neo aprueba: deshacer BORRA foto; textos UI aprobados; PG 0075/0076 en corrida obligatoria antes de desplegar; secreto ENC_KEY sí (checklist, /link añade definición sin apply). Link ae7ef58 cablea deploy y terraform.
+- 2026-12-12 08:43 [/link] T3790: ENC_KEY cableada en deploy-argos.yml y terraform (sin apply). Paso manual: claude/paso-manual-enc-key-invitaciones-2026-12-12.md
+- 2026-12-12 link: 3bcf6c5 secreto ENC_KEY cableado en deploy y terraform (sin apply). Neo crea secreto con versión 1 y corre PG 0075/0076 antes de desplegar. Sin push.
+- 2026-12-12 morpheus: inicio de sesión. Rama perf/audit-quick-wins-023 @ 5ca0e15; último hito 023 = 3bcf6c5 (ENC_KEY cableada). Pendientes de Neo y [HUM] siguen abiertos. Sin push.
+- 2026-12-12 Keymaker: paso0 commit contratos 0.2.0 (worktree 023)
+- 2026-12-12 Keymaker: item1 pet-card-render sin fetch/timers (worktree 023)
+- 2026-12-12 oracle: veredicto perf fase 1 en claude/veredicto-oracle-perf-fase1-2026-12-12.md (PASS CON CONDICIONES; lote: 9abd3fd, catalogo d0e6435, 3c42d1a sin static-assets, da32a84+5ca0e15). Solo lectura. Sin push.
+- 2026-12-12 Keymaker: item2a email-cipher movido a infrastructure; 2b novedades Blocked (worktree 023)
+- 2026-12-12 Keymaker: items 3 (audit-secret) y 4 (build-server) ajustados (worktree 023)
+- 2026-12-12 Keymaker: item5 postgres-part3 (62 claves) y t1407 lime canvas; UI terracota/primary reportado (worktree 023)
+- 2026-12-12 Keymaker: paso2 t3801 (absence) y t3802 (care photo) cobertura de ramas (worktree 023)
+- 2026-12-12 Keymaker: paso2 cov23 despachador de correo (worktree 023)
+- 2026-12-12 Keymaker: paso2 cov23 verificación de correo (worktree 023)
+- 2026-12-12 Keymaker: paso2 cov23 invitaciones por correo (worktree 023); 5 módulos hechos
+- 2026-12-12 Oracle: regresiones 023 paso 1 -> PASS CON CONDICIONES (1 MEDIA paleta a /sati); único fallo = ítem 2b novedades. Acta: claude/veredicto-oracle-regresiones-023-2026-12-12.md
+- 2026-12-12 Sati: revisión paleta 0f15c23 (023) -> APROBADO (obs. BAJA). Acta: claude/revision-sati-paleta-023-2026-12-12.md
+- 2026-12-13 keymaker: Lote Neo en worktree 023: ITEM A enmienda listas blancas novedades (layer-dependencies + presentation-architecture), pares exactos; 2 specs verdes.
+- 2026-12-13 keymaker: ITEM B1 cherry-pick 9abd3fd (build-server.mjs).
+- 2026-12-13 keymaker: B1 commit 73cadb6 build-server; B2 ERROR_CATALOG dedupe parcial (api.ts, error-translator.ts) sin App/vite.
+- 2026-12-13 keymaker: B3 commit 4e8a568 (sin static-assets); B4 exports muertos neto sin 3 views admin (quedan suggestions/vet-parameters-view, a reportar).
+- 2026-12-13 keymaker: ITEM C contraste slate-600 aplicado.
+- 2026-12-13 [oracle] lote 023 da6c61c..436b89d: PASS CON CONDICIONES (H-1 BAJA). veredicto-oracle-lote-023-2026-12-13.md
+- 2026-12-13 keymaker: lote Neo ítem 1 historial aceptados refresca tras aprobar.
+- 2026-12-13 keymaker: lote Neo ítem 4 alineación cabecera Solicitudes/Usuarios (mt-6).
+- 2026-12-13 architect: diseño TEST_ACCOUNT + reserva username 30 d; admin-users-0.1.3 DRAFT (firma pendiente Neo); spec/data-model/plan/tasks anotados (T3830-T3833). claude/diseno-motivo-baja-reserva-username-2026-12-13.md
+- 2026-12-13 keymaker: lote Neo ítem 5 asterisco requerido text-danger (>=5,3:1).
+- 2026-12-13 keymaker: lote Neo ítem 6 copy «Olvidé mi contraseña» (specs/023 pendiente /architect).
+- 2026-12-13 keymaker: lote Neo ítem 8 foto de acción visible en tarjeta del dueño (CardEntryPhoto).
+- 2026-12-13 keymaker: lote Neo ítem 9 carné sin foto sin aviso (404=none + guardia).
+- 2026-12-13 keymaker: lote Neo cierre; ítem 7 Blocked (a architect); oráculo débil corregido.
+- 2026-12-13 oracle: lote manual 023 68c84c0..0743734 PASS (solo BAJA/INFO).
+- 2026-12-13 architect: account-email-verification 0.1.0 + auth-password-reset 0.1.1 DRAFT; REQ-AUT23-015, T3834-T3838; firmas Neo pendientes (T3834, T3838). Acta claude/diseno-verificacion-bajo-demanda-copy-2026-12-13.md.
+- 2026-12-13 Architect: admin-users-0.1.3 DRAFT + deletionReason (nullable, enum igual a reason); parseo OK; pendiente firma Neo T3831.
+- 2026-12-13 keymaker: compile-contracts 023 con admin-users 0.1.3 + account-email-verification 0.1.0; regenerado v46/openapi-types.ts.
+- 2026-12-13 keymaker: migraciones 0077 (PG) y 0081 (SQLite) de user_existence_trace: reserved_until, deletion_reason, índice único parcial; isUsernameReserved(key, now).
+- 2026-12-13 keymaker: T3832/T3830 TEST_ACCOUNT + deletionReason persistido y expuesto; motivo siempre visible en detalle de UsersPanel.
+- 2026-12-13 keymaker: T3835 POST /account/email/verification (202 uniforme, bandera apagada emite, IP 10/h y 60 s por cuenta).
+- 2026-12-13 keymaker: T3836 «Mi cuenta» con «Sin verificar» y «Verificar correo» siempre visible; mensaje uniforme y enfriamiento.
+- 2026-12-13 trinity: T3837 veredicto APROBADO CON CONDICIONES (BAJA 2, INFO 3); MEDIA-2 intacta; guardia compile-contracts acotado a /account/email/verification.
+- 2026-12-13 rama: T3833 revisión de privacidad traza/reserva: APROBADO CON CONDICIONES. ALTA: privacy-content.ts:258-259 dice reserva de 36 meses (código y spec: 30 días). MEDIA: motivo de baja no documentado en D23-05 (a) ni en política; hash sin clave del perfil en ACCOUNT_DELETE. Solo lectura.
+- 2026-12-13 oracle: veredicto 0743734..HEAD PASS CON CONDICIONES; MEDIA-2 intacta; t2536 2 fallos preexistentes; ver claude/veredicto-oracle-0743734-HEAD-2026-12-13.md.
+- 2026-12-13 keymaker: M-1 (texto admin reserva 30 días + comentarios) listo; tsc limpio, t3580 15 y t3830 10 verdes.
+- 2026-12-13 keymaker: B-1 (429 sin promesa de envío) listo; t3836 8 verdes.
+- 2026-12-13 keymaker: t2536 PUBLIC_BY_DESIGN +4 rutas (Neo) y email-lists.routes.ts exento en el barrido estático; t2536 21/21 verdes.
+- 2026-12-13 keymaker: t2536 exención estática por ruta (no por archivo) en email-lists.routes.ts + oráculo de sensibilidad; GET/PUT email-subscriptions vigiladas; t2536 22/22 verdes, commit 5decca7.
+- 2026-12-13 keymaker: VerifyEmailPage verifica una sola vez en StrictMode (+t3811b); Correo de Tipi sin Disclosure anidado; PasswordReset/baja-correo revisados sin defecto. t3618 2/9 rojo preexistente en HEAD.
+- 2026-12-13 keymaker: t3618 acotado el parser a las seis tarjetas del prototipo (h3 ajeno ya no cuenta); 9/9, t3715 9/9, t3772 6/6; tsc y oráculos limpios.
+- 2026-12-13 morpheus: Logos encendida por orden de Neo (resume, iter 4/200). Informe de cierre 023 escrito en el canal. [HUM] cerrado en 7dd3c0e; esperando luz verde por paso para bump 1.4.0 y cierre.
+- 2026-12-13 keymaker: cierre local 023 (bump 1.4.0, hechos fijos, pines y migraciones corregidos, t2538 sin hueco de seguridad); 1.er test:gate 25 fallos de pines, 2.º gate al reportar.
+- 2026-12-13 Oracle: veredicto etapa 2 cierre 023 PASS CON CONDICIONES (gate limpio, 0 fallos); claude/veredicto-oracle-etapa2-cierre-023-2026-12-13.md
+- 2026-12-13 morpheus: cierre de sesion. 023 @ a62f371 sin push; test:gate limpio y oracle etapa 2 PASS CON CONDICIONES. Bloqueo de push: 3 contratos APPROVED sin trackear + specs/** y WIP sin commitear. Handover: claude/handover-morpheus-2026-12-13.md.
+- 2026-12-13 morpheus: sesión iniciada; leído handover 2026-12-13, registro y git (023 @ a62f371, sin push). Retomo por decisiones 1..5 de Neo.
+- 2026-12-13 morpheus: ensayo PG 0067..0077 OK (77 aplicadas, idempotente, 80/80 suites PG 023). Log claude/ensayo-pg-0067-0077-2026-12-13.log.
+- 2026-12-13 /link: Terraform 023 BLOQUEADO en init (sin ADC para backend gcs argos-av-2026-tfstate); sin plan ni apply. Ver claude/log-link.md.
+- 2026-12-13 [oracle] Bloque G 21ec334: PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA; BAJA H-1 fila 'Borrarlo antes' eliminada, INFO H-2/H-3). tsc, 5 specs (169), oracles y trazabilidad 023 verdes; sin contratos/generated. Ver claude/veredicto-oracle-bloque-g-21ec334-2026-12-13.md
+- 2026-12-13 morpheus: push 023 + PR #185 (borrador). Terraform pendiente de ADC/secretos.

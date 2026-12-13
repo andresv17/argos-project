@@ -1,0 +1,139 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>021 · Admin: acceso con contraseña y «Mi perfil» (prototipo Sati)</title>
+<link rel="stylesheet" href="../prototipos-021-base.css"><link rel="stylesheet" href="style.css"></head><body><div class="doc">
+<h1>021 · Administración: acceso con contraseña y «Mi perfil» editable</h1>
+<p class="note">Prototipo estático para aprobación de Neo (T3122 y T3142). Sin red, sin datos reales: la contraseña del ejemplo es ficticia. Cada vista tiene selector de ancho (320/1024/1280 px) y de estado. Usa los tokens y la burbuja de estado del portal; no añade campos ni rutas fuera de los contratos. Teclado: Tab recorre en orden visual; el foco se ve con anillo forest + lime.</p>
+<nav class="idx" aria-label="Vistas"><a href="#login">1 Acceso</a><a href="#cambio">2 Cambio obligatorio</a><a href="#alta">3 Alta con temporal</a><a href="#perfil">4 Mi perfil</a></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-guide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-success" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3l10 18H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 17.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</defs></svg>
+<section id="login" class="view" data-state="normal" aria-labelledby="h-login">
+<h2 id="h-login">1 · Acceso de administrador con usuario y contraseña (T3122, REQ-ADM21-011)</h2>
+<div class="bar" data-vp-bar role="group" aria-label="Ancho simulado: login"><button data-w="320" aria-pressed="false">320 px</button><button data-w="1024" aria-pressed="false">1024 px</button><button data-w="1280" aria-pressed="true">1280 px</button></div>
+<fieldset class="states"><legend>Estado simulado</legend><label><input type="radio" name="st-login" value="normal" checked>Formulario</label><label><input type="radio" name="st-login" value="error">Credenciales incorrectas</label><label><input type="radio" name="st-login" value="bloqueo">Bloqueo por intentos</label><label><input type="radio" name="st-login" value="cargando">Entrando</label></fieldset>
+<div class="viewport" data-w="1280"><div class="login-wrap"><div class="main">
+<div class="chrome"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 16l4-9 4 9M9.6 13h4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ARGOS · Administración</span></div>
+<form class="card" novalidate onsubmit="return false" aria-labelledby="t-login">
+<h3 id="t-login">Entrar a la administración</h3>
+<p class="lead">Escribe el usuario y la contraseña que te dio quien creó tu cuenta.</p>
+<div class="bubble bubble--error" role="alert" tabindex="-1" data-enter data-s="error" hidden ><svg aria-hidden="true"><use href="#i-error"/></svg><div><span class="t">No pudimos iniciar sesión</span>Usuario o contraseña incorrectos.</div></div>
+<div class="bubble bubble--warning" role="alert" tabindex="-1" data-enter data-s="bloqueo" hidden ><svg aria-hidden="true"><use href="#i-warning"/></svg><div><span class="t">Demasiados intentos</span>Demasiados intentos fallidos. Intenta de nuevo en 15 minutos.</div></div>
+<div class="bubble bubble--guide" role="status" tabindex="-1" data-enter data-s="cargando" hidden ><svg aria-hidden="true"><use href="#i-guide"/></svg><div><span class="t">Entrando</span>Verificando tus datos…</div></div>
+<div class="field"><label for="lg-user">Usuario</label><input id="lg-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="lg-user-h"><span class="hint" id="lg-user-h">No distingue mayúsculas de minúsculas.</span></div>
+<div class="field"><label for="lg-pass">Contraseña</label><div class="pw"><input id="lg-pass" type="password" autocomplete="current-password" aria-describedby="lg-pass-h" data-pw><button type="button" class="btn btn-quiet" data-toggle="lg-pass" aria-pressed="false" aria-controls="lg-pass">Mostrar</button></div><span class="hint" id="lg-pass-h"></span></div>
+<div class="actions"><button class="btn btn-primary" type="submit" data-s="normal error bloqueo" hidden>Entrar</button><button class="btn btn-primary" type="submit" aria-disabled="true" disabled data-s="cargando" hidden>Entrando…</button></div>
+<div class="divider" role="separator"><span>o</span></div>
+<div class="actions"><button class="btn" type="button">Entrar con Google</button></div>
+</form>
+<p class="pv-note">Sin enlace «olvidé mi contraseña»: el restablecimiento queda fuera de alcance hasta tener correo (EXT-21-01, DD-21-20). El mismo texto aparece con usuario inexistente, contraseña errónea o cuenta deshabilitada (EDGE-021-025). «Entrar con Google» solo existe para quien ya tiene Google vinculado.</p>
+</div></div></div></section>
+<section id="cambio" class="view" data-state="normal" aria-labelledby="h-cambio">
+<h2 id="h-cambio">2 · Cambio obligatorio de contraseña (T3122, REQ-ADM21-012, INV-021-011)</h2>
+<div class="bar" data-vp-bar role="group" aria-label="Ancho simulado: cambio"><button data-w="320" aria-pressed="false">320 px</button><button data-w="1024" aria-pressed="false">1024 px</button><button data-w="1280" aria-pressed="true">1280 px</button></div>
+<fieldset class="states"><legend>Estado simulado</legend><label><input type="radio" name="st-cambio" value="normal" checked>Formulario</label><label><input type="radio" name="st-cambio" value="actual">Temporal incorrecta</label><label><input type="radio" name="st-cambio" value="debil">Contraseña insegura</label><label><input type="radio" name="st-cambio" value="distinta">No coinciden</label><label><input type="radio" name="st-cambio" value="bloqueo">Bloqueo por intentos</label><label><input type="radio" name="st-cambio" value="exito">Cambio guardado</label></fieldset>
+<div class="viewport" data-w="1280"><div class="login-wrap"><div class="main">
+<div class="chrome"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 16l4-9 4 9M9.6 13h4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>ARGOS · Administración</span></div>
+<form class="card" novalidate onsubmit="return false" aria-labelledby="t-cambio">
+<h3 id="t-cambio">Crea tu contraseña</h3>
+<div class="bubble bubble--guide" role="note"><svg aria-hidden="true"><use href="#i-guide"/></svg><div><span class="t">Tu contraseña es temporal</span>Cámbiala para poder usar el portal. Mientras tanto solo puedes cambiarla o cerrar sesión.</div></div>
+<div class="bubble bubble--error" role="alert" tabindex="-1" data-enter data-s="actual" hidden ><svg aria-hidden="true"><use href="#i-error"/></svg><div><span class="t">No pudimos cambiar la contraseña</span>La contraseña actual no es correcta.</div></div>
+<div class="bubble bubble--error" role="alert" tabindex="-1" data-enter data-s="debil" hidden ><svg aria-hidden="true"><use href="#i-error"/></svg><div><span class="t">Contraseña insegura</span>La contraseña debe tener entre 10 y 128 caracteres e incluir al menos una mayúscula, un número y un símbolo.</div></div>
+<div class="bubble bubble--error" role="alert" tabindex="-1" data-enter data-s="distinta" hidden ><svg aria-hidden="true"><use href="#i-error"/></svg><div><span class="t">Las contraseñas no coinciden</span>Escribe la misma contraseña nueva en los dos campos.</div></div>
+<div class="bubble bubble--warning" role="alert" tabindex="-1" data-enter data-s="bloqueo" hidden ><svg aria-hidden="true"><use href="#i-warning"/></svg><div><span class="t">Demasiados intentos</span>Demasiados intentos fallidos. Intenta de nuevo en 15 minutos.</div></div>
+<div class="bubble bubble--success" role="status" tabindex="-1" data-enter data-s="exito" hidden ><svg aria-hidden="true"><use href="#i-success"/></svg><div><span class="t">Contraseña cambiada</span>Ya puedes usar el portal. Cerramos tus otras sesiones.</div></div>
+<div data-s="normal actual debil distinta bloqueo" hidden>
+<div class="field"><label for="ch-cur">Contraseña temporal</label><div class="pw"><input id="ch-cur" type="password" autocomplete="current-password" aria-describedby="ch-cur-h" data-pw><button type="button" class="btn btn-quiet" data-toggle="ch-cur" aria-pressed="false" aria-controls="ch-cur">Mostrar</button></div><span class="hint" id="ch-cur-h">Es la que te entregó quien creó tu cuenta.</span></div>
+<div class="field"><label for="ch-new">Contraseña nueva</label><div class="pw"><input id="ch-new" type="password" autocomplete="new-password" aria-describedby="ch-new-h ch-rules" data-pw><button type="button" class="btn btn-quiet" data-toggle="ch-new" aria-pressed="false" aria-controls="ch-new">Mostrar</button></div><span class="hint" id="ch-new-h"></span></div>
+<ul class="rules" id="ch-rules" aria-label="Requisitos de la nueva contraseña">
+<li><span class="m ok" data-r="len">Cumple</span><span>Entre 10 y 128 caracteres</span></li>
+<li><span class="m no" data-r="up">Falta</span><span>Una letra mayúscula</span></li>
+<li><span class="m no" data-r="num">Falta</span><span>Un número</span></li>
+<li><span class="m no" data-r="sym">Falta</span><span>Un símbolo</span></li></ul>
+<div style="height:16px"></div>
+<div class="field"><label for="ch-rep">Repite la contraseña nueva</label><div class="pw"><input id="ch-rep" type="password" autocomplete="new-password" aria-describedby="ch-rep-h" data-pw><button type="button" class="btn btn-quiet" data-toggle="ch-rep" aria-pressed="false" aria-controls="ch-rep">Mostrar</button></div><span class="hint" id="ch-rep-h"></span></div>
+<div class="actions"><button class="btn btn-primary" type="submit">Guardar contraseña</button><button class="btn btn-quiet" type="button">Cerrar sesión</button></div>
+</div>
+<div data-s="exito" hidden><div class="actions"><button class="btn btn-primary" type="button">Ir al portal</button></div></div>
+</form>
+<p class="pv-note">El campo «actual» es la temporal (DD-21-23); un fallo cuenta en el mismo bloqueo del usuario (D-O2) y la interfaz no lo trata como sesión perdida. Sin caducidad de la temporal (DD-24). La lista de requisitos nombra cada estado con texto («Cumple»/«Falta»), no solo con color.</p>
+</div></div></div></section>
+<section id="alta" class="view" data-state="normal" aria-labelledby="h-alta">
+<h2 id="h-alta">3 · Alta de administrador con contraseña temporal (T3122, REQ-ADM21-010, DD-21-19)</h2>
+<div class="bar" data-vp-bar role="group" aria-label="Ancho simulado: alta"><button data-w="320" aria-pressed="false">320 px</button><button data-w="1024" aria-pressed="false">1024 px</button><button data-w="1280" aria-pressed="true">1280 px</button></div>
+<fieldset class="states"><legend>Estado simulado</legend><label><input type="radio" name="st-alta" value="normal" checked>Formulario</label><label><input type="radio" name="st-alta" value="usuario">Usuario no disponible</label><label><input type="radio" name="st-alta" value="invalido">Usuario inválido</label><label><input type="radio" name="st-alta" value="creada">Temporal mostrada (una vez)</label><label><input type="radio" name="st-alta" value="cerrada">Tras cerrar</label></fieldset>
+<div class="viewport" data-w="1280"><div class="main">
+<form class="card wide" style="max-width:560px" novalidate onsubmit="return false" aria-labelledby="t-alta" data-s="normal usuario invalido" hidden>
+<h3 id="t-alta">Nuevo administrador con contraseña</h3>
+<p class="lead">Se crea una contraseña temporal que verás una sola vez. La persona deberá cambiarla en su primer acceso.</p>
+<div class="bubble bubble--error" role="alert" tabindex="-1" data-enter data-s="usuario" hidden ><svg aria-hidden="true"><use href="#i-error"/></svg><div><span class="t">No pudimos crear la cuenta</span>Ya existe una cuenta con ese nombre de usuario.</div></div>
+<div class="bubble bubble--error" role="alert" tabindex="-1" data-enter data-s="invalido" hidden ><svg aria-hidden="true"><use href="#i-error"/></svg><div><span class="t">Revisa el usuario</span>El usuario debe tener entre 3 y 64 caracteres.</div></div>
+<div class="field"><label for="al-user">Usuario</label><input id="al-user" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="al-user-h"><span class="hint" id="al-user-h">Entre 3 y 64 caracteres. No distingue mayúsculas de minúsculas.</span></div>
+<div class="field"><label for="al-role">Rol</label><select id="al-role" aria-describedby="al-role-h"><option>Operador (OPERATOR)</option><option>Soporte (SUPPORT)</option><option>Superadministrador (SUPER_ADMIN)</option></select><span class="hint" id="al-role-h">Define qué puede hacer en el portal. Solo un superadministrador puede crear cuentas.</span></div>
+<div class="actions"><button class="btn btn-primary" type="submit">Crear administrador</button></div>
+</form>
+<section class="card wide" style="max-width:560px" aria-labelledby="t-temp" data-s="creada" hidden>
+<h3 id="t-temp">Cuenta creada: <span class="u">maria.soporte</span></h3>
+<div class="bubble bubble--warning" role="alert"><svg aria-hidden="true"><use href="#i-warning"/></svg><div><span class="t">Se muestra una sola vez</span>Cópiala ahora y entrégala a la persona. No la guardamos: si la pierdes, tendrás que crear otra cuenta con otro usuario.</div></div>
+<div class="field"><label for="al-temp">Contraseña temporal</label><div class="temp"><input id="al-temp" type="text" readonly value="Qm7#xRt2vLp9Wd4e" autocomplete="off" spellcheck="false" aria-describedby="al-temp-h"><button class="btn" type="button" id="copy">Copiar contraseña</button></div><span class="hint" id="al-temp-h">16 caracteres. Debe cambiarla en su primer acceso.</span></div>
+<p role="status" id="copy-s" class="hint" style="min-height:1.5em;color:#14532D;font-weight:700"></p>
+<div class="check"><input type="checkbox" id="al-ok"><label for="al-ok">Ya copié la contraseña y la entregué.</label></div>
+<div class="actions"><button class="btn btn-primary" type="button" id="al-close" disabled>Cerrar y ocultar contraseña</button></div>
+</section>
+<div data-s="cerrada" hidden>
+<div class="bubble bubble--success" role="status" tabindex="-1" data-enter data-s="cerrada" hidden ><svg aria-hidden="true"><use href="#i-success"/></svg><div><span class="t">Administrador creado</span>La cuenta maria.soporte está activa. Deberá cambiar la contraseña temporal en su primer acceso.</div></div>
+<p class="pv-note">Al cerrar, el valor sale del DOM: no queda en pantalla, historial ni almacenamiento del navegador (INV-021-009). Sin botón «ver de nuevo».</p>
+<div class="actions" style="max-width:560px"><button class="btn" type="button">Crear otro administrador</button></div></div>
+<p class="pv-note">Este formulario se añade al panel «Administradores» existente como segunda opción de alta (junto a la de Google). Al cerrar la temporal, el foco vuelve al botón «Crear otro administrador»; Esc no la cierra para evitar pérdida accidental.</p>
+</div></div></section>
+<section id="perfil" class="view" data-state="google" aria-labelledby="h-perfil">
+<h2 id="h-perfil">4 · «Mi perfil» editable (T3142, REQ-ADM21-005..009 y 013, DD-21-14..17, 22, 23)</h2>
+<div class="bar" data-vp-bar role="group" aria-label="Ancho simulado: perfil"><button data-w="320" aria-pressed="false">320 px</button><button data-w="1024" aria-pressed="false">1024 px</button><button data-w="1280" aria-pressed="true">1280 px</button></div>
+<fieldset class="states"><legend>Estado simulado (tipo de cuenta y resultado)</legend><label><input type="radio" name="st-perfil" value="google" checked>Cuenta solo Google</label><label><input type="radio" name="st-perfil" value="password">Cuenta con contraseña</label><label><input type="radio" name="st-perfil" value="raiz">Raíz con Google</label><label><input type="radio" name="st-perfil" value="sinfoto">Sin foto</label><label><input type="radio" name="st-perfil" value="error">Error al guardar</label><label><input type="radio" name="st-perfil" value="conflicto">Perfil cambió en otra sesión</label><label><input type="radio" name="st-perfil" value="exito">Guardado</label><label><input type="radio" name="st-perfil" value="otras">Otras sesiones cerradas</label></fieldset>
+<div class="viewport" data-w="1280"><div class="main">
+<h3 style="margin:0 0 12px;font-size:1.25rem;color:var(--forest)">Mi perfil</h3>
+<div class="bubble bubble--error" role="alert" tabindex="-1" data-enter data-s="error" hidden ><svg aria-hidden="true"><use href="#i-error"/></svg><div><span class="t">No pudimos guardar</span>Revisa el nombre (máximo 80 caracteres) e inténtalo de nuevo.</div></div>
+<div class="bubble bubble--warning" role="alert" tabindex="-1" data-enter data-s="conflicto" hidden ><svg aria-hidden="true"><use href="#i-warning"/></svg><div><span class="t">Tu perfil cambió en otra sesión</span>Cargamos la versión más reciente. Revisa los datos y vuelve a guardar.</div></div>
+<div class="bubble bubble--success" role="status" tabindex="-1" data-enter data-s="exito" hidden ><svg aria-hidden="true"><use href="#i-success"/></svg><div><span class="t">Perfil guardado</span>Tus cambios ya están aplicados.</div></div>
+<div class="bubble bubble--success" role="status" tabindex="-1" data-enter data-s="otras" hidden ><svg aria-hidden="true"><use href="#i-success"/></svg><div><span class="t">Otras sesiones cerradas</span>Seguimos aquí contigo; las demás sesiones de esta cuenta se cerraron.</div></div>
+<div class="pf">
+<div>
+<section class="card" aria-labelledby="t-id"><h3 id="t-id">Tu identidad</h3>
+<div class="who"><div class="avatar photo" role="img" aria-label="Foto de perfil actual" data-s="google password raiz error conflicto exito otras" hidden></div><div class="avatar" role="img" aria-label="Sin foto: iniciales MS" data-s="sinfoto" hidden>MS</div><div><div class="name">María Soto</div><span class="role">Operador</span></div></div>
+<div class="actions" style="margin:0 0 16px"><button class="btn" type="button">Cambiar foto</button><button class="btn btn-quiet" type="button" data-s="google password raiz error conflicto exito otras" hidden>Quitar foto</button></div>
+<p class="hint" style="color:var(--muted);font-size:.85rem;margin:0 0 16px" data-s="sinfoto" hidden>Sin foto mostramos tus iniciales y tu rol. Elige una imagen JPG, PNG o WebP de hasta 2 MiB; la encuadras tú.</p>
+<div class="field"><label for="pf-name">Nombre visible</label><input id="pf-name" type="text" value="María Soto" maxlength="80" autocomplete="name" aria-describedby="pf-name-h"><span class="hint" id="pf-name-h">Solo lo ves tú. Máximo 80 caracteres.</span></div>
+</section>
+<section class="card" aria-labelledby="t-pref"><h3 id="t-pref">Preferencias</h3>
+<div class="field"><label for="pf-tz">Zona horaria</label><select id="pf-tz"><option>Usar la de mi navegador</option><option selected>America/Bogota</option><option>America/Mexico_City</option><option>Europe/Madrid</option></select></div>
+<div class="field"><span class="lbl">Idioma</span><span>Español (fijo)</span></div>
+<div class="sw"><label for="pf-n1">Solicitudes pendientes<span class="hint">Mostrarlas en las notificaciones.</span></label><span class="st" aria-hidden="true">Sí</span><input id="pf-n1" type="checkbox" role="switch" checked></div>
+<div class="sw"><label for="pf-n2">Disputas abiertas<span class="hint">Mostrarlas en las notificaciones.</span></label><span class="st" aria-hidden="true">No</span><input id="pf-n2" type="checkbox" role="switch"></div>
+<div class="actions" style="margin-top:16px"><button class="btn btn-primary" type="button">Guardar cambios</button></div>
+</section></div>
+<div>
+<section class="card" aria-labelledby="t-acc"><h3 id="t-acc">Cuenta de acceso</h3>
+<dl class="readonly" data-s="google raiz sinfoto error conflicto exito otras" hidden><dt>Cuenta de Google</dt><dd>maria.soto@example.com</dd><dt>Rol</dt><dd>Operador</dd></dl>
+<dl class="readonly" data-s="password" hidden><dt>Usuario</dt><dd>maria.soporte</dd><dt>Rol</dt><dd>Operador</dd></dl>
+<p class="hint" style="color:var(--muted);font-size:.85rem;margin:0" data-s="google raiz sinfoto error conflicto exito otras" hidden>Entras con Google; no hay contraseña que cambiar aquí.</p>
+</section>
+<section class="card" aria-labelledby="t-seg"><h3 id="t-seg">Seguridad</h3>
+<div data-s="password" hidden>
+<p class="lead">Cambiar la contraseña cierra tus otras sesiones.</p>
+<div class="field"><label for="pf-cur">Contraseña actual</label><div class="pw"><input id="pf-cur" type="password" autocomplete="current-password"><button type="button" class="btn btn-quiet" data-toggle="pf-cur" aria-pressed="false" aria-controls="pf-cur">Mostrar</button></div></div>
+<div class="field"><label for="pf-new">Contraseña nueva</label><div class="pw"><input id="pf-new" type="password" autocomplete="new-password" aria-describedby="pf-new-h"><button type="button" class="btn btn-quiet" data-toggle="pf-new" aria-pressed="false" aria-controls="pf-new">Mostrar</button></div><span class="hint" id="pf-new-h">Entre 10 y 128 caracteres, con mayúscula, número y símbolo.</span></div>
+<div class="actions"><button class="btn" type="button">Cambiar contraseña</button></div>
+<div style="height:16px"></div></div>
+<div data-s="raiz" hidden>
+<p class="lead">Como administrador principal puedes crear una contraseña para entrar sin Google. Seguirás pudiendo usar Google.</p>
+<div class="field"><label for="pf-ru">Usuario para entrar con contraseña</label><input id="pf-ru" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="pf-ru-h"><span class="hint" id="pf-ru-h">Entre 3 y 64 caracteres. Te mostraremos una contraseña temporal una sola vez; deberás cambiarla al entrar.</span></div>
+<div class="actions"><button class="btn" type="button">Crear mi contraseña de acceso</button></div>
+<div style="height:16px"></div></div>
+<p class="lead" style="margin-bottom:12px">Cierra todas las demás sesiones de esta cuenta y conserva esta.</p>
+<div class="actions"><button class="btn btn-danger" type="button">Cerrar mis otras sesiones</button></div>
+</section></div></div>
+<p class="pv-note">Las cuentas solo Google no muestran campo de contraseña (DD-21-16). «Crear mi contraseña de acceso» solo aparece al raíz con sesión de Google (DD-21-22). Los interruptores dicen «Sí/No» además de la posición. Elegir foto abre el encuadrador ya aprobado (N, AvatarFramer): no se prototipa de nuevo.</p>
+</div></div></section>
+</div><script src="../prototipos-021-base.js"></script><script src="proto.js"></script></body></html>

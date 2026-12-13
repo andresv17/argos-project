@@ -2,7 +2,7 @@
  * Textos y reglas de la pantalla de parámetros de /admin (T1269, subfase 5a). Sin correo ni identificadores en pantalla: el autor se resume en «Tú», «Otra persona administradora» o
  * «Sin ediciones…». El rango se lee de las restricciones del servidor (no se duplica); el aviso de caducidad se calcula sobre `expiresAt` de la sesión (LCK-25: a los 25 min de 30).
  *
- * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-018, REQ-TIP13-003, REQ-TIP13-004
+ * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-018, REQ-TIP13-003, REQ-TIP13-004, REQ-ADM23-004, REQ-ADM23-005
  */
 import type { ParameterConstraints, ParameterKey } from './parameters-api.ts';
 import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
@@ -24,13 +24,16 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   // 022 (T3271): el panel «Asistente IA» tiene sus propios rótulos; aquí solo para el tipo exhaustivo.
   'ai.owner.enabled': 'Asistente de IA',
   'ai.vet.enabled': 'Asistente para veterinarios',
-  'ai.vet.daily_quota': 'Consultas del veterinario por día',
+  'ai.vet.daily_quota': 'Consultas al día',
+  'ai.vet.link_total_cap': 'Consultas por enlace',
   'ai.owner.system_prompt': 'Instrucciones del asistente (dueño)',
   'ai.vet.system_prompt': 'Instrucciones del asistente (veterinario)',
-  'ai.owner.daily_quota': 'Preguntas por persona y día',
+  'ai.owner.daily_quota': 'Preguntas por persona al día',
+  'ai.owner.monthly_quota': 'Preguntas por persona al mes',
   'ai.owner.history_max_turns': 'Mensajes que se recuerdan por mascota',
   'ai.owner.history_retention_days': 'Días que se conserva el historial',
-  'ai.global_daily_cap': 'Consultas de toda la plataforma por día',
+  'ai.global_quota_max': 'Consultas globales por período',
+  'ai.global_quota_period': 'Período de la cuota',
   'ai.model': 'Modelo del asistente',
   'ai.embedding_model': 'Modelo de embeddings',
   'ai.monthly_usd_cap': 'Tope mensual de gasto',
@@ -40,8 +43,32 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   // 022 (T3312): la gestion de sugerencias tiene su propia vista (T3313); aqui solo para el tipo exhaustivo.
   'suggestions.enabled': 'Sugerencias habilitadas',
   'suggestions.daily_limit': 'Sugerencias por persona y día',
-  'suggestions.pending_cap': 'Tope de sugerencias pendientes por grupo',
+  'suggestions.pending_cap': 'Sugerencias pendientes por persona',
   'suggestions.header_text': 'Texto de la cabecera de sugerencias',
+  // 023 (T3618, admin 1.15.1): claves nuevas del prototipo aprobado; los rótulos de pantalla son los del prototipo.
+  'scene.global_period_quota_max': 'Escenas globales por período',
+  'scene.user_monthly_quota_max': 'Escenas personales al mes',
+  'scene.usd_alert_threshold': 'Alerta de gasto',
+  'ai.global_monthly_quota_max': 'Consultas globales al mes',
+  'suggestions.global_monthly_quota_max': 'Sugerencias globales al mes',
+  'suggestions.user_monthly_limit': 'Sugerencias personales por mes',
+  'ai.owner.period_quota_max': 'Consultas personales por período',
+  // 023 (T3630): invitaciones por correo.
+  'invitations.email.ttl_days': 'Días de vigencia de la invitación por correo',
+  'invitations.email.max_active_per_user': 'Invitaciones por correo activas por persona',
+  'invitations.email.ip_limit_per_hour': 'Envíos de invitaciones por IP y hora',
+  'email.sending_paused': 'Envío de invitaciones por correo en pausa',
+  'email.verification_required': 'Exigir verificar el correo de los registros nuevos',
+  'email.verification.ttl_hours': 'Horas de vigencia del enlace de verificación',
+  // 023 (T3772, admin 1.16.0): la tarjeta «Correo de Tipi» tiene sus propios rótulos; aquí solo para el tipo exhaustivo.
+  'email.sending_mode': 'Modo de envío de correos',
+  'auth.password_reset.ttl_minutes': 'Vigencia del enlace de restablecimiento',
+  'auth.password_reset.ip_limit_per_hour': 'Restablecimientos por IP',
+  'auth.password_reset.email_limit_per_hour': 'Restablecimientos por correo',
+  'email.unsubscribe.ip_limit_per_hour': 'Bajas en un clic por IP',
+  'email.admin_notice.enabled': 'Aviso a administradores de solicitudes pendientes',
+  'email.admin_notice.min_interval_minutes': 'Tiempo mínimo entre avisos a administradores',
+  'email.novedades.max_recipients_per_send': 'Destinatarios por envío de Novedades',
 };
 
 export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';
@@ -56,7 +83,7 @@ export const SCENE_ENABLED_TEXT = 'Escenas habilitadas';
 export const SCENE_DISABLED_TEXT = 'Escenas deshabilitadas';
 export const SCENE_TOGGLE_HINT_OFF = 'Mientras estén deshabilitadas no se inicia ninguna generación nueva; la imagen ya generada sigue visible.';
 export const SCENE_TOGGLE_HINT_ON = 'Se reanuda la generación de escenas para todas las personas usuarias.';
-export const RESET_HINT = `Pone a cero el contador de escenas de tus cuentas de administración. No afecta a otras cuentas, a las ${HP.pl} compartidas ni al tope mensual de la plataforma.`;
+export const RESET_HINT = `Pone a cero el contador de escenas de tus cuentas de administración. No afecta a otras cuentas, a los ${HP.pl} compartidos ni al tope mensual de la plataforma.`;
 export const RESET_DONE = 'Cuota de escenas reiniciada.';
 export const RESET_NONE = 'No había cuentas de administración con cuota que reiniciar.';
 export const RESET_CONFLICT = 'El contador cambió mientras se reiniciaba. Inténtalo de nuevo.';

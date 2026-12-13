@@ -36,7 +36,7 @@ describe('T3500 clasificacion al enviar por el arranque real con driver fake', (
       return { status: r.statusCode, json: r.body === '' ? {} : (JSON.parse(r.body) as Record<string, unknown>), cookie: ([] as string[]).concat(r.headers['set-cookie'] ?? [])[0]?.split(';')[0] ?? null };
     };
     const password = 'Clave-Segura-2026!x';
-    const reg = await call('POST', '/api/auth/register', { adultDeclaration: true, termsAccepted: true, username: 'sofia', password, confirmPassword: password, displayName: 'Sofia' });
+    const reg = await call('POST', '/api/auth/register', { email: 'u1@ejemplo.test', adultDeclaration: true, termsAccepted: true, username: 'sofia', password, confirmPassword: password, displayName: 'Sofia' });
     expect(reg.status).toBe(201);
     const db = new Database(path);
     db.prepare("UPDATE users SET account_status = 'ACTIVE', decided_at = ? WHERE lower(username) = 'sofia'").run(new Date().toISOString());

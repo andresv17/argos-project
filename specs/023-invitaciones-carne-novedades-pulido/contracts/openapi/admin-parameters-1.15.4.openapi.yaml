@@ -1,0 +1,40 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (Parametros: 4 claves de invitaciones por correo)"
+  version: 1.15.4
+  description: >
+    DRAFT 1.15.4 (Architect 2026-12-10). Enmienda PATCH aditiva sobre 1.15.3 (APPROVED, no se edita). Agrega al catalogo de /admin/parameters las 4 claves de invitaciones por correo
+    que email-invitations 0.1.0 exige (REQ-INV23-009) y que el codigo ya implementa (T3630): vigencia, tope de activas por persona, tope por IP y hora, e interruptor de pausa.
+    No cambia paths ni operaciones. El catalogo pasa de 38 a 42 claves. El estado lo fija solo Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 1.15.4
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, Bloque F"
+    supersedes: null
+    amends: "admin-parameters 1.15.3 (APPROVED; sin cambios de paths)"
+    change_type: PATCH
+    change_note: "1.15.4 DRAFT (Architect 2026-12-10, desvio 4 del informe de /keymaker Bloque F). 4 claves nuevas: invitations.email.ttl_days (7), invitations.email.max_active_per_user (10), invitations.email.ip_limit_per_hour (20), email.sending_paused (false). Catalogo 38 -> 42. Sin cambios de paths. El estado lo fija solo Neo."
+    traceability: [REQ-INV23-009, REQ-INV23-010, EDGE-023-007, REQ-ADM23-009]
+servers:
+  - url: /api
+paths: {}
+components:
+  schemas:
+    AdminParameterKeyDelta1154:
+      type: string
+      enum:
+        - invitations.email.ttl_days
+        - invitations.email.max_active_per_user
+        - invitations.email.ip_limit_per_hour
+        - email.sending_paused
+      x-sdd-catalog:
+        - { key: invitations.email.ttl_days, type: INTEGER, range: "1..30", default: 7, unit: dias de vigencia del enlace, audience: ADMIN/SUPER_ADMIN, help: "Dias que vale el enlace de una invitacion por correo; al vencer queda inutilizable. Reenviar renueva la vigencia." }
+        - { key: invitations.email.max_active_per_user, type: INTEGER, range: "1..100", default: 10, unit: invitaciones PENDING por persona, audience: ADMIN/SUPER_ADMIN, help: "Maximo de invitaciones por correo pendientes que puede tener una persona a la vez. Al llegar al tope responde 429 ERR-INV23-LIMIT-REACHED." }
+        - { key: invitations.email.ip_limit_per_hour, type: INTEGER, range: "1..1000", default: 20, unit: envios por IP y por hora, audience: ADMIN/SUPER_ADMIN, help: "Maximo de envios de invitaciones por correo desde una misma IP en una hora. Al llegar al tope responde 429 ERR-RATE-LIMITED." }
+        - { key: email.sending_paused, type: BOOLEAN, range: "true|false", default: "false", unit: interruptor, audience: ADMIN/SUPER_ADMIN, help: "Si esta en true, no se envian correos de invitacion y el invitador recibe 503 ERR-INV23-SENDING-PAUSED; el invitado ve el mismo 202 neutro." }
+x-sdd-derived:
+  - "(a) Regla de guardado. Cada clave entera exige un entero canonico (sin ceros a la izquierda ni signo) dentro de su rango; fuera de rango o no canonico = 422 ERR-SCHEMA-VALIDATION-FAILED y no se guarda. email.sending_paused solo acepta 'true' o 'false'. Una fila invalida existente no rompe el arranque: se lee el defecto. Las 4 claves son escribibles por ADMIN/SUPER_ADMIN por el mecanismo vigente de 1.14.0 (control dual y auditoria sin cambios); el valor del correo nunca entra en la auditoria."
+  - "(b) Defectos. Rigen donde la fila platform_parameters NO exista: 7, 10, 20 y false. Sin migracion de datos."
+  - "(c) Conteo y versiones. El catalogo de /admin/parameters pasa de 38 a 42 claves (las 4 van al final del orden). Las notas de 1.15.1 (7 claves nuevas), 1.15.2 y 1.15.3 (sin claves nuevas) no cambian. Los oraculos de conteo de src (38 -> 42) ya los ajusto T3630 en c4559d4; src/generated se recompila solo tras la firma."

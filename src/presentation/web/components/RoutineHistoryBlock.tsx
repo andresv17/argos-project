@@ -6,8 +6,8 @@
  *
  * @implements REQ-CUI17-001, REQ-CUI17-007, REQ-CUI17-008, EDGE-017-031, SC-017-032
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CareApi, CareHistoryEntryView } from '../care-api.ts';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CareApi, CareHistoryEntryView, CarePhotoApi, CarePhotoMeta } from '../care-api.ts';
 import {
   HCARE_HISTORY_EMPTY,
   HCARE_HISTORY_HIDE_ENTRIES,
@@ -28,6 +28,7 @@ import {
 } from '../care-view.ts';
 import { formatCivilDate, loadRoutineHistory, mergeHistoryPage, type RoutineHistoryCard, type RoutineHistoryPage } from '../care-history.ts';
 import { CareBlock } from './CareBlock.tsx';
+import { CarePhotoThumb } from './CarePhoto.tsx';
 
 /** Historial de una mascota: cargando, listo (tarjetas + cursor de tomas) o fallido. `undefined` = aún no pedido (se muestra como cargando). */
 export type PetHistory = { readonly status: 'loading' } | { readonly status: 'failed' } | ({ readonly status: 'ready' } & RoutineHistoryPage);
@@ -42,13 +43,46 @@ export interface HistoryGroup {
   readonly petName: string;
 }
 
+/**
+ * 023 Bloque I (T3696): fotos del cuidador por mascota para el historial del dueno. Una consulta de METADATOS por mascota (`GET /pets/{id}/care-photos`, sin URL) con cache por montaje; la miniatura pide
+ * su URL firmada aparte. Un fallo de la lista simplemente no pinta miniaturas (el historial no cambia).
+ */
+interface PhotoLookup {
+  readonly api: CarePhotoApi;
+  readonly byPet: Map<string, Promise<ReadonlyMap<string, CarePhotoMeta>>>;
+}
+function loadPhotos(lookup: PhotoLookup, petId: string): Promise<ReadonlyMap<string, CarePhotoMeta>> {
+  let found = lookup.byPet.get(petId);
+  if (found === undefined) {
+    found = lookup.api.list(petId).then(
+      (rows) => new Map(rows.map((r) => [r.actionId, r] as const)),
+      () => new Map<string, CarePhotoMeta>(),
+    );
+    lookup.byPet.set(petId, found);
+  }
+  return found;
+}
+function EntryPhoto({ lookup, petId, entry }: { readonly lookup: PhotoLookup; readonly petId: string; readonly entry: CareHistoryEntryView }): JSX.Element | null {
+  const [meta, setMeta] = useState<CarePhotoMeta | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadPhotos(lookup, petId).then((map) => {
+      if (live) setMeta(map.get(entry.id) ?? null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [lookup, petId, entry.id]);
+  return meta === null ? null : <CarePhotoThumb api={lookup.api} meta={meta} title={`${formatCivilDate(entry.occurrenceDate)} ${entry.occurrenceTime}`} />;
+}
+
 const HISTORY_CONCURRENCY = 4;
 const BTN_CLASS = 'min-h-12 min-w-12 rounded-xl border border-border-strong bg-white px-4 text-sm font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-disabled:opacity-60';
 const DAY_ABBR = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'] as const;
 const daysText = (days: readonly number[]): string => (days.length === 7 ? 'todos los días' : days.map((n) => DAY_ABBR[n - 1] ?? '').filter((d) => d !== '').join(', '));
 
 /** Una toma del historial: texto, sin controles de escritura (ni para `VIEW_ONLY` ni para `BASIC_LOG`). */
-function HistoryEntry({ entry }: { readonly entry: CareHistoryEntryView }): JSX.Element {
+function HistoryEntry({ entry, petId, lookup }: { readonly entry: CareHistoryEntryView; readonly petId: string; readonly lookup: PhotoLookup | null }): JSX.Element {
   const dose = doseText(entry.doseAmountAtTime ?? null, entry.doseUnitAtTime ?? null);
   const done = entry.status === 'DONE';
   return (
@@ -61,11 +95,12 @@ function HistoryEntry({ entry }: { readonly entry: CareHistoryEntryView }): JSX.
         {entry.performedByDisplayName === null || entry.performedByDisplayName === undefined ? null : <span className="break-words">{`por ${entry.performedByDisplayName}`}</span>}
       </p>
       {entry.note === '' || entry.note === undefined ? null : <p className="break-words text-slate-800">{entry.note}</p>}
+      {lookup === null || !done ? null : <EntryPhoto lookup={lookup} petId={petId} entry={entry} />}
     </li>
   );
 }
 
-function HistoryCard({ card, open, hasMore, onToggle }: { readonly card: RoutineHistoryCard; readonly open: boolean; readonly hasMore: boolean; readonly onToggle: () => void }): JSX.Element {
+function HistoryCard({ card, open, hasMore, onToggle, petId, lookup }: { readonly card: RoutineHistoryCard; readonly open: boolean; readonly hasMore: boolean; readonly onToggle: () => void; readonly petId: string; readonly lookup: PhotoLookup | null }): JSX.Element {
   const bodyId = `hcare-series-${card.seriesId}`;
   const dose = doseText(card.doseAmount ?? null, card.doseUnit ?? null);
   const pauta = [dose, (card.timesOfDay ?? []).join(', '), daysText(card.daysOfWeek ?? [])].filter((x): x is string => x !== null && x !== '').join(' · ');
@@ -87,7 +122,7 @@ function HistoryCard({ card, open, hasMore, onToggle }: { readonly card: Routine
         {!open ? null : count > 0 ? (
           <ul className="grid min-w-0 gap-2">
             {card.entries.map((e) => (
-              <HistoryEntry key={e.id} entry={e} />
+              <HistoryEntry key={e.id} entry={e} petId={petId} lookup={lookup} />
             ))}
           </ul>
         ) : (
@@ -107,10 +142,13 @@ export interface RoutineHistoryBlockProps {
   readonly onToggleSeries: (seriesId: string) => void;
   readonly onRetryHistory?: ((petId: string) => void) | undefined;
   readonly onMoreHistory?: ((petId: string) => void) | undefined;
+  /** 023 Bloque I: cliente de fotos del cuidador (miniaturas del dueno); ausente o `null` = historial de siempre. */
+  readonly photoApi?: CarePhotoApi | null | undefined;
 }
 
 /** Bloque «Historial de rutinas» (colapsado; carga perezosa en `useRoutineHistory`). Solo lectura. Con una sola mascota no pinta el `h4` del nombre. */
-export function RoutineHistoryBlock({ idPrefix, groups, history, onToggleHistory, onToggleSeries, onRetryHistory, onMoreHistory }: RoutineHistoryBlockProps): JSX.Element {
+export function RoutineHistoryBlock({ idPrefix, groups, history, onToggleHistory, onToggleSeries, onRetryHistory, onMoreHistory, photoApi }: RoutineHistoryBlockProps): JSX.Element {
+  const lookup = useMemo<PhotoLookup | null>(() => (photoApi == null ? null : { api: photoApi, byPet: new Map() }), [photoApi]);
   const bodyId = `${idPrefix}-body`;
   const single = groups.length === 1;
   const states = groups.map((g) => ({ group: g, value: history.byPet[g.petId] }));
@@ -155,7 +193,7 @@ export function RoutineHistoryBlock({ idPrefix, groups, history, onToggleHistory
                         <>
                           <ul aria-labelledby={headingId} className="grid min-w-0 gap-3">
                             {value.cards.map((card) => (
-                              <HistoryCard key={card.seriesId} card={card} open={history.expanded.includes(card.seriesId)} hasMore={value.nextCursor !== null} onToggle={() => onToggleSeries(card.seriesId)} />
+                              <HistoryCard key={card.seriesId} card={card} open={history.expanded.includes(card.seriesId)} hasMore={value.nextCursor !== null} onToggle={() => onToggleSeries(card.seriesId)} petId={group.petId} lookup={lookup} />
                             ))}
                           </ul>
                           {value.nextCursor === null ? null : (

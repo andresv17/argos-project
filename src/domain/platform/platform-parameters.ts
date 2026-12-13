@@ -17,7 +17,7 @@ export type KnownParameterKey = (typeof KNOWN_PARAMETER_KEYS)[number];
 /** Claves enteras que interpreta `interpretParameter` y lee `PlatformParameterPort.getInt`. */
 export type IntegerParameterKey = KnownParameterKey | typeof ABSENCE_MIN_INACTIVE_DAYS_KEY | SceneLimitIntegerKey;
 
-/** Feature 017 (T2412, ADR-017-09): las 11 claves ENTERAS de los limites de escenas del catalogo de `scene-limits` (la clave de periodo es texto y no pasa por `getInt`). */
+/** Feature 017 (T2412, ADR-017-09): las claves ENTERAS de los limites de escenas del catalogo de `scene-limits` (14 claves desde 023, T3618) (la clave de periodo es texto y no pasa por `getInt`). */
 export const SCENE_LIMIT_INTEGER_KEYS = [
   'scene.monthly_cap_micro_usd',
   'scene.cost_micro_usd.gemini-2.5-flash-image',
@@ -29,6 +29,9 @@ export const SCENE_LIMIT_INTEGER_KEYS = [
   'scene.limit.attempts_per_user_day',
   'scene.limit.cooldown_seconds',
   'scene.limit.max_pets',
+  'scene.global_period_quota_max',
+  'scene.user_monthly_quota_max',
+  'scene.usd_alert_threshold',
 ] as const;
 export type SceneLimitIntegerKey = (typeof SCENE_LIMIT_INTEGER_KEYS)[number];
 export const isSceneLimitIntegerKey = (key: string): key is SceneLimitIntegerKey => (SCENE_LIMIT_INTEGER_KEYS as readonly string[]).includes(key);

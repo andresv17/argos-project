@@ -42,7 +42,7 @@ describe('T2406 servidor getSceneAllowances (REQ-BUG17-011, INV-BUG17-007, SC-01
     const body = r.json as { period: string; userQuota: { max: number; remaining: number }; platformQuota: { max: number } | null; antiAbuse: Record<string, unknown> };
     expect(Object.keys(body).sort()).toEqual(['antiAbuse', 'period', 'platformQuota', 'userQuota']);
     expect({ period: body.period, max: body.userQuota.max, remaining: body.userQuota.remaining }).toEqual({ period: 'MONTH', max: 5, remaining: 5 });
-    expect(body.platformQuota?.max).toBe(80);
+    expect(body.platformQuota?.max).toBe(66); // 023: la migracion 0066 baja el cupo global sembrado de 80 a 66
     expect(body.antiAbuse).toMatchObject({ failedForScene: null, closedWithoutCallForScene: null });
   });
 

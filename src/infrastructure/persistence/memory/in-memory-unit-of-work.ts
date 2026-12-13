@@ -10,7 +10,13 @@
  */
 
 import type { PetProfile } from '../../../domain/pet/pet-invariants.ts';
+import { memoryEmailVerificationRepository, type EmailVerificationMemoryState } from './in-memory-email-verification-repository.ts';
+import { memoryPasswordResetRepository, type PasswordResetMemoryState } from './in-memory-password-reset-repository.ts';
+import { memoryNotificationEmailRepository, type NotificationEmailMemoryState } from './in-memory-notification-email-repository.ts';
+import { memoryEmailSubscriptionRepository, memoryEmailSuppressionRepository, type EmailListsMemoryState } from './in-memory-email-lists-repository.ts';
+import { memoryEmailInvitationRepository, type EmailInvitationMemoryState } from './in-memory-email-invitation-repository.ts';
 import { memorySuggestionGroupRepository, memorySuggestionOperatorRepository, memorySuggestionRepository, type SuggestionMemoryState } from './in-memory-suggestion-repositories.ts';
+import { memoryUserExistenceTraceRepository, type TraceMemoryState } from './in-memory-user-existence-trace.ts';
 import { memoryAiAssistantTurnRepository, memoryAiConsentRepository, memoryAiUsageRepository, type AiMemoryState } from './in-memory-ai-repositories.ts';
 import { memorySceneEmailQuotaRepository, type SceneEmailQuotaMemoryState } from './in-memory-scene-email-quota.ts';
 import { memorySceneConsentRepository, memorySceneRepository, type SceneMemoryState } from './in-memory-scene-repositories.ts';
@@ -81,6 +87,8 @@ import { memoryPromoVisitRepository, type PromoMemoryState } from './in-memory-p
 import { memoryNotificationRepository, type NotificationMemoryState } from './in-memory-notification-repository.ts';
 import { memoryCareLinkAuditRepository, memoryCareLinkRepository, memoryCareLinkRoutineOptInRepository } from './in-memory-care-link-repositories.ts';
 import { memoryCareLogRepository, memoryCareRoutineRepository, memoryCaregiverAccessRepository, type CareMemoryState } from './in-memory-care-repositories.ts';
+import { memoryFinderContactRepository, type FinderContactMemoryState } from './in-memory-finder-contact-repository.ts';
+import { memoryCareActionPhotoRepository, type CareActionPhotoMemoryState } from './in-memory-care-action-photo-repository.ts';
 import { memoryEmergencyCardRepository, memoryEmergencyConsentRepository, type EmergencyMemoryState } from './in-memory-emergency-repositories.ts';
 import { memoryCoOwnerRepository, memoryCoOwnerUnresolvedRepository, memoryOwnerRequestRepository, memoryOwnershipOps } from './in-memory-ownership-repositories.ts';
 import type { RecordModule, RecordOf } from '../../../domain/records/record-invariants.ts';
@@ -88,7 +96,7 @@ import { compareHistoricalRecords } from '../../../domain/sorting/deterministic-
 
 const RECORD_MODULE_NAMES: readonly RecordModule[] = ['weights', 'bodyMeasurements', 'vaccinations', 'dewormings', 'medicalVisits', 'customParameters'];
 
-export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, AiMemoryState, SuggestionMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState {
+export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryState, AiMemoryState, TraceMemoryState, SuggestionMemoryState, CareMemoryState, EmergencyMemoryState, PromoMemoryState, NotificationMemoryState, EmailInvitationMemoryState, EmailVerificationMemoryState, PasswordResetMemoryState, FinderContactMemoryState, CareActionPhotoMemoryState, NotificationEmailMemoryState, EmailListsMemoryState {
   users: UserAccount[];
   sessions: Record<string, SessionRecord>;
   loginFailures: Record<string, string[]>;
@@ -238,14 +246,40 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     async findVerifiedByEmail(normalizedEmail) {
       return copy(state.users.find((u) => u.emailVerifiedAt !== undefined && u.email !== null && u.email.toLowerCase() === normalizedEmail.toLowerCase()) ?? null);
     },
-    async releaseUnverifiedEmail(normalizedEmail) {
-      let released = 0;
-      state.users = state.users.map((u) => {
-        if (u.emailVerifiedAt !== undefined || u.email === null || u.email.toLowerCase() !== normalizedEmail.toLowerCase()) return u;
-        released += 1;
-        return { ...u, email: null };
-      });
-      return released;
+    async isEmailInUse(normalizedEmail, exceptUserId) {
+      const wanted = normalizedEmail.toLowerCase();
+      const byUser = state.users.some((u) => u.id !== exceptUserId && u.email !== null && u.email.toLowerCase() === wanted);
+      return byUser || (state.authIdentities ?? []).some((i) => i.userId !== exceptUserId && i.email !== undefined && i.email.toLowerCase() === wanted);
+    },
+    async markEmailVerified(userId, verifiedAt) {
+      const index = state.users.findIndex((u) => u.id === userId);
+      if (index < 0) throw new Error('users: el usuario no existe');
+      const current = state.users[index]!;
+      if (current.emailVerifiedAt === undefined) state.users[index] = { ...current, emailVerifiedAt: verifiedAt };
+    },
+    async clearEmailVerification(userId) {
+      const index = state.users.findIndex((u) => u.id === userId);
+      if (index < 0) throw new Error('users: el usuario no existe');
+      const { emailVerifiedAt: _previous, ...rest } = state.users[index]!;
+      state.users[index] = rest;
+    },
+    async setPrimaryEmailSource(userId, source) {
+      const index = state.users.findIndex((u) => u.id === userId);
+      if (index < 0) throw new Error('users: el usuario no existe');
+      const { primaryEmailSource: _previous, ...rest } = state.users[index]!;
+      state.users[index] = source === 'GOOGLE' ? { ...rest, primaryEmailSource: source } : rest; // LOCAL = valor por defecto de la columna: no se materializa
+    },
+    async setTemporaryPasswordState(userId, issuedAt) {
+      const index = state.users.findIndex((u) => u.id === userId);
+      if (index < 0) throw new Error('FOREIGN KEY constraint failed: users');
+      const { mustChangePassword: _flag, temporaryPasswordIssuedAt: _issued, ...rest } = state.users[index]!;
+      state.users[index] = issuedAt === null ? rest : { ...rest, mustChangePassword: true, temporaryPasswordIssuedAt: issuedAt };
+    },
+    async setBirthDate(userId, birthDate) {
+      const index = state.users.findIndex((u) => u.id === userId);
+      if (index < 0) throw new Error('users: el usuario no existe');
+      const { birthDate: _previous, ...rest } = state.users[index]!;
+      state.users[index] = birthDate === null ? rest : { ...rest, birthDate };
     },
     async searchActiveUsernamesByPrefix(lowerPrefix, limit) {
       return state.users
@@ -269,8 +303,8 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       if (state.users.some((u) => u.id === user.id || u.username.toLowerCase() === user.username.toLowerCase())) {
         throw new Error(`users: id o username duplicado (${user.id}, ${user.username})`);
       }
-      if (user.emailVerifiedAt !== undefined && user.email !== null && state.users.some((u) => u.emailVerifiedAt !== undefined && u.email?.toLowerCase() === user.email?.toLowerCase())) {
-        throw new Error('users: el correo verificado ya tiene titular'); // índice único parcial users_email_verified_unique
+      if (user.email !== null && user.email !== undefined && state.users.some((u) => u.email?.toLowerCase() === user.email?.toLowerCase())) {
+        throw Object.assign(new Error("UNIQUE constraint failed: index 'users_email_unique'"), { code: 'SQLITE_CONSTRAINT_UNIQUE' }); // índice único parcial users_email_unique (023)
       }
       const { phone: _phone, ...withoutPhone } = copy(user); // `phone` solo lo fija `setPhone` (columna propia, 012 #32)
       state.users.push(withoutPhone);
@@ -278,21 +312,30 @@ function userRepository(state: MemoryState): UserRepositoryPort {
     async update(user) {
       const index = state.users.findIndex((u) => u.id === user.id && u.username === user.username);
       if (index < 0) throw new Error(`users: el usuario ${user.id} no existe`);
-      const { emailVerifiedAt: _ignored, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, phone: _phone, ...rest } = copy(user); // update nunca modifica email_verified_at, account_status (lo decide la aprobación, T1247) ni la declaración 18+ (010)
+      const { emailVerifiedAt: _ignored, accountStatus: _status, adultDeclaredAt: _adultAt, adultNoticeVersion: _adultVersion, termsAcceptedAt: _termsAt, termsVersion: _termsVersion, birthDate: _birthDate, mustChangePassword: _mustChange, temporaryPasswordIssuedAt: _tempIssued, phone: _phone, primaryEmailSource: _primarySource, ...rest } = copy(user); // update nunca modifica email_verified_at, account_status (lo decide la aprobación, T1247) ni la declaración 18+ (010)
       const prior = state.users[index]!.emailVerifiedAt;
       const priorStatus = state.users[index]!.accountStatus;
       const priorAdultAt = state.users[index]!.adultDeclaredAt;
       const priorAdultVersion = state.users[index]!.adultNoticeVersion;
       const priorTermsAt = state.users[index]!.termsAcceptedAt; // 021: la aceptacion de T&C solo la fija `insert`
       const priorTermsVersion = state.users[index]!.termsVersion;
+      const priorBirthDate = state.users[index]!.birthDate; // 023: la fecha de nacimiento solo la fijan `insert` y `setBirthDate` (INV-023-001)
+      const priorMustChange = state.users[index]!.mustChangePassword; // 023 (T3579): solo `setTemporaryPasswordState`
+      const priorTempIssued = state.users[index]!.temporaryPasswordIssuedAt;
       const priorPhone = state.users[index]!.phone; // el teléfono (012 #32) solo lo cambia `setPhone`
-      state.users[index] = { ...rest, ...(priorPhone === undefined ? {} : { phone: priorPhone }), ...(prior === undefined ? {} : { emailVerifiedAt: prior }), ...(priorStatus === undefined ? {} : { accountStatus: priorStatus }), ...(priorAdultAt === undefined ? {} : { adultDeclaredAt: priorAdultAt }), ...(priorAdultVersion === undefined ? {} : { adultNoticeVersion: priorAdultVersion }), ...(priorTermsAt === undefined ? {} : { termsAcceptedAt: priorTermsAt }), ...(priorTermsVersion === undefined ? {} : { termsVersion: priorTermsVersion }) };
+      const priorPrimary = state.users[index]!.primaryEmailSource; // 023: solo `setPrimaryEmailSource`
+      // 023 (REQ-AUT23-009): el correo local nuevo no puede ser el de otra cuenta (índice único users_email_unique)
+      if (rest.email !== null && rest.email !== undefined && state.users.some((u) => u.id !== rest.id && u.email?.toLowerCase() === rest.email?.toLowerCase())) throw Object.assign(new Error("UNIQUE constraint failed: index 'users_email_unique'"), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
+      state.users[index] = { ...rest, ...(priorMustChange === undefined ? {} : { mustChangePassword: priorMustChange }), ...(priorTempIssued === undefined ? {} : { temporaryPasswordIssuedAt: priorTempIssued }), ...(priorPrimary === undefined ? {} : { primaryEmailSource: priorPrimary }), ...(priorPhone === undefined ? {} : { phone: priorPhone }), ...(prior === undefined ? {} : { emailVerifiedAt: prior }), ...(priorStatus === undefined ? {} : { accountStatus: priorStatus }), ...(priorAdultAt === undefined ? {} : { adultDeclaredAt: priorAdultAt }), ...(priorAdultVersion === undefined ? {} : { adultNoticeVersion: priorAdultVersion }), ...(priorTermsAt === undefined ? {} : { termsAcceptedAt: priorTermsAt }), ...(priorTermsVersion === undefined ? {} : { termsVersion: priorTermsVersion }), ...(priorBirthDate === undefined ? {} : { birthDate: priorBirthDate }) };
     },
     async delete(userId) {
       state.users = state.users.filter((u) => u.id !== userId);
       // Notificaciones (016 #95): las del destinatario caen (CASCADE) y `actor_user_id` queda NULL (SET NULL, Q16-16 = B).
       if (state.notifications !== undefined) state.notifications = state.notifications.filter((n) => n.recipientUserId !== userId).map((n) => (n.actorUserId === userId ? { ...n, actorUserId: null } : n));
       if (state.notificationPreferences !== undefined) state.notificationPreferences = state.notificationPreferences.filter((p) => p.userId !== userId); // como ON DELETE CASCADE de notification_preferences (016 #96)
+      if (state.notificationEmailPreferences !== undefined) state.notificationEmailPreferences = state.notificationEmailPreferences.filter((p) => p.userId !== userId); // 023 R3: ON DELETE CASCADE
+      if (state.emailSubscriptions !== undefined) state.emailSubscriptions = state.emailSubscriptions.filter((e) => e.userId !== userId); // 023 R4: ON DELETE CASCADE
+      if (state.notificationEmailDispatch !== undefined) state.notificationEmailDispatch = state.notificationEmailDispatch.filter((d) => d.userId !== userId); // 023 R3: ON DELETE CASCADE
       if (state.coOwnerUnresolved !== undefined) state.coOwnerUnresolved = state.coOwnerUnresolved.filter((c) => c.inviterUserId !== userId); // como ON DELETE CASCADE
       if (state.suggestions !== undefined) state.suggestions = state.suggestions.filter((s) => s.userId !== userId); // 022 F: suggestions cae con la cuenta (ON DELETE CASCADE)
       if (state.aiConsents !== undefined) state.aiConsents = state.aiConsents.filter((c) => c.userId !== userId); // 022: ai_consents cae con la cuenta (ON DELETE CASCADE)
@@ -311,6 +354,7 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       if (state.careLinks !== undefined) state.careLinks = state.careLinks.map((l) => (l.createdByUserId === userId || l.revokedByUserId === userId ? { ...l, createdByUserId: l.createdByUserId === userId ? null : l.createdByUserId, revokedByUserId: l.revokedByUserId === userId ? null : l.revokedByUserId } : l));
       if (state.careLinkOptIns !== undefined) state.careLinkOptIns = state.careLinkOptIns.map((o) => (o.enabledByUserId === userId ? { ...o, enabledByUserId: null } : o));
       if (state.careLinkAudit !== undefined) state.careLinkAudit = state.careLinkAudit.map((a) => (a.actorUserId === userId ? { ...a, actorUserId: null } : a));
+      if (state.careActionPhotos !== undefined) state.careActionPhotos = state.careActionPhotos.map((c) => (c.uploadedByUserId === userId ? { ...c, uploadedByUserId: null } : c)); // como ON DELETE SET NULL de care_action_photos.uploaded_by_user_id (023 I, 0.2.0: la foto sobrevive a la baja)
       if (state.careLog !== undefined) state.careLog = state.careLog.map((e) => (e.performedByUserId === userId || e.revertedByUserId === userId ? { ...e, performedByUserId: e.performedByUserId === userId ? null : e.performedByUserId, revertedByUserId: e.revertedByUserId === userId ? null : e.revertedByUserId } : e));
     },
     async findAvatar(userId) {
@@ -397,6 +441,10 @@ function sessionRepository(state: MemoryState): SessionRepositoryPort {
     async findOwnerAccountStatus(userId) {
       const owner = state.users.find((u) => u.id === userId);
       return owner === undefined ? null : (owner.accountStatus ?? 'ACTIVE');
+    },
+    async findOwnerPasswordRestriction(userId) {
+      const owner = state.users.find((u) => u.id === userId);
+      return owner?.mustChangePassword === true ? { issuedAt: owner.temporaryPasswordIssuedAt ?? null } : null;
     },
   };
 }
@@ -549,6 +597,9 @@ function petRepository(state: MemoryState): PetRepositoryPort {
       // Ficha QR (012 #32): la ficha, sus consentimientos y las alergias críticas caen con la mascota (CASCADE; `critical_allergies` es columna de `pets`).
       if (state.emergencyCards !== undefined) state.emergencyCards = state.emergencyCards.filter((c) => c.petId !== petId);
       if (state.emergencyConsents !== undefined) state.emergencyConsents = state.emergencyConsents.filter((c) => c.petId !== petId);
+      if (state.finderContacts !== undefined) state.finderContacts = state.finderContacts.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de pet_finder_contacts (023 G)
+      if (state.finderContactDays !== undefined) state.finderContactDays = state.finderContactDays.filter((d) => d.petId !== petId); // como ON DELETE CASCADE de pet_finder_contact_daily
+      if (state.careActionPhotos !== undefined) state.careActionPhotos = state.careActionPhotos.filter((c) => c.petId !== petId); // como ON DELETE CASCADE de care_action_photos (023 I; el objeto entra en la cola por enqueueObjectsOfPet, MEDIA-1)
       if (state.petAllergies !== undefined) delete state.petAllergies[petId];
     },
     async findAvatarVersions(petIds) {
@@ -644,6 +695,7 @@ function mediaQueueRepository(state: MemoryState): MediaDeletionQueuePort {
       const keys = state.media.filter((m) => m.petId === petId).map((m) => mediaObjectKey(petId, m.kind, m.id));
       const avatarId = state.avatars[petId]?.objectId ?? null;
       if (avatarId !== null) keys.push(avatarObjectKey(petId, avatarId));
+      for (const photo of state.careActionPhotos ?? []) if (photo.petId === petId) keys.push(photo.objectKey); // 023 I (MEDIA-1 de /rama T3699): foto del cuidador
       for (const key of keys) upsert(key, 'DELETE', enqueuedAt);
       return keys;
     },
@@ -973,6 +1025,9 @@ function shareAuditRepository(state: MemoryState): ShareLinkAuditRepositoryPort 
 function authIdentityRepository(state: MemoryState): AuthIdentityRepositoryPort {
   const all = (): AuthIdentityRecord[] => (state.authIdentities ??= []);
   return {
+    async findByEmail(normalizedEmail) {
+      return copy(all().find((i) => i.email !== undefined && i.email.toLowerCase() === normalizedEmail.toLowerCase()) ?? null);
+    },
     async findBySubject(provider, providerSubject) {
       return copy(all().find((i) => i.provider === provider && i.providerSubject === providerSubject) ?? null);
     },
@@ -983,6 +1038,7 @@ function authIdentityRepository(state: MemoryState): AuthIdentityRepositoryPort 
       if (!state.users.some((u) => u.id === identity.userId)) throw new Error('auth_identities: el usuario no existe');
       if (identity.providerSubject === '') throw new Error('auth_identities: provider_subject vacío');
       if (all().some((i) => i.provider === identity.provider && i.providerSubject === identity.providerSubject)) return false;
+      if (identity.email !== undefined && all().some((i) => i.email?.toLowerCase() === identity.email?.toLowerCase())) throw Object.assign(new Error("UNIQUE constraint failed: index 'auth_identities_email_unique'"), { code: 'SQLITE_CONSTRAINT_UNIQUE' }); // 023
       all().push(copy(identity));
       return true;
     },
@@ -1544,6 +1600,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     scenes: memorySceneRepository(state),
     sceneConsents: memorySceneConsentRepository(state),
     sceneEmailQuota: memorySceneEmailQuotaRepository(state),
+    userExistenceTrace: memoryUserExistenceTraceRepository(state),
     aiUsage: memoryAiUsageRepository(state),
     aiConsents: memoryAiConsentRepository(state),
     aiAssistantTurns: memoryAiAssistantTurnRepository(state),
@@ -1577,7 +1634,15 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     promoVisits: memoryPromoVisitRepository(state),
     emergencyCards: memoryEmergencyCardRepository(state),
     emergencyConsents: memoryEmergencyConsentRepository(state),
+    finderContacts: memoryFinderContactRepository(state),
+    careActionPhotos: memoryCareActionPhotoRepository(state),
     notifications: memoryNotificationRepository(state),
+    emailInvitations: memoryEmailInvitationRepository(state),
+    emailVerifications: memoryEmailVerificationRepository(state),
+    passwordResets: memoryPasswordResetRepository(state),
+    notificationEmail: memoryNotificationEmailRepository(state),
+    emailSubscriptions: memoryEmailSubscriptionRepository(state),
+    emailSuppressions: memoryEmailSuppressionRepository(state),
   };
 }
 

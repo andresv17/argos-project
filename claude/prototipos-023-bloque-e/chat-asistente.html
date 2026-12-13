@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Prototipo T3551 - Tarjeta del chat del asistente</title></head><body>
+<div class="proto-note">T3551 (3/4) Tarjeta del chat. La 022 ya la implementó (data-testid assistant-chat-card y shared-assistant-chat): esta página reproduce lo vigente, sin rediseño, para que Neo valide si basta. Si basta, T3554 se cierra por referencia sin código.</div>
+<header class="topbar"><b class="display">Tipi</b><nav aria-label="Principal"><span>Mascotas</span><span>Manadas</span><span class="on">Solicitudes</span><span>Perfil</span></nav></header>
+<main class="page">
+<div class="verdict"><b>Propuesta de /sati:</b> mantener tal cual. La conversación (burbujas, estados y caja de pregunta) está en su propia tarjeta crema con borde, aislada del aviso legal y del encabezado; el historial es blanco con scroll propio. Vista del dueño y vista compartida usan la misma tarjeta.</div>
+<section class="panel" style="max-width:48rem;width:100%;margin:0 auto" aria-labelledby="a1"><h2 id="a1" class="display">Asistente de Tipi</h2>
+<div class="notice"><h3>Antes de empezar</h3><p>Las respuestas son orientativas y no reemplazan a un veterinario.</p></div>
+<div class="chat-card"><div class="log" role="log" aria-label="Conversación con el asistente" tabindex="0">
+<p class="q">¿Cada cuánto debo desparasitar a Luna?</p>
+<p class="a">Depende de su edad y de su vida diaria. Revisa su plan de cuidado y confírmalo con tu veterinario.</p>
+<p class="q">Gracias</p></div>
+<div class="ask"><label class="legend" for="q1">Tu pregunta</label><input id="q1"><div class="actions"><button class="btn">Preguntar</button></div></div></div>
+</section>
+<p class="cap" style="text-align:center">VISTA COMPARTIDA (MISMO PATRÓN)</p>
+<section class="panel" style="max-width:48rem;width:100%;margin:0 auto" aria-labelledby="a2"><h2 id="a2" class="display">Pregúntale al asistente</h2>
+<div class="chat-card"><div class="log" role="log" aria-label="Conversación con el asistente" tabindex="0"><p class="help">Aquí aparecerá la conversación.</p></div>
+<div class="ask"><label class="legend" for="q2">Tu pregunta</label><input id="q2"><div class="actions"><button class="btn">Preguntar</button></div></div></div></section>
+</main></body></html>

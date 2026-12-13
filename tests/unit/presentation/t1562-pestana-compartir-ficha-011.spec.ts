@@ -15,7 +15,7 @@ import { dashboard } from './presentation-fixtures.ts';
 const noop = (): void => undefined;
 const MEDIA = h('p', null, 'RANURA-ARCHIVOS');
 const SHARE = h('p', null, 'RANURA-COMPARTIR');
-const ORDER = ['Registro', 'Compartir'];
+const ORDER = ['Registro', 'Compartir con veterinario'];
 const DASH = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8');
 const PAGE = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');
 const render = (activeTab: string, extra: Record<string, unknown> = {}, role: 'OWNER' | 'ADMIN' | 'READER' = 'OWNER'): string =>
@@ -39,7 +39,7 @@ describe('T1562 pestaña Compartir (REQ-PET11-001; SC-011-063)', () => {
   it('[SC-011-063] en modo edición (editSlot) no hay pestaña «Compartir»', () => {
     const markup = render('weights', { editSlot: h('p', null, 'FORM') });
     expect(tabs(markup)).toEqual(ORDER.slice(0, 1));
-    expect(markup).not.toContain('Compartir');
+    expect(markup).not.toContain('Compartir con veterinario');
   });
 
   it('[SC-011-063] con share activa el tabpanel enlaza con su pestaña y contiene solo shareSlot', () => {
@@ -58,7 +58,7 @@ describe('T1562 pestaña Compartir (REQ-PET11-001; SC-011-063)', () => {
     const panel = tabpanel(render('history'));
     expect(panel).toContain('RANURA-ARCHIVOS');
     expect(panel).not.toContain('RANURA-COMPARTIR');
-    expect(panel).not.toContain('Compartir');
+    expect(panel).not.toContain('Compartir con veterinario');
   });
 
   it('[SC-011-063] si share está activa sin pestaña (sin shareSlot o en edición) se muestra Peso, no un panel vacío', () => {

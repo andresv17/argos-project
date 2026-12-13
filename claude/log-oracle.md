@@ -1597,3 +1597,391 @@ Gates 4/4 verdes (tsc 0, oraculos 0 debiles, traza 39/39 con 18 excluidos, ci-re
 
 ## 2026-12-04 — Oracle B (correcciones) y F (T2999)
 - CUMPLE CON ESCALADA. Sin CRIT/ALTA. MEDIA de gobernanza: lotes y presupuesto (H-02) contradicen recorte D-E n.º 3 de spec/T2933; requiere ratificación de Neo. BAJA: e2e WCAG y 44 px sin navegador (Chromium no instalado).
+
+## 2026-12-07 — T3212 auditoría forense (022, #157)
+- Veredicto CUMPLE CON ESCALADA. Gates etapa 1 verdes (tsc, vitest 27, oracles 0 débiles, traza 022 CUMPLE).
+- MEDIA: no corrige causa raíz (solo diagnóstico); MEDIA: t3211 spec untracked. BAJA/INFO: bitácoras ajenas en commit.
+- Acta: claude/acta-022-T3212-oracle.md
+
+## 2026-12-07 oracle — T3213 auditoría
+Auditado b7f35bb (solo 1 test, src intacto); 4 gates etapa 1 verdes (70 tests); T3213 sigue [ ]. Veredicto CUMPLE; acta claude/acta-022-T3213-oracle.md. Hallazgos solo INFO.
+
+## 2026-12-07 oracle — T3215 auditoría bloque A
+HEAD b7f35bb; 4 gates etapa 1 verdes (70 tests); t3211/t3213 tracked con oráculos fuertes; diagnóstico no sensible, texto base intacto; hueco PG aceptable (T3214 admite omisión); causa raíz no declarada, REQ-BUG22-001/002 abiertos; T3213/T3214 `[ ]`. Veredicto CUMPLE CON ESCALADA. Acta claude/acta-022-T3215-oracle.md.
+
+## 2026-12-07 oracle — T3225 auditoría bloque B (#154)
+HEAD 40d36f3; 4 gates etapa 1 verdes (tsc 0; presentation 247/2758; oráculos débiles 0; trazabilidad 022 CUMPLE). Orden POST->PUT, 409 sin subida, fallo conserva mascota: verificados en disco. Excepción t3014 PetPhotoPicker max:1 justificada (WHY.A, precedente AvatarFramer). T3222..T3225 `[ ]`; prueba manual pendiente de Neo. Veredicto CUMPLE; hallazgos MEDIA-1 (manual pendiente), BAJA. Acta claude/acta-022-T3225-oracle.md.
+
+## 2026-12-07 oracle — T3237 auditoría bloque C (#155)
+HEAD 778fcb8; 4 gates etapa 1 verdes (tsc 0; 534/7381; oráculos 0 débiles; trazabilidad CUMPLE). ALTA-1: PUL22-001 aplicado a la columna del formulario, no a la izquierda pedida (aside solo en Login). MEDIA-1: foco h2 retirado en todo /admin sin aviso aria-live. ESCALADA: ETag/304 en GET /api/about no documentado en contrato 010 (aditivo). Acta claude/acta-022-T3237-oracle.md.
+
+## 2026-12-07 oracle - T3237 revalidacion corta (#155)
+HEAD bdba6fc; tsc 0; 42/42 vitest; oraculos 0 debiles; trazabilidad 022 CUMPLE. ALTA-1 CUMPLE (justify-start+mt-24, form justify-center, t3231a valida estructura). MEDIA-1 CUMPLE (aria-live sr-only sin foco; pendiente lector de pantalla /sati o Neo). bdba6fc solo comentarios. T3230..T3238 en [ ]. Acta claude/acta-022-T3237-revalidacion.md.
+
+## 2026-12-07 oracle — T3250 auditoría bloque D (#151 Manada)
+HEAD 06bac54; tsc 0; unit 7367 pass; security+integration 5447 pass (PG omitida); oráculos 0 débiles; trazabilidad 022 CUMPLE. Paridad terms OK, 0 «Tipi» funcional visible, sin cambios en specs/migraciones. CUMPLE CON ESCALADA (solo BAJA/INFO). T3240..T3251 siguen [ ]. Acta: claude/acta-022-T3250-oracle.md
+
+## 2026-12-07 oracle — auditoría Bloque E parte servidor (T3263..T3269, T3272 srv)
+HEAD f5f17e1; tsc 0; vitest ai+security+api 1293/1293; oráculos 0 débiles; trazabilidad 022 CUMPLE. Driver real apagado y fake por defecto; contrato 0.1.0 respetado; gates-004 12/12 en HEAD y en 5aa6915 (no reproducen los 4 fallos; flake). CUMPLE CON ESCALADA: M-1 tope USD ineficaz con tarifas 0, M-2 T3267 sin catálogo/oráculos (T3271), M-3 day TEXT vs data-model. PG real omitida: pendiente /link. T3263..T3272 siguen [ ]. Acta: claude/acta-022-E-servidor-oracle.md.
+
+## 2026-12-07 oracle — auditoría Bloque E parte CLIENTE (T3270/T3271/T3279/T3280)
+HEAD 82f7e91; tsc 0; vitest 265 archivos/2980 verde; oráculos 0 débiles; trazabilidad 022 CUMPLE. Respuesta solo texto, sin storage, turnos en memoria (6 enviados, sin rechazos), gris sin llamada, texto de aviso exacto assistant-1. ALTA-1 publicación: [H-08 PENDIENTE] visible sin gate; MEDIA-1 retiro sin servidor (0.2.0 DRAFT); YAML admin 009 sigue 1.7.1. CUMPLE CON ESCALADA. T3270..T3280 siguen [ ]. Acta claude/acta-022-E-cliente-oracle.md.
+
+## 2026-12-07 oracle — retiro consentimiento (1cef774), M-2 (51075b0), gate de build (222c05b)
+HEAD 222c05b; tsc 0; vitest 80/80; oraculos 0 debiles; trazabilidad 022 CUMPLE; verify-notice rc 1 (H-08). Retiro CUMPLE 0.2.0 opcion B (PG real no corrio). M-2 CUMPLE al encender; MEDIA-1: tarifas bajables a 0 tras encender (usdAllows no falla cerrado). Gate CUMPLE; e2e --mode e2e no debilita CSP/WCAG. ALTA-1: deploy de produccion bloqueado por H-08 y no documentado para Neo/link. T3270..T3281 [ ]. Acta: claude/acta-022-retiro-M2-build-oracle.md. CUMPLE CON ESCALADA.
+
+## 2026-12-07 — Revalidación corta MEDIA-1 (2c93351): CUMPLE
+Gates tsc/vitest 192/oracles/traceability 022 verdes. Única vía de escritura ai.* verificada; 422 sin escribir; usdAllows cierra con tarifa 0 (429, 0 llamadas). Tests solo añadidos. Acta: claude/acta-022-MEDIA1-revalidacion.md.
+
+## 2026-12-07 oracle — auditoría F1 datos y núcleo (T3303/T3310/T3311/T3316)
+HEAD 1df5a22; tsc 0; vitest 97/97 (+29 sqlite/paridad estática, 5 PG omitidos); oráculos 0 débiles; trazabilidad 022 CUMPLE. Cupo Bogotá, pendientes derivados, operadores sin identidad en BD, retención 12 m constante, olvido recursivo, update nunca inserta: CUMPLE. 0054/0058 y embedding TEXT aceptables. PG real NO corrió (pendiente). 201/NOT_ANALYZED y 400 NOTICE-OUTDATED son rutas T3312 (F2, aún no). CUMPLE CON ESCALADA (solo BAJA/INFO). Tareas siguen [ ]. Acta: claude/acta-022-F1-datos-oracle.md.
+
+## 2026-12-08 T3318 oracle F1
+Gates tsc/vitest dirigido (563 pass)/oracles/traceability/notice en verde. Veredicto CUMPLE CON ESCALADA (mapeo PLATFORM_ADMIN y textos PROPUESTA a Neo; mine esta en contrato 0.1.0). Acta claude/acta-022-T3318-oracle.md. Sin [x].
+
+## 2026-12-08 oracle — auditoria PULIDO UX/UI (#27/#34) y LIMPIEZA sugerencias (0.3.0)
+HEAD 22a667f; tsc 0; vitest dirigido 186 pass/8 omitidas (PG); oraculos 0 debiles; trazabilidad 022 CUMPLE; verify:notice rc 0; compile 022 rc 0. Veredicto CUMPLE (0 CRIT/ALTA/MEDIA; 4 BAJA, 4 INFO). Orden CSRF->404->403->422, frase, auditoria sin PII, borrado en 3 bases (PG por lectura), assistant-2/suggestions-2, legal 12 y 7.1, selector y embeddings NO VERIFICADO, contrato 0.3.0 igual a 0.1.0 verificados. E2E sugerencias 7/7 x3: intermitencia no reproducible, sin riesgo de producto. Acta: claude/acta-022-pulido-limpieza-oracle.md
+
+## 2026-12-08 oracle — T3334 F2 clasificador (db72898)
+tsc 0; vitest 17 pass; oraculos 0 debiles; trazabilidad 022 CUMPLE; notice ok. CUMPLE (0 CRIT/ALTA/MEDIA; 3 BAJA, 3 INFO). PG sin ejecutar; driver real no verificado. Acta claude/acta-022-T3334-oracle.md.
+
+## 2026-12-08 oracle — T3386 etapa 1 Bloque G (5d8e545, 6b3ec08)
+tsc 0; vitest dirigido 112 pass; oraculos 0 debiles; trazabilidad 022 CUMPLE; verify:notice rc 0. CUMPLE CON ESCALADA: 1 MEDIA (fixes M-1/B-1/B-2 de trinity sin commitear), 3 BAJA, 3 INFO. PG sin ejecutar; driver real no verificado. Acta claude/acta-022-T3386-oracle.md
+revalidacion 4421255: CUMPLE, H-G1 cerrado, gates verdes (tsc 0, 112 pass, oraculos, trazabilidad, notice).
+
+## 2026-12-08 oracle — entrega keymaker pulido (1,2,4,6,H,0.4.0), árbol sin commit
+tsc 0; vitest dirigido 29 archivos 512 pass/22 omitidos (PG); oráculos 0 débiles; trazabilidad 022 CUMPLE. CUMPLE CON ESCALADA: ALTA-1 (category en POST fuera de contrato 0.1.0 cerrado), MEDIA-1 (0.1.0 APPROVED editado; contradicción interna de 0.4.0 (g)), MEDIA-2 (sin commit, FotosSugerencias/), 3 BAJA/3 INFO. compile-contracts relajado correcto; INV-022-011 y token local sin fugas. Acta claude/acta-022-pulido-entrega-oracle.md
+
+## 2026-12-08 oracle — revalidacion corta 6 commits (13fbb15..0b00748)
+CUMPLE: ALTA-1 (category) y MEDIA-1 (publicDescription 0.1.0) cerradas; gates etapa 1 verdes (vitest dirigido 2034 pass/371 omitidos PG). Mezclas de tema BAJA/INFO. Acta claude/acta-022-pulido-revalidacion-oracle.md
+
+## 2026-12-09 — Revalidacion corta e96d39c^..a193160: CUMPLE
+- Global/seguridad/selector/privacidad verificados en disco; gates etapa 1 verdes; 2 BAJA documentales (ai-notice-retention l.90; comentarios us-central1). Acta: claude/acta-022-global-vertex-oracle.md.
+
+## 2026-12-09 revalidacion corta embeddings/defectos/422
+Veredicto CUMPLE; ver claude/acta-022-embeddings-oracle.md. Rojos previos confirmados en c4512ee^.
+
+## 2026-12-09 revalidacion 954481c/e568fd2
+CUMPLE CON ESCALADA: rechazo del modelo OK (echo/sobre intactos); ALTA-1 bloqueo Sugerencias sin consentimiento vs REQ-SUG22-005/D22-16. Acta: claude/acta-022-rechazo-consentimiento-oracle.md
+
+## 2026-12-09 oracle — Bloque I E1
+Veredicto CUMPLE (0 CRIT/ALTA/MEDIA; 3 BAJA; 5 INFO). Acta claude/acta-022-bloque-I-oracle.md. Sin commit.
+
+## 2026-12-09 oracle — revalidacion ai-consent 0.2.0 N/D
+CUMPLE (0 CRIT/ALTA/MEDIA; 1 BAJA; 3 INFO). tsc 0, oraculos 0 debiles, trazabilidad 022 CUMPLE, vitest dirigido 688 pass (t3111 falla por generated sin commit). Acta claude/acta-022-notice-limits-oracle.md. Sin commit.
+
+## 2026-12-09 revalidacion 5bf48aa + 2a/2b
+CUMPLE (2 BAJA, 3 INFO); gates etapa 1 verdes. Acta claude/acta-022-cupo-textos-oracle.md
+
+## 2026-12-09 oracle
+- Cierre cuatro commits 022: CUMPLE CON ESCALADA (MEDIA-1: texto casilla en ai-notice-unified.md APPROVED requiere ratificacion Neo). Gates etapa 1 verdes. Acta: claude/acta-022-cierre-cuatro-commits-oracle.md
+
+## 2026-12-09 oracle — Bloque A (e7d3b26 T3518/T3520 UI; 908287c T3801..T3803), etapa 1
+tsc 0; vitest dirigido 32 archivos, 493 pass/38 omitidos (PG), exit 0; oraculos 1153 archivos 0 debiles; trazabilidad 023 CUMPLE (20/154 IDs con codigo, informativo). e7d3b26 CUMPLE CON ESCALADA; 908287c CUMPLE.
+- MEDIA-1: Politica (privacy-content.ts:42-55, 265) dice correo obligatorio y fecha de nacimiento, pero NO dice correo unico ni dos correos con principal elegible (T3807 exige ambos); hash pin t3519:55 fija el texto incompleto. Politica/Terminos 0.2.0.
+- MEDIA-2: contratos 0.2.0 APPROVED estan sin commitear (M en working tree: auth-registration, error-catalog); los commits dependen de ellos. change_note aun dice "DRAFT/vuelve a DRAFT" (auth-registration l.16; error-catalog l.12).
+- BAJA: ERR-AUTH23-EMAIL-IN-USE declarado a mano en src/domain/auth/email-in-use.ts y web/api.ts:67-68 hasta compilar 023.
+- e2e 3 fallos: NO contrastados en worktree f63f426 (requiere node_modules+browsers+servidor; no es barato).
+
+## 2026-12-09 oracle — revalidacion corta 9c1f923 (MEDIA-1 /trinity T3805, BAJA-3, MEDIA-1 Politica)
+CUMPLE (0 CRIT/ALTA/MEDIA; 2 BAJA). Gates etapa 1: tsc 0; vitest dirigido 30 archivos 327 pass/24 omitidos (PG), exit 0; oraculos 1153 archivos 0 debiles; trazabilidad 023 CUMPLE. Sin test:gate, sin commit, sin [x].
+- MEDIA-1 /trinity: auth.routes.ts:23-31 limitador propio (EMAIL_PROBE_LIMIT app-config.ts:442, 30/15 min), solo el 409 ERR-AUTH23-EMAIL-IN-USE gasta cupo; 429 ERR-RATE-LIMITED con Retry-After probado (t3801 api). MEDIA-1 /oracle: privacy-content.ts:43 y :265 + t3519 (texto y sha256) cerrada para T3807.
+- BAJA-3: account-use-cases.ts:85-96 limpia verificacion solo si cambia (case-insensitive); clearEmailVerification en port, memoria, SQLite, PG con paridad (contract suite) y conteo PG 38.
+- BAJA-1: en 9c1f923 el alta con Google no usa el limitador (solo /api/auth/register); el working tree (app.ts, google-auth.routes.ts sin commit) ya lo comparte: verificar al commitear.
+- BAJA-2: segundo test t3801 se titula "30 altas validas" pero solo hace 3 altas + 5 409; no prueba el contrato de "alta valida no consume".
+
+## 2026-12-10 oracle — revalidacion corta 649992a (textos legales + scene-notice), etapa 1
+NO CUMPLE (1 MEDIA de regresion de test; el contenido ordenado por Neo SI cumple). Sin test:gate, sin commit, sin [x].
+- Orden Neo OK: privacy-content.ts:55 sin edad en /admin, plazos "14 dias" y "24 meses"; privacy-content.ts:265 sin edad en /admin; scene-notice.ts:88 y :102 clave operada por Tipi, no se pide clave propia; t3519 sha256 nuevo (:60) + aserciones (:37-38) pasan.
+- MEDIA-1: scene-notice.ts:53 cambia a "Google no usa tus imagenes para entrenar ... sin permiso previo"; t949-aviso-final-escena-006.spec.ts:85 exige /no (se )?(usan|utilizan) para entrenar/ y FALLA (1 test). Ni 649992a ni el keymaker corrieron esa suite (usa NOTICE_SECTIONS). Ajustar test o texto; ademas SCENE_NOTICE_VERSION='3' (domain/scene/notice.ts:9) sin bump pese a cambiar el texto del aviso (decision Neo/arquitecto si exige reconsentimiento).
+- Gates: tsc 0; vitest t3519,t1411,t1810,t1831,t2651 + 7 suites de scene-notice: 151 pass / 1 FAIL (t949); oraculos 1153 0 debiles; trazabilidad 023 CUMPLE.
+
+## 2026-12-10 oracle — validacion dbb874d, e8b6ee2, 61ea7b1, 7f8cc1d, 1e0f1a5 (contrato auth-registration 0.3.0), etapa 1
+CUMPLE los 5 commits (0 CRIT/ALTA/MEDIA nuevas; 1 MEDIA heredada abierta de scene-notice; 5 BAJA). Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido (t949,t3241,t3518,t3515,t3521,t3815,t3514,t3516,cuenta,registro) 29 archivos, 286 pass/24 omitidos (PG), 0 fallos (t949 ya verde); oraculos 1155 archivos 0 debiles; trazabilidad 023 CUMPLE (21/155).
+- Contrato 0.3.0 verificado: birth-date.ts rejectBirthDateAtSignup (422 uniforme sin reflejar valor), parseBirthDateChange (cuerpo exacto {birthDate}, null borra, >=18 y <=120), account-use-cases.ts:139-153 responde solo {birthDateSet}, audit-support.ts:52-56 retira birthDate en USER (previous y next), cloud-logging.ts:97 redacta birthdate; sin logs con la fecha. t3521 comprueba audit_log sin la fecha.
+- BAJA: t3521 usa contract:false (no valida contra OpenAPI 0.3.0) y el caso "menor" usa 2030 (futura), no una fecha de menor de 18; google-login.ts:39 aun lista 'birthDate' en el feedback de username; in-memory-unit-of-work.ts:308 comentario viejo ("solo la fija insert"); src/generated sin compilar 0.3.0 (cliente birth-date-api.ts usa cast).
+- Heredada MEDIA (ya a Neo): scene-notice.ts:53 afirma no-entrenamiento Vertex mientras privacy-content.ts:169 lo marca pendiente (H-RAMA-02); SCENE_NOTICE_VERSION '3' sin bump pese a cambio de texto. :102 Gemini cumple (todo pendiente, sin afirmar).
+- T3814 sin firma: T3815 se adelanto (Dep T3814 incumplida), aunque sus textos coinciden con el prototipo salvo hint y mensaje de menor.
+
+## 2026-12-10 oracle — validacion 5b25104 (T3815 birthDateSet, contrato auth-registration 0.4.0), etapa 1
+CUMPLE (0 CRIT/ALTA/MEDIA; 2 BAJA). Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido t3521,t3815,t3801,t3803,t3515,t3518 (7 archivos) 48 pass; oraculos 1155 0 debiles; trazabilidad 023 CUMPLE.
+- 0.4.0 OK: self-emails.ts:20 birthDateSet = birthDate !== undefined (solo booleano); viaja en sesion (auth-use-cases.ts:115,254), PATCH profile (account-use-cases.ts:99-100) y PUT primary-email (:130); /admin y publicos no usan selfEmailsOf; no-store en PATCH (account.routes.ts:23) y global autenticado (app.ts:126-130); auditoria USER sin birthDate (audit-support.ts:54); t3521 verifica audit_log sin fecha ni flag.
+- BAJA-1 (desviacion pedida): self-emails.ts:15 emite `emails` solo con Google o fecha guardada. NO contradice el texto: SelfEmailsDelta solo se referencia en la respuesta de PUT primary-email (yaml l.123); el `emails` de sesion/PATCH no esta modelado en paths. Pero el contrato (k, l.201) dice que birthDateSet "viaja en el perfil propio" y lo marca required: queda implicito que ausente = false. Recomendar nota en contrato o emitir siempre cuando compile-contracts incluya 023.
+- BAJA-2: AccountBirthDate.tsx:118 fabrica emails {primarySource LOCAL, local null, google null} en el estado cliente si no existia; inocuo (AccountPage.tsx:148 oculta EmailsBlock con google null) pero local:null no refleja el correo real.
+
+## 2026-12-10 oracle — validacion 926f6be..3ec3bb1 (T3817..T3821, tooling v45 + emails siempre), etapa 1
+CUMPLE global (0 CRIT/ALTA; 1 MEDIA divergencia catalogo; 2 BAJA). Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido (t3521,t3815,t3801,t3803,t3514,t3516,codegen-drift,t3263,presentation-architecture,openapi-conformance,cuenta,registro) 30 archivos, 289 pass/24 omitidos, 0 fallos; oraculos 1155 0 debiles; trazabilidad 023 CUMPLE.
+- T3817 CUMPLE: compile-contracts --feature 023 re-ejecutado, idempotente (git status src/generated limpio); solo v45/ en el rango (10 archivos); src/generated/api sin diff; v31..v44 intactos.
+- T3818 (parcial, declarado) CUMPLE: email-in-use.ts:13 toma type/title/status del catalogo v45; instanceof EmailInUseError en auth.routes.ts, google-auth.routes.ts:116, account.routes.ts:33. Quedan EMAIL_IN_USE_MESSAGE (email-in-use.ts:16, api.ts:78) literales por la divergencia.
+- T3819 CUMPLE: selfEmailsOf devuelve siempre SelfEmails; toSessionView/updateProfile/setPrimaryEmail sin rama undefined; openapi-contract.ts valida emails contra SelfEmailsDelta.
+- T3820 CUMPLE: sin `as unknown as` en birth-date-api.ts/self-emails.ts; cliente v45 con CSRF. T3821 CUMPLE: t3521:61-62,71 exige birthDateSet booleano presente.
+- MEDIA-1 divergencia catalogo firmado 0.2.0: detailTemplate sin tilde (v45 error-codes.ts:445) e invariantRef REQ-AUT23-009 (:442) vs email-in-use.ts:16,23 (tilde, INV-023-010). Ningun gate la detecta (ProblemDetails solo valida forma; no hay prueba que compare detail/invariantRef con ERROR_CATALOG v45). Decision architect/Neo.
+- BAJA-1 birth-date-api.ts:15 conserva cast estrecho `as {emails?: Partial<SelfEmailsDelta>}` (no unknown; defensivo). BAJA-2 T3818 deja duplicado EMAIL_IN_USE_MESSAGE (dominio y web).
+
+## 2026-12-10 oracle — validacion 393a3aa..09dae54 (T3818 sobre catalogo v45 0.2.1, T3822), etapa 1
+CUMPLE (0 CRIT/ALTA/MEDIA; 1 INFO). MEDIA-1 de catalogo (0.2.0) RESUELTA por 0.2.1 APPROVED (T3823). Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido (t3818,t3801,t3803,t3815,t3521,codegen-drift,t3263,presentation-architecture,openapi-conformance,cuenta,registro) 30 archivos pass/1 omitido, 283 pass/24 omitidos (PG), 0 fallos; oraculos 1156 0 debiles; trazabilidad 023 CUMPLE.
+- (1) v45 error-codes.ts:441-446 = catalogo 0.2.1 (tilde, invariantRef/requirementRef INV-023-010, cabecera v0.2.1). (2) email-in-use.ts:15,21,22,34 y api.ts:78 leen ENTRY/ERROR_CATALOG_V45 (detailTemplate, invariantRef, title, status, type); sin literal de texto duplicado en src (solo code literal y comentarios).
+- (3) t3818 compara en registro y vinculacion Google status/code/title/type/detail/invariantRef/field contra ENTRY (invariantRef fijado 'INV-023-010', coincide). (4) compile-contracts.sh: solo comentario + version leida de cat23['x-sdd-metadata'].version; fusion y codigos intactos. (5) src/generated/api sin diff; solo v45/error-codes.ts cambia en generated; v31..v44 intactos.
+- INFO: 09dae54 incluye bitacoras de otros roles (claude/log-keymaker.md, registro) - no es hallazgo de codigo. T3818/T3822 siguen sin [x] (Morpheus/Neo).
+
+## 2026-12-10 oracle — validacion ff3bd40, 050edf0, 605c611 (T3532 firma, T3533, T3534 parcial), etapa 1
+CUMPLE los 3 (0 CRIT/ALTA/MEDIA; 2 BAJA; 1 INFO). Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido (t3533,t1258,t3271,ai-parameters-022,t3437,ai-account-retention-022,t3263,codegen-drift,t3519) 10 archivos 166 pass 0 fallos; oraculos 1157 0 debiles; pureza 0; trazabilidad 023 CUMPLE.
+- ff3bd40: solo estado DRAFT->APPROVED en 2 yaml (x-sdd-status, metadata, approval Neo T3532), README y tasks (T3531/T3532 [x] con firma de Neo); sin cambio de contenido normativo ni en src/generated.
+- 050edf0: ai-limits.ts:13-15 defecto 200 y rango 0..100000; admin-parameter-catalog.ts:183-189 INTEGER canonico, writable, defecto 200; claves al final (AI_MONTHLY_ADMIN_KEYS tras historial, 29 claves); ai-parameters.ts:93 ilegible = 200; pines t1258 ORDER, t3271, ai-parameters-022, t3437 actualizados; t3533 verifica ultimo del listado, 0 y 100000 validos, invalidos 422 sin escribir.
+- 605c611: ai-limits.ts:28 AI_USAGE_RETENTION_DAYS=62; ai-maintenance.ts:26 cutoff=hoy-62 (un mes civil <=31 d queda dentro, y el anterior tambien); privacy-content.ts:290 "por dia y por mes ... se borra a los 62 dias"; linea 294 (re-aceptacion) sin cambio; fixture privacy-baseline.html y t3519 alineados. src/generated y contratos firmados sin diff.
+- BAJA-1: sin prueba explicita de que la purga conserva el dia 1 del mes en curso (ai-account-retention-022 prueba solo borde 62/63 dias). BAJA-2: monthlyQuota (ai-parameters.ts:93) aun sin consumidor (T3534 resto pendiente, declarado). INFO: trailer de commits dice Claude Haiku 5.5.
+
+## 2026-12-10 oracle — validacion e9c8106, db62ac7, b5275b6 (T3534 resto, T3535, T3536 parcial), etapa 1
+e9c8106 CUMPLE; db62ac7 NO CUMPLE (1 MEDIA: estado D del prototipo); b5275b6 CUMPLE (parcial, sin Escena). 0 CRIT/ALTA. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido (t3534,t3271,t1258,t1269,t3437,t3270*,t3279,ai-parameters-022,t3533) 14 archivos 238 pass 0 fallos; oraculos 1158 0 debiles; pureza 0; trazabilidad 023 CUMPLE.
+- e9c8106: ai-assistant-use-cases.ts:236 tope global, :237 mensual (return 'MONTHLY' sin consumir), :238 diario; AiMonthlyQuotaExceededError con DomainError v45 (texto catalogo "Alcanzaste tu cupo mensual del Asistente IA.", t3534:48); proveedor no se llama (el 429 sale antes de :248); fallo proveedor libera diario (derivado: el mensual es SUM de dias CALL, no hay contador aparte). Estado :111-112 monthlyQuota/monthlyRemaining. Mes = clock.todayIsoDate (APP_TIMEZONE Bogota, system-clock.adapter.ts:38), sin Date.
+- db62ac7: assistant-api.ts:70 falla cerrado si faltan monthly*; availabilityRows cubre estados A, B, C; estado D NO.
+- b5275b6: ai-parameters-view.ts AI_GROUPS Interruptor (AiParametersPanel.tsx:146) / Plataforma / mes / dia; claves sin renombrar; t1269:209 y t1258 ORDER a 29.
+- MEDIA-1 (db62ac7) estado D del prototipo firmado (aviso de plataforma bajo las filas, "Solo el aviso que ya existe por globalCapReached") no implementado: globalCapReached se parsea (assistant-api.ts:67,78) pero ningun componente/vista de src/presentation lo usa; el aviso "ya existe" no existe. AssistantChat.tsx:~338 solo pinta las dos filas.
+- BAJA-1 concurrencia mensual PostgreSQL: chequeo SELECT SUM sin bloqueo (postgres-ai-repositories.ts:35-38, usado en ai-assistant-use-cases.ts:237) y el consume diario (:239, postgres :19) no cubre el mes; dos preguntas simultaneas con mensual=N-1 pueden pasar ambas (sobrepaso maximo = concurrencia, acotado por el diario). Sin FOR UPDATE/advisory lock.
+- BAJA-2 orden: ai-assistant-use-cases.ts:234-235 (tope de rechazos y USD) se evaluan antes del global/mensual; con rechazos agotados se responde diario antes que mensual. Compatible en la practica, no es el orden literal del contrato.
+
+## 2026-12-10 oracle — revalidacion corta 4f844e8 (estado D) y 8c55d88 (tarjeta de Escena), etapa 1
+4f844e8 CUMPLE (MEDIA-1 de db62ac7 RESUELTA); 8c55d88 CUMPLE. 0 CRIT/ALTA/MEDIA; 1 BAJA; 1 INFO. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido (t3270-chat/vista, t2415, t2442 x2, t2445 x2, t2455-correccion, t2461, t3271, t1258, t3533, t3534) 14 archivos 265 pass 0 fallos; oraculos 1158 0 debiles; pureza 0; trazabilidad 023 CUMPLE.
+- 4f844e8: assistant-view.ts:67 GLOBAL_CAP_NOTICE = texto del prototipo cupos-limites.html (identico); sin cifras. AssistantChat.tsx:353 lo pinta dentro del bloque «Tu disponibilidad», tras las filas; :538 alimenta globalCapReached===true desde status (assistant-api.ts:78). Prueba t3270-chat:119-124 fija orden bajo el titulo, ausencia de cifras globales y ausencia con false.
+- 8c55d88: scene-limits-view.ts LIMIT_BLOCKS Plataforma(techo, global_quota_max) / Por persona / Costos(2 costos) / Antiabuso / Escena; claves scene.* intactas, solo rotulos LIMIT_NAME y LIMIT_PERIOD_LEGEND; sin cupo diario de plataforma. Rotulos coinciden con prototipo. blockSummary 'costs' nuevo (mueve la cola de costos del resumen de budget).
+- Tests unit y e2e editados solo por texto/rotulos y conteo 4->5; e2e pulido-017 (t2418, t2455, t2472) NO ejecutadas (necesitan servidor): quedan sin correr.
+- BAJA-1: nombres de tests aun dicen «Generaciones por usuario» (t2442-bloque-i-parametros-017 titulo del caso [3]); cosmetico. INFO: trailer de commits dice Claude Haiku 5.5.
+
+## 2026-12-10 oracle — validacion e6e9fe4 (firma T3824) y fc75d30 (compile 023 con 0.5.1 y 1.14.0), etapa 1
+e6e9fe4 CUMPLE; fc75d30 CUMPLE. 0 CRIT/ALTA/MEDIA; 1 BAJA. Sin test:gate, sin commit, sin [x] propio, sin tocar src/generated.
+- Gates: tsc 0; vitest dirigido 16 archivos 216 pass 0 fallos; oraculos 1159 0 debiles; pureza 0; trazabilidad 023 CUMPLE.
+- (1) compile --feature 023 re-ejecutado: `git status src/generated` limpio (determinista); (2) diff src/generated/api vacio, el diff de fc75d30 en src/generated toca solo v45; (3) unico cambio v45/api/openapi-types.ts (+181/-1; el -1 es el @implements de auth, ampliado): rutas /assistant/status, /admin/ai/quota/reset, /admin/suggestions/quota/reset y esquemas AssistantStatusDelta, ConfirmBody, AdminParameterKeyDelta="ai.owner.monthly_quota"; (4) FILES23 (compile-contracts.sh:2354) = auth-registration (0.4.0 en archivo 0.1.0), ai-assistant-0.5.1, admin-parameters-1.14.0; 0.5.0 y ai-assistant.openapi (0.1.0) no entran en v45; (5) TODO retirados correctos: ai-assistant-use-cases.ts AssistantStatus = componentsV45 AssistantStatusDelta; assistant-api.ts AssistantStatusData = Omit<AssistantStatusDelta,'limits'> (limits ensanchado a number, justificado: constantes 500/512/6).
+- e6e9fe4: tasks.md T3824 [x] con "Firmado por Neo 2026-12-10" y x-sdd-status APPROVED con approval de Neo en el YAML; coherente con el pedido de Neo, no lo audito como firma de agente.
+- BAJA-1 src/presentation/admin/parameters-api.ts:8 PARAMETER_KEYS conserva TODO(T3534 compile) y la lista local (incl. 'ai.owner.monthly_quota'); AdminParameterKeyDelta de v45 es solo el delta (1 clave), no el catalogo completo, asi que no puede reemplazar la lista; riesgo drift menor. No bloquea el cierre; resolver al reformular el TODO o derivar en una tarea posterior.
+
+## 2026-12-10 oracle — validacion 4a6fe9f (datos T3573/T3574/T3586/T3809) y bcef8a0 (API+UI T3575-T3578, T3580; T3579 parcial), etapa 1
+4a6fe9f CUMPLE CON HALLAZGOS (BAJA/INFO); bcef8a0 CUMPLE CON HALLAZGOS (1 ALTA = T3579 sin cambio forzado, 3 MEDIA). 0 CRIT. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido (t3573,t3575,t3578,t3580,t3519,t1846,t1841,t2078,t2667,t2538,schema-parity,account-deletion) 15 archivos 216 pass 1 skip 0 fallos; oraculos 1163 0 debiles; pureza 0; trazabilidad 023 CUMPLE (23/156 trazados en codigo, informativo). PostgreSQL (0059, repos) sin verificar en vivo: pendiente, no fallo.
+- ALTA-1 T3579 sin cambio forzado (admin-users-use-cases.ts:~268); MEDIA-1 userRef fuera de AdminUserSummary (contrato additionalProperties:false) y sin indicador de bloqueada (prototipo usuarios.html:111); MEDIA-2 403 de rol ERR-ADM11-ROLE-NOT-AUTHORIZED vs ERR-ACC-FORBIDDEN y 409 desbloqueo con ERR-ADM11-INVALID-TRANSITION; MEDIA-3 T3577 SCENES sin prueba y no-op silencioso si sceneQuotaKey indefinido, SUGGESTIONS solo con contador. BAJA: removed_at vs deleted_at (data-model.md:21,23). INFO: Co-Authored-By Sonnet 5.5.
+
+## 2026-12-10 oracle — revalidacion corta d914ef7 (removed_at) y 828ab84 (limite 429, SCENES explicito, purga), etapa 1
+d914ef7 CUMPLE; 828ab84 CUMPLE (MEDIA-4 RESUELTA). 0 CRIT/ALTA/MEDIA; 1 BAJA. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido 18 archivos 224 pass 9 skip 0 fallos; oraculos 1164 0 debiles; pureza 0; trazabilidad 023 CUMPLE; grep deleted_at en specs/023 = 0. Pruebas t3589 fuertes (SCENES 2 filas->0 y la ajena intacta; sin clave 500 + 0 auditorias; SUGGESTIONS 2->0->1; 429 + Retry-After en 4 acciones, cubo por accion). BAJA-1: el console.error de purga (user-existence-trace-maintenance.ts:13-15) no tiene prueba; solo error.name, sin PII.
+
+## 2026-12-10 oracle — revalidacion corta a552b70 (locked) y cee4c60 (Politica 10), etapa 1
+a552b70 CUMPLE CON HALLAZGO (1 BAJA); cee4c60 CUMPLE (1 INFO). 0 CRIT/ALTA/MEDIA. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido 6 archivos 59 pass 0 fallos; oraculos 1164 0 debiles; pureza 0; trazabilidad 023 CUMPLE. locked boolean solo ACTIVE via isLockedOut (admin-users-use-cases.ts:132, igual que :262), listado y detalle; 409 ERR-ADM11-INVALID-TRANSITION. Fixture legal-013: diff = solo las 2 frases de 10. BAJA: t3580 solo ajusta fixture locked:false, ningun test asevera boton Desbloquear oculto/visible. INFO: PITR 6 h (rama sin verificar) vs "14 dias" del texto; spec D23-05 no cita copias.
+
+## 2026-12-10 oracle — validacion 05f0e76 (T3579 clave temporal + step-up reset_password), etapa 1
+05f0e76 CUMPLE. 0 CRIT/ALTA/MEDIA; 0 BAJA; 2 INFO. Sin test:gate, sin commit, sin [x]. Contratos 0.5.0/0.4.1/0.1.2 APPROVED cotejados.
+- Gates: tsc 0; vitest dirigido 3 archivos 36 pass 0 fallos (t3579 13); oraculos 1165 0 debiles; pureza 0; trazabilidad 023 CUMPLE. PG 0060 no ejecutada en vivo (pendiente, no fallo); SQLite 0064 y PG 0060 aditivas, SMALLINT/INTEGER con CHECK 0/1.
+- Guarda: auth-use-cases.ts AuthenticateRequestUseCase (403 si restriccion XOR REQUIRE; 401 si vencida); todas las rutas pasan por ella (requireSession DENY por omision, notifications sin opcion = DENY); admin usa sesion propia. INFO-1 sin prueba directa de que la clave nueva no queda en auditoria (recordAudit solo guarda hash de estado). INFO-2 el no-quemado de un grant ajeno se prueba en sentido reset->deactivate (t3579:68), no deactivate->reset.
+
+## 2026-12-10 oracle — validacion c5f022d (compilador REEMPLAZA + v45), 7b94724 (pantalla clave temporal T3579), 0b9e1c3 (bitacora), etapa 1
+c5f022d CUMPLE (relajamiento aceptable, endurecer); 7b94724 CUMPLE CON HALLAZGOS (BAJA); 0b9e1c3 CUMPLE. 0 CRIT/ALTA/MEDIA. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido 3 archivos 30 pass 0 fallos; oraculos 1167 0 debiles; pureza 0; trazabilidad 023 CUMPLE. compile --feature 023 re-ejecutado: git status src/generated limpio (determinista), diff src/generated/api vacio.
+- BAJA-1 compile-contracts.sh:2405 relajamiento /admin/ 4xx acepta descripcion vacia; BAJA-2 copy «Tipi» vs «ARGOS» del prototipo (guarda t2618-base-global-019:93); BAJA-3 422 SAME heuristico; INFO clearedSession no limpia passwordChangeRequired.
+
+## 2026-12-10 oracle — revalidacion 7e91e43 (Politica caducidad clave temporal) y c07e4ae (retireExpiredTemporaryPassword), etapa 1
+7e91e43 CUMPLE; c07e4ae CUMPLE CON HALLAZGO (1 BAJA, 1 INFO). 0 CRIT/ALTA/MEDIA. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest dirigido 3 archivos 21 pass 0 fallos (t2651* no existe); oraculos 1168 0 debiles; pureza 0; trazabilidad 023 CUMPLE. Fixture legal-013: diff = solo la frase nueva; huella t3519 actualizada. Frase = D23-10 enmendada (24 h, cambio obligatorio).
+- Cambio de acceso seguro: login local 401 (hasPassword + hasher no parsea centinela, auth-use-cases.ts:194); sin ruta de reactivacion (ChangePassword exige verify, link exige hasPassword, admin reset da ERR-USR23-GOOGLE-ONLY admin-users-use-cases.ts:284); BAJA: sesion restringida previa pasa a normal al limpiar la marca (google-auth-use-cases.ts:153).
+
+## 2026-12-10 oracle — revalidacion corta bb27d98 (revoca sesiones restringidas previas en login Google con marca vencida), etapa 1
+bb27d98 CUMPLE. 0 hallazgos. Cierra la BAJA de c07e4ae. Sin test:gate, sin commit, sin [x].
+- Gates: tsc 0; vitest t3579 4 pass 0 fallos; oraculos 1168 0 debiles; pureza 0; trazabilidad 023 CUMPLE. Revocacion google-auth-use-cases.ts:254 dentro de runInTransaction (:217), solo si sessionAccount !== account, por userId excluyendo el hash de la sesion Google; prueba (d) t3579:76-90 asevera revokedAt exacto, 401 de la previa y userId de la nueva.
+
+## 2026-12-10 oracle — revalidacion corta bcc01db (vaciado solo SUPER_ADMIN) y 6537586 (inventario T3607, solo docs), etapa 1
+CUMPLE, 0 hallazgos. SuggestionsCleanup solo con canSeeAdministrators(self) (SuggestionsPanel.tsx:462); self de AdminPortal (mismo origen que otras secciones); sin cambios en contratos/generated/servidor.
+- Gates: tsc 0; t3313 20 pass; oraculos 1168 0 debiles; pureza 0; trazabilidad 023 CUMPLE. Sin test:gate, commit ni [x].
+
+## 2026-12-10 oracle — validacion Bloque D (94c62fd T3615, ea51d7b T3616, 0df2ccc T3617, 69b8832 T3619, 5fb0eeb T3618 PARCIAL, 78b7f40 v45), etapa 1
+94c62fd/ea51d7b/69b8832/78b7f40 CUMPLE; 0df2ccc CUMPLE CON HALLAZGO (MEDIA: scene-quota/reset sigue OPERATIONS, admin-role-registry.ts:58); 5fb0eeb PARCIAL. Sin test:gate, commit ni [x].
+- Gates: tsc 0; vitest dirigido 9 archivos 71 pass 1 skip 1 fallo (t2538 password-reset 403, previo, ajeno a Bloque D); oraculos 1175 0 debiles; pureza 0; trazabilidad 023 CUMPLE. Cobro vet: consumeLinkTotal atomico (UPDATE count<max), rechazadas cuentan, 503 devuelve unidad.
+- T3618 falta: rotulos campo por campo y campos sin clave en contrato; reinicio de Escena queda en ruta existente (OPERATIONS, solo oculto en UI).
+
+## 2026-12-10 oracle — T3618 28c708b (etapa 1)
+- CUMPLE CON HALLAZGO: tsc/oracles/trazabilidad verdes; vitest 3127/3128; fallo governance-parameter-015 PREVIO (verificado en 5fb0eeb). UI de reinicio/bandeja solo SUPER_ADMIN. Veredicto en claude/veredicto-oracle-T3618-28c708b-2026-12-10.md.
+
+## 2026-12-10 oracle — T3618 5d5b4be (Parametros fila a fila, etapa 1)
+- CUMPLE CON HALLAZGO: 0 CRIT/ALTA/MEDIA, 1 BAJA (codigo muerto LIMIT_BLOCKS/LimitBlock/LimitCard/SceneLimitsPanel/AI_GROUPS), 2 INFO (pending_cap sin fila; 6 filas pendientes de enmienda 1.15.1). Sin test:gate, commit ni [x].
+- Gates: tsc 0; t3618 9/9 + t3313 + governance-parameter-015: 81 pass 0 fallos; oraculos 1176 0 debiles; trazabilidad 023 CUMPLE. `preload` aislado (undefined en produccion). Veredicto en claude/veredicto-oracle-T3618-5d5b4be-2026-12-10.md.
+
+## 2026-12-10 oracle — T3618 64b5b45 + a78672e (cableado 1.15.1 + codigo muerto, etapa 1)
+- CUMPLE CON HALLAZGO: 0 CRIT/ALTA, 2 MEDIA, 1 BAJA, 2 INFO. Catalogo igual al contrato 1.15.1 (7 claves, rangos, defectos, 39000/67000, respaldo daily_quota).
+- H-1 MEDIA (funcionalidad no entregada): contador personal del asistente por dia (ownerKey sin periodStartDay), no respeta ai.global_quota_period. H-2 MEDIA (funcionalidad no entregada): 6 claves de limite sin contador ni aplicacion en runtime. H-3 BAJA (contrato): scene-cost.ts sigue 45000/75000.
+- Gates: tsc 0; vitest 28 archivos/518 tests verdes; oraculos 0 debiles; trazabilidad 023 CUMPLE. Sin cambios en generated/tasks/package.json. Veredicto en claude/veredicto-oracle-T3618-64b5b45-a78672e-2026-12-10.md
+
+- 2026-12-10 oracle: revalidación corta T3618 pasos 3 y 7 (7e043a8, bd44fb0, 80a788e). Gates etapa 1 verdes (tsc 0, vitest dirigido unit 22/22, oráculos y trazabilidad CUMPLE; integration no corrida por orden de Neo).
+- Textos 0.2.4/0.5.2/1.15.2 (f) literales OK; /assistant/status acepta campos nuevos (sin esquema de respuesta); costo no cambió en estos commits.
+- Hallazgo MEDIA-1: globalCapReached ignora el tope global mensual (contrato 0.5.2) y no hay ventana que bloqueó para el aviso. 1 BAJA, 3 INFO. Veredicto FAIL: claude/veredicto-oracle-T3618-pasos-3-7-2026-12-10.md
+
+## 2026-12-10 — T3618 7629bf4 revalidacion corta
+- PASS: MEDIA-1 (globalCapWindow 0.5.3, MONTH gana) y BAJA-1 (aviso por ventana) cerradas; costos 45000/75000 y defecto 66 sin restos 39000/67000/74 en src/.
+- Gates etapa 1 verdes (tsc 0, vitest 16 specs/431, oraculos y trazabilidad CUMPLE). INFO: D-2 pendiente, 1.15.3 DRAFT, generated 0.5.1.
+- Veredicto: claude/veredicto-oracle-T3618-7629bf4-2026-12-10.md
+
+- 2026-12-10 oracle: T3618 20d3454+208e654 PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Migraciones 0066/0062 condicionales e idempotentes, listas coinciden, v45 coherente con 0.5.3/0.2.4, assistant-api.ts limpio. Gates etapa 1 verdes (tsc 0, 23 archivos vitest, oraculos, trazabilidad). Veredicto: claude/veredicto-oracle-T3618-20d3454-208e654-2026-12-10.md
+
+## 2026-12-10 — T3563 Bloque E (dcc8c2c+71d0213): FAIL por 1 MEDIA
+- Gates: tsc 0, oraculos y trazabilidad CUMPLE, vitest dirigido 146/147 (falla t2618-base-global-019:66).
+- M-1: hex #1F3D36/#C4552D sueltos en SceneBlock.tsx:81-88 (regresion de T3555); corregir con clases fill-/stroke- de token y revalidar t2618+t3561+t875+tsc.
+- Riesgo 404 en caliente = BAJA aceptable; e2e solo texto; T3559 y M-1 de sati OK. Veredicto: claude/veredicto-oracle-T3563-bloque-e-2026-12-10.md
+
+## 2026-12-10 — T3563 revalidación corta a1c5c55
+PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accent-soft existen; role img, aria-label y aria-hidden intactos. tsc 0, 48 tests verdes, oracles y trazabilidad CUMPLE. Sin push, sin [x].
+
+## 2026-12-10 oracle: revalidación corta 1609e53 Bloque E PASS
+- SceneBlock (estado vacío izq., sin img/descarga si falla, reinicio por src) y PetForm (solo layout) OK.
+- tsc, 14 specs/187 tests, oracles, trazabilidad 023 OK; 1 INFO.
+- Veredicto: claude/veredicto-oracle-bloque-e-1609e53-2026-12-10.md
+
+## 2026-12-10 oracle: revalidación 324c7d0 (PetForm 1 columna)
+- PASS: solo layout; tsc exit 0; t3561 17/17. 1 BAJA: ReviveConfirmation conserva sm:col-span-2 como hijo directo (crea columna implícita, ~24px). Veredicto: claude/veredicto-oracle-bloque-e-324c7d0-2026-12-10.md
+
+## 2026-12-11 oracle: T3638 Bloque F (362a759..c89c37d)
+- PASS con condiciones: 0 CRIT/ALTA, 2 MEDIA (código usa contratos DRAFT 0.1.2/1.15.5/1.8.1; .env local con EMAIL_DRIVER=resend), 3 BAJA, 3 INFO.
+- Gates etapa 1: tsc 0, vitest 30 archivos/433 OK, oracles CUMPLE, trazabilidad 023 CUMPLE. H-01, H-02, H-07, H-08, H-10, T-3 cubiertas sin regresión.
+- Veredicto: claude/veredicto-oracle-T3638-bloque-f-2026-12-11.md; sin [x] ni push.
+
+## 2026-12-11 oracle: revalidacion cierre Bloque F (2bb8019..1d722aa, 231bd77)
+- Gates etapa 1 OK (tsc, 19 specs 217 pasan, oracles, trazabilidad). 8 puntos de la orden de Neo cubiertos en codigo.
+- FAIL: A-1 ALTA workflow inyecta HMAC solo con Resend pero NODE_ENV=production exige ARGOS_INVITE_HMAC_SECRET (revision no arranca). M-1 MEDIA firmas APPROVED sin commit. Veredicto: claude/veredicto-oracle-cierre-bloque-f-2026-12-11.md
+
+## 2026-12-11 Revalidación A-1 (3bb3ac6)
+- A-1 resuelta: HMAC por latest_version, abort si no numérica, inyectado fuera del if de Resend; Resend opcional y junto; sin secretos; comentarios corregidos; coherente con invite-hmac-config.ts.
+- tsc OK; 21 specs/240 tests OK; traceability CUMPLE; verify-oracles FALLA: oráculo débil t3637 spec L17 (M-1 MEDIA).
+- Veredicto: claude/veredicto-oracle-A1-3bb3ac6-2026-12-11.md (FAIL por M-1).
+
+## 2026-12-11 oracle: Bloque G T3653..T3655 + b60c2b7 PASS
+- Gates etapa 1: tsc 0; vitest 15 archivos/237 OK (35 PG omitidos); oracles y trazabilidad 023 CUMPLE. PG real no ejecutado.
+- 0 CRIT/ALTA; 1 MEDIA documental (envoltorio {contacts} fuera de 0.1.1), 2 BAJA, 4 INFO. Excepcion h07 legitima.
+- Veredicto: claude/veredicto-oracle-bloque-g-2026-12-11.md
+
+## 2026-12-11 — Bloque G T3650..T3659 + T3656 (HEAD 4bb3e0e)
+- Gates etapa 1: tsc 0; vitest dirigido 15 archivos 195 passed/19 skipped (PG real); verify-oracles CUMPLE; traceability 023 CUMPLE.
+- Veredicto PASS con condiciones: 0 CRIT/ALTA, 2 MEDIA (contrato 0.2.0 con código DAILY-CAP/DRAFT residual y firmas sin commit; PG real no verificado), 3 BAJA, 5 INFO.
+- Acta: claude/veredicto-oracle-bloque-g-T3656-2026-12-11.md. Sin [x], sin push, sin cambios en src/tests.
+
+## 2026-12-11 oracle — revalidación R1/R2 (e42b7fe, fc4c5e7)
+- PASS: 0 CRIT/ALTA/MEDIA de código; CAS mata mutación; gates verdes. Acta: claude/veredicto-oracle-R1-R2-revalidacion-2026-12-11.md
+
+## 2026-12-11 — Revalidación corta S-R1-02 + Política §12 borrador (c0f3687, 6405690, cd4d88e)
+- PASS (0 CRIT/ALTA/MEDIA, 1 BAJA: aviso sin referencia a T3808; 2 INFO). Mutación (quitar deleteFailures) mata t3738 api; restaurado sin cambios. Gates tsc/vitest dirigido/oracles/traceability verdes. Acta: claude/veredicto-oracle-S-R1-02-politica-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3780 validación R3 (6a6e690, a77a609, 5e45760, 7af2234)
+- PASS (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO). Entrega tras commit con decorador withNotificationEmail/emitAfterResponse, orden de comprobaciones, reserva ON CONFLICT DO NOTHING, sin reintento, purga 45 d, GET sin escritura, PUT 422, correo mínimo sin datos del lector: conformes. Gates tsc/vitest dirigido 38+151/oracles/traceability 023 verdes. Falla preexistente ui-invitation-logs registrada fuera de R3. Acta: claude/veredicto-oracle-R3-T3780-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3781 validación R4 (5bb1bb3, ba5ca9d, 4bbf8ca, f04e0af, 8013ab4, f6f06ee)
+- PASS (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO). M-R4-01 (límite IP solo en fallo, 404 uniforme), B-R4-02 (bodyLimit 4096), B-R4-03 (aviso sin PII), webhook Svix, token con clave propia y _VERSION, exención CSRF mínima y supresión HMAC conformes. M-R4-02 condición de R5; H-R4-A/B y H-R4-C condiciones de rotación/despliegue.
+- Gates: tsc 0; vitest dirigido 6 archivos 69/69; oráculos CUMPLE; trazabilidad 023 CUMPLE. Sin contracts/generated tocados, sin claves. Acta: claude/veredicto-oracle-R4-T3781-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Revalidación corta _PREV / Política §9 §12 / fallos preexistentes (6a2f71b, 4254a13, 0ffb779, 7b7bca6, cec3660)
+- PASS (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). B-R4-ORA-01 (H-R4-A/B) cerrado en código: _PREV solo por entorno, versión distinta, clave >=32; verify acepta vigente y anterior; isSuppressed consulta ambas; firmado solo vigente.
+- Política §9:233 y §12:316 sin «no enviamos boletines», versión legal 0.2.0, aviso retirado en T3808; fallos preexistentes corregidos.
+- Gates: tsc 0; vitest dirigido 13 archivos 125/125; oráculos CUMPLE; trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-PREV-politica-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — R6 control operativo (T3783; b047cb2, 41572d8, 6c265cb)
+- Auditoría forense: catálogo 52 claves, modo efectivo, límites, UI, oráculos, generated y contracts. Todo conforme salvo un oráculo.
+- Hallazgo MEDIA R6-ORA-01: `tests/unit/t3618-claves-admin-parameters-1151-023.spec.ts:28` slice(-13,-6) debe ser (-21,-14); falla. INFO R6-ORA-02.
+- Gates: tsc 0; vitest dirigido 35/36 archivos (1 falla); oráculos CUMPLE; trazabilidad 023 CUMPLE; src/generated vacío.
+- Acta: claude/veredicto-oracle-R6-T3783-2026-12-11.md. BLOQUEADO a /keymaker (MAX_RETRY=1). Sin [x], sin push.
+- 2026-12-11 Revalidacion corta R6-T3783 sobre 531382f: PASS (R6-ORA-01 cerrada). tsc 0, vitest dirigido 24 archivos 269 verdes, oraculos y trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-R6-T3783-revalidacion-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — R5 otras acciones con correo (T3782; 3cf297d, cbcc256, 42769e5, 737ae70, 476ba54, 152c326)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA nuevas). Plantillas y mapa conformes con email-transactional-0.1.3; dedupe 016 + ventana W:; CARE_LINK_EXPIRING falla cerrado; Novedades: ALL, relectura de modo (M-01 cerrada), capReached por escaneo (M-04 cerrada), consent_at, MARKETING, RFC 8058.
+- Condiciones: M-05 ruta HTTP de Novedades sin montar (firma admin-novedades-notice 0.1.0 pendiente); M-02 y M-03 decisiones de Neo.
+- Gates: tsc 0; vitest dirigido 15 archivos 206 verdes/17 omitidos; oráculos CUMPLE; trazabilidad 023 CUMPLE. Contratos y generated intactos. Acta: claude/veredicto-oracle-R5-T3782-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — R5 ruta Novedades y dedupe (ef33198, dab96aa)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 2 INFO). Ruta conforme con admin-novedades-notice 0.1.0: SUPER_ONLY sin step-up, 400 confirm, 422 solo cuerpo, 503; M-02 día civil Bogotá y "Tipi" conformes; M-03 aceptado.
+- Desviación conocida DEV-R5-SYNC: ruta síncrona vs preferencia de Neo de segundo plano (contrato fija 200 con conteos).
+- Gates: tsc 0; vitest dirigido 7 archivos verdes; oráculos CUMPLE; trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-R5-ruta-dedupe-ef33198-dab96aa-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3774 infra y Manada->Tipi en terms.ts (4b75b3a, 1c8965a)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Secretos sin versión, accessor solo run, viewer solo deployer, deploy sin latest ni _PREV, HMAC fail-closed con Resend; versión legal 0.2.0 intacta; Asistente sin tocar.
+- INFO-1: PetsPage.tsx:560 «Sin Tipi asignada» a dejar en «asignado» cuando Neo suelte el archivo (no tocado).
+- Gates: tsc 0; vitest dirigido 17 archivos 136/136; oráculos y trazabilidad 023 CUMPLE; terraform fmt OK. Acta: claude/veredicto-oracle-T3774-terms-4b75b3a-1c8965a-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3784 compilacion v46 (3ed47af) y T3776 R1..R6 consolidados
+- T3784 PASS CON CONDICIONES: 21 OpenAPI APPROVED compilados, DRAFT fuera, v45 y api intactos, catalogo 0.2.1..0.2.6 cubierto. Desviaciones (a)(b)(c) aceptables; BAJA-1 estrechar 413. Riesgo: 19 src + 4 tests aun importan v45 (tarea separada).
+- T3776 PASS CON CONDICIONES: tsc 0; vitest dirigido 13 archivos 95 verdes; oraculos y trazabilidad 023 CUMPLE. Actas T3780..T3783 existen; T3778/T3779 solo cubiertas por la revalidacion R1/R2 (BAJA-2). Sin [x] ajenas. Pendientes T3774 [HUM] y T3775.
+- Acta: claude/veredicto-oracle-T3784-T3776-3ed47af-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3784 migración imports v45 -> v46 (dab1b7b)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Solo cambio de token V45->V46 en 23 archivos; problem-details aditivo (V45 conservado); DomainError idéntico; contracts, src/generated y v45 intactos; refs v45 restantes solo las 2 intencionales.
+- Gates: tsc 0; vitest dirigido 15 archivos 87 verdes/1 omitido; oráculos 1233 CUMPLE; trazabilidad 023 CUMPLE. Retiro manual T3784 pendiente (documentado).
+- Acta: claude/veredicto-oracle-T3784-migracion-dab1b7b-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3784 retiro de tipos manuales a alias v46 (461aa91)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Solo RETIRABLES de la lista 4caae5a (8 archivos src); N1..N12 intactos (FinderContactItem/View con H-T3784-A abierto); solo tipos con nombres exportados conservados; contracts, src/generated, PetsPage y archivos de Neo sin tocar.
+- Gates: tsc 0; vitest dirigido 12 archivos 118 verdes; oraculos 1233 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-T3784-retiro-461aa91-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3784 note omitido en listado finder-contacts (4a053e6)
+- PASS (0 CRIT/ALTA/MEDIA/BAJA, 2 INFO). Solo proyeccion del listado omite note null/vacio; ruta, dominio, repositorios, contracts y generated sin diff; commit sin archivos de Neo ni settings.json; registro con 1 linea propia.
+- Gates: tsc 0; vitest dirigido 4 archivos 45 verdes/17 omitidos; oraculos 1233 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-T3784-note-4a053e6-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3677 Bloque H carné digital (408bfd2..6384e96, 587f247, 0332115)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Un solo carné (cardSlot + onIssued, issuedSlot retirado), QR-1 y D-H-01..04, PNG por fillRect/toDataURL/atob sin toBlob, sin PDF, M-01 con tope 10 s y reintento de foto, nombre maxLength 50 en contrato y validadores (sin ruta admin/pets), B-01..B-04 corregidos.
+- Condiciones: M-02 (QR obsoleto) y M-04 (READER) son decisiones de Neo.
+- Gates: tsc 0; vitest dirigido 13 archivos 153 verdes; oráculos 1236 CUMPLE; trazabilidad 023 CUMPLE. contracts/generated/archivos de Neo sin diff. Acta: claude/veredicto-oracle-T3677-bloque-h-587f247-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — M-02/M-04 aviso carné con tarjeta desactivada (e534b6e, 0971f0c)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA, 3 INFO). Aviso solo OWNER (BAJA-1) y dependiente de statusReason en ventana de retención (BAJA-2); cardOffNote no toca el PNG; contracts/generated sin diff; sin archivos de Neo en el commit; READER excluido documentado y coherente con el código.
+- Gates: tsc 0; vitest dirigido 4 archivos 60 verdes; oraculos 1236 CUMPLE; trazabilidad 023 CUMPLE. [x] T3670..T3677: Neo debe confirmar autoría.
+- Acta: claude/veredicto-oracle-M02-M04-e534b6e-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Tres ajustes UX carné/edición (dd547e4, ccb777b, 0b8da9b)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA/BAJA, 3 INFO). Intro retirada, photoSlot en «Foto de perfil» (URL a la derecha, sin duplicado), pestaña «Carné» ?tab=carne tras QR con una sola instancia, visibilidad y QR-1/qrCardOff intactos; contracts/generated/archivos de Neo sin diff.
+- Gates: tsc 0; vitest dirigido 19 archivos 407 verdes + 4 fallos (t2618 x2, t3014 x2) que fallan IGUAL en dd547e4^ (worktree limpio): preexistentes del Bloque H; oraculos 1237 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-UX-dd547e4-ccb777b-0b8da9b-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Revalidación 8641e46 (t2618/t3014 en verde)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA cambio de apariencia StatusBubble a decidir por Neo, 2 INFO). cardCaps equivalente en `es`; excepción hex por ruta exacta; sin archivos de Neo/contracts/generated; roles y aria-live adecuados.
+- Gates: tsc 0; vitest dirigido 9 archivos 100 verdes; oráculos 1237 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-8641e46-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Bloque I foto del cuidador (d79c4b1, eebfc70, da6d1a6, 2860278, 3881e05)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 3 BAJA, 3 INFO). Orden de guardas del enlace, 404 uniforme apagado, purgeAfter min(90 d, fin de acceso) con recalculo, cuota 10 sin consumo en 409/413/415, saneo sin recompresion, clave care/ y paridad 0074/0078 conformes. BAJA: 415 por dimensiones (contrato mudo), sin prueba de limite por token/IP, PG real no corrido.
+- Gates: tsc 0; vitest dirigido 9 archivos 178 verdes (2 omitidos PG); oraculos 1241 CUMPLE; trazabilidad 023 CUMPLE. contracts/generated/privacy-content sin diff. ui-invitation-logs.security preexistente (Bloque H), no ejecutado.
+- Acta: claude/veredicto-oracle-T3693-T3697-bloque-i-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3700 cierre Bloque I foto del cuidador (d79c4b1..7e7c9e0, 44be073)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA H-ORC-FOT-01). ALTA-1, ALTA-2, MEDIA-1, B-3, B-4/BAJA-2 conformes; VIEW_ONLY purga también para el titular: intencional y coherente con x-sdd-derived (b) y REQ-FOT23-003. H-ORC-FOT-01: cascada de baja de hogar (cuenta y DeleteHouseholdUseCase) no acota fotos de cuidadores; BAJA, no bloquea, cerrar o aceptar antes de activar.
+- Abiertas de Neo: MEDIA-2, ALTA-3, textos _PENDING, BAJA-1. Flags apagadas. Condición de activación: PG real (0074, bumpDay, listObjectKeysByUser, enqueueObjectsOfPet).
+- Gates: tsc 0; vitest dirigido 16 archivos 301 verdes/9 omitidos; oráculos 1242 CUMPLE; trazabilidad 023 CUMPLE. Acta: claude/veredicto-oracle-T3700-bloque-i-cierre-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Revalidación corta cierre Bloque I (64648b5, 5c9bb3d, 5108443, 8579974)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA sin prueba de deshacer por enlace, 2 INFO). MEDIA-2 atómica sin huérfanos; H-ORC-FOT-01 cerrado (cobertura real en DeleteHouseholdUseCase; prueba de cascada de cuenta defensiva = INFO); textos de cuenta y titular conformes, texto al dueño cambió frente al borrador de /rama («su acceso» en vez del nombre).
+- Gates: tsc 0; vitest dirigido 27 archivos 479 verdes/59 omitidos; oráculos 1244 CUMPLE; trazabilidad 023 CUMPLE. privacy-content/contracts/generated sin diff; flags apagadas. Acta: claude/veredicto-oracle-cierre-bloque-i-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3717 Bloque J página pública de Novedades (efec0ee, 6761b6d, 508369c, 930fdb0, 2646ea2, 301282a)
+- PASS CON CONDICIONES (0 CRIT/ALTA, 1 MEDIA contenido 1.3.0: asistente y sugerencias nacen apagados; 3 BAJA, 3 INFO). Decisiones de Neo conformes; clave tipi.novedades.visto sin envío al servidor; 422 con código del contrato; contrato 0.1.0, pines, legal y generated sin diff; WIP de Neo fuera. Sin acta de /mifune T3716 en claude/.
+- Gates: tsc 0; vitest dirigido 21 archivos 214 verdes; oráculos 1249 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-T3717-bloque-j-2646ea2-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Revalidación corta lote de limpieza Bloque J (7051a6b, 21cf4a6, 873bfc2, 44b0751, 520c820)
+- PASS (0 CRIT/ALTA/MEDIA, 1 BAJA historial: 7051a6b no compila aislado, 1 INFO landmark nav). B-1..B-9 y H-ORC-NOV-04 conformes; server.ts sigue con NOVEDADES, null explícito en 5 harnesses, bloque admin solo con canSeeAdministrators; contrato/generated/privacy/package sin diff; WIP de Neo fuera.
+- Gates: tsc 0; vitest dirigido 26 archivos 244 verdes/4 omitidos; oráculos 1249 CUMPLE; trazabilidad 023 CUMPLE.
+- Acta: claude/veredicto-oracle-T3717-limpieza-7051a6b-520c820-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — T3734 Bloque K caché de «Deja tu sugerencia» (c01a269, 2858b0b, 62dcfbc, d0bf1fd)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 2 BAJA, 4 INFO). INV-023-008 conforme (solo memoria; prueba estática real); aislamiento y época conformes; fallo de refresco no vacía lo pintado. EDGE-023-013 flash previo al 404 = BAJA (corrección mínima: AppShell descarta caché al ver 404; toca AppShell); invalidate(userId) borra Mascotas = INFO aceptable.
+- WIP de Neo intacto (5 archivos), stash sin entradas nuevas, contratos/generated/package.json/privacy sin diff. Gates: tsc 0; vitest dirigido 6 archivos 91 verdes; oráculos 1250 CUMPLE; trazabilidad 023 CUMPLE. ui-invitation-logs.security preexistente, no ejecutado.
+- Acta: claude/veredicto-oracle-T3734-bloque-k-d0bf1fd-2026-12-11.md. Sin [x], sin push.
+
+## 2026-12-11 — Revalidación corta cierre trazabilidad (4ed13e5, 12c601e, 4acc055, 4959f20)
+- PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA, 1 BAJA anclas débiles REQ-INV23-030 y SC-023-006/007/008, 2 INFO). Copia de visibilidad idéntica al texto de Neo, sin tocar retención; exclusión NFR-023-001..004 acotada a 023; src/ y tests/ solo comentarios/títulos.
+- Gates: tsc 0; vitest dirigido + muestreo 10/58 verdes (125); oráculos 1250 CUMPLE; trazabilidad 023 estricta y normal CUMPLE (201/201); 022 CUMPLE. contracts/generated/package.json/privacy sin diff; WIP de Neo fuera de commits.
+- Acta: claude/veredicto-oracle-cierre-trazabilidad-4ed13e5-2026-12-11.md. Sin [x], sin push.
+- 2026-12-12 Oracle: auditoria perf fase 1 (5 commits, base 3bcf6c5) solo lectura -> PASS CON CONDICIONES; 1 MEDIA (lazy SessionUnverifiedPage sin ErrorBoundary), 1 DECISION_NEO (TTL 7 d). Acta: claude/veredicto-oracle-perf-fase1-2026-12-12.md. Sin gates, sin [x], sin push.
+- 2026-12-12 Oracle: regresiones paso 1 (worktree 023, 14 commits, 3bcf6c5..HEAD) -> PASS CON CONDICIONES; 1 MEDIA (paleta, /sati), 2 BAJA, 3 INFO. tsc 1 error preexistente PetsPage(669); vitest 31 archivos: 361 ok, 2 fallos = ítem 2b novedades; oráculos 0 débiles; trazab. 023 CUMPLE. Acta: claude/veredicto-oracle-regresiones-023-2026-12-12.md. Sin [x], sin push.
+- 2026-12-13 ORACLE: validación forense lote 023 (da6c61c..436b89d) = PASS CON CONDICIONES (BAJA/INFO); 24 specs verdes, tsc solo error previo, oracles+traceability CUMPLE. Ver claude/veredicto-oracle-lote-023-2026-12-13.md
+
+- 2026-12-13 [oracle] Lote manual 023 (68c84c0..0743734): PASS (0 CRIT/ALTA/MEDIA; BAJA H-3, INFO H-1,H-2,H-4). tsc, verify-oracles, trazabilidad 023 y 28 specs + t3694 verdes. Detalle en claude/veredicto-oracle-lote-manual-023-2026-12-13.md.
+- 2026-12-13 [oracle] Rango 0743734..HEAD: PASS CON CONDICIONES (0 CRIT/ALTA, 2 MEDIA M-1,M-2 texto 36 meses, 2 BAJA, t2536 preexistente). Detalle en claude/veredicto-oracle-0743734-HEAD-2026-12-13.md.
+- 2026-12-13 Oracle: etapa 2 cierre 023 (T3793) rango 7dd3c0e..a62f371 PASS CON CONDICIONES; test:gate 14576 pass/0 fail/738 skip (16:16-16:31). Ver claude/veredicto-oracle-etapa2-cierre-023-2026-12-13.md

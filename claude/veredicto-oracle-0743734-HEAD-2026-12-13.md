@@ -1,0 +1,26 @@
+# Veredicto Oracle 0743734..HEAD (2026-12-13) — PASS CON CONDICIONES
+Commits: d347a31, 4b45e6e, 2f1ecde, 836bf24, 16e34fe. Rama 023-invitaciones-carne-novedades. Solo lectura.
+
+## Gates
+tsc --noEmit rc=0; verify-oracles CUMPLE (1267 archivos, 0 debiles); verify-traceability 023 CUMPLE (201/204, pureza 0).
+Specs (pasaron/total): t3830 10/10; schema-parity 17 + 1 skip; sqlite-repositories 83/83; postgres-pool 9 + 1 skip; account-deletion unit 26/26; account-deletion api 14/14; t3573 6/6; t3575 11/11; t3578 8/8; t3835 8/8; t3810 8/8; t3836 7/7; t3803 5/5; t3811 4/4; t3580 15/15.
+t2536: 2 fallos / 19 pasan (21). PREEXISTENTE: las rutas fallidas (care-links.routes.ts, email-lists.routes.ts) no figuran en `git diff 0743734..HEAD`; el rango solo toca account.routes.ts y use-cases.ts en routes/. La ruta nueva /api/account/email/verification NO aparece en los fallos (lleva onRequest).
+
+## Por commit
+- d347a31 PASS. Relajo en scripts/compile-contracts.sh (cond. del guardia ERR-*) acotado a `route.startsWith('/admin/') || route === '/account/email/verification'` (igualdad exacta); contrato account-email-verification 0.1.0 x-sdd-status APPROVED (T3834) y admin-users 0.1.3 APPROVED (T3831). openapi-types.ts: solo ruta nueva + requestOwnEmailVerification, deletionReason, TEST_ACCOUNT y cabecera @implements (EDGE-023-031, REQ-AUT23-015, SC-023-015).
+- 4b45e6e PASS CON CONDICIONES (PG real sin validar). SQL: reserved_until = removed_at + 30 dias; CHECK del enum en deletion_reason; indice unico parcial WHERE removed_at IS NULL; DROP INDEX y CREATE UNIQUE INDEX en orden dentro de una sola transaccion del migrador; el indice original 0059/0063 es CREATE UNIQUE INDEX (no constraint), asi que DROP INDEX es valido. ON CONFLICT (username_key) WHERE removed_at IS NULL en sqlite, postgres; memory equivalente. isUsernameReserved(key, now) compara reserved_until > now en las tres. Purga sigue en purge_after (36 meses), reserva 30 dias < purga.
+- 2f1ecde PASS CON CONDICIONES (ver M-1). deletion_reason: enum cerrado + CHECK, validado contra DEACTIVATION_REASONS antes de persistir; AdminUserSummary expone solo el codigo; auditoria con metadata {reason} codigo, sin texto.
+- 836bf24 PASS. Sesion + CSRF via onRequest (401/403 verificados en t3835); cuerpo con propiedades -> 422; 202 uniforme con no-store; InvitationIpLimiter 10/h; cooldown 60 s con 429 y Retry-After (t3835); sin correo/verificado/sin envio/pausado -> null sin escribir ni enviar. password-reset-use-cases.ts no cambia en el rango (0 lineas); approvalBlockedByVerification (admin-registration-use-cases.ts) no cambia. MEDIA-2 sigue cerrada.
+- 16e34fe PASS CON CONDICIONES (B-1).
+
+## Hallazgos
+| ID | Sev | Archivo:linea | Detalle |
+| M-1 | MEDIA | src/presentation/admin/UsersPanel.tsx:510; src/presentation/admin/users-view.ts:63 | Texto visible al admin dice "reservado 36 meses"; la reserva ahora es 30 dias. Incoherente con 0.1.3 y el codigo. Comentarios obsoletos tambien en user-existence-trace-maintenance.ts:2, maintenance-use-cases.ts:791, domain/account/user-existence-trace.ts:3. |
+| M-2 | MEDIA (ya reportada por /rama, fuera del rango) | src/presentation/web/content/legal/privacy-content.ts:259 | Politica de privacidad promete reserva de 36 meses; debe decir 30 dias (la retencion del historial si es 36). No introducido por estos commits pero queda desalineado por ellos. |
+| B-1 | BAJA | src/presentation/web/components/AccountEmailVerification.tsx (apply, rama COOLDOWN) | En 429 con Retry-After <= 60 s se muestra VERIFICATION_SENT_MESSAGE ("Si el correo puede verificarse, te enviamos un enlace"). Es condicional y neutro, pero es texto de envio en un 429; el criterio pedia que no hubiera promesa. Sugerido: mensaje de espera sin mencionar envio. |
+| B-2 | BAJA | scripts/compile-contracts.sh (guardia) | El relajo cubre 401/403 genericos, pero la implementacion devuelve codigos ERR-* en ellos (t3835: ERR-AUTH-UNAUTHENTICATED, ERR-ACC-FORBIDDEN); la descripcion del contrato no los cita. Inocuo; alinear contrato en proxima enmienda. |
+| I-1 | INFO | tests/security/t2536 | 2 fallos PREEXISTENTES a 0743734 (POST /api/care-links/photo, /api/email/unsubscribe, /api/email/unsubscribe/validate -> 404 sin sesion; email-lists.routes.ts POST /api/email/unsubscribe y /api/email/webhooks/:provider sin onRequest en analisis estatico). No relacionados con el rango; requieren decision (ampliar PUBLIC_BY_DESIGN o corregir) antes del test:gate final. |
+| I-2 | INFO | migraciones 0077/0081 | Migraciones PG con casts y to_char no ejecutadas contra Postgres real (postgres-pool/schema-parity corren sin PG; 1 skip c/u). |
+
+## Riesgos PG real no validados
+1) to_char(removed_at::timestamptz + interval '30 days' AT TIME ZONE 'UTC', ...): depende de que removed_at TEXT sea ISO parseable en todas las filas; una fila mal formada abortaria la migracion (transaccion revierte, sin corrupcion). 2) Precedencia de AT TIME ZONE tras el cast: correcta en la expresion escrita, pero sin ejecucion real. 3) ON CONFLICT (...) WHERE removed_at IS NULL exige indice parcial inferible: coincide con el creado. 4) DROP INDEX bloquea escrituras en la tabla durante la transaccion (ventana minima, sin duplicados). Recomendado: ensayo en rama Neon/PG antes de produccion.

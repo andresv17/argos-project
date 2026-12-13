@@ -10,7 +10,7 @@
  *
  * Barra superior (020, T2739, AD-20-16, REQ-RSP20-007, Q20-03 = 1): `relative` (se mueve con la página) en móvil y `lg:sticky lg:top-3` desde 1024 px (T2741: a 768 la barra es compacta y estática); la insignia Beta (T2715) sigue junto al logo en la primera fila.
  *
- * @implements REQ-RSP20-007, REQ-BRA19-002, REQ-VIS19-003, REQ-NOT16-007, REQ-NOT16-008, REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003, EDGE-020-011, REQ-RSP20-001, REQ-RSP20-002, REQ-RSP20-003
+ * @implements REQ-RSP20-007, REQ-BRA19-002, REQ-VIS19-003, REQ-NOT16-007, REQ-NOT16-008, REQ-SOL16-001, REQ-SOL16-003, REQ-NAV14-002, REQ-NAV14-003, INV-NAV14-001, NFR-014-001, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI2-001, REQ-UI2-008, REQ-PRF11-001, REQ-TIP13-001, REQ-TIP13-002, REQ-NAV13-001, INV-TIP13-001, SC-013-003, EDGE-020-011, REQ-RSP20-001, REQ-RSP20-002, REQ-RSP20-003, REQ-UXP23-008
  */
 import { parseAvatarFocus, type AvatarFocusValue } from '../avatar-framing.ts';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
@@ -21,7 +21,7 @@ import { UserAvatar } from '../components/UserAvatar.tsx';
 import { Icon } from '../components/icons.tsx';
 import { createCoOwnershipApi, type CoOwnerInvitationView, type OwnerRequestItem } from '../co-ownership-api.ts';
 import { createUserAvatarApi } from '../user-avatar-api.ts';
-import { createSuggestionsApi } from '../suggestions-api.ts';
+import { createSuggestionsApi, SUGGESTIONS_DISABLED_CODE, SuggestionsApiError } from '../suggestions-api.ts';
 import { SUGGESTIONS_NAV_LABEL, SUGGESTIONS_ROUTE } from '../suggestions-view.ts';
 import { unwrap } from '../api.ts';
 import { useIdleNotice, WARNING_LEAD_MINUTES } from '../idle-notice.ts';
@@ -266,7 +266,10 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
   const [householdCount, setHouseholdCount] = useState(0);
   const [avatarVersion, setAvatarVersion] = useState<number | null>(null);
   const [avatarFocus, setAvatarFocus] = useState<AvatarFocusValue | null>(null);
-  const [suggestionsEnabled, setSuggestionsEnabled] = useState(false);
+  // T3559 (REQ-UXP23-008, EDGE-023-013): tres valores. `unknown` (aún no se sabe: la entrada no se pinta pero tampoco se da por apagada), `enabled` (200) y `disabled` (solo el 404 uniforme).
+  const [suggestionsState, setSuggestionsState] = useState<'unknown' | 'enabled' | 'disabled'>('unknown');
+  const suggestionsEnabled = suggestionsState === 'enabled';
+  const { pathname } = useLocation();
   const idleWarning = useIdleNotice(session.idleExpiresAt, session.lastActivityAt);
   const mainRef = useRef<HTMLElement>(null);
   const accountChanged = session.notice === 'identity-changed';
@@ -314,27 +317,33 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
       cancelled = true;
     };
   }, []);
-  // 022 (T3315): la entrada «Sugerencias» existe solo si `GET /api/suggestions/config` responde 200 (404 uniforme o cualquier fallo = oculta, sin error visible).
+  // 022 (T3315): la entrada «Sugerencias» existe solo si `GET /api/suggestions/config` responde 200. 023 (T3559): solo el 404 uniforme la da por apagada; cualquier otro fallo (401 transitorio, 5xx, red,
+  // respuesta no válida) conserva el último valor conocido y se reintenta al navegar mientras siga `unknown` (sin temporizadores ni caché: la caché de la pestaña es de T3730). Con el layout compartido
+  // de `App.tsx` este efecto corre una vez por sesión de portal, no en cada ruta.
   useEffect(() => {
+    if (suggestionsState !== 'unknown') return;
     let cancelled = false;
     createSuggestionsApi()
       .config()
       .then(() => {
-        if (!cancelled) setSuggestionsEnabled(true);
+        if (!cancelled) setSuggestionsState('enabled');
       })
-      .catch(() => {
-        if (!cancelled) setSuggestionsEnabled(false);
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        if (error instanceof SuggestionsApiError && error.code === SUGGESTIONS_DISABLED_CODE) setSuggestionsState('disabled');
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [suggestionsState, pathname]);
+  const pendingRequestsValue = useMemo(() => ({ count, householdCount, refresh }), [count, householdCount, refresh]);
+  const userAvatarValue = useMemo(() => ({ avatarVersion, avatarFocus, setAvatarVersion, setAvatarFocus }), [avatarVersion, avatarFocus]);
   const onLogout = (): void => {
     void session.logout().then(() => navigate('/login', { replace: true }));
   };
   return (
-    <PendingRequestsContext.Provider value={{ count, householdCount, refresh }}>
-      <UserAvatarContext.Provider value={{ avatarVersion, avatarFocus, setAvatarVersion, setAvatarFocus }}>
+    <PendingRequestsContext.Provider value={pendingRequestsValue}>
+      <UserAvatarContext.Provider value={userAvatarValue}>
       <div className="min-h-screen px-4 pb-4 pt-3 text-text-primary sm:px-6 sm:pb-6">
         {/* Marco L1 único (blueprint §2.5): blur solo desde 640 px y con soporte; en móvil, blanco 90 % sin backdrop-filter. */}
         <ShellHeader displayName={session.user?.displayName ?? ''} pendingRequests={count} householdCount={householdCount} avatarVersion={avatarVersion} avatarFocus={avatarFocus} suggestionsEnabled={suggestionsEnabled} onLogout={onLogout} />

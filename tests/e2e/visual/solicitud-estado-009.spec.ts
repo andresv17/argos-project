@@ -13,9 +13,11 @@ test('[SC-009-001][SC-009-002] registrarse lleva a «Tu solicitud está en revis
   await page.goto('/register');
   await page.getByLabel(/^Usuario/).fill(username);
   await page.getByLabel(/^Nombre visible/).fill('Pendiente Prueba');
+  await page.getByLabel(/^Correo/).fill(`${username}@example.test`);
   await page.getByLabel(/^Contraseña \(/).fill('Clave2026x!Ab');
   await page.getByLabel(/^Confirmar contraseña/).fill('Clave2026x!Ab');
   await page.getByLabel('Soy mayor de edad (18+)').check();
+  await page.getByLabel('Fecha de nacimiento').fill('1990-05-14');
   await page.getByLabel(/Acepto los Términos y Condiciones/).check();
   await page.getByRole('button', { name: 'Registrarme' }).click();
   await expect(page).toHaveURL(/\/solicitud-en-revision$/);

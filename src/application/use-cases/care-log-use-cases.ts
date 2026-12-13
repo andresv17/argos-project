@@ -13,6 +13,8 @@ import { isUniqueViolationOf } from './unique-violation.ts';
 import { CARE_LOG_UNIQUE_SQLITE_MESSAGE, type CareLogRecord, type CareRoutineRecord } from '../ports/care.port.ts';
 import { authorNameOf, type AfterAuthorization, decodeCareLogCursor, encodeCareLogCursor, forbidden, invalidField, petNotFound, presentEntry, requireCareContext, usernamesById } from './care-support.ts';
 import { notifyCareDone, notifyCareReverted } from './care-notifications.ts';
+import { purgePhotoOfRevertedAction } from './care-photo-revert.ts';
+import { purgeObjects } from './media-use-cases.ts';
 import { lockPet, type ApplicationDeps } from './use-case-support.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -125,8 +127,9 @@ export class CreateCareLogEntryUseCase {
 export class RevertCareLogEntryUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  execute(actorUserId: string, petId: string, entryId: string, input: Record<string, unknown> = {}, afterAuthorization?: AfterAuthorization): Promise<{ entry: Record<string, unknown> }> {
-    return this.deps.uow.runInTransaction(async (repositories) => {
+  async execute(actorUserId: string, petId: string, entryId: string, input: Record<string, unknown> = {}, afterAuthorization?: AfterAuthorization): Promise<{ entry: Record<string, unknown> }> {
+    const photoKeys: string[] = [];
+    const result = await this.deps.uow.runInTransaction(async (repositories) => {
       await lockPet(repositories, petId);
       const now = this.deps.clock.nowIsoTimestamp();
       const ctx = await requireCareContext(repositories, actorUserId, petId, now);
@@ -145,9 +148,12 @@ export class RevertCareLogEntryUseCase {
       assertCanRevert({ actor: { userId: actorUserId, titular: ctx.titular, level: ctx.access.level }, entry, now, reason });
       const next: CareLogRecord = { ...entry, revertedAt: now, revertedByUserId: actorUserId, revertReason: reason };
       await repositories.careLog.update(next);
+      photoKeys.push(...(await purgePhotoOfRevertedAction(repositories, entry.id, now))); // 023 I (MEDIA-2): deshacer purga la foto (fila + cola) en esta misma transaccion
       if (entry.status === 'DONE') await notifyCareReverted(this.deps, repositories, { petId, entry, actor: { userId: actorUserId }, now }); // 016 REQ-EMI16-003
       return respond(next);
     });
+    if (photoKeys.length > 0) await purgeObjects(this.deps, photoKeys);
+    return result;
   }
 }
 

@@ -26,8 +26,8 @@ describe('terraform/secret_manager.tf (T438)', () => {
     expect(c).toContain('audit-hmac-secret');
     // D9-30 (8) / T1316: 6.º secreto (argos-gemini-api-key), solo contenedor, sin google_secret_manager_secret_version.
     // Feature 012, Bloque D: 7.º secreto (argos-phone-hmac-key, PHONE_HMAC_KEY), con versión (ver el caso siguiente).
-    expect((c.match(/resource\s+"google_secret_manager_secret"\s+"/g) ?? []).length).toBe(9); // 017 AD-17-30: 9.º secreto (scene-quota-hmac-secret), solo contenedor
-    expect((c.match(/auto\s*\{\s*\}/g) ?? []).length).toBe(9);
+    expect((c.match(/resource\s+"google_secret_manager_secret"\s+"/g) ?? []).length).toBe(15); // 023 (cierre): añade invite_email_enc_key (cifrado del correo de invitaciones). 023 T3774: +3 contenedores (webhook, baja, supresion). 017 AD-17-30: 9.º secreto (scene-quota-hmac-secret), solo contenedor
+    expect((c.match(/auto\s*\{\s*\}/g) ?? []).length).toBe(15);
     // H-01: contenedor origin-verify; su versión es CONDICIONAL y viene de var.origin_verify_secret (ver el caso siguiente).
     expect(c).toMatch(/\$\{var\.project_prefix\}-origin-verify-secret/);
     expect(c).toMatch(/\$\{var\.project_prefix\}-phone-hmac-key/);

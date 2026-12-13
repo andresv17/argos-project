@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alt A · Rehecho · Novedades de Tipi (Bloque J, ADN Superdesign)</title><link rel="stylesheet" href="base.css"></head>
+<body data-theme="a" class="bg-slate-50 [background-image:none] font-sans text-text-midnight antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-panel focus:bg-white focus:px-4 focus:py-3 focus:ring-2 focus:ring-terracota">Saltar al contenido</a>
+<!-- Marco del prototipo (no es la aplicación) -->
+<div class="border-b border-hairline bg-white px-4 py-3"><p class="mx-auto max-w-4xl text-sm text-text-muted">Prototipo rehecho 2026-12-11 · alternativa A (familia midnight, acento terracota) · /novedades · solo tokens de tailwind.config.ts (ver cumplimiento-adn.md) · contenido de ejemplo · pendiente de revisión de Neo</p></div>
+<main id="main" class="mx-auto grid max-w-4xl gap-10 px-4 py-6 sm:px-6">
+
+<!-- ============ 1. Lista (NovedadesView route.kind = list) ============ -->
+<section aria-label="Vista 1: lista" class="grid gap-4">
+<p class="text-sm font-semibold text-text-muted">Vista 1 · Lista de versiones (<code>/novedades</code>)</p>
+<header class="sticky top-0 z-10 border-b border-slate-200 bg-white/80 px-6 py-4 backdrop-blur-md"><div class="mx-auto flex w-full max-w-4xl items-center gap-2"><img src="../../public/brand/tipi-logo-horizontal.svg" alt="Tipi" class="h-10 w-28 shrink-0"></div></header>
+<div class="mx-auto grid w-full max-w-3xl gap-4">
+ <a href="#" class="inline-flex min-h-11 w-fit items-center rounded-block font-semibold text-midnight underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">← Volver a Tipi</a>
+ <section data-testid="novedades-hero" class="relative isolate grid gap-2 overflow-hidden rounded-hero bg-midnight p-card text-white shadow-hero md:p-12">
+  <h1 class="font-display text-3xl tracking-tight text-white sm:text-4xl">Novedades de Tipi</h1>
+ </section>
+ <ul aria-label="Versiones publicadas" class="grid gap-4">
+  <li class="grid min-w-0 gap-3 rounded-panel border border-hairline bg-white p-card text-text-midnight shadow-glass ring-2 ring-terracota">
+   <p class="flex flex-wrap items-center gap-2 text-sm text-text-muted"><span class="inline-flex min-h-7 items-center rounded-full bg-midnight px-3 text-sm font-semibold text-white">Versión 1.4.0</span><span class="inline-flex min-h-7 items-center rounded-full bg-lime px-3 text-sm font-semibold text-midnight">Última versión</span><time datetime="2026-12-18">18 de diciembre de 2026</time></p>
+   <h2 class="font-display text-2xl leading-tight tracking-tight text-midnight [overflow-wrap:anywhere]">Invitaciones por correo y carné para compartir</h2>
+   <p class="text-base leading-relaxed text-text-midnight">Ahora puedes invitar a tu familia por correo y descargar el carné de tu mascota como imagen para guardarlo o compartirlo.</p>
+   <a href="#v" class="inline-flex min-h-11 w-fit items-center rounded-block font-semibold text-midnight underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">Leer más<span class="sr-only"> sobre la versión 1.4.0</span></a>
+  </li>
+  <li class="grid min-w-0 gap-3 rounded-panel border border-hairline bg-white p-card text-text-midnight shadow-glass">
+   <p class="flex flex-wrap items-center gap-2 text-sm text-text-muted"><span class="inline-flex min-h-7 items-center rounded-full bg-midnight px-3 text-sm font-semibold text-white">Versión 1.3.0</span><time datetime="2026-11-20">20 de noviembre de 2026</time></p>
+   <h2 class="font-display text-2xl leading-tight tracking-tight text-midnight [overflow-wrap:anywhere]">Pasa el relevo a quien cuida de tu mascota</h2>
+   <p class="text-base leading-relaxed text-text-midnight">Comparte un enlace temporal con el cuidador y mira qué hizo hoy: comida, paseo, medicinas.</p>
+   <a href="#v" class="inline-flex min-h-11 w-fit items-center rounded-block font-semibold text-midnight underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">Leer más<span class="sr-only"> sobre la versión 1.3.0</span></a>
+  </li>
+  <li class="grid min-w-0 gap-3 rounded-panel border border-hairline bg-white p-card text-text-midnight shadow-glass">
+   <p class="flex flex-wrap items-center gap-2 text-sm text-text-muted"><span class="inline-flex min-h-7 items-center rounded-full bg-midnight px-3 text-sm font-semibold text-white">Versión 1.2.0</span><time datetime="2026-10-09">9 de octubre de 2026</time></p>
+   <h2 class="font-display text-2xl leading-tight tracking-tight text-midnight [overflow-wrap:anywhere]">Recordatorios de vacunas más claros</h2>
+   <p class="text-base leading-relaxed text-text-midnight">Te avisamos con tiempo cuando se acerca una vacuna o un antiparasitario, y ves todo en una sola lista.</p>
+   <a href="#v" class="inline-flex min-h-11 w-fit items-center rounded-block font-semibold text-midnight underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">Leer más<span class="sr-only"> sobre la versión 1.2.0</span></a>
+  </li>
+ </ul>
+</div>
+</section>
+
+<!-- ============ 2. Versión abierta ============ -->
+<section id="v" aria-label="Vista 2: versión abierta" class="mx-auto grid w-full max-w-3xl gap-4">
+<p class="text-sm font-semibold text-text-muted">Vista 2 · Versión abierta (<code>/novedades/v1-4-0</code>)</p>
+ <section class="relative isolate grid gap-3 overflow-hidden rounded-hero bg-midnight p-card text-white shadow-hero md:p-12">
+  <p class="flex flex-wrap items-center gap-2 text-sm text-white/80"><span class="inline-flex min-h-7 items-center rounded-full bg-white px-3 text-sm font-semibold text-midnight">Versión 1.4.0</span><span class="inline-flex min-h-7 items-center rounded-full bg-lime px-3 text-sm font-semibold text-midnight">Última versión</span><time datetime="2026-12-18">18 de diciembre de 2026</time></p>
+  <h1 class="font-display text-3xl tracking-tight text-white sm:text-4xl [overflow-wrap:anywhere]">Invitaciones por correo y carné para compartir</h1>
+ </section>
+ <article class="grid gap-5 rounded-panel border border-hairline bg-white p-card text-text-midnight shadow-glass">
+  <p class="text-base leading-relaxed text-text-midnight">Ahora puedes invitar a tu familia por correo y descargar el carné de tu mascota como imagen para guardarlo o compartirlo.</p>
+  <section class="grid gap-2 rounded-block border border-hairline bg-slate-50 p-4"><h2 class="font-display text-xl tracking-tight text-midnight">Invitaciones por correo</h2>
+   <ul class="list-disc space-y-1.5 pl-6 text-base leading-relaxed text-text-midnight marker:text-terracota"><li>Invita a quien vive contigo desde Mi cuenta.</li><li>La invitación llega a su correo y puede aceptarla en un toque.</li></ul></section>
+  <section class="grid gap-2 rounded-block border border-hairline bg-slate-50 p-4"><h2 class="font-display text-xl tracking-tight text-midnight">Carné de tu mascota</h2>
+   <p class="text-base leading-relaxed text-text-midnight">Descarga una imagen con los datos básicos de tu mascota. No incluye tu teléfono ni tus datos.</p></section>
+  <nav aria-label="Otras versiones" class="grid gap-3 sm:grid-cols-2">
+   <a href="#" rel="prev" class="inline-flex min-h-12 items-center justify-center rounded-panel border border-midnight bg-white px-5 py-2 text-center text-base font-semibold text-midnight shadow-sm hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">← Versión anterior 1.3.0</a>
+   <a href="#" class="inline-flex min-h-12 items-center justify-center rounded-panel bg-midnight px-5 py-2 text-center text-base font-semibold text-white shadow-lg shadow-midnight/10 hover:bg-midnight/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 sm:col-span-1">Ver todas las novedades</a>
+  </nav>
+ </article>
+</section>
+
+<!-- ============ 3. Vacío y no encontrada ============ -->
+<section aria-label="Vistas 3 y 4: estados" class="mx-auto grid w-full max-w-3xl gap-4">
+<p class="text-sm font-semibold text-text-muted">Vista 3 · Sin novedades · Vista 4 · «No encontramos esa versión»</p>
+ <section class="grid gap-2 overflow-hidden rounded-hero bg-midnight p-card text-white shadow-hero md:p-12"><h1 class="font-display text-3xl tracking-tight text-white sm:text-4xl">Novedades de Tipi</h1></section>
+ <div class="grid gap-2 rounded-panel border border-hairline bg-white p-card text-center shadow-glass"><h2 class="font-display text-xl tracking-tight text-midnight">Todavía no hay novedades</h2><p class="text-base text-text-midnight">Cuando publiquemos algo nuevo, lo vas a ver aquí. Vuelve pronto.</p></div>
+ <div class="grid gap-3 rounded-panel border border-hairline bg-white p-card text-center shadow-glass"><h2 class="font-display text-2xl tracking-tight text-midnight">No encontramos esa versión</h2><p class="text-base text-text-midnight">Esa versión no existe o ya no está en la lista.</p>
+  <a href="#" class="mx-auto inline-flex min-h-12 w-full items-center justify-center rounded-panel bg-midnight px-5 py-2 text-center text-base font-semibold text-white shadow-lg shadow-midnight/10 hover:bg-midnight/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 sm:w-auto">Ver todas las novedades</a></div>
+</section>
+</main>
+</body></html>

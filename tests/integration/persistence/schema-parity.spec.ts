@@ -108,6 +108,30 @@ const SUGGESTIONS_PATH = new URL('../../../src/infrastructure/persistence/postgr
 const SUGGESTION_DESCRIPTION_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0055_suggestion_public_description.sql', import.meta.url);
 // 022 Bloque I (E1, T3435): la 0056 de Postgres equivale a la 0060 de SQLite (`ai_assistant_turns` con FK a la cuenta y a la mascota ON DELETE CASCADE; CHECK de `ai_consents.purpose` admite 'AI'; relleno AI/ai-1 de las cuentas existentes).
 const AI_TURNS_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0056_ai_assistant_turns.sql', import.meta.url);
+// 023 Bloque A (#169, T3515): la 0057 de Postgres equivale a la 0061 de SQLite (`users.birth_date`, TEXT anulable con CHECK de forma; sin relleno).
+const BIRTH_DATE_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0057_users_birth_date.sql', import.meta.url);
+// 023 A E1 (T3801/T3802/T3803): la 0058 de Postgres equivale a la 0062 de SQLite (correo unico, auth_identities.email, users.primary_email_source).
+const EMAIL_UNIQUE_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0058_email_unico_023.sql', import.meta.url);
+// 023 Bloque C (#164, T3573): la 0059 de Postgres equivale a la 0063 de SQLite (`user_existence_trace`, sin FK a users; username_key unico; relleno de cuentas ACTIVE).
+const USER_TRACE_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0059_user_existence_trace_023.sql', import.meta.url);
+// 023 Bloque C (#164, T3579): la 0060 de Postgres equivale a la 0064 de SQLite (`users.must_change_password` SMALLINT 0/1 y `temporary_password_issued_at`; aditiva, sin relleno).
+const EMAIL_INVITATIONS_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0063_email_invitations_023.sql', import.meta.url); // 023 F (T3626): 0063 de PG = 0067 de SQLite
+const OAUTH_INVITATION_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0064_oauth_flow_invitation_023.sql', import.meta.url); // 023 F (4B): 0064 de PG = 0068 de SQLite
+const EMAIL_VERIFICATION_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0065_email_verification_tokens_023.sql', import.meta.url); // 023 F (T3810): 0065 de PG = 0069 de SQLite
+const FINDER_CONTACTS_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0067_finder_contacts_023.sql', import.meta.url); // 023 G (T3653): 0067 de PG = 0071 de SQLite
+const NOTIFICATION_EMAIL_PREFS_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0070_notification_email_preferences_023.sql', import.meta.url); // 023 F R3 (T3752): 0070 de PG = 0074 de SQLite
+const NOTIFICATION_EMAIL_DISPATCH_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0071_notification_email_dispatch_023.sql', import.meta.url); // 023 F R3 (T3753): 0071 de PG = 0075 de SQLite
+const CARE_ACTION_PHOTOS_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0074_care_action_photos_023.sql', import.meta.url); // 023 I (T3693): 0074 de PG = 0078 de SQLite
+const EMAIL_SUBSCRIPTIONS_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0072_email_subscriptions_023.sql', import.meta.url); // 023 F R4 (T3761): 0072 de PG = 0076 de SQLite
+const CARE_ACTION_PHOTOS_NO_PURGE_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0075_care_action_photos_no_purge_023.sql', import.meta.url); // 023 I (0.2.0): 0075 de PG = 0079 de SQLite
+const EMAIL_INVITATIONS_CIPHERTEXT_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0076_email_invitations_ciphertext_023.sql', import.meta.url); // 023 F (D23-27): 0076 de PG = 0080 de SQLite
+const USER_TRACE_RESERVA_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0077_user_existence_trace_reserva_motivo_023.sql', import.meta.url); // 023 C (T3830/T3832): 0077 de PG = 0081 de SQLite
+const EMAIL_SUPPRESSIONS_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0073_email_suppressions_023.sql', import.meta.url); // 023 F R4 (T3761/T3763): 0073 de PG = 0077 de SQLite
+const PASSWORD_RESET_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0069_password_reset_tokens_023.sql', import.meta.url); // 023 F R1 (T3738): 0069 de PG = 0073 de SQLite
+const FINDER_DAILY_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0068_finder_contact_daily_023.sql', import.meta.url); // 023 G (T3656): 0068 de PG = 0072 de SQLite
+const EMAIL_HASH_VERSION_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0066_email_hash_version_023.sql', import.meta.url); // 023 F (C-4): 0066 de PG = 0070 de SQLite
+const VET_LINK_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0061_vet_link_total_023.sql', import.meta.url);
+const MUST_CHANGE_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0060_users_must_change_password_023.sql', import.meta.url);
 const INVITE_CHANNEL_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0046_household_invitations_invite_channel.sql', import.meta.url);
 const NOTIFICATIONS_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0043_notifications_016.sql', import.meta.url);
 const ADMIN_GOVERNANCE_SOLO_PATH = new URL('../../../src/infrastructure/persistence/postgres/migrations/0041_admin_governance_solo.sql', import.meta.url);
@@ -117,12 +141,12 @@ const ACCOUNT_STATUS_PATH = new URL('../../../src/infrastructure/persistence/pos
 /** Lista canónica independiente de ambos esquemas (data-model.md §2). */
 const CANONICAL_TABLES = [
   'about_content', 'admin_audit_entries', 'admin_credential_attempts', 'admin_credential_sessions', 'admin_credentials', 'admin_delegates', 'admin_identities', 'admin_notification_reads',
-  'admin_oauth_flow_states', 'admin_profiles', 'admin_sessions', 'ai_assistant_turns', 'ai_consents', 'ai_usage', 'audit_log', 'auth_identities', 'backup_confirmation_tokens', 'body_measurements', 'care_link_audit',
-  'care_link_routine_optins', 'care_links', 'care_log_entries', 'care_routines', 'co_owner_invitation_unresolved', 'custom_parameters', 'dewormings', 'dispute_evidence', 'home_scenes',
-  'household_invitations', 'household_members', 'household_photos', 'households', 'ip_rate_events', 'login_attempts', 'media_deletion_queue', 'medical_visits', 'notification_preferences',
-  'notifications', 'oauth_flow_states', 'owner_requests', 'pet_assignments', 'pet_caregiver_access', 'pet_co_owners', 'pet_emergency_cards', 'pet_emergency_phone_consents', 'pet_media', 'pets',
+  'admin_oauth_flow_states', 'admin_profiles', 'admin_sessions', 'ai_assistant_turns', 'ai_consents', 'ai_usage', 'audit_log', 'auth_identities', 'backup_confirmation_tokens', 'body_measurements', 'care_action_photo_daily', 'care_action_photos', 'care_link_audit',
+  'care_link_routine_optins', 'care_links', 'care_log_entries', 'care_routines', 'co_owner_invitation_unresolved', 'custom_parameters', 'dewormings', 'dispute_evidence', 'email_invitations', 'email_subscriptions', 'email_suppressions', 'email_verification_tokens', 'home_scenes',
+  'household_invitations', 'household_members', 'household_photos', 'households', 'ip_rate_events', 'login_attempts', 'media_deletion_queue', 'medical_visits', 'notification_email_dispatch', 'notification_email_preferences',
+  'notification_preferences', 'notifications', 'oauth_flow_states', 'owner_requests', 'password_reset_tokens', 'pet_assignments', 'pet_caregiver_access', 'pet_co_owners', 'pet_emergency_cards', 'pet_emergency_phone_consents', 'pet_finder_contact_daily', 'pet_finder_contacts', 'pet_media', 'pets',
   'platform_parameters', 'promo_visits', 'rate_limit_events', 'scene_actor_limit_marks', 'scene_attempts', 'scene_consents', 'scene_email_quota_usage', 'scene_image_sources', 'scene_quota_carry',
-  'schema_migrations', 'sessions', 'share_link_audit', 'share_link_pets', 'share_links', 'suggestion_groups', 'suggestion_operators', 'suggestions', 'users', 'vaccinations', 'weights',
+  'schema_migrations', 'sessions', 'share_link_ai_usage', 'share_link_audit', 'share_link_pets', 'share_links', 'suggestion_groups', 'suggestion_operators', 'suggestions', 'user_existence_trace', 'users', 'vaccinations', 'weights',
 ];
 
 /** Lista canónica de índices del esquema final (T555, 004): los que añaden las migraciones 0007/0008 (SQLite) y 0003/0004 (Postgres) y los de la 002. */
@@ -130,23 +154,23 @@ const CANONICAL_INDEXES = [
   'admin_audit_entries_admin_occurred', 'admin_credential_attempts_user', 'admin_credential_sessions_admin', 'admin_credentials_username', 'admin_delegates_active_subject', 'admin_delegates_email',
   'admin_delegates_live_email', 'admin_delegates_status', 'admin_identities_email', 'admin_identities_person_id', 'admin_identities_person_id_lower', 'admin_identities_subject',
   'admin_notification_reads_event_created_at', 'admin_oauth_flow_states_expires', 'admin_sessions_admin_id', 'admin_sessions_created', 'ai_assistant_turns_created', 'ai_assistant_turns_user_pet', 'ai_consents_user', 'ai_usage_day', 'audit_log_entity_id',
-  'audit_log_executor_user_id', 'audit_log_timestamp', 'auth_identities_user_id', 'body_measurements_pet_id', 'care_link_audit_occurred', 'care_links_creator', 'care_links_pet_expires',
+  'audit_log_executor_user_id', 'audit_log_timestamp', 'auth_identities_email_unique', 'auth_identities_user_id', 'body_measurements_pet_id', 'care_action_photo_daily_day', 'care_action_photos_link', 'care_action_photos_pet', 'care_action_photos_user', 'care_link_audit_occurred', 'care_links_creator', 'care_links_pet_expires',
   'care_log_entries_occurrence', 'care_log_entries_performed_link', 'care_log_entries_reverted_link', 'care_log_entries_routine_date', 'care_routines_pet', 'care_routines_series',
   'co_owner_invitation_unresolved_pet', 'co_owner_invitation_unresolved_purge', 'custom_parameters_pet_id', 'dewormings_pet_id', 'dispute_evidence_delete_after', 'dispute_evidence_object_key',
-  'dispute_evidence_request', 'home_scenes_household', 'home_scenes_owner', 'household_invitations_household_id', 'household_invitations_invitee_user_id', 'household_invitations_one_open',
+  'dispute_evidence_request', 'email_invitations_created', 'email_invitations_inviter', 'email_invitations_token_hash', 'email_subscriptions_updated', 'email_suppressions_created', 'email_suppressions_hash', 'email_verification_tokens_created', 'email_verification_tokens_token_hash', 'email_verification_tokens_user', 'home_scenes_household', 'home_scenes_owner', 'household_invitations_household_id', 'household_invitations_invitee_user_id', 'household_invitations_one_open',
   'household_members_household_id', 'household_members_one_open_per_user', 'household_members_one_owner', 'household_members_user_id', 'ip_rate_events_window', 'medical_visits_pet_id',
-  'notifications_created_at', 'notifications_inbox', 'notifications_pending', 'notifications_read_at', 'notifications_recipient_household', 'notifications_recipient_pet', 'notifications_source',
+  'notification_email_dispatch_sent', 'notifications_created_at', 'notifications_inbox', 'notifications_pending', 'notifications_read_at', 'notifications_recipient_household', 'notifications_recipient_pet', 'notifications_source',
   'oauth_flow_states_expires', 'oauth_flow_states_user_id', 'owner_requests_absence_anchor', 'owner_requests_chip_reserve', 'owner_requests_claim_pending', 'owner_requests_cooldown',
-  'owner_requests_dispute_chip_open', 'owner_requests_one_live_action', 'owner_requests_pet_status', 'pet_assignments_household_id', 'pet_caregiver_access_user', 'pet_co_owners_live',
-  'pet_co_owners_pet_status', 'pet_co_owners_user_status', 'pet_emergency_phone_consents_user', 'pet_media_pet_created', 'pets_microchip_global', 'pets_owner_user_id', 'promo_visits_day',
+  'owner_requests_dispute_chip_open', 'owner_requests_one_live_action', 'owner_requests_pet_status', 'password_reset_tokens_created', 'password_reset_tokens_token_hash', 'password_reset_tokens_user', 'pet_assignments_household_id', 'pet_caregiver_access_user', 'pet_co_owners_live',
+  'pet_co_owners_pet_status', 'pet_co_owners_user_status', 'pet_emergency_phone_consents_user', 'pet_finder_contact_daily_day', 'pet_finder_contacts_expires', 'pet_finder_contacts_limit', 'pet_finder_contacts_pet', 'pet_media_pet_created', 'pets_microchip_global', 'pets_owner_user_id', 'promo_visits_day',
   'rate_limit_events_ip', 'rate_limit_events_subject', 'scene_attempts_actor_started', 'scene_attempts_idempotency', 'scene_attempts_scene_started', 'scene_consents_active',
   'scene_email_quota_usage_window', 'sessions_user_id', 'share_link_audit_actor', 'share_link_audit_failure_window', 'share_link_audit_occurred', 'share_link_pets_pet', 'share_links_created_by',
   'share_links_expires', 'share_links_household_active', 'share_links_pet_active', 'share_links_revoked', 'suggestion_groups_merged_into', 'suggestion_groups_status', 'suggestions_group',
-  'suggestions_user_created', 'users_email_verified_unique', 'users_username_lower', 'vaccinations_pet_id', 'weights_pet_id',
+  'suggestions_user_created', 'user_existence_trace_purge_after', 'user_existence_trace_reserved', 'user_existence_trace_username_key', 'users_email_unique', 'users_username_lower', 'vaccinations_pet_id', 'weights_pet_id',
 ];
 
 /** Diferencias de tipo justificadas en data-model.md §1: data JSON -> JSONB; indicadores 0/1 -> SMALLINT. */
-const SMALLINT_FLAGS = new Set(['must_change_password', 'notify_pending_registrations', 'notify_open_disputes', 'avatar_focus_x', 'avatar_focus_y', 'neutered', 'birth_date_is_estimate', 'is_household_owner', 'caregiver', 'activity', 'health_qr']); // 016 T2222: los booleanos de notification_preferences (INTEGER 0/1 en SQLite, SMALLINT 0/1 en PostgreSQL)
+const SMALLINT_FLAGS = new Set(['must_change_password', 'notify_pending_registrations', 'notify_open_disputes', 'avatar_focus_x', 'avatar_focus_y', 'neutered', 'birth_date_is_estimate', 'is_household_owner', 'caregiver', 'activity', 'health_qr', 'enabled', 'subscribed']); // 016 T2222: los booleanos de notification_preferences (INTEGER 0/1 en SQLite, SMALLINT 0/1 en PostgreSQL)
 
 interface Column { type: string; notNull: boolean; default: string | null; unique: boolean; references: string | null; generated: boolean }
 interface Table { columns: Map<string, Column>; primaryKey: string[]; checks: string[] }
@@ -288,6 +312,17 @@ function parseSchema(statements: string[]): Schema {
       continue;
     }
     // T1613 (012): `ALTER COLUMN … DROP NOT NULL` y `ADD CONSTRAINT … FOREIGN KEY (col) REFERENCES t (c) ON DELETE X [NOT VALID]` (Postgres) equivalen a la columna reconstruida de SQLite.
+    // 023 I (0.2.0, 0075): `DROP COLUMN` retira la columna; el CHECK de tabla de autoria de 0074 se retira por su nombre por defecto (`care_action_photos_check`) y lo reemplaza `care_action_photos_authorship_check`.
+    const dropColumn = /^ALTER TABLE (\w+) DROP COLUMN (\w+)$/i.exec(stmt.trim());
+    if (dropColumn) {
+      schema.tables.get(dropColumn[1]!)!.columns.delete(dropColumn[2]!);
+      continue;
+    }
+    if (/^ALTER TABLE care_action_photos DROP CONSTRAINT IF EXISTS care_action_photos_check$/i.test(stmt.trim())) {
+      const table = schema.tables.get('care_action_photos')!;
+      table.checks = table.checks.filter((c) => !c.includes('uploaded_by_user_id IS NOT NULL'));
+      continue;
+    }
     const dropNotNull = /^ALTER TABLE (\w+) ALTER COLUMN (\w+) DROP NOT NULL$/i.exec(stmt.trim());
     if (dropNotNull) {
       schema.tables.get(dropNotNull[1]!)!.columns.get(dropNotNull[2]!)!.notNull = false;
@@ -328,10 +363,10 @@ function postgresStatements(path: URL = BASELINE_PATH): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
 }
-const postgresSchema = (extra: URL[] = []): Schema => parseSchema([...postgresStatements(), ...postgresStatements(REVISION_PATH), ...postgresStatements(USERNAME_PATH), ...postgresStatements(MICROCHIP_PATH), ...postgresStatements(RATE_SCOPE_PATH), ...postgresStatements(MEDIA_PATH), ...postgresStatements(PLATFORM_PATH), ...postgresStatements(SHARE_PATH), ...postgresStatements(HOME_PATH), ...postgresStatements(LIFE_PATH), ...postgresStatements(DECEASED_LINK_PATH), ...postgresStatements(BIOGRAPHY_PATH), ...postgresStatements(GOOGLE_SSO_PATH), ...postgresStatements(DELETE_INTENT_PATH), ...postgresStatements(ADMIN_PORTAL_PATH), ...postgresStatements(ACCOUNT_STATUS_PATH), ...postgresStatements(PROVIDER_CALL_PATH), ...postgresStatements(IMAGE_MIME_JPEG_PATH), ...postgresStatements(LIMITS_RESET_PATH), ...postgresStatements(ADULT_DECLARATION_PATH), ...postgresStatements(ABOUT_CONTENT_PATH), ...postgresStatements(ADMIN_DELEGATES_PATH), ...postgresStatements(USER_AVATAR_PATH), ...postgresStatements(CO_OWNERSHIP_PATH), ...postgresStatements(CO_OWNERSHIP_AUDIT_PATH), ...postgresStatements(CO_OWNERSHIP_RATE_PATH), ...postgresStatements(DISPUTE_EVIDENCE_PATH), ...postgresStatements(ADMIN_DISPUTE_ACTORS_PATH), ...postgresStatements(ADMIN_AUDIT_METADATA_PATH), ...postgresStatements(CARE_MODE_PATH), ...postgresStatements(EMERGENCY_CARD_PATH), ...postgresStatements(SHARE_PETS_PATH), ...postgresStatements(INVITATIONS_SENT_PATH), ...postgresStatements(CARE_LINKS_PATH), ...postgresStatements(ADMIN_GOVERNANCE_SOLO_PATH), ...postgresStatements(PROMO_VISITS_PATH), ...postgresStatements(NOTIFICATIONS_PATH), ...postgresStatements(SCENE_ATTEMPT_COST_PATH), ...postgresStatements(SCENE_EMAIL_QUOTA_PATH), ...postgresStatements(INVITE_CHANNEL_PATH), ...postgresStatements(TERMS_ACCEPTANCE_PATH), ...postgresStatements(AVATAR_FOCUS_PATH), ...postgresStatements(ADMIN_CREDENTIALS_PATH), ...postgresStatements(ADMIN_PROFILES_PATH), ...postgresStatements(ADMIN_NOTIFICATION_READS_PATH), ...postgresStatements(AI_USAGE_PATH), ...postgresStatements(AI_CONSENTS_PATH), ...postgresStatements(SUGGESTIONS_PATH), ...postgresStatements(SUGGESTION_DESCRIPTION_PATH), ...postgresStatements(AI_TURNS_PATH), ...extra.flatMap((path) => postgresStatements(path))]);
+const postgresSchema = (extra: URL[] = []): Schema => parseSchema([...postgresStatements(), ...postgresStatements(REVISION_PATH), ...postgresStatements(USERNAME_PATH), ...postgresStatements(MICROCHIP_PATH), ...postgresStatements(RATE_SCOPE_PATH), ...postgresStatements(MEDIA_PATH), ...postgresStatements(PLATFORM_PATH), ...postgresStatements(SHARE_PATH), ...postgresStatements(HOME_PATH), ...postgresStatements(LIFE_PATH), ...postgresStatements(DECEASED_LINK_PATH), ...postgresStatements(BIOGRAPHY_PATH), ...postgresStatements(GOOGLE_SSO_PATH), ...postgresStatements(DELETE_INTENT_PATH), ...postgresStatements(ADMIN_PORTAL_PATH), ...postgresStatements(ACCOUNT_STATUS_PATH), ...postgresStatements(PROVIDER_CALL_PATH), ...postgresStatements(IMAGE_MIME_JPEG_PATH), ...postgresStatements(LIMITS_RESET_PATH), ...postgresStatements(ADULT_DECLARATION_PATH), ...postgresStatements(ABOUT_CONTENT_PATH), ...postgresStatements(ADMIN_DELEGATES_PATH), ...postgresStatements(USER_AVATAR_PATH), ...postgresStatements(CO_OWNERSHIP_PATH), ...postgresStatements(CO_OWNERSHIP_AUDIT_PATH), ...postgresStatements(CO_OWNERSHIP_RATE_PATH), ...postgresStatements(DISPUTE_EVIDENCE_PATH), ...postgresStatements(ADMIN_DISPUTE_ACTORS_PATH), ...postgresStatements(ADMIN_AUDIT_METADATA_PATH), ...postgresStatements(CARE_MODE_PATH), ...postgresStatements(EMERGENCY_CARD_PATH), ...postgresStatements(SHARE_PETS_PATH), ...postgresStatements(INVITATIONS_SENT_PATH), ...postgresStatements(CARE_LINKS_PATH), ...postgresStatements(ADMIN_GOVERNANCE_SOLO_PATH), ...postgresStatements(PROMO_VISITS_PATH), ...postgresStatements(NOTIFICATIONS_PATH), ...postgresStatements(SCENE_ATTEMPT_COST_PATH), ...postgresStatements(SCENE_EMAIL_QUOTA_PATH), ...postgresStatements(INVITE_CHANNEL_PATH), ...postgresStatements(TERMS_ACCEPTANCE_PATH), ...postgresStatements(AVATAR_FOCUS_PATH), ...postgresStatements(ADMIN_CREDENTIALS_PATH), ...postgresStatements(ADMIN_PROFILES_PATH), ...postgresStatements(ADMIN_NOTIFICATION_READS_PATH), ...postgresStatements(AI_USAGE_PATH), ...postgresStatements(AI_CONSENTS_PATH), ...postgresStatements(SUGGESTIONS_PATH), ...postgresStatements(SUGGESTION_DESCRIPTION_PATH), ...postgresStatements(AI_TURNS_PATH), ...postgresStatements(BIRTH_DATE_PATH), ...postgresStatements(EMAIL_UNIQUE_PATH), ...postgresStatements(USER_TRACE_PATH), ...postgresStatements(MUST_CHANGE_PATH), ...postgresStatements(VET_LINK_PATH), ...postgresStatements(EMAIL_INVITATIONS_PATH), ...postgresStatements(OAUTH_INVITATION_PATH), ...postgresStatements(EMAIL_VERIFICATION_PATH), ...postgresStatements(EMAIL_HASH_VERSION_PATH), ...postgresStatements(FINDER_CONTACTS_PATH), ...postgresStatements(FINDER_DAILY_PATH), ...postgresStatements(PASSWORD_RESET_PATH), ...postgresStatements(NOTIFICATION_EMAIL_PREFS_PATH), ...postgresStatements(NOTIFICATION_EMAIL_DISPATCH_PATH), ...postgresStatements(EMAIL_SUBSCRIPTIONS_PATH), ...postgresStatements(EMAIL_SUPPRESSIONS_PATH), ...postgresStatements(CARE_ACTION_PHOTOS_PATH), ...postgresStatements(CARE_ACTION_PHOTOS_NO_PURGE_PATH), ...postgresStatements(EMAIL_INVITATIONS_CIPHERTEXT_PATH), ...postgresStatements(USER_TRACE_RESERVA_PATH), ...extra.flatMap((path) => postgresStatements(path))]);
 
 const expectedPgType = (column: string, sqliteType: string, table = ''): string =>
-  table === 'scene_email_quota_usage' && column === 'updated_at' ? 'TIMESTAMPTZ' : column === 'data' ? 'JSONB' : column === 'dose_amount' ? 'NUMERIC' : SMALLINT_FLAGS.has(column) ? 'SMALLINT' : sqliteType;
+  table === 'scene_email_quota_usage' && column === 'updated_at' ? 'TIMESTAMPTZ' : column === 'data' ? 'JSONB' : column === 'email_ciphertext' ? 'BYTEA' : column === 'dose_amount' ? 'NUMERIC' : SMALLINT_FLAGS.has(column) ? 'SMALLINT' : sqliteType;
 
 describe('paridad estática 0001_baseline.sql + 0002 vs SQLite final (REQ-PG-003, REQ-MIG-001)', () => {
   const sqlite = sqliteSchema();
@@ -410,7 +445,7 @@ describe('paridad estática 0001_baseline.sql + 0002 vs SQLite final (REQ-PG-003
     for (const schema of [sqlite, pg]) {
       expect(schema.tables.get('users')!.columns.get('email_verified_at'), 'email_verified_at').toMatchObject({ type: 'TEXT', notNull: false, default: null, references: null });
       const identities = schema.tables.get('auth_identities')!;
-      expect([...identities.columns.keys()].sort()).toEqual(['created_at', 'provider', 'provider_subject', 'user_id']);
+      expect([...identities.columns.keys()].sort()).toEqual(['created_at', 'email', 'provider', 'provider_subject', 'user_id']); // 023 E1: +email (0062/0058)
       expect([...identities.primaryKey].sort()).toEqual(['provider', 'provider_subject']);
       expect(identities.columns.get('user_id')).toMatchObject({ notNull: true, references: 'users(id) ON DELETE CASCADE' });
       expect(identities.checks).toContain("provider IN ('GOOGLE')");
@@ -431,8 +466,12 @@ describe('paridad estática 0001_baseline.sql + 0002 vs SQLite final (REQ-PG-003
     }
     expect(pg.tables.get('auth_identities')!.checks).toEqual(sqlite.tables.get('auth_identities')!.checks);
     expect(pg.tables.get('oauth_flow_states')!.checks).toEqual(sqlite.tables.get('oauth_flow_states')!.checks);
-    expect(sqlite.indexes.get('users_email_verified_unique')).toMatchObject({ table: 'users', unique: true, columns: 'lower(email)', where: 'email_verified_at IS NOT NULL' });
-    expect(pg.indexes.get('users_email_verified_unique')).toEqual(sqlite.indexes.get('users_email_verified_unique'));
+    // 023 E1 (D23-19, INV-023-010): la 0062/0058 reemplaza el indice solo-verificados por uno unico sobre todo correo no nulo y anade el de auth_identities.email.
+    expect(sqlite.indexes.get('users_email_verified_unique')).toBeUndefined();
+    expect(sqlite.indexes.get('users_email_unique')).toMatchObject({ table: 'users', unique: true, columns: 'lower(email)', where: 'email IS NOT NULL' });
+    expect(pg.indexes.get('users_email_unique')).toEqual(sqlite.indexes.get('users_email_unique'));
+    expect(sqlite.indexes.get('auth_identities_email_unique')).toMatchObject({ table: 'auth_identities', unique: true, columns: 'lower(email)', where: 'email IS NOT NULL' });
+    expect(pg.indexes.get('auth_identities_email_unique')).toEqual(sqlite.indexes.get('auth_identities_email_unique'));
   });
 
   it('[T1017][REQ-FAL7-001] la 0010 de Postgres agrega los CHECK NOT VALID y los valida; la 0014 de SQLite deja las filas previas ALIVE, sin fecha y en versión 1', () => {
@@ -634,6 +673,26 @@ describe.skipIf(!TEST_DATABASE_URL)(
         await client.query(readFileSync(SUGGESTIONS_PATH, 'utf8')); // 022 F (0054)
         await client.query(readFileSync(SUGGESTION_DESCRIPTION_PATH, 'utf8')); // 022 H (0055)
         await client.query(readFileSync(AI_TURNS_PATH, 'utf8')); // 022 I (0056, E1)
+        await client.query(readFileSync(BIRTH_DATE_PATH, 'utf8')); // 023 A (0057)
+        await client.query(readFileSync(EMAIL_UNIQUE_PATH, 'utf8')); // 023 A E1 (0058)
+        await client.query(readFileSync(USER_TRACE_PATH, 'utf8')); // 023 C (0059)
+        await client.query(readFileSync(MUST_CHANGE_PATH, 'utf8')); // 023 C (0060)
+        await client.query(readFileSync(VET_LINK_PATH, 'utf8')); // 023 D (0061)
+        await client.query(readFileSync(EMAIL_INVITATIONS_PATH, 'utf8')); // 023 F (0063)
+        await client.query(readFileSync(OAUTH_INVITATION_PATH, 'utf8')); // 023 F 4B (0064)
+        await client.query(readFileSync(EMAIL_VERIFICATION_PATH, 'utf8')); // 023 F T3810 (0065)
+        await client.query(readFileSync(EMAIL_HASH_VERSION_PATH, 'utf8')); // 023 F C-4 (0066)
+        await client.query(readFileSync(FINDER_CONTACTS_PATH, 'utf8')); // 023 G T3653 (0067)
+        await client.query(readFileSync(FINDER_DAILY_PATH, 'utf8')); // 023 G T3656 (0068)
+        await client.query(readFileSync(PASSWORD_RESET_PATH, 'utf8')); // 023 F R1 T3738 (0069)
+        await client.query(readFileSync(NOTIFICATION_EMAIL_PREFS_PATH, 'utf8')); // 023 F R3 T3752 (0070)
+        await client.query(readFileSync(NOTIFICATION_EMAIL_DISPATCH_PATH, 'utf8')); // 023 F R3 T3753 (0071)
+        await client.query(readFileSync(EMAIL_SUBSCRIPTIONS_PATH, 'utf8')); // 023 F R4 T3761 (0072)
+        await client.query(readFileSync(EMAIL_SUPPRESSIONS_PATH, 'utf8')); // 023 F R4 T3761 (0073)
+        await client.query(readFileSync(CARE_ACTION_PHOTOS_PATH, 'utf8')); // 023 I T3693 (0074)
+        await client.query(readFileSync(CARE_ACTION_PHOTOS_NO_PURGE_PATH, 'utf8')); // 023 I 0.2.0 (0075)
+        await client.query(readFileSync(EMAIL_INVITATIONS_CIPHERTEXT_PATH, 'utf8')); // 023 F D23-27 (0076)
+        await client.query(readFileSync(USER_TRACE_RESERVA_PATH, 'utf8')); // 023 C T3830/T3832 (0077)
         const { rows } = await client.query<{ table_name: string; column_name: string; is_nullable: string }>(
           'SELECT table_name, column_name, is_nullable FROM information_schema.columns WHERE table_schema = $1',
           [schemaName],

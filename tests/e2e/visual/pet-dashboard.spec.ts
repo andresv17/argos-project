@@ -42,9 +42,11 @@ test.describe('flujo de un usuario (tests/e2e/visual)', () => {
     await page.getByRole('link', { name: 'Regístrate' }).click();
     await page.getByLabel(/Usuario \(letras, números/).fill(USER.username);
     await page.getByLabel('Nombre visible').fill(USER.displayName);
+    await page.getByLabel(/^Correo/).fill(`${USER.username}@example.test`);
     await page.getByLabel('Contraseña (10 a 128, con mayúscula, número y símbolo)').fill('corta');
     await page.getByLabel('Confirmar contraseña').fill('corta');
     await page.getByLabel('Soy mayor de edad (18+)').check();
+    await page.getByLabel('Fecha de nacimiento').fill('1990-05-14');
     await page.getByLabel(/Acepto los Términos y Condiciones/).check();
     await page.getByRole('button', { name: 'Registrarme' }).click();
     await expect(page.getByText('La contraseña debe tener entre 10 y 128 caracteres')).toBeVisible();
@@ -52,6 +54,7 @@ test.describe('flujo de un usuario (tests/e2e/visual)', () => {
     await page.getByLabel('Contraseña (10 a 128, con mayúscula, número y símbolo)').fill(USER.password);
     await page.getByLabel('Confirmar contraseña').fill(USER.password);
     await page.getByLabel('Soy mayor de edad (18+)').check();
+    await page.getByLabel('Fecha de nacimiento').fill('1990-05-14');
     await page.getByLabel(/Acepto los Términos y Condiciones/).check();
     await page.getByRole('button', { name: 'Registrarme' }).click();
     await approveAndSignInViaUi(page, USER.username, USER.password); // 009: nace PENDING; aprobación por repositorio (T1244) y entrada por /login

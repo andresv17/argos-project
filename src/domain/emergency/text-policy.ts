@@ -16,7 +16,7 @@ const VISIBLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
 const MARK_RUN = /\p{M}{4,}/u;
 
 const rejected = (field: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'El texto de las alergias críticas no cumple la política de texto.', field);
-const isRejectedChar = (char: string): boolean => REJECTED_CATEGORIES.test(char) || INVISIBLE_FILLERS.test(char);
+export const isRejectedChar = (char: string): boolean => REJECTED_CATEGORIES.test(char) || INVISIBLE_FILLERS.test(char);
 
 /** Valida y normaliza la lista de alergias críticas (0 a 5 textos de 1 a 60 puntos de código). Lanza 422 `ERR-SCHEMA-VALIDATION-FAILED` sin eco. */
 export function normalizeCriticalAllergies(input: unknown): string[] {

@@ -13,10 +13,12 @@
  * @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, REQ-VIN8-004, INV-VIN8-001, INV-VIN8-005, ADR-008-03, EDGE-008-006, INV-AUTH-003, REQ-DEL9-001, INV-DEL9-001, REQ-APR9-002, EDGE-009-040
  */
 
+import { EmailInUseError } from '../../../domain/auth/email-in-use.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { DomainError } from '../../../generated/index.ts';
 import { ONE_TIME_TOKEN_TTL_SECONDS } from '../../../domain/auth/one-time-token.ts';
 import type { GoogleRateLimiter } from '../google-rate-limit.ts';
+import type { LoginIpRateLimiter } from '../login-rate-limit.ts';
 import type { RegistrationRateLimiter } from '../registration-rate-limit.ts';
 import { isAccountStatusResult } from '../../../application/use-cases/auth-use-cases.ts';
 import { ipLimitKey } from '../../../domain/sharing/ip-limit-key.ts';
@@ -28,8 +30,6 @@ export const OAUTH_COOKIE = 'argos_oauth';
 export const OAUTH_COOKIE_PATH = '/api/auth/google';
 /** Ruta de la SPA del paso «Elige tu usuario» (T1122 construye la pantalla); el callback navega aquí cuando el `sub` no tiene cuenta. */
 export const CHOOSE_USERNAME_PATH = '/elige-usuario';
-/** Ruta de la SPA a la que vuelve la reautenticación de borrado (009, REQ-DEL9-001): el perfil, donde la persona confirma la eliminación. T1220 (/sati) construye la pantalla. */
-export const ACCOUNT_PATH = '/cuenta';
 /** 017 Bloque G (REQ-PRF17-003): la reautenticacion de borrado aterriza en el grupo Seguridad, donde vive DeleteGoogleSection. */
 export const ACCOUNT_SECURITY_PATH = '/cuenta?tab=seguridad';
 /** Rutas de la SPA de las pantallas de estado de la solicitud (009, REQ-APR9-002; las construye T1249): el *callback* navega aquí cuando la cuenta del `sub` no está `ACTIVE`. */
@@ -64,12 +64,20 @@ function landingPage(path: string): string {
 }
 
 /** @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, ADR-008-03, EDGE-008-006 */
-export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, limiter: GoogleRateLimiter, registrationLimiter: RegistrationRateLimiter): void {
+export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, limiter: GoogleRateLimiter, registrationLimiter: RegistrationRateLimiter, emailProbeLimiter: LoginIpRateLimiter): void {
   app.get('/api/auth/google/start', async (request, reply) => {
     limiter.consume('start', ipLimitKey(request.ip));
     const { authorizationUrl, oauthToken } = await useCases.googleStart.execute();
     setOAuthCookie(reply, oauthToken, cookieSecure);
     return reply.header('cache-control', 'no-store').redirect(authorizationUrl, 302);
+  });
+
+  // 023 F (4B, REQ-INV23-006): alta con Google desde una invitacion. POST con el token en el CUERPO (nunca en la URL); responde `{ authorizationUrl }` y la cookie `argos_oauth`, como `link`. 404 uniforme si el token no sirve.
+  app.post('/api/auth/google/start-invite', async (request, reply) => {
+    limiter.consume('start', ipLimitKey(request.ip));
+    const { authorizationUrl, oauthToken } = await useCases.googleStartInvite.execute(jsonBody(request.body));
+    setOAuthCookie(reply, oauthToken, cookieSecure);
+    return reply.header('cache-control', 'no-store').status(200).send({ authorizationUrl });
   });
 
   app.get<{ Querystring: { code?: unknown; state?: unknown; error?: unknown } }>('/api/auth/google/callback', async (request, reply) => {
@@ -105,7 +113,15 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
     limiter.consume('username', ipLimitKey(request.ip));
     // EDGE-009-040: el primer acceso con Google (elegir username) comparte el tope de registros nuevos por IP efectiva; solo una cuenta NUEVA (PENDING) gasta cupo.
     registrationLimiter.assertAllowed(request.ip);
-    const result = await useCases.googleChooseUsername.execute(oauthTokenOf(request), jsonBody(request.body));
+    // 023 (MEDIA-1 /trinity T3805, INV-023-010): mismo limitador de sondeos de correo en uso que el registro; solo el 409 ERR-AUTH23-EMAIL-IN-USE gasta cupo.
+    emailProbeLimiter.assertAllowed(request.ip);
+    let result;
+    try {
+      result = await useCases.googleChooseUsername.execute(oauthTokenOf(request), jsonBody(request.body));
+    } catch (error) {
+      if (error instanceof EmailInUseError) emailProbeLimiter.recordFailure(request.ip);
+      throw error;
+    }
     if (isAccountStatusResult(result)) registrationLimiter.recordCreated(request.ip);
     clearOAuthCookie(reply, cookieSecure);
     // 009 (EDGE-009-006): la cuenta nueva nace PENDING y no hay sesión; una cuenta existente ACTIVE (carrera perdida) conserva la sesión.

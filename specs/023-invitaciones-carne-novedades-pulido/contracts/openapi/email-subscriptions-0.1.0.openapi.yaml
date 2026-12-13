@@ -1,0 +1,177 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 023 (listas de suscripcion y baja en un clic RFC 8058; #76 R4, D23-26)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO, DRAFT (Architect 2026-12-11, orden de Neo D23-26). Lista opt-in de Novedades (nace en false), gestion en «Mi cuenta» y baja publica en un clic (RFC 8058) por token HMAC con clave propia, idempotente,
+    valida tambien para los temas del canal de correo de notificaciones. Corregido el 2026-12-11 (directiva 266, D-R4-02/03/04/05, H-R4-01): el token de la cabecera List-Unsubscribe viaja en la consulta del URL (POST sin cuerpo propio, RFC 8058) y el boton de /baja-correo lo envia en el cuerpo. El resumen periodico de salud y vacunas queda fuera (backlog-futuro.md). El estado lo fija solo Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    approval: "Firmado por Neo (Andrés Vallejo, Nivel 2) 2026-12-11, T3759"
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-11). +GET y +PUT /account/email-subscriptions, +POST /email/unsubscribe (publico; token en consulta para la cabecera RFC 8058 o en el cuerpo para el boton, H-R4-01/D-R4-02), +POST /email/unsubscribe/validate (publico). Requiere error-catalog 0.2.6 (ERR-EML23-UNSUBSCRIBE-INVALID). Corregido en DRAFT sin cambiar version (approval null) el 2026-12-11 por directiva 266 de Neo. Firma de Neo: T3759."
+    traceability: [REQ-INV23-021, REQ-INV23-022, REQ-INV23-023, INV-023-012, INV-023-013, EDGE-023-027, SC-023-014]
+servers:
+  - url: /api
+paths:
+  /account/email-subscriptions:
+    get:
+      operationId: getEmailSubscriptions
+      x-sdd-change: NEW
+      summary: Listas de correo del usuario autenticado
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Estado de cada lista (NOVEDADES nace en false)
+          headers: { Cache-Control: { schema: { type: string, enum: [no-store] } } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailSubscriptions' }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+    put:
+      operationId: updateEmailSubscriptions
+      x-sdd-change: NEW
+      summary: Alta o baja de listas desde «Mi cuenta»
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: X-Argos-Request, in: header, required: true, schema: { type: string, const: "1" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailSubscriptionsUpdate' }
+      responses:
+        '200':
+          description: Estado efectivo tras guardar (idempotente)
+          headers: { Cache-Control: { schema: { type: string, enum: [no-store] } } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailSubscriptions' }
+        '401': { description: ERR-AUTH-UNAUTHENTICATED }
+        '422': { description: ERR-SCHEMA-VALIDATION-FAILED }
+        '429': { description: ERR-RATE-LIMITED }
+  /email/unsubscribe:
+    post:
+      operationId: unsubscribeEmail
+      x-sdd-change: NEW
+      summary: Baja en un clic (RFC 8058) de una lista o tema de notificaciones
+      description: >
+        Publico y sin sesion. Tiene DOS formas de llamada, ambas con el mismo token y el mismo efecto. (1) Cabecera List-Unsubscribe (RFC 8058, D-R4-02): el cliente de correo (Gmail, Apple Mail) hace POST al URL
+        https://<host>/api/email/unsubscribe?token=<token> con cuerpo fijo application/x-www-form-urlencoded «List-Unsubscribe=One-Click» y SIN mas campos; el destinatario se identifica por el URL, asi que el token va en
+        la CONSULTA y este POST baja SIN confirmacion (un prefetch no lo dispara: es POST, no GET). (2) Boton «Confirmar baja» de /baja-correo (D-R4-03): la SPA lee el token del fragmento (#token=, nunca llega al servidor),
+        lo valida con /email/unsubscribe/validate y, al pulsar el boton, envia POST con el token en el cuerpo JSON (campo token). Orden de lectura del token: consulta, luego cuerpo JSON, luego campo form token; si llegan
+        varios gana el primero. El token es HMAC-SHA-256 con clave PROPIA (no compartida con otros HMAC) sobre userId, tema y version. Idempotente: un token valido responde 204 aunque la baja ya estuviera hecha. Escribe en la fuente
+        de verdad de Tipi (email_subscriptions para NOVEDADES; notification_email_preferences para los temas) y no revela la cuenta. TODO fallo (token ausente, malformado, firma invalida, tema inexistente, usuario inexistente,
+        cuerpo no reconocido) = el MISMO 404 ERR-EML23-UNSUBSCRIBE-INVALID uniforme (D-R4-02; nadie puede fabricar un token valido, por eso no es un oraculo de existencia). Sin CSRF por cookie: no usa sesion; limitador por IP.
+        Respuestas con Cache-Control no-store y Referrer-Policy no-referrer. Como el URL de la cabecera lleva el token en la consulta, el balanceador debe EXCLUIR de los logs de acceso la consulta de este POST (nota (h), T3774).
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: false
+          description: "Token de baja del URL de List-Unsubscribe (forma 1). Opcional: el boton de /baja-correo lo manda en el cuerpo (forma 2). Maximo 512 caracteres. Nunca se registra."
+          schema: { type: string, minLength: 1, maxLength: 512 }
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                List-Unsubscribe: { type: string, enum: [One-Click], description: "Campo fijo que envian los clientes de correo segun RFC 8058; se acepta y NO se usa para identificar al destinatario" }
+                token: { type: string, minLength: 1, maxLength: 512, description: "Solo si el token no va en la consulta; no lo usa la cabecera" }
+          application/json:
+            schema: { $ref: '#/components/schemas/UnsubscribeRequest' }
+      responses:
+        '204':
+          description: Baja aplicada (o ya aplicada)
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+            Referrer-Policy: { schema: { type: string, enum: [no-referrer] } }
+        '404':
+          description: ERR-EML23-UNSUBSCRIBE-INVALID uniforme (todo fallo, sin distinguir la causa)
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+        '429': { description: ERR-RATE-LIMITED (email.unsubscribe.ip_limit_per_hour) }
+  /email/unsubscribe/validate:
+    post:
+      operationId: validateUnsubscribeToken
+      x-sdd-change: NEW
+      summary: Valida el token de /baja-correo y devuelve solo el nombre del tema
+      description: >
+        Publico. Permite que la pagina /baja-correo muestre «Dejar de recibir: <tema>» y el boton «Confirmar baja» (D-R4-03) antes de dar de baja; no baja nada por si mismo. Es POST (no GET) para que el token no viaje en la URL (aqui el token va solo en el cuerpo). Devuelve unicamente el tema y su etiqueta; nunca correo,
+        usuario ni estado actual de la suscripcion. Invalido = el mismo 404 ERR-EML23-UNSUBSCRIBE-INVALID. Cache-Control no-store.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UnsubscribeRequest' }
+      responses:
+        '200':
+          description: Token valido
+          headers: { Cache-Control: { schema: { type: string, enum: [no-store] } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [topic]
+                properties:
+                  topic: { $ref: '#/components/schemas/UnsubscribeTopic' }
+        '404': { description: ERR-EML23-UNSUBSCRIBE-INVALID uniforme }
+        '429': { description: ERR-RATE-LIMITED }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: argos_session }
+  schemas:
+    UnsubscribeTopic:
+      type: string
+      description: "Lista (NOVEDADES) o tema del canal de correo de notificaciones (notification-email-preferences 0.1.0)."
+      enum: [NOVEDADES, QR_CONTACT_LEFT, QR_SCANNED, ACTION_REQUIRED, HEALTH_REMINDERS, CAREGIVER]
+    UnsubscribeRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: { type: string, minLength: 1, maxLength: 512 }
+    EmailSubscriptions:
+      type: object
+      additionalProperties: false
+      required: [lists]
+      properties:
+        lists:
+          type: object
+          additionalProperties: false
+          required: [NOVEDADES]
+          properties:
+            NOVEDADES: { type: boolean, description: "Defecto false; nunca premarcado" }
+    EmailSubscriptionsUpdate:
+      type: object
+      additionalProperties: false
+      required: [lists]
+      properties:
+        lists:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            NOVEDADES: { type: boolean }
+x-sdd-derived:
+  - "(a) Transaccional vs lista. Los correos TRANSACTIONAL (reset, verificacion, avisos de seguridad, invitaciones, aprobacion) no se pueden dar de baja con esta via; las familias NOTIFICATION y LIST (email-transactional 0.1.0) si, y llevan List-Unsubscribe: <https://<host>/api/email/unsubscribe?token=<token>> (solo URL https, SIN mailto:; D-R4-04), List-Unsubscribe-Post: List-Unsubscribe=One-Click y pie visible hacia /baja-correo#token=<token> (REQ-INV23-022). Si no hay enlace de baja, el correo NOTIFICATION o LIST NO sale con EMAIL_DRIVER=resend (D-R4-04, falla cerrado) hasta conectar R4; con adaptador memoria o nulo (vitest/local) se mantiene el comportamiento de R3."
+  - "(b) Fuente de verdad: BD de Tipi. email_subscriptions(user_id, list, subscribed, source, consent_at) para NOVEDADES; la baja de un tema de notificaciones escribe en notification_email_preferences. Nada vive solo en el proveedor."
+  - "(c) Token. HMAC-SHA-256 sobre (userId, topic, version) con clave propia en Secret Manager (T3774); sin tabla; sin vencimiento corto (un correo antiguo debe seguir dando de baja); rotar la clave invalida los enlaces viejos y se avisa en runbook."
+  - "(d) Alta. NOVEDADES nace en false. El unico camino de alta es el checkbox NO premarcado del registro (auth-registration 0.6.0, newsletterOptIn) o la pantalla «Mi cuenta → Preferencias de correo»; nunca una pagina publica."
+  - "(e) Neutralidad. 204 identico para baja nueva y repetida; 404 uniforme para todo token no valido; limites por IP. Ninguna respuesta incluye correo, usuario ni estado."
+  - "(f) Ruta de la SPA: /baja-correo#token=<token> (ruta NUEVA; equivalencia con el Issue #76 en spec.md D23-26 b), excluida de logs de acceso. D-R4-03: la pagina muestra el tema (validate) y un boton «Confirmar baja»; solo ese boton (o el POST de la cabecera) da de baja, de modo que un prefetch o escaner de enlaces no baja a nadie. Tras la baja muestra solo «Listo: ya no recibiras este tipo de correos» con enlace a «Mi cuenta», sin repetir correo, nombre ni tema de otra cuenta (sin enumeracion)."
+  - "(h) Nota derivada para plataforma (T3774, /link; NO se edita terraform aqui): excluir de los logs de acceso y de la telemetria del balanceador la CONSULTA de POST /api/email/unsubscribe (lleva el token), ademas de /baja-correo y /restablecer-clave, en terraform/logging.tf. Riesgo residual asumido: un token filtrado solo apaga ese tema para ese usuario (sin lectura de datos)."
+  - "(i) Retencion de consent_at (D-R4-05, propuesta de /architect para ratificar por /rama en T3766): la alta escribe subscribed=1 con consent_at. La baja escribe subscribed=0 y CONSERVA consent_at y updated_at como prueba del consentimiento previo y de la baja durante 24 meses desde updated_at; despues la fila de baja se purga (fila ausente equivale a NOVEDADES=false, sin cambio de comportamiento). Un nuevo alta explicito sobrescribe consent_at con la nueva fecha. Al borrar la cuenta la fila se elimina en cascada (FK ON DELETE CASCADE)."
+  - "(j) Corregido el 2026-12-11 (directiva 266): H-R4-01 (token en la consulta del URL de la cabecera, RFC 8058), D-R4-02 (404 uniforme en todo fallo), D-R4-03 (boton Confirmar baja), D-R4-04 (solo https, sin mailto; sin enlace no sale con Resend), D-R4-05 (retencion). El contrato sigue DRAFT 0.1.0 con approval null; sin cambio de version."
+  - "(g) Alcance. Resumen periodico de salud y vacunas FUERA de 023 (backlog-futuro.md BF-023-01); cuando exista se anade como tema nuevo del enum en una version posterior."

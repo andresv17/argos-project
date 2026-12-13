@@ -143,7 +143,7 @@ describe('T1126 callback LINK: un sub, una cuenta; al menos un método (INV-VIN8
   it('[INV-VIN8-002] un sub ya vinculado a OTRA cuenta con contraseña no se vincula a una segunda: falla uniforme y la identidad original queda intacta', async () => {
     await (await startLink(w, MARIA, 'maria.v', SUB_ANDRES, GOOGLE_EMAIL, 'sesion-maria'))();
     const maria = await identitiesOf(w, MARIA);
-    expect(maria).toEqual([{ provider: 'GOOGLE', providerSubject: SUB_ANDRES, userId: MARIA, createdAt: NOW }]);
+    expect(maria).toEqual([{ provider: 'GOOGLE', providerSubject: SUB_ANDRES, userId: MARIA, createdAt: NOW, email: GOOGLE_EMAIL }]); // 023 E1: el correo de Google se guarda en la identidad
     const retry = await startLink(w, ANDRES, 'andres', SUB_ANDRES);
     expect((await failure(retry())).code).toBe('ERR-AUTH-GOOGLE-FAILED');
     expect(await identitiesOf(w, ANDRES)).toEqual([]);
@@ -175,18 +175,19 @@ describe('T1126 pre-hijacking y correo (REQ-VIN8-001, REQ-VIN8-003, INV-VIN8-005
     w = world();
   });
 
-  it('[INV-VIN8-005] vincular desde la sesión NO depende del correo: con el correo de Google igual al de un titular verificado de otra cuenta se vincula a la cuenta de la sesión y no se toca la otra', async () => {
+  it('[INV-VIN8-005] [REQ-AUT23-009] (023 E1) con el correo de Google igual al de un titular de OTRA cuenta la vinculacion es 409 ERR-AUTH23-EMAIL-IN-USE: no se vincula y no se toca ninguna de las dos cuentas', async () => {
     const holder = memory(w).users.find((u) => u.id === MARIA)!;
     holder.email = GOOGLE_EMAIL;
     holder.emailVerifiedAt = NOW;
     const before = JSON.stringify(holder);
-    expect(await (await startLink(w, ANDRES, 'andres', SUB_ANDRES, GOOGLE_EMAIL))()).toEqual({ kind: 'LINKED' });
-    expect(await identitiesOf(w, ANDRES)).toHaveLength(1);
+    const error = await failure((await startLink(w, ANDRES, 'andres', SUB_ANDRES, GOOGLE_EMAIL))());
+    expect([error.code, error.status]).toEqual(['ERR-AUTH23-EMAIL-IN-USE', 409]);
+    expect(await identitiesOf(w, ANDRES)).toEqual([]);
     expect(await identitiesOf(w, MARIA)).toEqual([]);
     expect(JSON.stringify(memory(w).users.find((u) => u.id === MARIA))).toBe(before);
   });
 
-  it('[INV-VIN8-005] [EDGE-008-003] el flujo de ALTA (LOGIN) con el correo de una cuenta sin verificar nunca añade una identidad a ESA cuenta, aunque exista una sesión suya vigente', async () => {
+  it('[INV-VIN8-005] [EDGE-008-003] [EDGE-023-019] (023 E1) el flujo de ALTA con el correo de una cuenta sin verificar nunca anade una identidad a ESA cuenta, aunque exista una sesion suya vigente: la victima recibe 409 y la cuenta del atacante no cambia', async () => {
     const attacker = memory(w).users.find((u) => u.id === MARIA)!;
     attacker.email = GOOGLE_EMAIL;
     delete attacker.emailVerifiedAt;
@@ -197,11 +198,11 @@ describe('T1126 pre-hijacking y correo (REQ-VIN8-001, REQ-VIN8-003, INV-VIN8-005
     expect(step.kind).toBe('CHOOSE_USERNAME');
     expect(await identitiesOf(w, MARIA)).toEqual([]);
     if (step.kind !== 'CHOOSE_USERNAME') throw new Error('inalcanzable');
-    expect(await w.choose.execute(step.oauthToken, { username: 'victima.real', adultDeclaration: true, termsAccepted: true })).toEqual({ accountStatus: 'PENDING' });
-    const createdId = memory(w).users.find((u) => u.username === 'victima.real')!.id;
-    expect(createdId).not.toBe(MARIA);
+    const rejected = await failure(w.choose.execute(step.oauthToken, { username: 'victima.real', adultDeclaration: true, termsAccepted: true }));
+    expect([rejected.code, rejected.status]).toEqual(['ERR-AUTH23-EMAIL-IN-USE', 409]);
+    expect(memory(w).users.some((u) => u.username === 'victima.real')).toBe(false);
+    expect(memory(w).users.find((u) => u.id === MARIA)).toMatchObject({ email: GOOGLE_EMAIL });
     expect(await identitiesOf(w, MARIA)).toEqual([]);
-    expect(await identitiesOf(w, createdId)).toHaveLength(1);
     expect((await sessionOf(w, 'sesion-atacante'))!.revokedAt).toBeNull();
   });
 

@@ -15,7 +15,7 @@
  * - SearchInviteesUseCase (008, #24) autocompleta por prefijo de username: gestor, prefijo válido (>= 3, sin consultar si no), límite de tasa por usuario e IP, y SIEMPRE
  *   la misma secuencia de lecturas (candidatos, miembros, invitaciones) con o sin coincidencias; sin auditoría ni escritura.
  *
- * @implements REQ-HOUSE-001, REQ-HOUSE2-001, REQ-HOUSE2-002, REQ-HOUSE2-003, REQ-HOUSE-003, REQ-HOUSE-004, REQ-HOUSE-005, INV-HOUSE2-001, INV-ARCH-001, INV-ARCH-002, REQ-INV8-001, REQ-INV8-003, REQ-INV8-004, INV-INV8-001
+ * @implements REQ-HOUSE-001, REQ-HOUSE2-001, REQ-HOUSE2-002, REQ-HOUSE2-003, REQ-HOUSE-003, REQ-HOUSE-004, REQ-HOUSE-005, INV-HOUSE2-001, INV-ARCH-001, INV-ARCH-002, REQ-INV8-001, REQ-INV8-003, REQ-INV8-004, INV-INV8-001, REQ-INV23-002
  */
 
 import { purgeAssistantHistoryOnAccessLoss } from './ai-history-access.ts';
@@ -66,6 +66,7 @@ import { anonymizeActorNotices, dropNoticesWithoutAccess } from './notification-
 import { recordAssignmentRemoved, recordAudit } from './audit-support.ts';
 import { runOwnershipTransaction } from './co-ownership-support.ts';
 import { notifyHouseholdInvited } from './ownership-notifications.ts';
+import { deliverIntegrationInvitation, issueForIntegration, type PendingDelivery } from './email-invitation-use-cases.ts';
 import { keepsCard, petListFilterOf, type PetListQuery } from './pet-use-cases.ts';
 import {
   assertMatchesSchema,
@@ -245,7 +246,8 @@ export class InviteMemberUseCase {
    * sin titular verificado, ya miembro o con invitación abierta, la fila deja una invitación inerte con etiqueta genérica (mismas lecturas y escrituras). El correo no se guarda.
    */
   private async executeByEmail(userId: string, householdId: string, input: unknown): Promise<InviteAccepted> {
-    return this.deps.uow.runInTransaction(async (repositories) => {
+    let delivery: PendingDelivery | null = null;
+    const accepted = await this.deps.uow.runInTransaction(async (repositories) => {
       const memberships = await repositories.households.listMemberships(householdId);
       requireManager(memberships, householdId, userId);
       const { email, role: roleOnJoin } = assertMatchesSchema<InviteMemberByEmail>('InviteMemberByEmail', validateInviteMemberByEmail, withNormalizedEmail(input));
@@ -260,8 +262,12 @@ export class InviteMemberUseCase {
       await repositories.invitations.save(invitation);
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'CREATE', entityType: 'HOUSEHOLD_INVITATION', entityId: invitation.invitationId, previous: null, next: invitation });
       if (real) await notifyHouseholdInvited(this.deps, repositories, invitation, now);
-      return { received: true };
+      // 023 F (T3629, REQ-INV23-002): la fila de la invitacion por correo (token solo como hash) se escribe siempre; el correo sale despues de la respuesta solo si el correo no tiene cuenta. El 202 no cambia.
+      delivery = await issueForIntegration(this.deps, repositories, { inviterUserId: userId, email, context: { kind: roleOnJoin === 'CAREGIVER' ? 'CAREGIVER' : 'HOUSEHOLD', ref: householdId, role: roleOnJoin }, now });
+      return { received: true as const };
     });
+    deliverIntegrationInvitation(this.deps, delivery);
+    return accepted;
   }
 
   private invitationOf(householdId: string, username: string, inviteeUserId: string | null, roleOnJoin: InviteMemberInput['roleOnJoin'], invitedByUserId: string, now: string): InvitationRecord {

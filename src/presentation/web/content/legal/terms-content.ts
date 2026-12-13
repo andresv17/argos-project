@@ -2,7 +2,7 @@
  * Contenido de los Términos de uso públicos (`/terminos`). Texto movido sin cambios desde `TermsPage.tsx` (INV-LEG13-002); los literales de responsable, jurisdicción y
  * contacto son los tokens `{owner}`, `{jurisdiction}` y `{contact}` (metadatos en `src/domain/legal/legal-documents.ts`).
  *
- * @implements REQ-LEG13-001, REQ-LEG13-003, INV-LEG13-002, REQ-LEG13-006, REQ-TIP13-003
+ * @implements REQ-LEG13-001, REQ-LEG13-003, INV-LEG13-002, REQ-LEG13-006, REQ-TIP13-003, REQ-AUT23-004
  */
 import type { LegalDocumentContent } from './legal-segments.ts';
 import { HOUSEHOLD_PHRASE as HP } from '../../terms.ts';
@@ -41,6 +41,11 @@ export const TERMS_CONTENT: LegalDocumentContent = {
             ', con las condiciones descritas en la sección 10 de la política de privacidad.',
           ],
         },
+        {
+          // 023 (REQ-AUT23-004, D23-06 A; D23-23): el registro NO pide fecha de nacimiento (solo la declaración 18+); la fecha es opcional en «Mi cuenta» (Neo autorizó 2026-12-10).
+          kind: 'p',
+          segments: ['Para crear la cuenta debes marcar «Soy mayor de edad (18+)»: esa declaración es obligatoria y la usamos ', { strong: 'solo para confirmar que eres mayor de edad' }, '. La fecha de nacimiento es opcional: puedes ingresarla en «Mi cuenta», se usa para estadísticas y no se muestra a nadie.'],
+        },
       ],
     },
     {
@@ -73,7 +78,7 @@ export const TERMS_CONTENT: LegalDocumentContent = {
       ],
     },
     {
-      heading: `6. ${HP.p} compartidas`,
+      heading: `6. ${HP.p} compartidos`,
       blocks: [
         {
           kind: 'p',

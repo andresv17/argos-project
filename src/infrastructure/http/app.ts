@@ -22,7 +22,7 @@ import { registerAuthRoutes } from './routes/auth.routes.ts';
 import { registerGoogleAuthRoutes } from './routes/google-auth.routes.ts';
 import { GoogleRateLimiter } from './google-rate-limit.ts';
 import { AdminAccessLimiter } from './admin-rate-limit.ts';
-import { HTTP_REQUEST_TIMEOUT_MS, MEDIA_UPLOAD_BODY_IDLE_MS } from '../config/app-config.ts';
+import { EMAIL_PROBE_LIMIT, HTTP_REQUEST_TIMEOUT_MS, MEDIA_UPLOAD_BODY_IDLE_MS } from '../config/app-config.ts';
 import { LoginIpRateLimiter } from './login-rate-limit.ts';
 import { RegistrationRateLimiter } from './registration-rate-limit.ts';
 import { registerAdminAboutRoutes, registerPublicAboutRoutes } from './routes/about.routes.ts';
@@ -37,6 +37,11 @@ import { registerBackupRoutes } from './routes/backup.routes.ts';
 import { registerAssignmentRoutes } from './routes/assignments.routes.ts';
 import { registerOwnershipRoutes } from './routes/ownership.routes.ts';
 import { registerCoOwnershipRoutes } from './routes/co-ownership.routes.ts';
+import { registerEmailInvitationRoutes } from './routes/email-invitations.routes.ts';
+import { registerEmailVerificationRoutes } from './routes/email-verification.routes.ts';
+import { registerEmailListsRoutes } from './routes/email-lists.routes.ts';
+import { registerPasswordResetRoutes } from './routes/password-reset.routes.ts';
+import { registerEmailInvitationPublicRoutes } from './routes/email-invitations-public.routes.ts';
 import { registerInvitationsSentRoutes } from './routes/invitations-sent.routes.ts';
 import { emergencyFrameworkErrors, registerEmergencyRoutes } from './routes/emergency.routes.ts';
 import { careLinkFrameworkErrors, registerCareLinkPublicHeaders, registerCareLinkPublicRoutes } from './routes/care-links.routes.ts';
@@ -45,6 +50,7 @@ import { CareLinkRateLimiter } from './care-link-rate-limit.ts';
 import { NotificationRateLimiter } from './notification-rate-limit.ts';
 import { notificationFrameworkErrors, registerNotificationRoutes } from './routes/notifications.routes.ts';
 import { registerCareRoutes } from './routes/care.routes.ts';
+import { registerCarePhotoRoutes } from './routes/care-photo.routes.ts';
 import { CareRateLimiter } from './care-rate-limit.ts';
 import { registerChipRoutes } from './routes/chip.routes.ts';
 import { registerAdminDisputeRoutes } from './routes/admin-disputes.routes.ts';
@@ -61,6 +67,7 @@ import { registerHouseholdPhotoRoutes } from './routes/household-photo.routes.ts
 import { registerSceneConsentRoutes } from './routes/scene-consent.routes.ts';
 import { registerAiAssistantRoutes } from './routes/ai-assistant.routes.ts';
 import { registerAdminSuggestionsRoutes } from './routes/admin-suggestions.routes.ts';
+import { registerAdminUsersRoutes } from './routes/admin-users.routes.ts';
 import { registerSuggestionsRoutes } from './routes/suggestions.routes.ts';
 import { registerSceneHeaders } from './routes/scene-headers.ts';
 import { registerSceneAllowancesRoute, registerSceneRoutes } from './routes/scene.routes.ts';
@@ -140,8 +147,10 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   const context = { useCases: createUseCases(deps), cookieSecure, publicBaseUrl: publicBaseUrl ?? 'http://localhost' };
   // Un solo límite de registros nuevos por IP efectiva (EDGE-009-040) compartido por el alta con contraseña y el primer acceso con Google.
   const registrationLimiter = new RegistrationRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
-  registerAuthRoutes(app, context, registrationLimiter, new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
-  registerGoogleAuthRoutes(app, context, new GoogleRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), registrationLimiter);
+  // 023 (MEDIA-1 /trinity T3805): un solo limitador de sondeos «correo en uso» por IP, compartido por el registro y el alta con Google.
+  const emailProbeLimiter = new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()), EMAIL_PROBE_LIMIT);
+  registerAuthRoutes(app, context, registrationLimiter, new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), emailProbeLimiter);
+  registerGoogleAuthRoutes(app, context, new GoogleRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), registrationLimiter, emailProbeLimiter);
   // Métricas públicas y visitas por fuente (015, Bloque G, T2094): casos de uso compartidos por la parte pública y la de /admin.
   const publicMetrics = createPublicMetricsUseCases(deps);
   // Portal de administración (feature 009, Fase 3): solo si la composición conectó Google de administración; sin él `/api/admin/*` no existe (404).
@@ -161,18 +170,21 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
     // Cola de disputas de chip y arbitraje (feature 012, T1636): bajo la misma puerta única de /api/admin/*.
     registerAdminDisputeRoutes(app, context);
     // Gobernanza de /admin (015, Bloque F, T2075): person_id y step-up de acciones propias (limitador y almacén de grants propios de la instancia).
-    registerAdminGovernanceRoutes(app, context, new AdminGovernanceRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), () => deps.tokens.nextConfirmationToken());
+    const adminGovernanceLimiter = new AdminGovernanceRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
+    registerAdminGovernanceRoutes(app, context, adminGovernanceLimiter, () => deps.tokens.nextConfirmationToken());
     // Visitas por fuente y QR promocionales (015, Bloque G, T2094): lectura para los tres roles bajo la misma puerta.
     registerAdminPromoRoutes(app, context, publicMetrics);
     // Gestion de sugerencias (022, T3313): bandeja, detalle, edicion, fusion y mover; mismos tres roles bajo la puerta unica.
     registerAdminSuggestionsRoutes(app, context);
+    // Gestion de usuarios (023, Bloque C, #164): consulta, historial de aceptados, reinicio de cuota, clave temporal, sesiones y desbloqueo; la baja vive con el step-up en las rutas de gobernanza.
+    registerAdminUsersRoutes(app, context, adminGovernanceLimiter);
   }
   // «Acerca de» público (010, D10-07): anónimo, fuera de toda sesión; la foto solo se sirve si hay medios conectados (sin ellos, 404).
   registerPublicAboutRoutes(app, context);
   // Versión del portal (015, Bloque G, T2092): pública y sin datos.
   registerVersionRoutes(app);
   registerPublicMetricsRoutes(app, publicMetrics, new PromoVisitRateLimiter({ secureTokens: deps.tokens, nowMs: () => Date.parse(deps.clock.nowIsoTimestamp()) }));
-  registerAccountRoutes(app, context);
+  registerAccountRoutes(app, context, emailProbeLimiter);
   // País de origen para ordenar el indicativo (020, T2795): propio limitador por usuario, sin medios ni almacenamiento.
   registerCountryHintRoutes(app, context, new SceneRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
   registerPetRoutes(app, context);
@@ -203,11 +215,18 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   registerOwnershipRoutes(app, context);
   registerCoOwnershipRoutes(app, context);
   registerInvitationsSentRoutes(app, context);
+  // Invitaciones por correo (023, Bloque F, T3627): enviar, listar, reenviar, revocar y validar token.
+  registerEmailInvitationRoutes(app, context);
+  registerEmailInvitationPublicRoutes(app, context);
+  registerEmailVerificationRoutes(app, context);
+  registerPasswordResetRoutes(app, context);
+  registerEmailListsRoutes(app, context); // 023 F R4: listas, baja en un clic y webhook del proveedor
   // Centro de Notificaciones Tipi (016, Bloque B, T2224): bandeja del destinatario; limitador por usuario en memoria, por instancia (NFR-016-005).
   registerNotificationRoutes(app, context, new NotificationRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
   // Ficha QR de emergencia (feature 012, Bloque D, T1675): solo con `deps.emergency`; `/api/emergency/*` y `/e/*` van antes de los estáticos y comparten un 404 uniforme.
   await registerEmergencyRoutes(app, context, deps, staticRoot === undefined ? {} : { staticRoot });
   registerCareRoutes(app, context, new CareRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())));
+  registerCarePhotoRoutes(app, context); // 023 Bloque I (T3694): foto opcional del cuidador con cuenta; el interruptor lo aplican los casos de uso
   // Enlace temporal de cuidador (feature 015, Bloque E, T2056): rutas del titular (con sesión) y rutas públicas por capacidad (token en el cuerpo); límites propios por instancia.
   const careLinkLimiter = new CareLinkRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
   registerCareLinkAdminRoutes(app, context, deps, careLinkLimiter);

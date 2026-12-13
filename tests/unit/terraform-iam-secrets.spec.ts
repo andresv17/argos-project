@@ -19,9 +19,9 @@ const viewer = () =>
   blocks().filter((b) => b.type === 'google_secret_manager_secret_iam_member' && /roles\/secretmanager\.viewer/.test(b.body));
 
 describe('terraform/iam.tf: permisos de secretos del deployer y binding WIF (T489, D-30)', () => {
-  it('exactamente 9 recursos secretmanager.viewer (017 AD-17-30 añade scene_quota_hmac_secret) (D9-30 (8) / T1316 añade gemini_api_key; Feature 012 Bloque D añade phone_hmac_key; H-01 añade origin_verify_secret, solo metadatos), del deployer, sobre admin_emails, database_url, audit_hmac_secret, share_ip_hmac_secret, google_oauth_client_secret, origin_verify_secret, gemini_api_key y phone_hmac_key', () => {
+  it('exactamente 15 recursos secretmanager.viewer (023 T3774 añade email_webhook_secret, unsubscribe_hmac_secret y suppression_hmac_secret) (023 T3637 añade resend_api_key e invite_hmac_secret) (017 AD-17-30 añade scene_quota_hmac_secret) (D9-30 (8) / T1316 añade gemini_api_key; Feature 012 Bloque D añade phone_hmac_key; H-01 añade origin_verify_secret, solo metadatos), del deployer, sobre admin_emails, database_url, audit_hmac_secret, share_ip_hmac_secret, google_oauth_client_secret, origin_verify_secret, gemini_api_key y phone_hmac_key', () => {
     const v = viewer();
-    expect(v.map((b) => b.name).sort()).toEqual(['deployer_secret_viewer_admin_emails', 'deployer_secret_viewer_audit_hmac', 'deployer_secret_viewer_database_url', 'deployer_secret_viewer_gemini_api_key', 'deployer_secret_viewer_google_oauth_client_secret', 'deployer_secret_viewer_origin_verify_secret', 'deployer_secret_viewer_phone_hmac_key', 'deployer_secret_viewer_scene_quota_hmac', 'deployer_secret_viewer_share_ip_hmac']);
+    expect(v.map((b) => b.name).sort()).toEqual(['deployer_secret_viewer_admin_emails', 'deployer_secret_viewer_audit_hmac', 'deployer_secret_viewer_database_url', 'deployer_secret_viewer_email_webhook_secret', 'deployer_secret_viewer_gemini_api_key', 'deployer_secret_viewer_google_oauth_client_secret', 'deployer_secret_viewer_invite_email_enc_key', 'deployer_secret_viewer_invite_hmac_secret', 'deployer_secret_viewer_origin_verify_secret', 'deployer_secret_viewer_phone_hmac_key', 'deployer_secret_viewer_resend_api_key', 'deployer_secret_viewer_scene_quota_hmac', 'deployer_secret_viewer_share_ip_hmac', 'deployer_secret_viewer_suppression_hmac_secret', 'deployer_secret_viewer_unsubscribe_hmac_secret']);
     for (const b of v) {
       expect(b.body).toMatch(/member\s*=\s*"serviceAccount:\$\{google_service_account\.deployer\.email\}"/);
     }
@@ -29,12 +29,18 @@ describe('terraform/iam.tf: permisos de secretos del deployer y binding WIF (T48
       'google_secret_manager_secret.admin_emails.secret_id',
       'google_secret_manager_secret.audit_hmac_secret.secret_id',
       'google_secret_manager_secret.database_url.secret_id',
+      'google_secret_manager_secret.email_webhook_secret.secret_id',
       'google_secret_manager_secret.gemini_api_key.secret_id',
       'google_secret_manager_secret.google_oauth_client_secret.secret_id',
+      'google_secret_manager_secret.invite_email_enc_key.secret_id',
+      'google_secret_manager_secret.invite_hmac_secret.secret_id',
       'google_secret_manager_secret.origin_verify_secret.secret_id',
       'google_secret_manager_secret.phone_hmac_key.secret_id',
+      'google_secret_manager_secret.resend_api_key.secret_id',
       'google_secret_manager_secret.scene_quota_hmac_secret.secret_id',
       'google_secret_manager_secret.share_ip_hmac_secret.secret_id',
+      'google_secret_manager_secret.suppression_hmac_secret.secret_id',
+      'google_secret_manager_secret.unsubscribe_hmac_secret.secret_id',
     ]);
   });
 
@@ -42,7 +48,7 @@ describe('terraform/iam.tf: permisos de secretos del deployer y binding WIF (T48
     for (const b of blocks()) {
       if (/secretAccessor/.test(b.body)) expect(b.body).not.toContain('google_service_account.deployer');
     }
-    expect(blocks().filter((b) => /secretAccessor/.test(b.body))).toHaveLength(9); // 017 AD-17-30 añade scene_quota_hmac_secret: 9. D9-30 (8) / T1316: 6 secretAccessor; Feature 012 Bloque D añade phone_hmac_key: 7; H-01 añade origin_verify_secret: 8, todos de argos-run
+    expect(blocks().filter((b) => /secretAccessor/.test(b.body))).toHaveLength(15); // 023 (cierre): añade invite_email_enc_key (cifrado del correo de invitaciones).  023 T3774 añade email_webhook_secret, unsubscribe_hmac_secret y suppression_hmac_secret (14). 023 T3637 añade resend_api_key e invite_hmac_secret (11). 017 AD-17-30 añade scene_quota_hmac_secret: 9. D9-30 (8) / T1316: 6 secretAccessor; Feature 012 Bloque D añade phone_hmac_key: 7; H-01 añade origin_verify_secret: 8, todos de argos-run
   });
 
   it('ningun roles/secretmanager.* a nivel de proyecto', () => {

@@ -19,6 +19,7 @@ import type { PetRecordCollections } from '../../domain/pet/pet-invariants.ts';
 import type { RecordModule, RecordOf } from '../../domain/records/record-invariants.ts';
 import type { SceneEmailQuotaRepository } from './scene-email-quota.port.ts';
 import type { AssistantTurnRepository } from './ai-assistant-turns.port.ts';
+import type { UserExistenceTraceRepository } from './user-existence-trace.port.ts';
 import type { AiConsentRepository, AiUsageRepository } from './ai-usage.port.ts';
 import type { SuggestionGroupRepository, SuggestionOperatorRepository, SuggestionRepository } from './suggestions.port.ts';
 import type { SceneConsentRepository, SceneRepository } from './scene-repositories.port.ts';
@@ -29,9 +30,15 @@ import type { IpRateEventRepositoryPort } from './ip-rate-events.port.ts';
 import type { DisputeEvidenceRepositoryPort } from './dispute-evidence.port.ts';
 import type { CareLogRepositoryPort, CareRoutineRepositoryPort, CaregiverAccessRepositoryPort } from './care.port.ts';
 import type { PromoVisitRepositoryPort } from './promo-visit.port.ts';
+import type { EmailInvitationRepositoryPort } from './email-invitation.port.ts';
+import type { EmailVerificationRepositoryPort } from './email-verification.port.ts';
+import type { PasswordResetRepositoryPort } from './password-reset.port.ts';
+import type { EmailSubscriptionRepositoryPort, EmailSuppressionRepositoryPort, NotificationEmailRepositoryPort } from './notification-email.port.ts';
 import type { NotificationRepositoryPort } from './notification.port.ts';
 import type { CareLinkAuditRepositoryPort, CareLinkRepositoryPort, CareLinkRoutineOptInRepositoryPort } from './care-link.port.ts';
 import type { EmergencyCardRepositoryPort, EmergencyConsentRepositoryPort } from './emergency.port.ts';
+import type { FinderContactRepositoryPort } from './finder-contact.port.ts';
+import type { CareActionPhotoRepositoryPort } from './care-action-photo.port.ts';
 import type { AdminCredentialRepositoryPort } from './admin-credential.port.ts';
 import type { AdminProfileRepositoryPort } from './admin-profile.port.ts';
 import type { AdminNotificationReadRepositoryPort } from './admin-notification-read.port.ts';
@@ -63,10 +70,25 @@ export interface UserAccount extends UserSelfProfile {
   readonly termsAcceptedAt?: string;
   readonly termsVersion?: string;
   /**
+   * Fecha de nacimiento `YYYY-MM-DD` (023, #169, REQ-AUT23-005, D23-04): columna propia de `users` (NO vive en `users.data`); solo la fija `setBirthDate` (opcional, `PUT /account/birth-date`; el alta ya no la trae); `update` NUNCA la
+   * modifica. Ausente = cuenta anterior a 023 (sin relleno retroactivo). Dato personal solo de la cuenta viva: ninguna vista, log ni auditoría la lleva (INV-023-001; `toSelfProfile` no la incluye).
+   */
+  readonly birthDate?: string;
+  /**
+   * 023 (T3579, auth-registration 0.5.0, D23-10 A): clave temporal emitida por un administrador. `mustChangePassword` (columna `users.must_change_password`; presente solo si es `true`) restringe la sesion al cambio de contrasena;
+   * `temporaryPasswordIssuedAt` (instante de emision) fija la caducidad de 24 h. Columnas propias (NO viven en `users.data`); solo las cambia `setTemporaryPasswordState`; `insert` y `update` NUNCA las modifican.
+   */
+  readonly mustChangePassword?: true;
+  readonly temporaryPasswordIssuedAt?: string;
+  /**
    * Teléfono E.164 de la cuenta (012, Bloque D, REQ-QR12-001): columna propia de `users` (NO vive en `users.data`); ausente = sin teléfono. `insert` y `update` NUNCA lo modifican: solo `setPhone`.
    * Solo la cuenta titular lo ve; no entra en `toSelfProfile` ni en ninguna vista.
    */
   readonly phone?: string;
+  /**
+   * Fuente del correo principal elegido por el titular (023, REQ-AUT23-012): columna propia de `users` (fuera de `users.data`); ausente = `LOCAL`. `insert` y `update` NUNCA la modifican: solo `setPrimaryEmailSource`.
+   */
+  readonly primaryEmailSource?: 'LOCAL' | 'GOOGLE';
 }
 
 export interface UserRepositoryPort {
@@ -92,10 +114,21 @@ export interface UserRepositoryPort {
    */
   findVerifiedByEmail(normalizedEmail: string): Promise<UserAccount | null>;
   /**
-   * D8-14, EDGE-008-023: pone `email = NULL` en TODAS las cuentas con ese correo (sin distinguir mayúsculas) y `email_verified_at` nulo; conserva usuario y contraseña.
-   * Devuelve cuántas cuentas liberó. Nunca toca a un titular verificado.
+   * 023 (D23-19, INV-023-010): cierto si el correo normalizado ya es `users.email` O `auth_identities.email` de una cuenta distinta de `exceptUserId` (`null` = ninguna excepción). El mismo correo en las dos
+   * columnas de la MISMA cuenta es válido. En PostgreSQL toma antes un bloqueo consultivo transaccional por correo (dos altas simultáneas se serializan); en SQLite la transacción ya serializa las escrituras.
+   * Sustituye a `releaseUnverifiedEmail` (D8-14), retirado: ningún flujo borra ni sobrescribe el correo de otra cuenta (INV-023-009).
    */
-  releaseUnverifiedEmail(normalizedEmail: string): Promise<number>;
+  isEmailInUse(normalizedEmail: string, exceptUserId: string | null): Promise<boolean>;
+  /** 023 (REQ-AUT23-011): marca el correo local como verificado (`email_verified_at`) si aún no lo está; `update` nunca lo modifica. Falla si el usuario no existe. */
+  markEmailVerified(userId: string, verifiedAt: string): Promise<void>;
+  /** 023 (BAJA-3 /trinity T3805, D23-19): limpia `email_verified_at` al cambiar el correo local (la dirección nueva no hereda la verificación de la anterior); `update` nunca lo modifica. Falla si el usuario no existe. */
+  clearEmailVerification(userId: string): Promise<void>;
+  /** 023 (REQ-AUT23-012): fija la fuente del correo principal. Falla si el usuario no existe. */
+  setPrimaryEmailSource(userId: string, source: 'LOCAL' | 'GOOGLE'): Promise<void>;
+  /** 023 E2 (D23-23, REQ-AUT23-014): fija (`YYYY-MM-DD` ya validada) o borra (`null`) la fecha de nacimiento opcional; `insert` y `update` nunca la modifican. Falla si el usuario no existe. */
+  setBirthDate(userId: string, birthDate: string | null): Promise<void>;
+  /** 023 (T3579): marca la clave actual como temporal emitida en `issuedAt` (`must_change_password = true`) o limpia ambos (`null`). Falla si el usuario no existe. `insert` y `update` nunca lo modifican. */
+  setTemporaryPasswordState(userId: string, issuedAt: string | null): Promise<void>;
   /**
    * Usernames (capitalización guardada) cuyo `LOWER(username)` empieza por `lowerPrefix`, ordenados por `LOWER(username)` y limitados a `limit`
    * (autocompletado de colaboradores, REQ-INV8-001). El prefijo ya viene validado (`[A-Za-z0-9._-]{3,30}`) y en minúsculas; el `_` NO es comodín.
@@ -155,6 +188,11 @@ export interface SessionRepositoryPort {
    * decida sin cargar el perfil ni mezclarse con las lecturas de cuentas de la ruta.
    */
   findOwnerAccountStatus(userId: string): Promise<AccountStatus | null>;
+  /**
+   * 023 (T3579, auth-registration 0.5.0): `null` si la cuenta dueña NO tiene clave temporal vigente (sesion normal); `{ issuedAt }` si `must_change_password` es true (sesion restringida; `issuedAt` fija la caducidad de 24 h).
+   * Lectura ligera por PK: la guarda la consulta en cada peticion autenticada.
+   */
+  findOwnerPasswordRestriction(userId: string): Promise<{ readonly issuedAt: string | null } | null>;
 }
 
 export interface LoginAttemptRepositoryPort {
@@ -478,6 +516,8 @@ export interface RepositorySet {
   readonly aiConsents: AiConsentRepository;
   /** 022 Bloque I (T3435, D22-17): historial del asistente del dueno por (usuario, mascota); unico lugar con texto de preguntas y respuestas. */
   readonly aiAssistantTurns: AssistantTurnRepository;
+  /** 023 Bloque C (T3573, D23-05): traza minima de usuarios (sin FK a `users`; 36 meses desde la baja) y directorio de /admin. */
+  readonly userExistenceTrace: UserExistenceTraceRepository;
   /** 022 Bloque F (T3311): grupos, sugerencias y personajes de presentacion; sin identidad de operador en la BD (decision 10). */
   readonly suggestionGroups: SuggestionGroupRepository;
   readonly suggestions: SuggestionRepository;
@@ -529,6 +569,22 @@ export interface RepositorySet {
   readonly emergencyCards: EmergencyCardRepositoryPort;
   /** Consentimientos de teléfono por mascota (012 #32): `pet_emergency_phone_consents`. */
   readonly emergencyConsents: EmergencyConsentRepositoryPort;
+  /** Contactos del lector del QR (023 Bloque G, T3653): `pet_finder_contacts`, retencion de 45 dias. */
+  readonly finderContacts: FinderContactRepositoryPort;
+  /** Foto opcional del cuidador y su contador diario (023, Bloque I, T3693; migracion PG 0074 / SQLite 0078). */
+  readonly careActionPhotos: CareActionPhotoRepositoryPort;
   /** Centro de Notificaciones Tipi (016 #95, T2221): `notifications` (y, desde T2252, sus preferencias), un único puerto para los tres motores. */
   readonly notifications: NotificationRepositoryPort;
+  /** Invitaciones por correo (023, Bloque F, T3626): `email_invitations`, solo hashes. */
+  readonly emailInvitations: EmailInvitationRepositoryPort;
+  /** Verificacion de correo por enlace (023, Bloque F, T3810): `email_verification_tokens`, solo hashes. */
+  readonly emailVerifications: EmailVerificationRepositoryPort;
+  /** Restablecimiento de contrasena por correo (023, Bloque F, R1, T3738): `password_reset_tokens`, solo el hash del token. */
+  readonly passwordResets: PasswordResetRepositoryPort;
+  /** Canal de correo de notificaciones (023, Bloque F, R3, T3752/T3753): `notification_email_preferences` (solo filas guardadas) y `notification_email_dispatch` (reserva de envio unico). */
+  readonly notificationEmail: NotificationEmailRepositoryPort;
+  /** Lista Novedades (023, Bloque F, R4, T3761): `email_subscriptions`. */
+  readonly emailSubscriptions: EmailSubscriptionRepositoryPort;
+  /** Supresion de direcciones por rebote duro o queja (023, Bloque F, R4, T3761/T3763): `email_suppressions`, solo HMAC. */
+  readonly emailSuppressions: EmailSuppressionRepositoryPort;
 }

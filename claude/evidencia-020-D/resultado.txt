@@ -1,0 +1,586 @@
+ACTA T2799 (020, Bloque D) - Sati - HEAD 6a73bd7 - 2026-12-03 - harness aislado 4300/6300; PNG fuera del repo
+VEREDICTO: CUMPLE CON ESCALADA (1 regresion ALTA a 320 px, 1 MEDIA de cobertura, 1 BAJA)
+CUMPLE:
+- InfoTip (4 en Solicitudes): boton 48x48, aria-label «Ayuda: <grupo>», aria-expanded y aria-describedby, panel role=note con texto 14 px 17.85:1; a 320 px el panel queda entre x=16 y x=304 y dentro del alto del viewport en los 4 tips (tambien 640 y 1024); Esc cierra y el foco vuelve al boton; foco 2 px terracota con offset.
+- Selector de zona (alta de sintoma, categoria Sintoma): combobox con lista buscable, opciones 48 px de alto, contraste >= 14.2:1, lista dentro del viewport a 320 (x58, 204 px de ancho) y 1024, foco visible.
+- Selector de indicativo (Mi cuenta): grupos «Tu pais: Colombia (+57)» primero y «Todos los paises» (249 opciones, orden alfabetico), sin «frecuentes» ni «Otro pais»; opciones 48 px; contraste >= 10.35:1 (encabezados), 14.21 a 17.85 (opciones); lista dentro del viewport a 320 (x45, 230 px); foco visible.
+HALLAZGOS:
+- D-1 (ALTA, regresion) src/presentation/web/pages/SolicitudesPage.tsx (cabecera de grupo ~l.110-120): a 320 px hay 10 px de desborde horizontal de pagina (linea base de 020: 0 px). La fila titulo + InfoTip de 48 px (flex gap-1 sin wrap y h2 sin min-w-0) mide 330 px de borde derecho. Arreglo: h2 con min-w-0 y fila flex-wrap, o el tip fuera de la fila en 320.
+- D-2 (MEDIA) src/presentation/web/pages/AccountPage.tsx:151: «Zona horaria» de Mi cuenta sigue siendo un TextField libre (muestra «America/Bogota»); REQ-LOC20-005 pide selector IANA «donde se muestre o edite». Usar TimeZoneSelect o decidir con Neo que queda fuera.
+- D-3 (BAJA) TimeZoneSelect: al escribir «lon» el primer resultado es Arctic/Longyearbyen y Europe/London queda segundo; sugerencia: priorizar coincidencias por ciudad (parte tras la «/») antes que por region.
+TEXTOS DE GROUP_TIP (src/presentation/web/pages/SolicitudesPage.tsx:76) para confirmar por Neo. Actuales -> recomendacion de Sati (mas corta, misma idea; a 320 el panel de 288 px baja de ~8 a ~6 lineas):
+1 aprobaciones
+   Actual: «Cambios de propietario de una mascota que alguien pidio o te pidieron aprobar. Nada cambia hasta que la persona que debe responder lo aprueba; si la rechaza o la cancelas, la mascota queda como estaba.»
+   Propuesta: «Pedidos para cambiar el propietario de una mascota. Nada cambia hasta que quien debe responder lo aprueba; si se rechaza o se cancela, la mascota queda como estaba.»
+   (corrige el cambio de persona «la rechaza / la cancelas».)
+2 co-propiedad
+   Actual: «Alguien te invita a ser tambien propietario de una mascota. Si aceptas, compartes con esa persona el cuidado y las decisiones de la mascota; si rechazas, no cambia nada.»
+   Propuesta: «Alguien te invita a ser tambien propietario de una mascota. Si aceptas, comparten su cuidado y las decisiones sobre ella; si rechazas, no cambia nada.»
+3 tipi
+   Actual: «Un Tipi es un hogar compartido donde varias personas cuidan las mismas mascotas. Aqui ves las invitaciones de otras personas para unirte al suyo; al aceptar, ves las mascotas que te asignen segun tu rol.»
+   Propuesta: «Un Tipi es un hogar compartido donde varias personas cuidan las mismas mascotas. Aqui ves las invitaciones para unirte a uno; al aceptar, veras las mascotas que te asignen segun tu rol.»
+4 disputas
+   Actual: «Casos abiertos cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aqui sigues el estado de cada caso y, si te toca, respondes.»
+   Propuesta: «Casos que se abren cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aqui ves el estado de cada caso y, si te lo piden, respondes.»
+   («si te toca» es coloquial y ambiguo.)
+(Los acentos se escriben en el codigo; aqui van sin ellos solo por la acta de texto plano.)
+--- medidas crudas ---
+PASO|InfoTips en Solicitudes: 4; etiquetas=["Ayuda: Aprobaciones y solicitudes de propiedad","Ayuda: Invitaciones de co-propiedad recibidas","Ayuda: Invitaciones de Tipi recibidas","Ayuda: Reclamaciones y disputas"]
+TIP|0|boton={"w":48,"h":48}|panel={"x":16,"r":304,"y":479,"b":625}|dentro=true|expanded=true|describedby=solicitudes-tip-aprobaciones-panel
+TIPTXT|0|"Cambios de propietario de una mascota que alguien pidió o te pidieron aprobar. Nada cambia hasta que la persona que debe responder lo aprueba; si la rechaza o la cancelas, la mascota queda como estaba."
+TIP|TXT|Cambios de propietario de un|14px|17.85
+TIP|0|Esc cierra=true|foco en boton=true
+TIP|1|boton={"w":48,"h":48}|panel={"x":16,"r":304,"y":382,"b":508}|dentro=true|expanded=true|describedby=solicitudes-tip-co-propiedad-panel
+TIPTXT|1|"Alguien te invita a ser también propietario de una mascota. Si aceptas, compartes con esa persona el cuidado y las decisiones de la mascota; si rechazas, no cambia nada."
+TIP|1|Esc cierra=true|foco en boton=true
+TIP|2|boton={"w":48,"h":48}|panel={"x":16,"r":304,"y":382,"b":528}|dentro=true|expanded=true|describedby=solicitudes-tip-tipi-panel
+TIPTXT|2|"Un Tipi es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones de otras personas para unirte al suyo; al aceptar, ves las mascotas que te asignen según tu rol."
+TIP|2|Esc cierra=true|foco en boton=true
+TIP|3|boton={"w":48,"h":48}|panel={"x":16,"r":304,"y":382,"b":508}|dentro=true|expanded=true|describedby=solicitudes-tip-disputas-panel
+TIPTXT|3|"Casos abiertos cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aquí sigues el estado de cada caso y, si te toca, respondes."
+TIP|3|Esc cierra=true|foco en boton=true
+FOCO|InfoTip|outline=solid 2px|shadow=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 45) 0px 0px 0px 4px, 
+TIP|640|panel={"x":336,"r":624}
+TIP|1024|panel={"x":419,"r":707}
+PASO|desborde solicitudes 320: 10; anchos > 320: ["DIV.flex items-center gap-4|330","DIV.min-w-0|330","DIV.flex items-center gap-1|330","SPAN.inline-flex|330","BUTTON.inline-flex min-h-12 min-w-12 items-center justify|330","P.text-sm text-midnight/70|330"]
+PASO|pestanas: ["Mis mascotas","Registro","Compartir","Propietarios","Modo cuidador","Álbum","QR","Peso","Medidas","Vacunas","Desparasitación","Consultas","Parámetros","Historial / archivos"]
+PASO|botones parametros: ["","Bea Bloque Be","Nueva mascota","","Editar","","Transferir propiedad","Eliminar","","Guardar"]
+PASO|categoria: 1
+PASO|selector de zona: 1
+PASO|opciones tras 'lon': ["Arctic/Longyearbyen (UTC+1)","Europe/London (UTC+0)","America/Blanc-Sablon (UTC−4)","America/Miquelon (UTC−3)"]
+CAP|zona-abierta-320|overflowX=0
+CAP|zona-abierta-640|overflowX=0
+CAP|zona-abierta-1024|overflowX=0
+TZ|TXT|Arctic/Longyearbyen (UTC+1)|16px|14.21
+TZ|TXT|Europe/London (UTC+0)|16px|17.85
+TZ|TXT|America/Blanc-Sablon (UTC−4)|16px|17.85
+TZ|TXT|America/Miquelon (UTC−3)|16px|17.85
+TZ|CTL|Arctic/Longyearbyen (UTC+1)|430x48
+TZ|CTL|Europe/London (UTC+0)|430x48
+TZ|CTL|America/Blanc-Sablon (UTC−4)|430x48
+TZ|CTL|America/Miquelon (UTC−3)|430x48
+TZF|TXT|Zona horaria de la hora|14px|14.63
+TZF|TXT|Arctic/Longyearbyen (UTC+1)|16px|14.21
+TZF|TXT|Europe/London (UTC+0)|16px|17.85
+TZF|TXT|America/Blanc-Sablon (UTC−4)|16px|17.85
+TZF|TXT|America/Miquelon (UTC−3)|16px|17.85
+TZF|CTL||432x48
+TZF|CTL|Arctic/Longyearbyen (UTC+1)|430x48
+TZF|CTL|Europe/London (UTC+0)|430x48
+TZF|CTL|America/Blanc-Sablon (UTC−4)|430x48
+TZF|CTL|America/Miquelon (UTC−3)|430x48
+PASO|listbox a 1024: {"x":518,"y":574,"width":432,"height":194}
+PASO|listbox a 320: {"x":58,"y":428,"width":204,"height":288} dentro=true
+FOCO|zona horaria|outline=solid 2px|shadow=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 45) 0px 0px 0px 4px, 
+PASO|selector de pais: 1
+PASO|grupos del listbox: ["account-phone-country-group-detected:Tu paísColombia (+57)✓","account-phone-country-group-all:Todos los paísesAfganistán (+93)Albania (+355)Alemania (+49)"]
+PASO|primeras opciones: ["Colombia (+57)\n✓","Afganistán (+93)","Albania (+355)","Alemania (+49)","Andorra (+376)"]; total=249; 'Otro país'=0
+CAP|indicativo-abierto-320|overflowX=0
+CAP|indicativo-abierto-640|overflowX=0
+CAP|indicativo-abierto-1024|overflowX=0
+CC|TXT|Tu país|14px|10.35
+CC|TXT|Colombia (+57)|16px|14.21
+CC|TXT|✓|16px|14.21
+CC|TXT|Todos los países|14px|10.35
+CC|TXT|Afganistán (+93)|16px|17.85
+CC|TXT|Albania (+355)|16px|17.85
+CC|TXT|Alemania (+49)|16px|17.85
+CC|TXT|Andorra (+376)|16px|17.85
+CC|TXT|Angola (+244)|16px|17.85
+CC|TXT|Anguila (+1)|16px|17.85
+CC|TXT|Antártida (+672)|16px|17.85
+CC|TXT|Antigua y Barbuda (+1)|16px|17.85
+CC|TXT|Arabia Saudita (+966)|16px|17.85
+CC|TXT|Argelia (+213)|16px|17.85
+CC|TXT|Argentina (+54)|16px|17.85
+CC|TXT|Armenia (+374)|16px|17.85
+CC|TXT|Aruba (+297)|16px|17.85
+CC|TXT|Australia (+61)|16px|17.85
+CC|TXT|Austria (+43)|16px|17.85
+CC|TXT|Azerbaiyán (+994)|16px|17.85
+CC|TXT|Bahamas (+1)|16px|17.85
+CC|TXT|Bangladés (+880)|16px|17.85
+CC|TXT|Barbados (+1)|16px|17.85
+CC|TXT|Baréin (+973)|16px|17.85
+CC|TXT|Bélgica (+32)|16px|17.85
+CC|TXT|Belice (+501)|16px|17.85
+CC|TXT|Benín (+229)|16px|17.85
+CC|TXT|Bermudas (+1)|16px|17.85
+CC|TXT|Bielorrusia (+375)|16px|17.85
+CC|TXT|Bolivia (+591)|16px|17.85
+CC|TXT|Bonaire, San Eustaquio y Sab|16px|17.85
+CC|TXT|Bosnia y Herzegovina (+387)|16px|17.85
+CC|TXT|Botsuana (+267)|16px|17.85
+CC|TXT|Brasil (+55)|16px|17.85
+CC|TXT|Brunéi (+673)|16px|17.85
+CC|TXT|Bulgaria (+359)|16px|17.85
+CC|TXT|Burkina Faso (+226)|16px|17.85
+CC|TXT|Burundi (+257)|16px|17.85
+CC|TXT|Bután (+975)|16px|17.85
+CC|TXT|Cabo Verde (+238)|16px|17.85
+CC|TXT|Camboya (+855)|16px|17.85
+CC|TXT|Camerún (+237)|16px|17.85
+CC|TXT|Canadá (+1)|16px|17.85
+CC|TXT|Catar (+974)|16px|17.85
+CC|TXT|Chad (+235)|16px|17.85
+CC|TXT|Chequia (+420)|16px|17.85
+CC|TXT|Chile (+56)|16px|17.85
+CC|TXT|China (+86)|16px|17.85
+CC|TXT|Chipre (+357)|16px|17.85
+CC|TXT|Ciudad del Vaticano (+379)|16px|17.85
+CC|TXT|Comoras (+269)|16px|17.85
+CC|TXT|Congo (+242)|16px|17.85
+CC|TXT|Corea del Norte (+850)|16px|17.85
+CC|TXT|Corea del Sur (+82)|16px|17.85
+CC|TXT|Costa de Marfil (+225)|16px|17.85
+CC|TXT|Costa Rica (+506)|16px|17.85
+CC|TXT|Croacia (+385)|16px|17.85
+CC|TXT|Cuba (+53)|16px|17.85
+CC|TXT|Curazao (+599)|16px|17.85
+CC|TXT|Dinamarca (+45)|16px|17.85
+CC|TXT|Dominica (+1)|16px|17.85
+CC|TXT|Ecuador (+593)|16px|17.85
+CC|TXT|Egipto (+20)|16px|17.85
+CC|TXT|El Salvador (+503)|16px|17.85
+CC|TXT|Emiratos Árabes Unidos (+971|16px|17.85
+CC|TXT|Eritrea (+291)|16px|17.85
+CC|TXT|Eslovaquia (+421)|16px|17.85
+CC|TXT|Eslovenia (+386)|16px|17.85
+CC|TXT|España (+34)|16px|17.85
+CC|TXT|Estados Unidos (+1)|16px|17.85
+CC|TXT|Estonia (+372)|16px|17.85
+CC|TXT|Esuatini (+268)|16px|17.85
+CC|TXT|Etiopía (+251)|16px|17.85
+CC|TXT|Filipinas (+63)|16px|17.85
+CC|TXT|Finlandia (+358)|16px|17.85
+CC|TXT|Fiyi (+679)|16px|17.85
+CC|TXT|Francia (+33)|16px|17.85
+CC|TXT|Gabón (+241)|16px|17.85
+CC|TXT|Gambia (+220)|16px|17.85
+CC|TXT|Georgia (+995)|16px|17.85
+CC|TXT|Ghana (+233)|16px|17.85
+CC|TXT|Gibraltar (+350)|16px|17.85
+CC|TXT|Granada (+1)|16px|17.85
+CC|TXT|Grecia (+30)|16px|17.85
+CC|TXT|Groenlandia (+299)|16px|17.85
+CC|TXT|Guadalupe (+590)|16px|17.85
+CC|TXT|Guam (+1)|16px|17.85
+CC|TXT|Guatemala (+502)|16px|17.85
+CC|TXT|Guayana Francesa (+594)|16px|17.85
+CC|TXT|Guernsey (+44)|16px|17.85
+CC|TXT|Guinea (+224)|16px|17.85
+CC|TXT|Guinea Ecuatorial (+240)|16px|17.85
+CC|TXT|Guinea-Bisáu (+245)|16px|17.85
+CC|TXT|Guyana (+592)|16px|17.85
+CC|TXT|Haití (+509)|16px|17.85
+CC|TXT|Honduras (+504)|16px|17.85
+CC|TXT|Hong Kong (+852)|16px|17.85
+CC|TXT|Hungría (+36)|16px|17.85
+CC|TXT|India (+91)|16px|17.85
+CC|TXT|Indonesia (+62)|16px|17.85
+CC|TXT|Irak (+964)|16px|17.85
+CC|TXT|Irán (+98)|16px|17.85
+CC|TXT|Irlanda (+353)|16px|17.85
+CC|TXT|Isla Bouvet (+47)|16px|17.85
+CC|TXT|Isla de Man (+44)|16px|17.85
+CC|TXT|Isla de Navidad (+61)|16px|17.85
+CC|TXT|Isla Norfolk (+672)|16px|17.85
+CC|TXT|Islandia (+354)|16px|17.85
+CC|TXT|Islas Åland (+358)|16px|17.85
+CC|TXT|Islas Caimán (+1)|16px|17.85
+CC|TXT|Islas Cocos (+61)|16px|17.85
+CC|TXT|Islas Cook (+682)|16px|17.85
+CC|TXT|Islas Feroe (+298)|16px|17.85
+CC|TXT|Islas Georgia del Sur y Sand|16px|17.85
+CC|TXT|Islas Heard y McDonald (+672|16px|17.85
+CC|TXT|Islas Malvinas (+500)|16px|17.85
+CC|TXT|Islas Marianas del Norte (+1|16px|17.85
+CC|TXT|Islas Marshall (+692)|16px|17.85
+CC|TXT|Islas menores de EE. UU. (+1|16px|17.85
+CC|TXT|Islas Pitcairn (+64)|16px|17.85
+CC|TXT|Islas Salomón (+677)|16px|17.85
+CC|TXT|Islas Turcas y Caicos (+1)|16px|17.85
+CC|TXT|Islas Vírgenes Británicas (+|16px|17.85
+CC|TXT|Islas Vírgenes de EE. UU. (+|16px|17.85
+CC|TXT|Israel (+972)|16px|17.85
+CC|TXT|Italia (+39)|16px|17.85
+CC|TXT|Jamaica (+1)|16px|17.85
+CC|TXT|Japón (+81)|16px|17.85
+CC|TXT|Jersey (+44)|16px|17.85
+CC|TXT|Jordania (+962)|16px|17.85
+CC|TXT|Kazajistán (+7)|16px|17.85
+CC|TXT|Kenia (+254)|16px|17.85
+CC|TXT|Kirguistán (+996)|16px|17.85
+CC|TXT|Kiribati (+686)|16px|17.85
+CC|TXT|Kuwait (+965)|16px|17.85
+CC|TXT|Laos (+856)|16px|17.85
+CC|TXT|Lesoto (+266)|16px|17.85
+CC|TXT|Letonia (+371)|16px|17.85
+CC|TXT|Líbano (+961)|16px|17.85
+CC|TXT|Liberia (+231)|16px|17.85
+CC|TXT|Libia (+218)|16px|17.85
+CC|TXT|Liechtenstein (+423)|16px|17.85
+CC|TXT|Lituania (+370)|16px|17.85
+CC|TXT|Luxemburgo (+352)|16px|17.85
+CC|TXT|Macao (+853)|16px|17.85
+CC|TXT|Macedonia del Norte (+389)|16px|17.85
+CC|TXT|Madagascar (+261)|16px|17.85
+CC|TXT|Malasia (+60)|16px|17.85
+CC|TXT|Malaui (+265)|16px|17.85
+CC|TXT|Maldivas (+960)|16px|17.85
+CC|TXT|Mali (+223)|16px|17.85
+CC|TXT|Malta (+356)|16px|17.85
+CC|TXT|Marruecos (+212)|16px|17.85
+CC|TXT|Martinica (+596)|16px|17.85
+CC|TXT|Mauricio (+230)|16px|17.85
+CC|TXT|Mauritania (+222)|16px|17.85
+CC|TXT|Mayotte (+262)|16px|17.85
+CC|TXT|México (+52)|16px|17.85
+CC|TXT|Micronesia (+691)|16px|17.85
+CC|TXT|Moldavia (+373)|16px|17.85
+CC|TXT|Mónaco (+377)|16px|17.85
+CC|TXT|Mongolia (+976)|16px|17.85
+CC|TXT|Montenegro (+382)|16px|17.85
+CC|TXT|Montserrat (+1)|16px|17.85
+CC|TXT|Mozambique (+258)|16px|17.85
+CC|TXT|Myanmar (+95)|16px|17.85
+CC|TXT|Namibia (+264)|16px|17.85
+CC|TXT|Nauru (+674)|16px|17.85
+CC|TXT|Nepal (+977)|16px|17.85
+CC|TXT|Nicaragua (+505)|16px|17.85
+CC|TXT|Níger (+227)|16px|17.85
+CC|TXT|Nigeria (+234)|16px|17.85
+CC|TXT|Niue (+683)|16px|17.85
+CC|TXT|Noruega (+47)|16px|17.85
+CC|TXT|Nueva Caledonia (+687)|16px|17.85
+CC|TXT|Nueva Zelanda (+64)|16px|17.85
+CC|TXT|Omán (+968)|16px|17.85
+CC|TXT|Países Bajos (+31)|16px|17.85
+CC|TXT|Pakistán (+92)|16px|17.85
+CC|TXT|Palaos (+680)|16px|17.85
+CC|TXT|Palestina (+970)|16px|17.85
+CC|TXT|Panamá (+507)|16px|17.85
+CC|TXT|Papúa Nueva Guinea (+675)|16px|17.85
+CC|TXT|Paraguay (+595)|16px|17.85
+CC|TXT|Perú (+51)|16px|17.85
+CC|TXT|Polinesia Francesa (+689)|16px|17.85
+CC|TXT|Polonia (+48)|16px|17.85
+CC|TXT|Portugal (+351)|16px|17.85
+CC|TXT|Puerto Rico (+1)|16px|17.85
+CC|TXT|Reino Unido (+44)|16px|17.85
+CC|TXT|República Centroafricana (+2|16px|17.85
+CC|TXT|República Democrática del Co|16px|17.85
+CC|TXT|República Dominicana (+1)|16px|17.85
+CC|TXT|Reunión (+262)|16px|17.85
+CC|TXT|Ruanda (+250)|16px|17.85
+CC|TXT|Rumanía (+40)|16px|17.85
+CC|TXT|Rusia (+7)|16px|17.85
+CC|TXT|Sahara Occidental (+212)|16px|17.85
+CC|TXT|Samoa (+685)|16px|17.85
+CC|TXT|Samoa Americana (+1)|16px|17.85
+CC|TXT|San Bartolomé (+590)|16px|17.85
+CC|TXT|San Cristóbal y Nieves (+1)|16px|17.85
+CC|TXT|San Marino (+378)|16px|17.85
+CC|TXT|San Martín (Francia) (+590)|16px|17.85
+CC|TXT|San Pedro y Miquelón (+508)|16px|17.85
+CC|TXT|San Vicente y las Granadinas|16px|17.85
+CC|TXT|Santa Elena (+290)|16px|17.85
+CC|TXT|Santa Lucía (+1)|16px|17.85
+CC|TXT|Santo Tomé y Príncipe (+239)|16px|17.85
+CC|TXT|Senegal (+221)|16px|17.85
+CC|TXT|Serbia (+381)|16px|17.85
+CC|TXT|Seychelles (+248)|16px|17.85
+CC|TXT|Sierra Leona (+232)|16px|17.85
+CC|TXT|Singapur (+65)|16px|17.85
+CC|TXT|Sint Maarten (+1)|16px|17.85
+CC|TXT|Siria (+963)|16px|17.85
+CC|TXT|Somalia (+252)|16px|17.85
+CC|TXT|Sri Lanka (+94)|16px|17.85
+CC|TXT|Sudáfrica (+27)|16px|17.85
+CC|TXT|Sudán (+249)|16px|17.85
+CC|TXT|Sudán del Sur (+211)|16px|17.85
+CC|TXT|Suecia (+46)|16px|17.85
+CC|TXT|Suiza (+41)|16px|17.85
+CC|TXT|Surinam (+597)|16px|17.85
+CC|TXT|Svalbard y Jan Mayen (+47)|16px|17.85
+CC|TXT|Tailandia (+66)|16px|17.85
+CC|TXT|Taiwán (+886)|16px|17.85
+CC|TXT|Tanzania (+255)|16px|17.85
+CC|TXT|Tayikistán (+992)|16px|17.85
+CC|TXT|Territorio Británico del Océ|16px|17.85
+CC|TXT|Tierras Australes Francesas |16px|17.85
+CC|TXT|Timor Oriental (+670)|16px|17.85
+CC|TXT|Togo (+228)|16px|17.85
+CC|TXT|Tokelau (+690)|16px|17.85
+CC|TXT|Tonga (+676)|16px|17.85
+CC|TXT|Trinidad y Tobago (+1)|16px|17.85
+CC|TXT|Túnez (+216)|16px|17.85
+CC|TXT|Turkmenistán (+993)|16px|17.85
+CC|TXT|Turquía (+90)|16px|17.85
+CC|TXT|Tuvalu (+688)|16px|17.85
+CC|TXT|Ucrania (+380)|16px|17.85
+CC|TXT|Uganda (+256)|16px|17.85
+CC|TXT|Uruguay (+598)|16px|17.85
+CC|TXT|Uzbekistán (+998)|16px|17.85
+CC|TXT|Vanuatu (+678)|16px|17.85
+CC|TXT|Venezuela (+58)|16px|17.85
+CC|TXT|Vietnam (+84)|16px|17.85
+CC|TXT|Wallis y Futuna (+681)|16px|17.85
+CC|TXT|Yemen (+967)|16px|17.85
+CC|TXT|Yibuti (+253)|16px|17.85
+CC|TXT|Zambia (+260)|16px|17.85
+CC|TXT|Zimbabue (+263)|16px|17.85
+CC|CTL|Colombia (+57)✓|286x48
+CC|CTL|Afganistán (+93)|286x48
+CC|CTL|Albania (+355)|286x48
+CC|CTL|Alemania (+49)|286x48
+CC|CTL|Andorra (+376)|286x48
+CC|CTL|Angola (+244)|286x48
+CC|CTL|Anguila (+1)|286x48
+CC|CTL|Antártida (+672)|286x48
+CC|CTL|Antigua y Barbuda (+1)|286x48
+CC|CTL|Arabia Saudita (+966)|286x48
+CC|CTL|Argelia (+213)|286x48
+CC|CTL|Argentina (+54)|286x48
+CC|CTL|Armenia (+374)|286x48
+CC|CTL|Aruba (+297)|286x48
+CC|CTL|Australia (+61)|286x48
+CC|CTL|Austria (+43)|286x48
+CC|CTL|Azerbaiyán (+994)|286x48
+CC|CTL|Bahamas (+1)|286x48
+CC|CTL|Bangladés (+880)|286x48
+CC|CTL|Barbados (+1)|286x48
+CC|CTL|Baréin (+973)|286x48
+CC|CTL|Bélgica (+32)|286x48
+CC|CTL|Belice (+501)|286x48
+CC|CTL|Benín (+229)|286x48
+CC|CTL|Bermudas (+1)|286x48
+CC|CTL|Bielorrusia (+375)|286x48
+CC|CTL|Bolivia (+591)|286x48
+CC|CTL|Bonaire, San Eustaquio y Sab|286x64
+CC|CTL|Bosnia y Herzegovina (+387)|286x48
+CC|CTL|Botsuana (+267)|286x48
+CC|CTL|Brasil (+55)|286x48
+CC|CTL|Brunéi (+673)|286x48
+CC|CTL|Bulgaria (+359)|286x48
+CC|CTL|Burkina Faso (+226)|286x48
+CC|CTL|Burundi (+257)|286x48
+CC|CTL|Bután (+975)|286x48
+CC|CTL|Cabo Verde (+238)|286x48
+CC|CTL|Camboya (+855)|286x48
+CC|CTL|Camerún (+237)|286x48
+CC|CTL|Canadá (+1)|286x48
+CC|CTL|Catar (+974)|286x48
+CC|CTL|Chad (+235)|286x48
+CC|CTL|Chequia (+420)|286x48
+CC|CTL|Chile (+56)|286x48
+CC|CTL|China (+86)|286x48
+CC|CTL|Chipre (+357)|286x48
+CC|CTL|Ciudad del Vaticano (+379)|286x48
+CC|CTL|Comoras (+269)|286x48
+CC|CTL|Congo (+242)|286x48
+CC|CTL|Corea del Norte (+850)|286x48
+CC|CTL|Corea del Sur (+82)|286x48
+CC|CTL|Costa de Marfil (+225)|286x48
+CC|CTL|Costa Rica (+506)|286x48
+CC|CTL|Croacia (+385)|286x48
+CC|CTL|Cuba (+53)|286x48
+CC|CTL|Curazao (+599)|286x48
+CC|CTL|Dinamarca (+45)|286x48
+CC|CTL|Dominica (+1)|286x48
+CC|CTL|Ecuador (+593)|286x48
+CC|CTL|Egipto (+20)|286x48
+CC|CTL|El Salvador (+503)|286x48
+CC|CTL|Emiratos Árabes Unidos (+971|286x48
+CC|CTL|Eritrea (+291)|286x48
+CC|CTL|Eslovaquia (+421)|286x48
+CC|CTL|Eslovenia (+386)|286x48
+CC|CTL|España (+34)|286x48
+CC|CTL|Estados Unidos (+1)|286x48
+CC|CTL|Estonia (+372)|286x48
+CC|CTL|Esuatini (+268)|286x48
+CC|CTL|Etiopía (+251)|286x48
+CC|CTL|Filipinas (+63)|286x48
+CC|CTL|Finlandia (+358)|286x48
+CC|CTL|Fiyi (+679)|286x48
+CC|CTL|Francia (+33)|286x48
+CC|CTL|Gabón (+241)|286x48
+CC|CTL|Gambia (+220)|286x48
+CC|CTL|Georgia (+995)|286x48
+CC|CTL|Ghana (+233)|286x48
+CC|CTL|Gibraltar (+350)|286x48
+CC|CTL|Granada (+1)|286x48
+CC|CTL|Grecia (+30)|286x48
+CC|CTL|Groenlandia (+299)|286x48
+CC|CTL|Guadalupe (+590)|286x48
+CC|CTL|Guam (+1)|286x48
+CC|CTL|Guatemala (+502)|286x48
+CC|CTL|Guayana Francesa (+594)|286x48
+CC|CTL|Guernsey (+44)|286x48
+CC|CTL|Guinea (+224)|286x48
+CC|CTL|Guinea Ecuatorial (+240)|286x48
+CC|CTL|Guinea-Bisáu (+245)|286x48
+CC|CTL|Guyana (+592)|286x48
+CC|CTL|Haití (+509)|286x48
+CC|CTL|Honduras (+504)|286x48
+CC|CTL|Hong Kong (+852)|286x48
+CC|CTL|Hungría (+36)|286x48
+CC|CTL|India (+91)|286x48
+CC|CTL|Indonesia (+62)|286x48
+CC|CTL|Irak (+964)|286x48
+CC|CTL|Irán (+98)|286x48
+CC|CTL|Irlanda (+353)|286x48
+CC|CTL|Isla Bouvet (+47)|286x48
+CC|CTL|Isla de Man (+44)|286x48
+CC|CTL|Isla de Navidad (+61)|286x48
+CC|CTL|Isla Norfolk (+672)|286x48
+CC|CTL|Islandia (+354)|286x48
+CC|CTL|Islas Åland (+358)|286x48
+CC|CTL|Islas Caimán (+1)|286x48
+CC|CTL|Islas Cocos (+61)|286x48
+CC|CTL|Islas Cook (+682)|286x48
+CC|CTL|Islas Feroe (+298)|286x48
+CC|CTL|Islas Georgia del Sur y Sand|286x64
+CC|CTL|Islas Heard y McDonald (+672|286x48
+CC|CTL|Islas Malvinas (+500)|286x48
+CC|CTL|Islas Marianas del Norte (+1|286x48
+CC|CTL|Islas Marshall (+692)|286x48
+CC|CTL|Islas menores de EE. UU. (+1|286x48
+CC|CTL|Islas Pitcairn (+64)|286x48
+CC|CTL|Islas Salomón (+677)|286x48
+CC|CTL|Islas Turcas y Caicos (+1)|286x48
+CC|CTL|Islas Vírgenes Británicas (+|286x48
+CC|CTL|Islas Vírgenes de EE. UU. (+|286x48
+CC|CTL|Israel (+972)|286x48
+CC|CTL|Italia (+39)|286x48
+CC|CTL|Jamaica (+1)|286x48
+CC|CTL|Japón (+81)|286x48
+CC|CTL|Jersey (+44)|286x48
+CC|CTL|Jordania (+962)|286x48
+CC|CTL|Kazajistán (+7)|286x48
+CC|CTL|Kenia (+254)|286x48
+CC|CTL|Kirguistán (+996)|286x48
+CC|CTL|Kiribati (+686)|286x48
+CC|CTL|Kuwait (+965)|286x48
+CC|CTL|Laos (+856)|286x48
+CC|CTL|Lesoto (+266)|286x48
+CC|CTL|Letonia (+371)|286x48
+CC|CTL|Líbano (+961)|286x48
+CC|CTL|Liberia (+231)|286x48
+CC|CTL|Libia (+218)|286x48
+CC|CTL|Liechtenstein (+423)|286x48
+CC|CTL|Lituania (+370)|286x48
+CC|CTL|Luxemburgo (+352)|286x48
+CC|CTL|Macao (+853)|286x48
+CC|CTL|Macedonia del Norte (+389)|286x48
+CC|CTL|Madagascar (+261)|286x48
+CC|CTL|Malasia (+60)|286x48
+CC|CTL|Malaui (+265)|286x48
+CC|CTL|Maldivas (+960)|286x48
+CC|CTL|Mali (+223)|286x48
+CC|CTL|Malta (+356)|286x48
+CC|CTL|Marruecos (+212)|286x48
+CC|CTL|Martinica (+596)|286x48
+CC|CTL|Mauricio (+230)|286x48
+CC|CTL|Mauritania (+222)|286x48
+CC|CTL|Mayotte (+262)|286x48
+CC|CTL|México (+52)|286x48
+CC|CTL|Micronesia (+691)|286x48
+CC|CTL|Moldavia (+373)|286x48
+CC|CTL|Mónaco (+377)|286x48
+CC|CTL|Mongolia (+976)|286x48
+CC|CTL|Montenegro (+382)|286x48
+CC|CTL|Montserrat (+1)|286x48
+CC|CTL|Mozambique (+258)|286x48
+CC|CTL|Myanmar (+95)|286x48
+CC|CTL|Namibia (+264)|286x48
+CC|CTL|Nauru (+674)|286x48
+CC|CTL|Nepal (+977)|286x48
+CC|CTL|Nicaragua (+505)|286x48
+CC|CTL|Níger (+227)|286x48
+CC|CTL|Nigeria (+234)|286x48
+CC|CTL|Niue (+683)|286x48
+CC|CTL|Noruega (+47)|286x48
+CC|CTL|Nueva Caledonia (+687)|286x48
+CC|CTL|Nueva Zelanda (+64)|286x48
+CC|CTL|Omán (+968)|286x48
+CC|CTL|Países Bajos (+31)|286x48
+CC|CTL|Pakistán (+92)|286x48
+CC|CTL|Palaos (+680)|286x48
+CC|CTL|Palestina (+970)|286x48
+CC|CTL|Panamá (+507)|286x48
+CC|CTL|Papúa Nueva Guinea (+675)|286x48
+CC|CTL|Paraguay (+595)|286x48
+CC|CTL|Perú (+51)|286x48
+CC|CTL|Polinesia Francesa (+689)|286x48
+CC|CTL|Polonia (+48)|286x48
+CC|CTL|Portugal (+351)|286x48
+CC|CTL|Puerto Rico (+1)|286x48
+CC|CTL|Reino Unido (+44)|286x48
+CC|CTL|República Centroafricana (+2|286x48
+CC|CTL|República Democrática del Co|286x64
+CC|CTL|República Dominicana (+1)|286x48
+CC|CTL|Reunión (+262)|286x48
+CC|CTL|Ruanda (+250)|286x48
+CC|CTL|Rumanía (+40)|286x48
+CC|CTL|Rusia (+7)|286x48
+CC|CTL|Sahara Occidental (+212)|286x48
+CC|CTL|Samoa (+685)|286x48
+CC|CTL|Samoa Americana (+1)|286x48
+CC|CTL|San Bartolomé (+590)|286x48
+CC|CTL|San Cristóbal y Nieves (+1)|286x48
+CC|CTL|San Marino (+378)|286x48
+CC|CTL|San Martín (Francia) (+590)|286x48
+CC|CTL|San Pedro y Miquelón (+508)|286x48
+CC|CTL|San Vicente y las Granadinas|286x48
+CC|CTL|Santa Elena (+290)|286x48
+CC|CTL|Santa Lucía (+1)|286x48
+CC|CTL|Santo Tomé y Príncipe (+239)|286x48
+CC|CTL|Senegal (+221)|286x48
+CC|CTL|Serbia (+381)|286x48
+CC|CTL|Seychelles (+248)|286x48
+CC|CTL|Sierra Leona (+232)|286x48
+CC|CTL|Singapur (+65)|286x48
+CC|CTL|Sint Maarten (+1)|286x48
+CC|CTL|Siria (+963)|286x48
+CC|CTL|Somalia (+252)|286x48
+CC|CTL|Sri Lanka (+94)|286x48
+CC|CTL|Sudáfrica (+27)|286x48
+CC|CTL|Sudán (+249)|286x48
+CC|CTL|Sudán del Sur (+211)|286x48
+CC|CTL|Suecia (+46)|286x48
+CC|CTL|Suiza (+41)|286x48
+CC|CTL|Surinam (+597)|286x48
+CC|CTL|Svalbard y Jan Mayen (+47)|286x48
+CC|CTL|Tailandia (+66)|286x48
+CC|CTL|Taiwán (+886)|286x48
+CC|CTL|Tanzania (+255)|286x48
+CC|CTL|Tayikistán (+992)|286x48
+CC|CTL|Territorio Británico del Océ|286x64
+CC|CTL|Tierras Australes Francesas |286x64
+CC|CTL|Timor Oriental (+670)|286x48
+CC|CTL|Togo (+228)|286x48
+CC|CTL|Tokelau (+690)|286x48
+CC|CTL|Tonga (+676)|286x48
+CC|CTL|Trinidad y Tobago (+1)|286x48
+CC|CTL|Túnez (+216)|286x48
+CC|CTL|Turkmenistán (+993)|286x48
+CC|CTL|Turquía (+90)|286x48
+CC|CTL|Tuvalu (+688)|286x48
+CC|CTL|Ucrania (+380)|286x48
+CC|CTL|Uganda (+256)|286x48
+CC|CTL|Uruguay (+598)|286x48
+CC|CTL|Uzbekistán (+998)|286x48
+CC|CTL|Vanuatu (+678)|286x48
+CC|CTL|Venezuela (+58)|286x48
+CC|CTL|Vietnam (+84)|286x48
+CC|CTL|Wallis y Futuna (+681)|286x48
+CC|CTL|Yemen (+967)|286x48
+CC|CTL|Yibuti (+253)|286x48
+CC|CTL|Zambia (+260)|286x48
+CC|CTL|Zimbabue (+263)|286x48
+FOCO|combobox pais|outline=solid 2px|shadow=rgb(255, 255, 255) 0px 0px 0px 2px, rgb(196, 85, 45) 0px 0px 0px 4px, 
+PASO|listbox pais 320: {"x":45,"y":427.5,"width":230,"height":288} dentro=true
+## Errores consola: 2
+ERR|http://127.0.0.1:6300/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+ERR|http://127.0.0.1:6300/login :: Failed to load resource: the server responded with a status of 401 (Unauthorized)

@@ -4,9 +4,9 @@
  * Biografía (008, #21): solo en la edición (el alta no la admite, `CreatePetInput`), 0 a 280 caracteres en una sola línea con contador; texto plano. La edita quien edita los datos
  * básicos; el formulario ya solo se ofrece a ese rol (REQ-BIO8-001, REQ-RBAC-001).
  *
- * @implements REQ-BIO8-001, REQ-FAL7-003, REQ-UI-002, REQ-UI-004, REQ-UI-007, REQ-FRM-002, REQ-RAZ-001, REQ-RAZ-002, REQ-RAZ-003
+ * @implements REQ-BIO8-001, REQ-FAL7-003, REQ-UI-002, REQ-UI-004, REQ-UI-007, REQ-FRM-002, REQ-RAZ-001, REQ-RAZ-002, REQ-RAZ-003, REQ-UXP23-002
  */
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button, FormError, SelectField, TextField } from './Field.tsx';
 import { PetAssignments } from './PetAssignments.tsx';
 import { BREEDS } from '../../../generated/catalogs/index.ts';
@@ -115,7 +115,7 @@ export function ReviveConfirmation({ petName, onConfirm, onCancel }: {
     confirmRef.current?.focus();
   }, []);
   return (
-    <div role="alert" className="grid gap-2 rounded-2xl border border-amber-700 bg-amber-50 p-4 text-amber-950 sm:col-span-2">
+    <div role="alert" className="grid gap-2 rounded-2xl border border-amber-700 bg-amber-50 p-4 text-amber-950">
       <p className="font-semibold">{`${REVIVE_CONFIRMATION_TEXT}.`}</p>
       <p className="text-sm">{`${petName} dejará de figurar como fallecida y se borrará su fecha de fallecimiento.`}</p>
       <div className="flex flex-wrap gap-2">
@@ -182,10 +182,12 @@ export function BiographyField({ id, value, onChange, errors }: {
   );
 }
 
-export function PetForm({ profile, households = [], canAssign = false, onSubmit, onCancel }: {
+export function PetForm({ profile, households = [], canAssign = false, photoSlot, onSubmit, onCancel }: {
   readonly profile: PetProfile | null;
   readonly households?: readonly HouseholdChoice[];
   readonly canAssign?: boolean;
+  /** 023 (decisión de Neo): en la edición, el editor de la foto de perfil va al INICIO del formulario, en la celda izquierda de «Foto de perfil» (como el selector del alta). */
+  readonly photoSlot?: ReactNode;
   /** 022 (#154): en el alta, `photo` es el recorte retenido (si lo hay); viaja aparte para no ensanchar `PetFormBody`. */
   readonly onSubmit: (body: PetFormBody, photo?: Blob) => Promise<void>;
   readonly onCancel: () => void;
@@ -245,142 +247,166 @@ export function PetForm({ profile, households = [], canAssign = false, onSubmit,
   // REQ-RAZ-003: una mascota anterior (sin breedCode) de perro o gato conserva su texto como «Raza actual» mientras no cambie raza ni especie.
   const legacyBreed = profile !== null && profile.breedCode == null && hasBreedCatalog(species) && species === profile.species ? profile.breed : null;
   return (
-    <form ref={formRef} noValidate aria-labelledby={`${prefix}-title`} onSubmit={onFormSubmit} className="grid gap-3 rounded border border-slate-300 bg-white p-4 sm:grid-cols-2">
-      <h2 id={`${prefix}-title`} className="text-lg font-semibold sm:col-span-2">
+    <form ref={formRef} noValidate aria-labelledby={`${prefix}-title`} onSubmit={onFormSubmit} className="grid grid-cols-1 gap-6 rounded border border-slate-300 bg-white p-4 sm:p-6">
+      <h2 id={`${prefix}-title`} className="text-lg font-semibold">
         {profile === null ? 'Nueva mascota' : `Editar a ${profile.name}`}
       </h2>
-      <TextField id={`${prefix}-name`} label="Nombre" name="name" required value={form.values.name ?? ''} onChange={form.onChange} errors={form.errors} />
-      <SelectField
-        id={`${prefix}-species`}
-        label="Especie"
-        name="species"
-        value={form.values.species ?? 'CANINE'}
-        options={SPECIES_ORDER.map((value) => ({ value, label: SPECIES_LABEL[value] }))}
-        onChange={onChange}
-        errors={form.errors}
-      />
-      {form.values.species === 'OTHER' ? (
-        <TextField id={`${prefix}-speciesOther`} label="¿Qué especie?" name="speciesOther" required value={form.values.speciesOther ?? ''} onChange={form.onChange} errors={form.errors} />
-      ) : null}
-      {hasBreedCatalog(species) ? (
-        <SelectField
-          id={`${prefix}-breedCode`}
-          label="Raza"
-          name="breedCode"
-          value={form.values.breedCode ?? ''}
-          options={[...(legacyBreed === null ? [] : [{ value: '', label: `Raza actual: ${legacyBreed}` }]), ...breedChoices(species)]}
-          onChange={form.onChange}
-          errors={form.errors}
-        />
-      ) : null}
-      {hasBreedCatalog(species) && !isOtherBreed(form.values.breedCode ?? '') ? null : (
-        <TextField
-          id={`${prefix}-breed`}
-          label={hasBreedCatalog(species) ? 'Otra raza (opcional)' : 'Raza'}
-          name="breed"
-          required={!hasBreedCatalog(species)}
-          value={form.values.breed ?? ''}
-          onChange={form.onChange}
-          errors={form.errors}
-        />
-      )}
-      <TextField id={`${prefix}-birthDate`} label="Fecha de nacimiento" name="birthDate" type="date" required value={form.values.birthDate ?? ''} onChange={form.onChange} errors={form.errors} />
-      <label htmlFor={`${prefix}-birthDateIsEstimate`} className="flex items-center gap-2 text-sm font-medium text-slate-800 sm:col-span-2">
-        <input
-          type="checkbox"
-          id={`${prefix}-birthDateIsEstimate`}
-          name="birthDateIsEstimate"
-          checked={form.values.birthDateIsEstimate === 'true'}
-          onChange={(e) => form.onChange('birthDateIsEstimate', String(e.currentTarget.checked))}
-          className="h-4 w-4"
-        />
-        Fecha de nacimiento aproximada (estimada)
-      </label>
-      <SelectField
-        id={`${prefix}-sex`}
-        label="Sexo"
-        name="sex"
-        value={form.values.sex ?? 'MALE'}
-        options={[
-          { value: 'MALE', label: SEX_LABEL.MALE },
-          { value: 'FEMALE', label: SEX_LABEL.FEMALE },
-        ]}
-        onChange={form.onChange}
-        errors={form.errors}
-      />
-      <SelectField
-        id={`${prefix}-neutered`}
-        label="Esterilizado"
-        name="neutered"
-        value={form.values.neutered ?? ''}
-        options={[
-          { value: '', label: 'Sin dato' },
-          { value: 'true', label: 'Sí' },
-          { value: 'false', label: 'No' },
-        ]}
-        onChange={form.onChange}
-        errors={form.errors}
-      />
-      <SelectField
-        id={`${prefix}-lifeStatus`}
-        label="Estado"
-        name="lifeStatus"
-        value={form.values.lifeStatus ?? 'ALIVE'}
-        options={[
-          { value: 'ALIVE', label: LIFE_STATUS_LABEL.ALIVE },
-          { value: 'DECEASED', label: LIFE_STATUS_LABEL.DECEASED },
-        ]}
-        onChange={onChange}
-        errors={form.errors}
-      />
-      {form.values.lifeStatus === 'DECEASED' ? (
-        <TextField id={`${prefix}-deceasedAt`} label="Fecha de fallecimiento" name="deceasedAt" type="date" required value={form.values.deceasedAt ?? ''} onChange={form.onChange} errors={form.errors} />
-      ) : null}
-      {form.values.lifeStatus === 'DECEASED' && profile !== null ? (
-        <StatusBubble variant="warning">
-          {DECEASED_LINKS_NOTICE}
-        </StatusBubble>
-      ) : null}
-      {profile === null ? null : <BiographyField id={`${prefix}-biography`} value={form.values.biography ?? ''} onChange={form.onChange} errors={form.errors} />}
-      <TextField id={`${prefix}-microchipId`} label="Microchip (15 dígitos, opcional)" name="microchipId" value={form.values.microchipId ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-microchip-tip`} label="Microchip">{MICROCHIP_TIP}</InfoTip>} />
-      {profile === null ? (
-        <div className="min-w-0 sm:col-span-2">
-          <PetPhotoPicker idPrefix={`${prefix}-photo`} onPhoto={(blob) => { photo.current = blob; }} />
+      <section aria-labelledby={`${prefix}-sec-foto`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 sm:items-start">
+        <h3 id={`${prefix}-sec-foto`} className="text-base font-semibold text-midnight sm:col-span-2">
+          Foto de perfil
+        </h3>
+        {profile === null ? (
+          <div className="min-w-0">
+            <PetPhotoPicker idPrefix={`${prefix}-photo`} onPhoto={(blob) => { photo.current = blob; }} />
+          </div>
+        ) : photoSlot !== undefined ? (
+          <div className="min-w-0">{photoSlot}</div>
+        ) : null}
+        {/* 021 (#148): campo, ayuda y enlace van en UNA celda de la rejilla; suelta, la ayuda caía bajo Microchip a >= 640 px. */}
+        <div className="grid min-w-0 content-start gap-2">
+          <TextField id={`${prefix}-avatarUrl`} label="URL del avatar (opcional)" name="avatarUrl" type="url" value={form.values.avatarUrl ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-avatar-tip`} label="URL del avatar">{AVATAR_URL_TIP}</InfoTip>} />
+          <p id={`${prefix}-avatarUrl-help`} className="text-sm text-text-muted">
+            La imagen de este enlace no se muestra como imagen en Tipi: se abre como enlace en una pestaña nueva.
+          </p>
+          <AvatarExternalLink avatarUrl={form.values.avatarUrl} />
         </div>
-      ) : null}
-      {/* 021 (#148): campo, ayuda y enlace van en UNA celda de la rejilla; suelta, la ayuda caía bajo Microchip a >= 640 px. */}
-      <div className="grid min-w-0 content-start gap-2">
-        <TextField id={`${prefix}-avatarUrl`} label="URL del avatar (opcional)" name="avatarUrl" type="url" value={form.values.avatarUrl ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-avatar-tip`} label="URL del avatar">{AVATAR_URL_TIP}</InfoTip>} />
-        <p id={`${prefix}-avatarUrl-help`} className="text-sm text-text-muted">
-          La imagen de este enlace no se muestra como imagen en Tipi: se abre como enlace en una pestaña nueva.
-        </p>
-        <AvatarExternalLink avatarUrl={form.values.avatarUrl} />
-      </div>
-      {profile === null ? (
+      </section>
+      <section aria-labelledby={`${prefix}-sec-basicos`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 sm:items-start">
+        <h3 id={`${prefix}-sec-basicos`} className="text-base font-semibold text-midnight sm:col-span-2">
+          Datos básicos
+        </h3>
+        <TextField id={`${prefix}-name`} label="Nombre" name="name" required value={form.values.name ?? ''} onChange={form.onChange} errors={form.errors} />
         <SelectField
-          id={`${prefix}-baseHouseholdId`}
-          label={`${HP.s} base (opcional)`}
-          name="baseHouseholdId"
-          value={form.values.baseHouseholdId ?? ''}
-          options={[{ value: '', label: `Sin ${HP.s} base` }, ...households.map((h) => ({ value: h.id, label: h.name }))]}
+          id={`${prefix}-species`}
+          label="Especie"
+          name="species"
+          value={form.values.species ?? 'CANINE'}
+          options={SPECIES_ORDER.map((value) => ({ value, label: SPECIES_LABEL[value] }))}
+          onChange={onChange}
+          errors={form.errors}
+        />
+        {form.values.species === 'OTHER' ? (
+          <TextField id={`${prefix}-speciesOther`} label="¿Qué especie?" name="speciesOther" required value={form.values.speciesOther ?? ''} onChange={form.onChange} errors={form.errors} />
+        ) : null}
+        {hasBreedCatalog(species) ? (
+          <SelectField
+            id={`${prefix}-breedCode`}
+            label="Raza"
+            name="breedCode"
+            value={form.values.breedCode ?? ''}
+            options={[...(legacyBreed === null ? [] : [{ value: '', label: `Raza actual: ${legacyBreed}` }]), ...breedChoices(species)]}
+            onChange={form.onChange}
+            errors={form.errors}
+          />
+        ) : null}
+        {hasBreedCatalog(species) && !isOtherBreed(form.values.breedCode ?? '') ? null : (
+          <TextField
+            id={`${prefix}-breed`}
+            label={hasBreedCatalog(species) ? 'Otra raza (opcional)' : 'Raza'}
+            name="breed"
+            required={!hasBreedCatalog(species)}
+            value={form.values.breed ?? ''}
+            onChange={form.onChange}
+            errors={form.errors}
+          />
+        )}
+        <TextField id={`${prefix}-birthDate`} label="Fecha de nacimiento" name="birthDate" type="date" required value={form.values.birthDate ?? ''} onChange={form.onChange} errors={form.errors} />
+        <label htmlFor={`${prefix}-birthDateIsEstimate`} className="flex items-center gap-2 text-sm font-medium text-slate-800 sm:col-span-2">
+          <input
+            type="checkbox"
+            id={`${prefix}-birthDateIsEstimate`}
+            name="birthDateIsEstimate"
+            checked={form.values.birthDateIsEstimate === 'true'}
+            onChange={(e) => form.onChange('birthDateIsEstimate', String(e.currentTarget.checked))}
+            className="h-4 w-4"
+          />
+          Fecha de nacimiento aproximada (estimada)
+        </label>
+        <SelectField
+          id={`${prefix}-sex`}
+          label="Sexo"
+          name="sex"
+          value={form.values.sex ?? 'MALE'}
+          options={[
+            { value: 'MALE', label: SEX_LABEL.MALE },
+            { value: 'FEMALE', label: SEX_LABEL.FEMALE },
+          ]}
           onChange={form.onChange}
           errors={form.errors}
         />
-      ) : null}
-      {profile !== null && canAssign ? (
-        <div className="sm:col-span-2">
-          <PetAssignments petId={profile.id} />
-        </div>
+        {profile === null ? null : <BiographyField id={`${prefix}-biography`} value={form.values.biography ?? ''} onChange={form.onChange} errors={form.errors} />}
+      </section>
+      <section aria-labelledby={`${prefix}-sec-salud`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 sm:items-start">
+        <h3 id={`${prefix}-sec-salud`} className="text-base font-semibold text-midnight sm:col-span-2">
+          Salud y registro
+        </h3>
+        <SelectField
+          id={`${prefix}-neutered`}
+          label="Esterilizado"
+          name="neutered"
+          value={form.values.neutered ?? ''}
+          options={[
+            { value: '', label: 'Sin dato' },
+            { value: 'true', label: 'Sí' },
+            { value: 'false', label: 'No' },
+          ]}
+          onChange={form.onChange}
+          errors={form.errors}
+        />
+        <SelectField
+          id={`${prefix}-lifeStatus`}
+          label="Estado"
+          name="lifeStatus"
+          value={form.values.lifeStatus ?? 'ALIVE'}
+          options={[
+            { value: 'ALIVE', label: LIFE_STATUS_LABEL.ALIVE },
+            { value: 'DECEASED', label: LIFE_STATUS_LABEL.DECEASED },
+          ]}
+          onChange={onChange}
+          errors={form.errors}
+        />
+        {form.values.lifeStatus === 'DECEASED' ? (
+          <TextField id={`${prefix}-deceasedAt`} label="Fecha de fallecimiento" name="deceasedAt" type="date" required value={form.values.deceasedAt ?? ''} onChange={form.onChange} errors={form.errors} />
+        ) : null}
+        {form.values.lifeStatus === 'DECEASED' && profile !== null ? (
+          <StatusBubble variant="warning">
+            {DECEASED_LINKS_NOTICE}
+          </StatusBubble>
+        ) : null}
+        <TextField id={`${prefix}-microchipId`} label="Microchip (15 dígitos, opcional)" name="microchipId" value={form.values.microchipId ?? ''} onChange={form.onChange} errors={form.errors} labelAddon={<InfoTip id={`${prefix}-microchip-tip`} label="Microchip">{MICROCHIP_TIP}</InfoTip>} />
+      </section>
+      {profile === null || canAssign ? (
+        <section aria-labelledby={`${prefix}-sec-hogar`} className="grid min-w-0 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 sm:items-start">
+          <h3 id={`${prefix}-sec-hogar`} className="text-base font-semibold text-midnight sm:col-span-2">
+            Hogar
+          </h3>
+          {profile === null ? (
+            <SelectField
+              id={`${prefix}-baseHouseholdId`}
+              label={`${HP.s} base (opcional)`}
+              name="baseHouseholdId"
+              value={form.values.baseHouseholdId ?? ''}
+              options={[{ value: '', label: `Sin ${HP.s} base` }, ...households.map((h) => ({ value: h.id, label: h.name }))]}
+              onChange={form.onChange}
+              errors={form.errors}
+            />
+          ) : null}
+          {profile !== null && canAssign ? (
+            <div className="sm:col-span-2">
+              <PetAssignments petId={profile.id} />
+            </div>
+          ) : null}
+        </section>
       ) : null}
       {asking && profile !== null ? <ReviveConfirmation petName={profile.name} onConfirm={confirmRevive} onCancel={() => {
           setAsking(false);
           form.onChange('lifeStatus', 'DECEASED');
           form.onChange('deceasedAt', profile.deceasedAt ?? '');
         }} /> : null}
-      <div className="sm:col-span-2">
+      <div>
         <FormError errors={form.errors} message={form.message} />
       </div>
-      <div className="flex gap-2 sm:col-span-2">
+      <div className="flex gap-2">
         <Button type="submit" disabled={form.busy || asking}>
           Guardar
         </Button>

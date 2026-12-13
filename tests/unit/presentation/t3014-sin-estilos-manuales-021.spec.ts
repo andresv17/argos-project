@@ -72,6 +72,8 @@ const ALLOWED: Readonly<Record<string, { readonly max: number; readonly why: str
   'web/components/UploadList.tsx': { max: 2, why: WHY.A },
   'web/pages/AboutPage.tsx': { max: 1, why: WHY.E },
   'web/pages/AccountPage.tsx': { max: 2, why: WHY.E },
+  // 023 (T3518, prototipo T3511): region viva sr-only que anuncia «Se pidio la fecha de nacimiento» al marcar 18+ (el foco no se mueve solo); no es una burbuja de mensaje.
+  'web/pages/AuthPages.tsx': { max: 1, why: WHY.A },
   'web/pages/AlbumPage.tsx': { max: 1, why: WHY.E },
   'web/pages/BackupPage.tsx': { max: 4, why: WHY.C },
   'web/pages/EmergencyPublicPage.tsx': { max: 2, why: WHY.C },

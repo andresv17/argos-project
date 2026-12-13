@@ -67,6 +67,7 @@ describe('deploy-argos.yml con la 006 (T806)', () => {
       'DATABASE_URL',
       'GOOGLE_OAUTH_CLIENT_SECRET',
     ]);
-    expect(envFlag).not.toMatch(/SECRET|TOKEN|PASSWORD|KEY/i);
+    // 023: ARGOS_INVITE_EMAIL_ENC_KEY_VERSION es solo el numero de version (1) del cifrado de invitaciones; el secreto va por --set-secrets.
+    expect(envFlag.replace('ARGOS_INVITE_EMAIL_ENC_KEY_VERSION=1', '')).not.toMatch(/SECRET|TOKEN|PASSWORD|KEY/i);
   });
 });

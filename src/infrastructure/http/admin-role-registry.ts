@@ -56,6 +56,11 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'GET', path: '/api/admin/parameters', access: OPERATIONS },
   { method: 'PUT', path: '/api/admin/parameters/{key}', access: OPERATIONS },
   { method: 'POST', path: '/api/admin/parameters/scene-quota/reset', access: OPERATIONS },
+  // 023 (T3617, admin-parameters 1.15.0): reinicio de cuota de administradores; solo SUPER_ADMIN (reinicia a todos los SUPER_ADMIN, nunca a usuarios).
+  { method: 'POST', path: '/api/admin/ai/quota/reset', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/suggestions/quota/reset', access: SUPER_ONLY },
+  // 023 (R5, T3768, admin-novedades-notice 0.1.0): aviso de Novedades por correo; solo SUPER_ADMIN, sin step-up.
+  { method: 'POST', path: '/api/admin/email/novedades-notice', access: SUPER_ONLY },
   // 017 (T2412, scene-limits.openapi.yaml 0.1.0): limites de escenas; mismo conjunto que los parametros de 009 (SUPER_ADMIN y OPERATOR).
   { method: 'GET', path: '/api/admin/scene-limits', access: OPERATIONS },
   { method: 'PUT', path: '/api/admin/scene-limits/{key}', access: OPERATIONS },
@@ -107,6 +112,16 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   { method: 'PUT', path: '/api/admin/suggestions/operators/{operatorId}/photo', access: SUPER_ONLY },
   { method: 'GET', path: '/api/admin/suggestions/header', access: SUPER_ONLY },
   { method: 'PUT', path: '/api/admin/suggestions/header/photo', access: SUPER_ONLY },
+  // 023 (Bloque C, #164; admin-users 0.1.0 + admin-governance 0.4.0, firmados por Neo T3572): Gestion de usuarios. Lectura: SUPER_ADMIN y OPERATOR (mapeo derivado del «ADMIN» de D23-11; a confirmar por Neo); acciones: solo SUPER_ADMIN
+  // (baja con step-up y la raiz; el historial de aceptados vive en Solicitudes, igual que sus aprobaciones: los tres roles).
+  { method: 'GET', path: '/api/admin/users', access: OPERATIONS },
+  { method: 'GET', path: '/api/admin/users/{userRef}', access: OPERATIONS },
+  { method: 'POST', path: '/api/admin/users/{userRef}/quota/reset', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/users/{userRef}/deactivate', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/users/{userRef}/password-reset', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/users/{userRef}/sessions/revoke', access: SUPER_ONLY },
+  { method: 'POST', path: '/api/admin/users/{userRef}/unlock', access: SUPER_ONLY },
+  { method: 'GET', path: '/api/admin/signup-requests/accepted', access: ALL_ROLES },
 ];
 
 /** Resultado de consultar el registro para una ruta montada. */

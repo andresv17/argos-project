@@ -1,0 +1,44 @@
+/**
+ * Dominio de la invitación por correo (feature 023, Bloque F, T3626; REQ-INV23-003, REQ-INV23-010, INV-023-003). PURO: del token solo se guarda su hash SHA-256 y del correo un HMAC con clave
+ * derivada y separada por dominio (el correo cifrado mientras la invitacion esta PENDING es otro modulo: `infrastructure/adapters/invite-email-cipher.ts`, fuera del dominio por usar node:crypto); ni el correo ni el token en claro llegan a la base. El token lo genera el puerto `SecureTokenPort` (32 bytes aleatorios en base64url).
+ *
+ * @implements REQ-INV23-003, REQ-INV23-010, INV-023-003, INV-023-004
+ */
+import { sha256Hex } from '../audit/sha256.ts';
+import { addMillis } from '../auth/utc-timestamp.ts';
+import { phoneHmac as hmacSha256Hex } from '../emergency/phone-hmac.ts';
+
+export const EMAIL_INVITATION_STATUSES = ['PENDING', 'CONSUMED', 'REVOKED', 'EXPIRED'] as const;
+export type EmailInvitationStatus = (typeof EMAIL_INVITATION_STATUSES)[number];
+export const EMAIL_INVITATION_CONTEXT_KINDS = ['HOUSEHOLD', 'CO_OWNER', 'CAREGIVER'] as const;
+export type EmailInvitationContextKind = (typeof EMAIL_INVITATION_CONTEXT_KINDS)[number];
+
+/** Correo ≤ 254 (REQ-INV23-002). */
+export const EMAIL_MAX_LENGTH = 254;
+const EMAIL_SHAPE = /^[^\s@<>"',;:()[\]\\]+@[^\s@<>"',;:()[\]\\]+\.[^\s@<>"',;:()[\]\\]+$/;
+
+/** Defectos del catálogo `/admin` (T3630): vigencia 7 días, 10 invitaciones activas por persona, 20 envíos por hora y por IP. */
+export const EMAIL_INVITATION_TTL_DAYS_DEFAULT = 7;
+export const EMAIL_INVITATION_MAX_ACTIVE_DEFAULT = 10;
+export const EMAIL_INVITATION_IP_PER_HOUR_DEFAULT = 20;
+
+/** Correo normalizado (NFC, recortado, minúsculas) o `null` si no tiene forma de correo o supera 254. */
+export function normalizeInviteEmail(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const email = raw.normalize('NFC').trim().toLowerCase();
+  return email.length >= 3 && email.length <= EMAIL_MAX_LENGTH && EMAIL_SHAPE.test(email) ? email : null;
+}
+
+/** Hash del token (SHA-256 hexadecimal): lo único del token que se guarda. */
+export const hashInviteToken = (token: string): string => sha256Hex(token);
+
+/** HMAC del correo normalizado con clave derivada (`HMAC(secreto, 'email-invitation-v1')`): sirve para deduplicar y validar la coincidencia sin guardar el correo. */
+export function hashInviteEmail(email: string, secret: string, version = 1): string {
+  const key = hmacSha256Hex(secret, `email-invitation-v${version}`);
+  return hmacSha256Hex(key, email);
+}
+
+/** Forma plausible de un token de invitación (base64url, 20..128): descarta basura antes de tocar la base. */
+export const isInviteTokenShape = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{20,128}$/.test(value);
+
+export const addDaysIso = (iso: string, days: number): string => addMillis(iso, days * 86_400_000);

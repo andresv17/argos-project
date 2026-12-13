@@ -22,6 +22,8 @@ export interface AiUsageRepository {
   used(key: AiUsageKey): Promise<number>;
   /** Consumo ATOMICO (`INSERT ... ON CONFLICT DO NOTHING` y `UPDATE ... WHERE count < max`): `true` si sumo una unidad, `false` si ya estaba en el tope. */
   consume(key: AiUsageKey, max: number): Promise<boolean>;
+  /** Preguntas netas del mes `YYYY-MM` de un usuario del asistente (023, T3534; suma de sus dias CALL, scope OWNER, sin contar `sug:`/vet); lo cubre la retencion de 62 dias. */
+  usedInMonth(userId: string, month: string): Promise<number>;
   /** Devuelve una unidad (fallo del proveedor o rechazo de dominio); nunca baja de 0. */
   release(key: AiUsageKey): Promise<void>;
   /** Suma el costo estimado (micro-USD) y una llamada a la fila COST de la funcion del dia. */
@@ -30,7 +32,18 @@ export interface AiUsageRepository {
   costOfMonth(month: string): Promise<number>;
   /** Borrado explicito del `scope='OWNER'` del usuario (sin FK) al eliminar la cuenta; devuelve el conteo. */
   deleteOwner(userId: string): Promise<number>;
-  /** Retencion de 35 dias: borra los dias anteriores a `day` de cualquier ambito; devuelve el conteo. */
+  /** 023 (T3577, reinicio por usuario): borra los contadores OWNER de `subjectKey` (usuario o `sug:<usuario>`) desde `fromDay` (`YYYY-MM-DD`, inclusive); solo numeros. Devuelve el conteo. */
+  resetOwner(subjectKey: string, fromDay: string): Promise<number>;
+  /** 023 (T3577): fija el contador de la clave (upsert). Solo la linea base del reinicio de sugerencias la usa. */
+  setCount(key: AiUsageKey, count: number): Promise<void>;
+  /**
+   * 023 (T3616/T3619, D23-25 a): contador de VIDA del enlace del veterinario (`share_link_ai_usage`, FK `ON DELETE CASCADE` a `share_links`: desaparece con el enlace, sin barrido de 35/62 dias).
+   * `consumeLinkTotal` suma una unidad solo si `count < max` (atomico); `releaseLinkTotal` la devuelve (fallo del proveedor); `usedLinkTotal` lee sin escribir.
+   */
+  consumeLinkTotal(linkId: string, max: number): Promise<boolean>;
+  releaseLinkTotal(linkId: string): Promise<void>;
+  usedLinkTotal(linkId: string): Promise<number>;
+  /** Retencion de 62 dias: borra los dias anteriores a `day` de cualquier ambito; devuelve el conteo. */
   purgeBefore(day: string): Promise<number>;
 }
 
