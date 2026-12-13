@@ -5,12 +5,12 @@
  * @implements REQ-CAR12-003, REQ-CAR12-004, REQ-CUI14-002, REQ-CUI14-006
  */
 import { useEffect, useState, type FormEvent } from 'react';
-import { CareApiError, careProblemMessage, type CareApi, type CarePhotoApi, type CareOccurrenceView, type MyCareAccessView } from '../care-api.ts';
+import { CareApiError, careProblemMessage, type CareApi, type CarePhotoApi, type CarePhotoMeta, type CareOccurrenceView, type MyCareAccessView } from '../care-api.ts';
 import { CarePhotoPrepareError } from '../care-photo-reduce.ts';
 import { CARE_PHOTO_TEXTS } from '../care-photo-view.ts';
 import { DOUBLE_DOSE_WARNING, KIND_LABEL, REVERT_FORBIDDEN_TEXT, STATE_LABEL, canOfferRevert, conflictText, doseText } from '../care-view.ts';
 import { browserRenewal } from '../browser-scheduler.ts';
-import { CarePhotoFailure, CarePhotoPicker } from './CarePhoto.tsx';
+import { CarePhotoFailure, CarePhotoPicker, CarePhotoThumb } from './CarePhoto.tsx';
 import { Button } from './Field.tsx';
 
 export const messageOf = (error: unknown): string =>
@@ -47,12 +47,37 @@ export interface CarePhotoFailureState {
 }
 /** Foto opcional en la tarjeta (solo si hay cliente de fotos): el fallo pendiente de la tarjeta y sus tres salidas. Ausente = sin foto, flujo de siempre. */
 export interface CardPhoto {
+  /** Cliente de fotos: la tarjeta de una tarea HECHA consulta si tiene foto y, solo si la hay, muestra la miniatura (la leen los propietarios; para el resto el servidor responde 404 y no se pinta nada). */
+  readonly api?: CarePhotoApi | undefined;
   readonly failure: CarePhotoFailureState | null;
   readonly busy: boolean;
   readonly onRetry: () => void;
   readonly onSkip: () => void;
   readonly onCancel: () => void;
 }
+/**
+ * Miniatura de la foto de una tarea HECHA en la tarjeta (bug 2026-12-13: la foto se subia pero solo se veia en el historial de rutinas cerradas, nunca en la tarjeta de la rutina activa).
+ * Una consulta de metadatos (`GET /pets/{id}/care-photos?entryIds=`); sin foto o sin permiso no pinta nada. `refreshKey` vuelve a consultar cuando una foto pendiente termina de subirse.
+ */
+export function CardEntryPhoto({ api, petId, entryId, petLabel, refreshKey }: { readonly api: CarePhotoApi; readonly petId: string; readonly entryId: string; readonly petLabel: string; readonly refreshKey: boolean }): JSX.Element | null {
+  const [meta, setMeta] = useState<CarePhotoMeta | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.list(petId, [entryId]).then(
+      (rows) => {
+        if (live) setMeta(rows.find((row) => row.actionId === entryId) ?? null);
+      },
+      () => {
+        if (live) setMeta(null);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, petId, entryId, refreshKey]);
+  return meta === null ? null : <CarePhotoThumb api={api} meta={meta} title={petLabel} />;
+}
+
 /** Resultado de una acción: `ok`; `error` (el formulario sigue abierto con la nota); `closed` (la acción ya no aplica: el formulario se cierra). */
 export type ActionResult = 'ok' | 'error' | 'closed';
 
@@ -111,6 +136,7 @@ export function OccurrenceCard({ occ, access, busy, pending, onPending, onLog, o
           {entry.note === '' ? '' : `. Nota: ${entry.note}`}
         </p>
       )}
+      {entry !== null && entry.status === 'DONE' && photo?.api !== undefined ? <CardEntryPhoto api={photo.api} petId={petId} entryId={entry.id} petLabel={`${occ.title} de las ${occ.occurrenceTime}`} refreshKey={photo.failure === null || photo.failure.key !== key} /> : null}
       {canAct && photo !== undefined ? <CarePhotoPicker idPrefix={cardId} file={photoFile} onFile={setPhotoFile} disabled={busy} /> : null}
       {photo?.failure != null && photo.failure.key === key ? (
         <CarePhotoFailure idPrefix={cardId} text={photo.failure.text} busy={photo.busy} canCancel={canRevert} onRetry={photo.onRetry} onSkip={photo.onSkip} onCancel={photo.onCancel} />
@@ -272,6 +298,6 @@ export function useCareActions(api: CareApi, reload: (onError: (message: string)
     );
   };
   const cardPhoto = (failure: CarePhotoFailureState | null): CardPhoto | undefined =>
-    photoApi === null ? undefined : { failure, busy, onRetry: () => void retryPhoto(), onSkip: skipPhoto, onCancel: () => void cancelPhotoAction() };
+    photoApi === null ? undefined : { api: photoApi, failure, busy, onRetry: () => void retryPhoto(), onSkip: skipPhoto, onCancel: () => void cancelPhotoAction() };
   return { error, setError, notice, setNotice, busy, pending, setPending, actionError, onLog, onRevert, photoFailure, cardPhoto };
 }

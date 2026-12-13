@@ -5742,3 +5742,7 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 
 - 2026-12-13 [keymaker] LOTE Neo ítem 6 (COPY): «Recuperar acceso» -> «Olvidé mi contraseña» en AuthPages.tsx, PasswordResetPage.tsx y t3740/t3803. Sin enlace a /novedades.
   Quedan menciones de «Recuperar acceso» en specs/023 (spec.md, tasks.md, openapi auth-password-reset) -> a /architect (no tocado). t3740 (6) y t3803 (5) verdes; tsc limpio.
+
+- 2026-12-13 [keymaker] LOTE Neo ítem 8 (BUG): causa raíz = la foto SÍ se persiste (t3694 integración 19 verdes) pero el dueño solo la veía en RoutineHistoryBlock (rutinas cerradas); la tarjeta «Hecho» de la rutina activa (OccurrenceCard) no tenía render.
+  Fix: CardEntryPhoto en CareOccurrences.tsx (consulta metadatos por entryId y pinta CarePhotoThumb solo si existe); cardPhoto expone api. Cuidador NO la ve (contrato 0.2.0: solo OWNER/CO_OWNER; la nota de tasks.md dice "y quien la subió" -> discrepancia a /architect).
+  Spec lote-13dic-item8-foto-tarjeta-023 (3) + t3696 (18) + memoria (5) + cov23 (13) + t3674 (15) verdes; tsc limpio.
