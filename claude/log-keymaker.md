@@ -5779,3 +5779,6 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 - 2026-12-13 [keymaker] t2536: PUBLIC_BY_DESIGN +4 rutas confirmadas por Neo (POST /api/care-links/photo, /api/email/unsubscribe, /api/email/unsubscribe/validate, /api/email/webhooks/:provider); claves = `METODO ruta` con `:provider` tal cual la imprime Fastify.
   El barrido estático (3) también marcaba email-lists.routes.ts: añadido a STATIC_EXEMPT_FILES (mismo archivo; rutas públicas por diseño).
   Solo t2536: 21/21 verdes.
+- 2026-12-13 [keymaker] t2536 (3): revertida la exención de archivo `email-lists.routes.ts`; nueva `STATIC_EXEMPT_ROUTES` (archivo+método+ruta) con POST /api/email/unsubscribe, /unsubscribe/validate y /webhooks/:provider (RFC 8058 / HMAC / firma del proveedor). Aprobado por Neo (opción a).
+  Hallazgo: el regex consumía 400 caracteres tras cada ruta y se «comía» la siguiente (validate, y PUT quedaba sin vigilar); ahora el cuerpo va en lookahead. Oráculo de sensibilidad nuevo: sin exenciones marca solo las 3 públicas; quitando `onRequest` a GET y PUT email-subscriptions las marca.
+  Solo t2536: 22/22 verdes; commit 5decca7 local, sin push.
