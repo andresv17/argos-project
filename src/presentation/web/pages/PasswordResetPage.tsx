@@ -96,7 +96,7 @@ function RequestView(): JSX.Element {
       {state === 'limited' ? <StatusBubble variant="warning">{RESET_TEXT.limited}</StatusBubble> : null}
       {state === 'failed' ? <StatusBubble variant="error">{RESET_TEXT.requestFailed}</StatusBubble> : null}
       <p className="text-xs text-text-muted">
-        <span aria-hidden="true">* </span>Campo obligatorio
+        <span aria-hidden="true" className="text-danger">* </span>Campo obligatorio
       </p>
       <TextField id="reset-email" label="Correo electrónico" name="email" type="email" autoComplete="email" required value={email} onChange={(_name, next) => setEmail(next)} errors={state === 'bad' ? { email: RESET_TEXT.badEmail } : {}} />
       <Button type="submit" disabled={busy || state === 'limited'}>
@@ -175,7 +175,7 @@ function DefineView({ token }: { readonly token: string }): JSX.Element {
       {state === 'weak' ? <StatusBubble variant="error">{RESET_TEXT.weak}</StatusBubble> : null}
       {state === 'failed' ? <StatusBubble variant="error">{RESET_TEXT.defineFailed}</StatusBubble> : null}
       <p className="text-xs text-text-muted">
-        <span aria-hidden="true">* </span>Campos obligatorios
+        <span aria-hidden="true" className="text-danger">* </span>Campos obligatorios
       </p>
       <PasswordField
         id="reset-new"

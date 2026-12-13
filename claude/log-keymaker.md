@@ -5736,3 +5736,6 @@ Descripcion de /households corregida a «Las manadas son los espacios compartido
 
 - 2026-12-13 [keymaker] LOTE Neo ítem 4 (BUG VISUAL): RegistrationsPanel y UsersPanel sin mt-6 (las demás pestañas de /admin sí) -> salto de 24 px al cambiar de pestaña. Añadido mt-6 en ambas.
   Spec lote-13dic-item4-alineacion-cabeceras-admin-023 (8) + t1250 + t3580 verdes; tsc limpio.
+
+- 2026-12-13 [keymaker] LOTE Neo ítem 5 (UX): asterisco de requeridos -> text-danger (#b91c1c, token existente; 6,47:1 sobre blanco, 5,30:1 sobre crema #EFE8D8). 6 archivos web + t1033 actualizado.
+  Opción más "vino" propuesta sin aplicar: #9f1239 (8,02:1 blanco). Spec lote-13dic-item5 (7) + 10 specs afectados verdes; tsc limpio.

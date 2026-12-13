@@ -38,7 +38,7 @@ function SecretInput({ id, label, name, value, disabled, invalid, describedBy, o
     <div className="grid gap-1">
       <label htmlFor={id} className="text-sm font-semibold text-slate-800">
         {label}
-        <span aria-hidden="true"> *</span>
+        <span aria-hidden="true" className="text-danger"> *</span>
       </label>
       <div className="flex gap-2">
         <input
@@ -112,7 +112,7 @@ export function ChangeTemporaryPasswordView({ status, newPassword, confirm, mism
               className="grid gap-4"
             >
               <p className="text-xs text-text-muted">
-                <span aria-hidden="true">* </span>Campo obligatorio
+                <span aria-hidden="true" className="text-danger">* </span>Campo obligatorio
               </p>
               <SecretInput id="temp-pw-new" name="newPassword" label="Nueva clave" value={newPassword} disabled={frozen} invalid={fieldError !== undefined} describedBy="temp-pw-new-strength" onChange={(v) => onChange('newPassword', v)} />
               <PasswordStrengthMeter id="temp-pw-new" value={newPassword} />

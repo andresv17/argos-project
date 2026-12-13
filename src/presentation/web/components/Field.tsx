@@ -56,13 +56,13 @@ export function TextField({ id, label, name, value, onChange, errors, type = 'te
       {labelAddon === undefined ? (
         <label htmlFor={id} className={tone === 'dark' ? 'ml-1 text-[10px] font-semibold tracking-widest text-white/70' : auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
           {label}
-          {required ? <span aria-hidden="true"> *</span> : null}
+          {required ? <span aria-hidden="true" className="text-danger"> *</span> : null}
         </label>
       ) : (
         <div className="flex items-center gap-3">
           <label htmlFor={id} className={tone === 'dark' ? 'ml-1 text-[10px] font-semibold tracking-widest text-white/70' : auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
             {label}
-            {required ? <span aria-hidden="true"> *</span> : null}
+            {required ? <span aria-hidden="true" className="text-danger"> *</span> : null}
           </label>
           {labelAddon}
         </div>
@@ -137,7 +137,7 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
         />
         <span>
           {label}
-          {required ? <span aria-hidden="true"> *</span> : null}
+          {required ? <span aria-hidden="true" className="text-danger"> *</span> : null}
         </span>
       </label>
       {hint === undefined ? null : (
@@ -168,7 +168,7 @@ export function PasswordField({ id, label, name, value, onChange, errors, requir
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
         {label}
-        {required ? <span aria-hidden="true"> *</span> : null}
+        {required ? <span aria-hidden="true" className="text-danger"> *</span> : null}
       </label>
       <div className="flex flex-wrap gap-2">
         <div className="group relative min-w-0 flex-1 basis-56">
