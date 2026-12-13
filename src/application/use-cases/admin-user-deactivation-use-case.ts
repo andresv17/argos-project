@@ -8,7 +8,7 @@
  *
  * @implements REQ-USR23-008, REQ-USR23-004, INV-023-001, INV-023-002, EDGE-023-006
  */
-import { DEACTIVATION_REASONS } from '../../domain/account/user-existence-trace.ts';
+import { DEACTIVATION_REASONS, type DeactivationReason } from '../../domain/account/user-existence-trace.ts';
 import { DomainError } from '../../generated/index.ts';
 import { deliverTransactional, type PendingTransactional } from './transactional-email.ts';
 import { eraseAccountInTransaction } from './account-use-cases.ts';
@@ -55,6 +55,7 @@ export class DeactivateUserUseCase {
         pseudonym,
         now,
         channel: 'ADMIN_BAJA',
+        deletionReason: reason as DeactivationReason,
         rejectBlocked: (block) => new DomainError(block.blockingHouseholdIds.length > 0 ? 'ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD' : 'ERR-ACCOUNT-OWNS-SHARED-PETS'),
       });
       objectKeys.push(...erased.objectKeys);

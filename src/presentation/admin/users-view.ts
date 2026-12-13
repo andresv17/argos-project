@@ -27,8 +27,15 @@ export const REASON_OPTIONS: ReadonlyArray<{ readonly value: DeactivationReason;
   { value: 'DUPLICATE_ACCOUNT', label: 'Cuenta duplicada' },
   { value: 'OWNER_REQUEST', label: 'Solicitud de la persona titular' },
   { value: 'LEGAL_REQUEST', label: 'Requerimiento legal' },
+  { value: 'TEST_ACCOUNT', label: 'Usuario de prueba' },
   { value: 'OTHER', label: 'Otro motivo' },
 ];
+
+/** Motivo de la baja que se muestra SIEMPRE en el detalle de un usuario dado de baja (admin-users 0.1.3): el código traducido, o la razón por la que no hay código. */
+export function deletionReasonText(reason: DeactivationReason | null, channel: DeletionChannel | null): string {
+  if (reason !== null) return REASON_OPTIONS.find((option) => option.value === reason)?.label ?? 'Sin motivo registrado';
+  return channel === 'SELF_PORTAL' ? 'No aplica: eliminación voluntaria' : 'Sin motivo registrado';
+}
 
 /** Conteo al final de la lista (REQ-USR23-001): `total` cuenta las coincidencias de todas las páginas. */
 export function countText(total: number, shown: number): string {

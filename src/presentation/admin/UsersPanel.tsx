@@ -46,6 +46,7 @@ import {
   acceptedText,
   countText,
   deactivatedDone,
+  deletionReasonText,
   formatInstant,
   formatDay,
   quotaResetDone,
@@ -419,6 +420,12 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
           <div className="min-w-0">
             <dt className="text-sm text-text-muted">Canal</dt>
             <dd className="text-base font-semibold text-text-primary">{CHANNEL_LABEL[item.deletionChannel]}</dd>
+          </div>
+        ) : null}
+        {item.status === 'INACTIVE' ? (
+          <div className="min-w-0">
+            <dt className="text-sm text-text-muted">Motivo de la baja</dt>
+            <dd className="text-base font-semibold text-text-primary">{deletionReasonText(item.deletionReason, item.deletionChannel)}</dd>
           </div>
         ) : null}
       </dl>

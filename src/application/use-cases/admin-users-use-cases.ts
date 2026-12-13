@@ -14,7 +14,7 @@ import { DomainError as DomainErrorV37 } from '../../generated/v37/index.ts';
 import { DomainError as DomainErrorV46 } from '../../generated/v46/index.ts';
 import { DomainError } from '../../generated/index.ts';
 import { bogotaDayBounds } from '../../domain/suggestions/suggestion-quota.ts';
-import { usernameKeyOf } from '../../domain/account/user-existence-trace.ts';
+import { usernameKeyOf, type DeactivationReason } from '../../domain/account/user-existence-trace.ts';
 import { isLockedOut, normalizeLoginIdentifier } from '../../domain/auth/auth-policies.ts';
 import { hasPassword } from '../../domain/auth/password-sentinel.ts';
 import { userQuotaWindow } from '../../domain/scene/scene-limits.ts';
@@ -53,6 +53,8 @@ export interface AdminUserView {
   readonly acceptedAt: string | null;
   readonly deletedAt: string | null;
   readonly deletionChannel: 'ADMIN_BAJA' | 'SELF_PORTAL' | null;
+  /** Contrato 0.1.3: código de la baja administrativa; `null` en ACTIVE, SELF_PORTAL y bajas históricas sin dato. */
+  readonly deletionReason: DeactivationReason | null;
   /** Contrato 0.1.1: solo ACTIVE; derivado de isLockedOut (no almacenado). */
   readonly locked?: boolean;
   readonly quota?: { readonly scenes: QuotaCounter; readonly assistant: QuotaCounter; readonly suggestions: QuotaCounter };
@@ -129,7 +131,7 @@ async function quotaReader(deps: ApplicationDeps, r: RepositorySet): Promise<(us
 }
 
 async function viewOf(row: DirectoryRow, quota: Awaited<ReturnType<typeof quotaReader>>, r: RepositorySet, nowIso: string): Promise<AdminUserView> {
-  const base = { userRef: row.ref, username: row.username, status: row.status, requestedAt: row.requestedAt, acceptedAt: row.acceptedAt, deletedAt: row.deletedAt, deletionChannel: row.deletionChannel };
+  const base = { userRef: row.ref, username: row.username, status: row.status, requestedAt: row.requestedAt, acceptedAt: row.acceptedAt, deletedAt: row.deletedAt, deletionChannel: row.deletionChannel, deletionReason: row.deletionReason };
   return row.status === 'ACTIVE' ? { ...base, locked: isLockedOut(await r.loginAttempts.listFailures(normalizeLoginIdentifier(row.username)), nowIso), quota: await quota(row.ref) } : base;
 }
 

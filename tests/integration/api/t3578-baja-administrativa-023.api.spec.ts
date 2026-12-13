@@ -62,6 +62,23 @@ describe('T3578 baja administrativa con step-up [REQ-USR23-008]', () => {
     expect(g.api.db.prepare('SELECT count(*) FROM user_existence_trace WHERE username_key = ?').pluck().get('baja.uno')).toBe(1);
   });
 
+  it('0.1.3: reason TEST_ACCOUNT («Usuario de prueba») se acepta, se guarda con la fila de traza y la lista/detalle devuelven deletionReason; la baja voluntaria queda en null', async () => {
+    g = await bootGov();
+    const id = await approved(g, 'baja.uno');
+    const res = await deactivate(g, g.root, id, full(await grantFor(g, g.root, id), { reason: 'TEST_ACCOUNT' }));
+    expect(res.status).toBe(200);
+    const trace = g.api.db.prepare("SELECT deletion_reason AS reason, reserved_until AS until, removed_at AS at FROM user_existence_trace WHERE username_key = 'baja.uno'").get() as { reason: string; until: string; at: string };
+    expect(trace.reason).toBe('TEST_ACCOUNT');
+    expect(Date.parse(trace.until) - Date.parse(trace.at)).toBe(30 * 86_400_000);
+    const listed = (await g.call(g.root, 'GET', '/api/admin/users?status=INACTIVE')).json as { items: Array<{ userRef: string; deletionReason: string | null }> };
+    expect(listed.items).toHaveLength(1);
+    expect(listed.items[0]!.deletionReason).toBe('TEST_ACCOUNT');
+    const detail = (await g.call(g.root, 'GET', `/api/admin/users/${listed.items[0]!.userRef}`)).json as { deletionReason: string | null };
+    expect(detail.deletionReason).toBe('TEST_ACCOUNT');
+    // La auditoria guarda solo el codigo (sin username).
+    expect(JSON.parse((g.api.db.prepare("SELECT metadata FROM admin_audit_entries WHERE action = 'ADMIN_USER_DEACTIVATED'").get() as { metadata: string }).metadata)).toEqual({ reason: 'TEST_ACCOUNT' });
+  });
+
   it('sin grant, con grant de otra accion u otra cuenta, o reutilizado: 403 generico sin codigo y la cuenta sigue', async () => {
     g = await bootGov();
     const id = await approved(g, 'baja.uno');

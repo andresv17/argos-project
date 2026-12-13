@@ -39,7 +39,8 @@ describe('T3580 secciones y roles [REQ-USR23-011]', () => {
 describe('T3580 vista: filtro, textos y estados [REQ-USR23-001, REQ-USR23-002, REQ-USR23-003]', () => {
   it('REQ-USR23-001, REQ-USR23-002, REQ-USR23-003: filtro solo Todos, Activos e Inactivos (sin «Pendiente»); motivos codificados del contrato', () => {
     expect(FILTER_OPTIONS.map((o) => [o.value, o.label])).toEqual([['ALL', 'Todos'], ['ACTIVE', 'Activos'], ['INACTIVE', 'Inactivos']]);
-    expect(REASON_OPTIONS.map((o) => o.value)).toEqual(['ABUSE', 'DUPLICATE_ACCOUNT', 'OWNER_REQUEST', 'LEGAL_REQUEST', 'OTHER']);
+    expect(REASON_OPTIONS.map((o) => o.value)).toEqual(['ABUSE', 'DUPLICATE_ACCOUNT', 'OWNER_REQUEST', 'LEGAL_REQUEST', 'TEST_ACCOUNT', 'OTHER']); // admin-users 0.1.3
+    expect(REASON_OPTIONS.find((o) => o.value === 'TEST_ACCOUNT')?.label).toBe('Usuario de prueba');
   });
   it('la aceptacion nula se muestra «Anterior al flujo de aprobación» y el conteo va al final con total y mostrados', () => {
     expect(acceptedText(null)).toBe(NO_APPROVAL_FLOW);
@@ -60,6 +61,23 @@ describe('T3580 vista: filtro, textos y estados [REQ-USR23-001, REQ-USR23-002, R
     expect(render(true)).toContain('Desbloquear cuenta');
     expect(render(false)).not.toContain('Desbloquear cuenta');
     expect(render(false)).toContain('Revocar sesiones');
+  });
+});
+
+describe('T3832 motivo de la baja en el detalle de un usuario dado de baja [admin-users 0.1.3, REQ-USR23-004]', () => {
+  const inactive = (extra: Record<string, unknown>) => parseUserPage({ ...page, items: [{ ...page.items[1], ...extra }] })!.items[0]!;
+  const detail = (item: ReturnType<typeof inactive>): string => renderToStaticMarkup(h(UserDetail, { item, canAct: true, onSessionLost: () => undefined, onChanged: () => undefined, onRemoved: () => undefined }));
+  it('SIEMPRE muestra «Motivo de la baja»: el codigo traducido (TEST_ACCOUNT = «Usuario de prueba»), o por que no hay codigo', () => {
+    expect(detail(inactive({ deletionReason: 'TEST_ACCOUNT' }))).toMatch(/Motivo de la baja<\/dt><dd[^>]*>Usuario de prueba</);
+    expect(detail(inactive({ deletionReason: 'ABUSE' }))).toMatch(/Motivo de la baja<\/dt><dd[^>]*>Abuso de la plataforma</);
+    expect(detail(inactive({ deletionReason: null }))).toMatch(/Motivo de la baja<\/dt><dd[^>]*>Sin motivo registrado</); // baja historica sin dato
+    expect(detail(inactive({}))).toMatch(/Motivo de la baja<\/dt><dd[^>]*>Sin motivo registrado</); // campo ausente (respuesta anterior a 0.1.3)
+    expect(detail(inactive({ deletionChannel: 'SELF_PORTAL', deletionReason: null }))).toMatch(/Motivo de la baja<\/dt><dd[^>]*>No aplica: eliminación voluntaria</);
+  });
+  it('una cuenta ACTIVA no muestra el motivo; un codigo fuera del enum invalida la fila (la lista la descarta)', () => {
+    expect(renderToStaticMarkup(h(UserDetail, { item: parseUserPage(page)!.items[0]!, canAct: true, onSessionLost: () => undefined, onChanged: () => undefined, onRemoved: () => undefined }))).not.toContain('Motivo de la baja');
+    expect(parseUserPage({ ...page, items: [{ ...page.items[1], deletionReason: 'NO_EXISTE' }], total: 1 })).toBeNull();
+    expect(inactive({ deletionReason: 'TEST_ACCOUNT' }).deletionReason).toBe('TEST_ACCOUNT');
   });
 });
 
