@@ -4,6 +4,7 @@
  * @implements INV-ARCH-004
  */
 
+import { GetUsageStatsUseCase } from '../../../application/use-cases/admin-usage-stats-use-cases.ts';
 import { SendNovedadesNoticeUseCase } from '../../../application/use-cases/novedades-notice.ts';
 import { ResetAdministratorsQuotaUseCase } from '../../../application/use-cases/admin-administrators-quota-reset-use-cases.ts';
 import { AdminResetUserPasswordUseCase, GetAdminUserUseCase, ListAcceptedSignupsUseCase, ListAdminUsersUseCase, ListUserQuotaResetsUseCase, ResetUserQuotaUseCase, RevokeUserSessionsUseCase, UnlockUserAccountUseCase } from '../../../application/use-cases/admin-users-use-cases.ts';
@@ -243,6 +244,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminListAcceptedSignups: new ListAcceptedSignupsUseCase(deps),
     adminResetUserQuota: new ResetUserQuotaUseCase(deps),
     adminListUserQuotaResets: new ListUserQuotaResetsUseCase(deps),
+    adminUsageStats: new GetUsageStatsUseCase(deps), // 024 (T4136, #181)
     // 023 (Bloque D, T3617): reinicio de cuota de administradores (todos los SUPER_ADMIN a la vez; admin-parameters 1.15.0).
     adminResetAssistantQuota: new ResetAdministratorsQuotaUseCase(deps, 'ASSISTANT'),
     adminResetSuggestionsQuota: new ResetAdministratorsQuotaUseCase(deps, 'SUGGESTIONS'),

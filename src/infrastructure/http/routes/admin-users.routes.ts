@@ -53,6 +53,10 @@ export function registerAdminUsersRoutes(app: FastifyInstance, { useCases }: Pic
   app.get<{ Params: { userRef: string }; Querystring: { cursor?: unknown; limit?: unknown } }>('/api/admin/users/:userRef/quota-resets', { onRequest: limitedRead('USER_QUOTA_RESETS_READ') }, async (request, reply) =>
     noStore(reply).status(200).send(await useCases.adminListUserQuotaResets.execute(actor(request), request.params.userRef, request.query)),
   );
+  // 024 (T4136, admin-usage-stats 0.1.0): totales agregados por metrica y dia; rol por la puerta unica (SUPPORT 403); 429 y no-store; sin identificadores de persona (INV-024-003).
+  app.get<{ Querystring: { from?: unknown; to?: unknown; granularity?: unknown } }>('/api/admin/stats/usage', { onRequest: limitedRead('USAGE_STATS_READ') }, async (request, reply) =>
+    noStore(reply).status(200).send(await useCases.adminUsageStats.execute(request.query)),
+  );
   app.get('/api/admin/signup-requests/accepted', { onRequest: gate(false) }, async (_request, reply) => noStore(reply).status(200).send(await useCases.adminListAcceptedSignups.execute()));
 
   app.post<{ Params: { userRef: string }; Body: unknown }>('/api/admin/users/:userRef/quota/reset', { onRequest: limited('USER_QUOTA_RESET') }, async (request, reply) => {

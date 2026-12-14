@@ -23,6 +23,7 @@ import { careLinkNotificationRef } from './care-notifications.ts';
 import { asMembers, emitNotifications, petNameOf, titularsOf } from './notification-emitter.ts';
 import { emitChipClaimReceived } from './ownership-notifications.ts';
 import { runRegistrationSummary } from './admin-pending-notice.ts';
+import { retentionCutoffDay } from '../../domain/admin/usage-stats.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
 const DAY_MS = 86_400_000;
@@ -176,5 +177,9 @@ export async function runNotificationSweep(deps: ApplicationDeps): Promise<Notif
   }
   // 024 Bloque F (T4015, D24-12 = A): resumen de solicitudes retenidas dentro del intervalo; un fallo nunca rompe el barrido.
   await runRegistrationSummary(deps).catch(() => deps.structuredLog?.warn('registration_summary_failed', {}));
+  // 024 Bloque M (T4137, REQ-EST24-005): retencion de 24 meses de los contadores agregados de uso; un fallo nunca rompe el barrido.
+  await deps.uow
+    .runInTransaction((repositories) => repositories.usageCounters.purgeBefore(retentionCutoffDay(deps.clock.nowIsoTimestamp())), { lockTimeoutMs: NOTIFICATION_SWEEP_LOCK_TIMEOUT_MS })
+    .catch(() => deps.structuredLog?.warn('usage_counters_purge_failed', {}));
   return { created, failedBatches };
 }

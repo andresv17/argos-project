@@ -22,6 +22,7 @@ import type { AssistantTurnRepository } from './ai-assistant-turns.port.ts';
 import type { AdminQuotaResetLogRepository } from './admin-quota-reset-log.port.ts';
 import type { UserActivityRepository } from './user-activity.port.ts';
 import type { RegistrationSummaryStateRepository } from './registration-summary-state.port.ts';
+import type { UsageCounterRepository } from './usage-counter.port.ts';
 import type { UserExistenceTraceRepository } from './user-existence-trace.port.ts';
 import type { AiConsentRepository, AiUsageRepository } from './ai-usage.port.ts';
 import type { SuggestionGroupRepository, SuggestionOperatorRepository, SuggestionRepository } from './suggestions.port.ts';
@@ -530,6 +531,8 @@ export interface RepositorySet {
   readonly adminQuotaResetLog: AdminQuotaResetLogRepository;
   /** 024 Bloque F (T4015, #188, D24-12 = A): estado del resumen de solicitudes pendientes (una fila; reserva por escritura condicional). */
   readonly registrationSummaryState: RegistrationSummaryStateRepository;
+  /** 024 Bloque M (T4133, #181): contadores diarios agregados de uso (solo numeros por dia y metrica; INV-024-003). */
+  readonly usageCounters: UsageCounterRepository;
   /** 024 Bloque B (T3933, #179): `users.last_active_at` (escritura condicional y lectura solo para /admin). */
   readonly userActivity: UserActivityRepository;
   /** 022 Bloque F (T3311): grupos, sugerencias y personajes de presentacion; sin identidad de operador en la BD (decision 10). */

@@ -8,6 +8,7 @@
  *
  * @implements REQ-ENL15-001, REQ-ENL15-002, REQ-ENL15-003, REQ-ENL15-004, REQ-ENL15-005, REQ-ENL15-006, REQ-ENL15-008, INV-ENL15-001, INV-ENL15-003, INV-ENL15-006, INV-ENL15-009, INV-ENL15-010, MAG-E-01, MAG-E-03, EDGE-015-045, EDGE-015-046, EDGE-015-049
  */
+import { recordUsage } from './usage-recorder.ts';
 import { DomainError } from '../../generated/v39/index.ts';
 import { assertActorCanRevert, linkActor, type LinkActor } from '../../domain/care/care-actor.ts';
 import { assertCareLinkCapacity, assertCareLinkLabel, assertCareLinkTtl, computeCareLinkExpiry, deriveCareLinkState, resolveActiveCareLink } from '../../domain/care/care-link.ts';
@@ -84,6 +85,7 @@ export class CreateCareLinkUseCase {
         version: 1,
       };
       await repositories.careLinks.insert(row);
+      await recordUsage(repositories, now, 'LINKS_CARE'); // 024 (Bloque M, T4134): contador agregado, best-effort.
       await repositories.careLinkAudit.record({ linkId: row.id, event: 'CREATED', petId, actorUserId, occurredAt: now, expiresAt: row.expiresAt, revokeReason: null });
       return { link: presentCareLink(row, now), token, path: `/c/#${token}` };
     });

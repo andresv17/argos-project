@@ -51,6 +51,7 @@ import { recordAudit } from './audit-support.ts';
 import { mapUsernameViolation } from './username-violation.ts';
 import { EmailInUseError, type SelfEmails } from '../../domain/auth/email-in-use.ts';
 import { selfEmailsOf } from './self-emails.ts';
+import { recordActiveUser, recordUsage } from './usage-recorder.ts';
 import { mapEmailViolation } from './email-violation.ts';
 import { assertMatchesSchema, toSelfProfile, type ApplicationDeps } from './use-case-support.ts';
 
@@ -126,6 +127,7 @@ export async function startSession(deps: ApplicationDeps, repositories: Reposito
   const sessionToken = deps.tokens.nextSessionToken();
   const session = openSession(account.id, now);
   await repositories.sessions.save(sessionToken, session);
+  await recordUsage(repositories, now, 'LOGINS'); // 024 (Bloque M, T4134): solo un numero por dia; best-effort.
   return { sessionToken, session: toSessionView(account, session, authMethods, selfEmailsOf(account, await repositories.authIdentities.listByUser(account.id))) };
 }
 
@@ -281,7 +283,9 @@ export class LogoutUseCase {
 /** Best-effort (D24-16): no propaga errores ni escribe fuera de la regla condicional. @implements REQ-USR24-007, EDGE-024-005, INV-024-002 */
 async function recordUserActivity(repositories: RepositorySet, userId: string, nowIso: string): Promise<void> {
   try {
-    await repositories.userActivity.touch(userId, activityWriteWindow(nowIso));
+    const touched = await repositories.userActivity.touch(userId, activityWriteWindow(nowIso));
+    // 024 (Bloque M, T4135, REQ-EST24-003): usuarios activos por conteo en la escritura (solo numeros, sin identificadores).
+    if (touched.written) await recordActiveUser(repositories, nowIso, touched.previous);
   } catch {
     // Sin datos personales en el log; la siguiente peticion reintenta.
   }

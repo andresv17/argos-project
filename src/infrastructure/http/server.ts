@@ -30,6 +30,7 @@ import { Sha256BackupTokenAdapter } from '../adapters/sha256-backup-token.adapte
 import { SlidingWindowRateLimiterAdapter, rateLimitsFrom } from '../adapters/sliding-window-rate-limiter.adapter.ts';
 import { ScryptPasswordHasherAdapter } from '../adapters/scrypt-password-hasher.adapter.ts';
 import { SystemClockAdapter } from '../adapters/system-clock.adapter.ts';
+import { UsageCountingEmailSender } from '../adapters/usage-counting-email-sender.adapter.ts';
 import { ADMIN_GOOGLE_CALLBACK_PATH, DEVELOPMENT_AUDIT_HMAC_SECRET, TEST_SCENE_QUOTA_HMAC_SECRET, loadAppConfig, type AppConfig } from '../config/app-config.ts';
 import { DEVELOPMENT_SHARE_IP_HMAC_SECRET, loadShareConfig } from '../config/share-config.ts';
 import { loadEmergencyServicesFromProcess } from '../config/emergency-config.ts';
@@ -280,7 +281,7 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     // 006 (T862..T868): ganchos de privacidad de la escena en la transacción de la causa; sin escena no hay efecto (INV-ESC6-019).
     sceneHooks: new SceneLifecycleHooks(),
     // 022 (T3269): asistente de IA del dueno; `fake` por defecto y apagado (`ai.owner.enabled=false`) hasta que Neo lo encienda; el driver real no arranca sin el acta de T3275.
-    ...(emailConfig === null ? {} : { email: { sender: new ResendEmailSender({ apiKey: emailConfig.apiKey, from: emailConfig.from }), publicBaseUrl, adminNoticeRecipients: config.adminEmails, suppression: new RepositoryEmailSuppression(persistence.uow, () => emailLists.suppressionKey, () => emailLists.previousSuppressionKey), unsubscribe: new HmacUnsubscribeLinks(publicBaseUrl, () => emailLists.unsubscribeKey), requireUnsubscribe: true } }),
+    ...(emailConfig === null ? {} : { email: { sender: new UsageCountingEmailSender(new ResendEmailSender({ apiKey: emailConfig.apiKey, from: emailConfig.from }), persistence.uow, () => clock.nowIsoTimestamp()), publicBaseUrl, adminNoticeRecipients: config.adminEmails, suppression: new RepositoryEmailSuppression(persistence.uow, () => emailLists.suppressionKey, () => emailLists.previousSuppressionKey), unsubscribe: new HmacUnsubscribeLinks(publicBaseUrl, () => emailLists.unsubscribeKey), requireUnsubscribe: true } }),
     novedadesCatalog: NOVEDADES, // 023 Bloque J (B-1/B-2): el aviso de Novedades solo envia versiones del contenido y con su titular
     carePhotoEnabled: config.carePhotoEnabled, // 023 Bloque I: foto opcional del cuidador; defecto ON (orden de Neo); solo ARGOS_CARE_PHOTO_ENABLED=false la apaga
     ai: composeAiServices(loadAiConfig(), persistence.parameters, () => Date.parse(clock.nowIsoTimestamp()), localAccessToken),

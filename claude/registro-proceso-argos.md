@@ -5630,3 +5630,4 @@
 - 2026-12-14 oracle: revalidacion corta fcfacba+c36a073 PASS (28 archivos/301 tests, gates OK, allowlist v47 aceptable, ratificacion Neo recomendada no bloqueante) -> claude/veredicto-oracle-revalidacion-fcfacba-c36a073-2026-12-14.md
 - 2026-12-14 keymaker: Bloque I (#177) T4080-T4082 REVIEW; gates etapa 1 OK.
 - 2026-12-14 keymaker: Bloque J (#178) T4090-T4096 REVIEW; gates etapa 1 OK; tablas R-NAV24 solo en log (no se toca specs/**).
+- 2026-12-14 keymaker: Bloque M backend (T4132-T4135,T4136 API,T4137,T4138) REVIEW; vista y T4130 pendientes de prototipo de Neo.

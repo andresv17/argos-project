@@ -6,6 +6,7 @@
  * @implements REQ-QR12-001, REQ-QR12-002, REQ-QR12-003, REQ-QR12-004, REQ-QR12-005, REQ-QR12-006, REQ-QR12-007, REQ-QR12-010, INV-QR12-001, INV-QR12-002, INV-QR12-003, INV-QR12-004, INV-QR12-006, INV-QR12-008,, EDGE-020-002
  * SC-012-041..052, SC-012-083..087, SC-012-106, SC-012-110, SC-012-121..125, SC-012-127
  */
+import { recordUsage } from './usage-recorder.ts';
 import { encodeQr, qrToSvg } from '../../domain/emergency/qr-encoder.ts';
 import { isNoticeCompatible, isNoticeWaitExpired, shouldRefreshLastScanned, truncateLastScanned } from '../../domain/emergency/emergency-card-rules.ts';
 import { buildEmergencyUrl } from '../../domain/emergency/emergency-url.ts';
@@ -111,6 +112,7 @@ async function issueCard(deps: ApplicationDeps, actorUserId: string, petId: stri
       version: (previous?.version ?? 0) + 1,
     };
     await repositories.emergencyCards.save(row); // invalida el token anterior y emite el nuevo en una sola escritura (INV-QR12-008)
+    if (!wasOn) await recordUsage(repositories, now, 'LINKS_QR'); // 024 (Bloque M, T4134): contador agregado de QR activados, best-effort.
     await recordEmergencyAudit(deps, repositories, actorUserId, wasOn ? 'EMERGENCY_CARD_REGENERATED' : 'EMERGENCY_CARD_ACTIVATED', petId);
     await reconcileCard(deps, repositories, petId); // disparador enumerado: activar/regenerar con la ficha ON
     return { petId, status: 'ON', token, url, qrSvg, noticeVersion: config.noticeVersion, activatedAt: row.activatedAt!, shownOnce: true };

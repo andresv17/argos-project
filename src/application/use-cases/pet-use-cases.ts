@@ -19,6 +19,7 @@
  * @implements SC-017-002, EDGE-017-005, REQ-BIO8-001, REQ-BIO8-002, REQ-BIO8-003, REQ-FAL7-001, REQ-FAL7-002, REQ-FAL7-004, REQ-FAL7-007, REQ-FAL7-008, REQ-FAL7-011, ERR-PET-VERSION-CONFLICT, EDGE-007-009, EDGE-007-010, REQ-PET4-001, INV-PET4-001, REQ-PET2-001, REQ-PET2-002, REQ-PET-001, REQ-PET-002, REQ-PET-003, REQ-PET-004, REQ-PET-005, INV-ACC-001, INV-ACC-002, INV-PET-003, ERR-PET-MICROCHIP-DUPLICATE, ERR-PET-NOT-FOUND, ERR-ACC-FORBIDDEN, INV-ARCH-001, INV-ARCH-002
  */
 
+import { recordUsage } from './usage-recorder.ts';
 import { purgeAssistantHistoryOnAccessLoss } from './ai-history-access.ts';
 import { revokeCareLinksOfDeceasedPet } from './care-link-support.ts';
 import { normalizePetProfile } from '../../domain/pet/pet-invariants.ts';
@@ -114,6 +115,7 @@ export class RegisterPetUseCase {
         // REQ-CHP12-001/006: comprobador ÚNICO de unicidad y reserva (split de error); el índice global queda como red de seguridad ante carreras.
         if (pet.microchipId !== null) await assertMicrochipAvailable(this.deps, repositories, userId, pet.microchipId);
         await mapMicrochipViolation(() => repositories.pets.save(pet));
+        await recordUsage(repositories, this.deps.clock.nowIsoTimestamp(), 'PETS_CREATED'); // 024 (Bloque M, T4134): contador agregado, best-effort.
         await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'CREATE', entityType: 'PET', entityId: pet.id, previous: null, next: auditPetView(pet) });
         const baseHouseholdId = baseHouseholdIdOf(input);
         if (baseHouseholdId !== undefined) await assignOwnedPetToHousehold(this.deps, repositories, userId, pet, baseHouseholdId);
