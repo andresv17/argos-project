@@ -1,49 +1,39 @@
 # Data Model — Feature 024
 
-Migraciones **aditivas** por motor; sin cambios destructivos. Todo propuesto (`DRAFT`) hasta la firma de Neo. Numeración: la 023 cerró en **PG `0077`** y **SQLite `0081`** (desde 023 la numeración de SQLite va 4 por delante de la de PostgreSQL; cada par se documenta en el encabezado «Equivale a la NNNN de …» y en `schema-parity.spec.ts`). Los números siguientes son orientativos: `/keymaker` los confirma al crear cada archivo.
+Migraciones **aditivas** por motor; sin cambios destructivos. Todo propuesto (`DRAFT`) hasta la firma de Neo; decisiones de Neo del 2026-12-14 aplicadas [DECISION-NEO-2026-12-14]. Numeración: la 023 cerró en **PG `0077`** y **SQLite `0081`** (desde 023 la numeración de SQLite va 4 por delante de la de PostgreSQL; cada par se documenta en el encabezado «Equivale a la NNNN de …» y en `schema-parity.spec.ts`). Los números siguientes son orientativos: `/keymaker` los confirma al crear cada archivo.
 
 | Tabla / columna | Bloque | Condición | PG | SQLite | Marca |
 |---|---|---|---|---|---|
-| `admin_quota_reset_log` | B (#179) | siempre | `0078` | `0082` | **[RAMA]** |
+| `admin_quota_reset_log` | B (#179) | siempre | `0078` | `0082` | **[RAMA]** (anonimizado en la baja) |
 | `users.last_active_at` | B (#179), M | siempre | `0079` | `0083` | **[RAMA]** |
 | `usage_daily_counters` | M (#181) | siempre | `0080` | `0084` | **[RAMA]** (agregados) |
-| `email_blocklist` | B (#179) | solo D24-04 = B | `0081` | `0085` | **[RAMA]** |
-| `registration_tickets` | C (024-02) | solo D24-09 = B | `0082` | `0086` | **[RAMA] [TRINITY]** |
-| Estado previo a la cola (`PENDING_EMAIL`) | C (024-03) | solo D24-08 = B | `0083` | `0087` | **[RAMA] [TRINITY]** |
-| `registration_summary_state` | F (#188) | D24-12 = A | `0084` | `0088` | — |
+| `registration_tickets` | C (#193) | D24-09 = B (decidida) | `0081` | `0085` | **[RAMA] [TRINITY]** |
+| `registration_summary_state` | F (#188) | D24-12 = A (decidida) | `0082` | `0086` | — |
 | Clave de catálogo `email.cost_micro_usd_per_email` | N (#182) | D24-07 | sin tabla | sin tabla | — |
 
-Sin tablas ni migraciones para: Bloques A, D, E, G, H, I, J, K, L, N (salvo la clave) ni para la consolidación de secretos (O), que no cambia el esquema.
+Sin tablas ni migraciones para: Bloques A, D, E, G, H, I, J, K, L, N (salvo la clave) ni para la consolidación de secretos (O), que no cambia el esquema. **Retirados por decisión de Neo**: `email_blocklist` (D24-04 = A, no se bloquea el correo) y el estado `PENDING_EMAIL` (D24-08 = A). Los números `0081`/`0085` y `0082`/`0086` se reasignaron a las tablas que quedan.
 
 ## `admin_quota_reset_log` (B, REQ-USR24-003, D24-02)
 Una fila por reinicio de cuota **exitoso**, escrita en la misma unidad de trabajo que `resetUserQuota`.
-- `id` (clave), `target_ref` (referencia opaca del usuario afectado: `users.id` si sigue vivo; id de su fila de traza si fue dado de baja), `actor_ref` (referencia opaca del administrador), `feature` (enum cerrado igual al de `resetUserQuota` en admin-users 0.1.x: `SCENES`, `ASSISTANT`, `SUGGESTIONS`), `reset_at` (UTC), `value_before` (entero ≥ 0), `value_after` (entero ≥ 0), `purge_after` (UTC; `reset_at` + 36 meses).
+- `id` (clave), `target_ref` (referencia opaca del usuario afectado; **anulable**: `users.id` mientras la cuenta vive y `NULL` tras la baja), `actor_ref` (referencia opaca del administrador), `feature` (enum cerrado igual al de `resetUserQuota` en admin-users 0.1.x: `SCENES`, `ASSISTANT`, `SUGGESTIONS`), `reset_at` (UTC), `value_before` (entero ≥ 0), `value_after` (entero ≥ 0), `purge_after` (UTC; `reset_at` + 36 meses).
 - **Sin** correo, nombre de usuario, texto libre ni IP. Índice `(target_ref, reset_at DESC)`.
-- Retención: 36 meses (misma regla que la traza, `INV-023-002`); purga con el barrido existente. Si el usuario es dado de baja, las filas **se conservan** hasta su `purge_after` (el historial sirve a la trazabilidad interna) y no se eliminan en cascada; no cuelgan del hogar ni de las mascotas (REQ-USR24-009).
-- Dato sobre una persona: **[RAMA]** confirma finalidad, retención y que no entra al respaldo descargable del titular salvo dictamen (D24-15 aplica por analogía). El respaldo solo exporta mascotas (`backup-use-cases.ts:3`), así que no es el instrumento de acceso a este dato: brecha previa a 024, sin implementar [ENMIENDA-024-A].
+- Retención: 36 meses desde `reset_at` (`purge_after`; nunca se amplía por la baja), purga con el barrido existente. **Al dar de baja al usuario, la misma transacción de la baja anonimiza sus filas** (`target_ref` = NULL; se conservan `feature`, `reset_at`, `value_before`, `value_after` y `actor_ref`), decisión de Neo [DECISION-NEO-2026-12-14] (dictamen A-1/A-2 de `/rama`); tras la baja ninguna fila contiene `users.id` ni dato personal (prueba en T3931/T3936). No se eliminan en cascada, no cuelgan del hogar ni de las mascotas (REQ-USR24-009). Pierde sentido consultarlas por usuario tras la baja: `GET .../quota-resets` de un usuario dado de baja devuelve lista vacía.
+- Dato sobre una persona: **[RAMA]** confirmó finalidad y retención; el respaldo descargable no lo incluye (solo exporta mascotas, `backup-use-cases.ts:3`); esa brecha previa a 024 es `DEUDA-024-RESPALDO-CUENTA` (feature propia, sin implementar).
 
 ## `users.last_active_at` (B, M, REQ-USR24-007, D24-16)
 - `TEXT NULL` UTC (SQLite) / `TIMESTAMPTZ NULL` (PG), **sin relleno** de las cuentas existentes (EDGE-024-005: «Sin dato»).
-- Se escribe a lo sumo una vez por hora y por usuario, con precisión de minuto, desde la validación de sesión.
-- **Visible solo** en `AdminUserSummary.lastActiveAt` (`/admin`). **Prohibido** en cualquier DTO, vista, correo, respaldo, log o texto legal dirigido al usuario (INV-024-002). Se purga con la cuenta (columna de `users`).
-- Uso derivado permitido: cálculo diario de «usuarios activos» (M), solo como número.
+- Escritura **condicional y atómica** (D24-16): `UPDATE users SET last_active_at = :now WHERE id = :id AND (last_active_at IS NULL OR last_active_at < :now - 1 h OR día civil `America/Bogota` de `last_active_at` <> día civil de :now)`, que devuelve el valor anterior (mecanismo por motor a confirmar por `/keymaker`). Conciliación: como máximo **una escritura por hora UTC** por usuario, más una adicional **solo al cambiar el día civil de Bogotá** (a lo sumo una al día), con precisión de minuto, best-effort, desde la validación de sesión.
+- **Visible solo** en `AdminUserSummary.lastActiveAt` (`/admin`) y solo para `SUPER_ADMIN` y `OPERATOR` (nunca usuario ni `SUPPORT`). **Prohibido** en cualquier DTO, vista, correo, respaldo, log o texto legal dirigido al usuario (INV-024-002). Se purga con la cuenta (columna de `users`).
+- Uso derivado permitido: al ganar la escritura condicional y cambiar el día (o el mes) civil de Bogotá se incrementa `ACTIVE_USERS_DAILY` (o `ACTIVE_USERS_MONTHLY`) en `usage_daily_counters`; ya no hay cálculo en lote desde la columna (dictamen `/rama` A-4). Solo números.
 
 ## `usage_daily_counters` (M, REQ-EST24-001)
 - `day` (fecha civil en `America/Bogota`), `metric` (enum cerrado, ver abajo), `total` (entero ≥ 0). Clave primaria `(day, metric)`. Sin columnas de persona.
-- Métricas (D24-06): `LOGINS`, `EMAILS_TRANSACTIONAL`, `EMAILS_NOTIFICATION`, `EMAILS_LIST`, `SCENES_GENERATED`, `ASSISTANT_QUERIES_OWNER`, `ASSISTANT_QUERIES_VET`, `LINKS_VET`, `LINKS_CARE`, `LINKS_QR`, `QR_SCANS`, `PETS_CREATED`, `HOUSEHOLDS_CREATED`, `CARE_ACTIONS`, `ACTIVE_USERS_DAILY`, `ACTIVE_USERS_MONTHLY`.
-- Retención 24 meses, purga con el barrido. Incremento por `UPSERT`. Paridad PG/SQLite.
+- Métricas (D24-06): `LOGINS`, `EMAILS_TRANSACTIONAL`, `EMAILS_NOTIFICATION`, `EMAILS_LIST`, `SCENES_GENERATED`, `ASSISTANT_QUERIES_OWNER`, `ASSISTANT_QUERIES_VET`, `LINKS_VET`, `LINKS_CARE`, `LINKS_QR`, `PETS_CREATED`, `HOUSEHOLDS_CREATED`, `CARE_ACTIONS`, `ACTIVE_USERS_DAILY`, `ACTIVE_USERS_MONTHLY`.
+- Los escaneos de QR (`QR_SCANS`) quedan fuera del MVP (backlog, decisión de Neo). Visible para `SUPER_ADMIN` y `OPERATOR`. Retención 24 meses, purga con el barrido. Incremento por `UPSERT`. Paridad PG/SQLite.
 
-## `email_blocklist` (B, solo D24-04 = B, REQ-USR24-005)
-- `email_hmac` (HMAC-SHA256 del correo normalizado con clave derivada por HKDF para el propósito `email-blocklist`; **sin correo en claro**), `reason` (solo `ABUSE`), `created_at`, `purge_after` (36 meses). Índice único por `email_hmac`.
-- No introduce un secreto nuevo: la clave sale de la consolidación (O) o, mientras tanto, de `ARGOS_SUPPRESSION_HMAC_SECRET` solo si `/trinity` lo autoriza (preferible esperar a O).
-- Un correo bloqueado recibe la misma respuesta que un registro normal (EDGE-024-006).
-
-## `registration_tickets` (C, solo D24-09 = B)
-- `ticket_hash` (SHA-256 del identificador de 256 bits; **nunca** el identificador), `user_id` (FK a la solicitud), `created_at`, `expires_at` (14 días), `consumed_at` NULL. `consumed_at` se marca al **iniciar sesión con éxito** (el `GET` de estado no consume: es idempotente) y se purga al vencer [ENMIENDA-024-A] (Trinity T24-07).
-- La cookie lleva solo el identificador aleatorio, `HttpOnly; Secure; SameSite=Strict; Path=/api/auth/registration-status`; se borra con `Set-Cookie` de `Max-Age=0` en la respuesta de inicio de sesión que consume el ticket y en el 404, que es idéntico byte a byte para ausente, inválido, vencido o consumido. El ticket nunca se emite en el 409 `EMAIL-IN-USE` [ENMIENDA-024-A].
-
-## Estado previo a la cola (C, solo D24-08 = B)
-- Estado nuevo `PENDING_EMAIL` en `STATE-ACCT9-001` (transición única `PENDING_EMAIL → PENDING` al confirmar el token; vencido el token sin confirmar, la solicitud se descarta con retención corta). Reutiliza la tabla de tokens de verificación de 023 (24 h, un solo uso, solo hash). **Se descarta con D24-08 = A.**
+## `registration_tickets` (C, #193, D24-09 = B decidida)
+- `ticket_hash` (SHA-256 del identificador de 256 bits; **nunca** el identificador), `user_id` (FK a la solicitud), `created_at`, `expires_at` (14 días), `consumed_at` NULL. `consumed_at` se marca al **iniciar sesión con éxito** (el `GET` de estado no consume: es idempotente) y se purga al vencer (Trinity T24-07).
+- La cookie lleva solo el identificador aleatorio, `HttpOnly; Secure; SameSite=Strict; Path=/api/auth/registration-status`; se borra con `Set-Cookie` de `Max-Age=0` en la respuesta de inicio de sesión que consume el ticket y en el 404, que es idéntico byte a byte para ausente, inválido, vencido o consumido. El ticket nunca se emite en el 409 `EMAIL-IN-USE`.
 
 ## `registration_summary_state` (F, D24-12 = A)
 - Una fila: `next_due_at` (UTC, NULL si no hay solicitudes pendientes de aviso), `pending_count`. El barrido existente la revisa al vencer `min_interval_minutes` y reserva el envío por clave (`REGISTRATION_SUMMARY:<next_due_at>`) en `notification_email_dispatch`.

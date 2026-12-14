@@ -4,9 +4,9 @@ info:
   title: "Argos API - delta 024 (Estado de la solicitud de registro para la pantalla «en revision»; 024-02)"
   version: 0.1.0
   description: >
-    Contrato NUEVO, DRAFT y CONDICIONAL (Architect 2026-12-14): solo vigente si Neo elige la opcion B de D24-09. El registro emite una cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth/registration-status`
+    Contrato NUEVO, DRAFT (Architect 2026-12-14): vigente por la decision de Neo D24-09 = B (2026-12-14). El registro emite una cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth/registration-status`
     con un identificador aleatorio de 256 bits (solo se guarda su SHA-256, vigencia 14 dias). Este endpoint responde SOLO al portador de esa cookie; sin cookie, con cookie invalida, vencida o consumida responde un 404
-    indistinto, de modo que no sirve para enumerar solicitudes (INV-024-004). Con APPROVED la SPA redirige a /login. [ENMIENDA-024-A, Trinity T24-07] El GET NO consume el ticket (es idempotente); `consumed_at` se marca al iniciar sesion con exito. No edita auth-registration. El estado lo fija solo Neo.
+    indistinto, de modo que no sirve para enumerar solicitudes (INV-024-004). Con APPROVED la SPA redirige a /login. [Trinity T24-07] El GET NO consume el ticket (es idempotente); `consumed_at` se marca al iniciar sesion con exito. No edita auth-registration. El estado lo fija solo Neo.
   x-sdd-status: DRAFT
   x-sdd-metadata:
     version: 0.1.0
@@ -14,7 +14,7 @@ info:
     approval: null
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 DRAFT (Architect 2026-12-14, 024-02). +GET /auth/registration-status. Condicional a D24-09 = B. [ENMIENDA-024-A] El GET ya no consume el ticket (consumo al iniciar sesion); Set-Cookie de borrado, 404 identico byte a byte, no-store y Retry-After declarados. Firma pendiente de Neo (T3951). Revision de /trinity y /rama obligatoria (T3959, T3960)."
+    change_note: "0.1.0 DRAFT (Architect 2026-12-14, 024-02). +GET /auth/registration-status. Vigente por D24-09 = B (decidida por Neo). El GET ya no consume el ticket (consumo al iniciar sesion); Set-Cookie de borrado, 404 identico byte a byte, no-store y Retry-After declarados. Firma pendiente de Neo (T3951). Revision de /trinity y /rama obligatoria (T3959, T3960)."
     traceability: [REQ-ACC24-001, REQ-ACC24-002, INV-024-004, EDGE-024-010, EDGE-024-028]
 servers:
   - url: /api
@@ -52,5 +52,5 @@ paths:
             Cache-Control: { schema: { type: string, enum: [no-store] } }
             Retry-After: { schema: { type: integer, minimum: 1 } }
 x-sdd-derived:
-  - "(a) [ENMIENDA-024-A] El GET es idempotente y no consume el ticket: APPROVED es repetible hasta que la persona inicia sesion con exito. La respuesta de inicio de sesion que marca `consumed_at` lleva el `Set-Cookie` de borrado (mismo Path=/api/auth/registration-status, Max-Age=0); despues, el GET responde 404. El contrato de inicio de sesion no se edita: el comportamiento se documenta aqui. El ticket nunca se emite en el 409 EMAIL-IN-USE del registro (D23-19)."
+  - "(a) El GET es idempotente y no consume el ticket: APPROVED es repetible hasta que la persona inicia sesion con exito. La respuesta de inicio de sesion que marca `consumed_at` lleva el `Set-Cookie` de borrado (mismo Path=/api/auth/registration-status, Max-Age=0); despues, el GET responde 404. El contrato de inicio de sesion no se edita: el comportamiento se documenta aqui. El ticket nunca se emite en el 409 EMAIL-IN-USE del registro (D23-19)."
   - "(b) El ticket no es una sesion: no autoriza ninguna otra ruta."
