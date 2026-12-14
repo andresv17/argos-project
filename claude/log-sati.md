@@ -223,3 +223,7 @@
 - Creado claude/prototipos-024-bloque-e/{index.html,style.css} + 9 capturas (continuando/cargando/fallo x 320/1024/1280). Estados: actual (copia fiel de oauth-landing.ts + oauth-continuando.css), cargando (barra indeterminada, estática con prefers-reduced-motion), fallo EDGE-024-011 (sin «ARGOS», sin code/state; botón «Volver a iniciar sesión»). Sin script ni estilos en línea; cambio de estado por :target.
 - Hallazgo sobre la pantalla real: role="status" sobre <main> es inválido (axe aria-allowed-role, landmark-one-main); el prototipo lo mueve a un div interno.
 - axe wcag2a/2aa/21aa + best-practice: 0 violaciones en 18 combinaciones (3 estados x 3 anchos x movimiento normal/reducido); sin desborde; foco terracota 2px; objetivos >= 48 px. Sin src/tests/specs/legal; sin commit ni push.
+
+## 2026-12-14 sati — T4061 prototipo Bloque H (#191)
+- Creado claude/prototipos-024-bloque-h/{index.html,style.css,tokens.md,README.md} + capturas 320/1024/1280. axe 0 violaciones, sin desborde.
+- Decision: avisos amber-50 quedan como excepcion consolidada (clase aviso); chips EXPIRED/NONE a neutro; fondos de pagina sin cambio. Pendiente aprobacion de Neo (a..n).

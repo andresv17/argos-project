@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipo 024 Bloque H: superficies sin crema (T4061)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="sr" href="#main">Ir al contenido</a>
+<main id="main" class="wrap">
+<h1>Superficies sin crema: propuesta T4061</h1>
+<p class="lead">El fondo de página (clay y admin-cream) no cambia. Cambian los cuadros interiores, cajas de confirmación y campos. Abrir a 320, 1024 y 1280 px.</p>
+
+<div class="grid">
+<section class="panel" aria-labelledby="a-t">
+ <span class="tag">ANTES (bg-cream #EFE8D8, contraste del cuadro contra la tarjeta 1.22:1)</span>
+ <h2 id="a-t">Baja de usuario (antes)</h2>
+ <div role="group" aria-labelledby="a-g" style="margin-top:.75rem;background:#EFE8D8;border:1px solid #CBD5E1;border-radius:1rem;padding:1rem">
+  <h3 id="a-g" style="font-size:1rem">Confirmar la baja</h3>
+  <p style="font-size:.875rem;color:#475569;margin:.25rem 0 .75rem">Escribe el motivo para continuar.</p>
+  <label for="a-m">Motivo</label>
+  <input id="a-m" style="display:block;width:100%;min-height:48px;padding:.5rem .75rem;background:#EFE8D8;border:1px solid #CBD5E1;border-radius:.75rem;font:inherit" value="">
+ </div>
+</section>
+
+<section class="panel" aria-labelledby="d-t">
+ <span class="tag">DESPUÉS (superficie blanca, borde de control 4.76:1)</span>
+ <h2 id="d-t">Baja de usuario (después)</h2>
+ <div class="confirm" role="group" aria-labelledby="d-g" tabindex="-1">
+  <h3 id="d-g">Confirmar la baja</h3>
+  <p id="d-d">Escribe el motivo para continuar. La baja no se puede deshacer.</p>
+  <label for="d-m">Motivo de la baja</label>
+  <input id="d-m" class="field" aria-describedby="d-d" placeholder="Por qué se da de baja">
+  <div class="row">
+   <button class="btn danger" type="button">Dar de baja</button>
+   <button class="btn sec" type="button">Cancelar</button>
+  </div>
+ </div>
+</section>
+
+<section class="panel" aria-labelledby="f-t">
+ <h2 id="f-t">Estados del campo</h2>
+ <div class="stack">
+  <div><label for="f1">Normal</label><input id="f1" class="field" placeholder="Texto de ayuda"></div>
+  <div><label for="f2">Con foco (tab hasta aquí)</label><input id="f2" class="field" value="Foco visible terracota 3 px"></div>
+  <div><label for="f3">Con error</label><input id="f3" class="field" aria-invalid="true" aria-describedby="f3e" value="abc">
+   <p id="f3e" class="err"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="8"/><path d="M10 6v5M10 14h.01"/></svg>El motivo necesita al menos 10 caracteres.</p></div>
+  <div><label for="f4">Deshabilitado</label><input id="f4" class="field" disabled value="No editable ahora"></div>
+  <div><label for="f5">Área de texto</label><textarea id="f5" class="field" placeholder="Escribe aquí"></textarea></div>
+  <div class="row"><button class="btn" type="button">Guardar</button><button class="btn" type="button" disabled>Guardar (deshabilitado)</button></div>
+ </div>
+</section>
+
+<section class="panel" aria-labelledby="p-t">
+ <h2 id="p-t">Cuadros interiores y chips</h2>
+ <div class="stack">
+  <div class="inset"><p class="help" style="margin:0 0 .25rem">Contraseña temporal</p><p class="mono" data-testid="temporary-password">Kx7-mQ2p-Lw9z</p></div>
+  <div><span class="chip">Vencido</span> <span class="chip">Activo</span></div>
+  <p class="help">Vencido ya no usa fondo crema: neutro con texto, el color no dice nada solo.</p>
+ </div>
+</section>
+
+<section class="panel wide" aria-labelledby="w-t">
+ <h2 id="w-t">Avisos de advertencia (excepción consolidada)</h2>
+ <div class="stack" style="margin-top:.5rem">
+  <div class="aviso" role="status"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2 1.5 17h17L10 2Z"/><path d="M10 8v4M10 15h.01"/></svg><div><b>Casi llegas al límite</b>Tienes 9 de 10 enlaces de cuidado activos.</div></div>
+  <div class="aviso" role="alert"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2 1.5 17h17L10 2Z"/><path d="M10 8v4M10 15h.01"/></svg><div><b>Revisa antes de continuar</b>Esta acción afecta a todos los propietarios de la mascota con el mismo texto largo para comprobar el ajuste a 320 px sin desbordes.</div></div>
+ </div>
+</section>
+
+<section class="panel wide" aria-labelledby="k-t">
+ <h2 id="k-t">Tokens (resumen; valores completos en tokens.md)</h2>
+ <div class="scroll" tabindex="0" role="region" aria-label="Tabla de tokens"><table class="sw"><caption class="sr">Tokens de superficie</caption>
+ <thead><tr><th scope="col">Token</th><th scope="col">Valor</th><th scope="col">Muestra</th><th scope="col">Uso</th></tr></thead><tbody>
+ <tr><th scope="row">surface</th><td>#FFFFFF</td><td><span class="sample" style="background:#fff"></span></td><td>panel, caja, campo</td></tr>
+ <tr><th scope="row">surface-sunken</th><td>#F1F5F9</td><td><span class="sample" style="background:#F1F5F9"></span></td><td>cuadro interior, deshabilitado</td></tr>
+ <tr><th scope="row">border-control</th><td>#64748B</td><td><span class="sample" style="background:#64748B"></span></td><td>campos, cajas (4.76:1)</td></tr>
+ <tr><th scope="row">border-panel</th><td>#CBD5E1</td><td><span class="sample" style="background:#CBD5E1"></span></td><td>paneles (decorativo)</td></tr>
+ <tr><th scope="row">aviso-bg / border / text</th><td>#FFFBEB / #B45309 / #451A03</td><td><span class="sample" style="background:#FFFBEB;border-color:#B45309"></span></td><td>advertencias</td></tr>
+ </tbody></table></div>
+</section>
+</div>
+</main>
+</body>
+</html>
