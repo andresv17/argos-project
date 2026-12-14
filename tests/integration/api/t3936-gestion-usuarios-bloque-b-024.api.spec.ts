@@ -263,3 +263,16 @@ describe('T3933 users.last_active_at [REQ-USR24-007, REQ-USR24-008, EDGE-024-005
     expect(lastActive(g, 'maria.v')).toBeNull();
   });
 });
+
+describe('limite 429 de la lectura del historial [trinity MEDIA-1, admin-users 0.2.0 listUserQuotaResets]', () => {
+  it('la lectura 121 en el minuto responde 429 ERR-RATE-LIMITED con Retry-After; las 120 previas no', async () => {
+    g = await bootGov();
+    const maria = idOf(g, 'maria.v');
+    let last = await history(g, g.root, maria);
+    for (let n = 1; n < 120; n += 1) last = await history(g, g.root, maria);
+    expect(last.status).toBe(200);
+    const over = await history(g, g.root, maria);
+    expect(problem(over)).toEqual({ status: 429, code: 'ERR-RATE-LIMITED' });
+    expect(Number(over.headers['retry-after'])).toBeGreaterThan(0);
+  });
+});

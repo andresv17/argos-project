@@ -38,11 +38,19 @@ export function registerAdminUsersRoutes(app: FastifyInstance, { useCases }: Pic
     return undefined;
   };
 
+  /** Lectura con limite 429 holgado (024, trinity MEDIA-1): puerta de sesion (sin origen, es GET) y luego el cupo por administrador e IP. */
+  const limitedRead = (scope: GovernanceRateScope) => async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply | undefined> => {
+    const denied = await gate(false)(request, reply);
+    if (denied !== undefined) return denied;
+    limiter.consume(scope, actor(request).adminId, request.ip);
+    return undefined;
+  };
+
   app.get<{ Querystring: { q?: unknown; status?: unknown; cursor?: unknown; limit?: unknown } }>('/api/admin/users', { onRequest: gate(false) }, async (request, reply) =>
     noStore(reply).status(200).send(await useCases.adminListUsers.execute(request.query, actor(request))),
   );
   app.get<{ Params: { userRef: string } }>('/api/admin/users/:userRef', { onRequest: gate(false) }, async (request, reply) => noStore(reply).status(200).send(await useCases.adminGetUser.execute(request.params.userRef, actor(request))));
-  app.get<{ Params: { userRef: string }; Querystring: { cursor?: unknown; limit?: unknown } }>('/api/admin/users/:userRef/quota-resets', { onRequest: gate(false) }, async (request, reply) =>
+  app.get<{ Params: { userRef: string }; Querystring: { cursor?: unknown; limit?: unknown } }>('/api/admin/users/:userRef/quota-resets', { onRequest: limitedRead('USER_QUOTA_RESETS_READ') }, async (request, reply) =>
     noStore(reply).status(200).send(await useCases.adminListUserQuotaResets.execute(actor(request), request.params.userRef, request.query)),
   );
   app.get('/api/admin/signup-requests/accepted', { onRequest: gate(false) }, async (_request, reply) => noStore(reply).status(200).send(await useCases.adminListAcceptedSignups.execute()));
