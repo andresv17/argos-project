@@ -49,13 +49,12 @@ describe('T3738 solicitud [REQ-INV23-012, INV-023-012, EDGE-023-023]', () => {
     for (const r of [google, pending, ghost]) expect([r.status, r.text, r.headers['cache-control']]).toEqual([local.status, local.text, local.headers['cache-control']]);
     expect([local.status, local.text, local.headers['cache-control']]).toEqual([202, '', 'no-store']);
     expect(sender.sent.map((m) => m.to)).toEqual(['ana@ejemplo.com', 'gabo@ejemplo.com']);
-    // Local: enlace con el token en el FRAGMENTO y vigencia de 30 minutos; solo-Google: texto «Google» y ningun enlace de restablecimiento.
+    // Local: enlace con el token en el FRAGMENTO y vigencia de 30 minutos. 024 (T3972, REQ-CRD24-001): la cuenta solo-Google con correo verificado recibe el MISMO enlace (ya no el correo «ingresa con Google»).
     expect(sender.sent[0]!.text).toContain('https://tipi.pet/restablecer-clave#token=');
     expect(sender.sent[0]!.text).toContain('30 minutos');
-    expect(sender.sent[1]!.subject).toBe('Cómo entrar a Tipi');
-    expect(sender.sent[1]!.text).not.toContain('restablecer-clave');
-    expect(sender.sent[1]!.text).not.toContain('#token=');
-    expect(a.db.prepare('SELECT count(*) FROM password_reset_tokens').pluck().get()).toBe(1);
+    expect(sender.sent[1]!.subject).toBe(sender.sent[0]!.subject);
+    expect(sender.sent[1]!.text).toContain('https://tipi.pet/restablecer-clave#token=');
+    expect(a.db.prepare('SELECT count(*) FROM password_reset_tokens').pluck().get()).toBe(2);
   });
 
   it('la base no contiene el token ni el correo en claro; solo el hash SHA-256', async () => {
