@@ -5,8 +5,8 @@
  * @implements REQ-INV23-029, EDGE-023-030
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { PromoFieldView } from './PromoParameterEditors.tsx';
-import { ROW, ROW_TITLE, resetText } from './param-ui.tsx';
+import { ParameterHelp, PromoFieldView } from './PromoParameterEditors.tsx';
+import { Chips, ROW, ROW_TITLE, resetText } from './param-ui.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
 import { SAVE_FAILED, SAVE_PRECONDITION, invalidMessage } from './parameters-view.ts';
 import {
@@ -16,7 +16,7 @@ import {
   EMAIL_MODES,
   EMAIL_MODE_HINT,
   EMAIL_MODE_LABEL,
-  EMAIL_OPS_KEYS,
+  EMAIL_PANEL_KEYS,
   EMAIL_PAUSED_LEGACY_NOTICE,
   EMAIL_SAVED_SUFFIX,
   emailShownValue,
@@ -110,9 +110,12 @@ export function EmailParametersCard({ params, onSaved, onPrecondition, onSession
           {EMAIL_PAUSED_LEGACY_NOTICE}
         </p>
       ) : null}
-      {EMAIL_OPS_KEYS.map((key) => {
+      {EMAIL_PANEL_KEYS.map((key) => {
         const param = params.find((p) => p.key === key);
-        return param === undefined || !param.writable ? null : <EmailField key={key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />;
+        if (param === undefined) return null;
+        // 024 (REQ-PAR24-001): sin permiso de escritura (rol distinto de SUPER_ADMIN) la fila queda en solo lectura, nunca oculta.
+        if (!param.writable) return <div key={key} data-testid={`param-${key}`} className="grid gap-1"><p className="text-sm font-semibold text-text-primary">{EMAIL_FIELD[key].heading}</p><ParameterHelp testId={`param-${key}`} /><Chips title={EMAIL_FIELD[key].heading} current={emailShownValue(key, param.value)} fallback={emailShownValue(key, param.default)} /></div>;
+        return <EmailField key={key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />;
       })}
       {children}
     </div>

@@ -244,3 +244,28 @@ export function platformBlockSummary(id: PlatformBlockId, params: readonly Summa
   }
   return `${othersCount} ${othersCount === 1 ? 'parámetro' : 'parámetros'} de solo consulta.`;
 }
+
+/**
+ * 024 (T4014, REQ-PAR24-003): descripcion clara y no tecnica de los parametros generales y de correo: que hace la clave y que pasa al cambiarla. Se pinta bajo el titulo de cada fila (`data-testid="param-help-<clave>"`).
+ * Lenguaje de la persona que administra: sin siglas, nombres de tabla ni codigos.
+ */
+export const PARAMETER_HELP: Readonly<Partial<Record<ParameterKey, string>>> = {
+  'album.max_photos_per_pet': 'Cuántas fotos admite el álbum de cada mascota. Al llegar al máximo no se pueden subir más fotos a esa mascota.',
+  'care.absence_min_inactive_days': 'Días sin actividad que debe acumular una persona del hogar para que otra pueda abrir una disputa por ausencia. Un número más alto da más margen antes de poder reclamar.',
+  'public.stats_threshold': 'Cuántas cuentas debe haber como mínimo para mostrar las cifras públicas de Tipi. Mientras haya menos, las cifras se ocultan para no exponer datos de pocas personas.',
+  'public.promo_sources': 'De qué orígenes se aceptan las visitas por código QR, por ejemplo carteles o tarjetas. Una visita de un origen que no está en la lista no se cuenta.',
+  'email.sending_mode': 'Decide qué correos salen de Tipi: todos, solo los de seguridad o ninguno. Cambiarlo tiene efecto de inmediato.',
+  'auth.password_reset.ttl_minutes': 'Cuántos minutos sirve el enlace para crear una contraseña nueva. Pasado ese tiempo, la persona debe pedir otro.',
+  'auth.password_reset.ip_limit_per_hour': 'Cuántas veces por hora se puede pedir restablecer una contraseña desde un mismo dispositivo o red. Frena los abusos.',
+  'auth.password_reset.email_limit_per_hour': 'Cuántas veces por hora se puede pedir restablecer la contraseña de un mismo correo. Evita llenar de mensajes a una persona.',
+  'email.unsubscribe.ip_limit_per_hour': 'Cuántas bajas de correo por hora acepta Tipi desde un mismo dispositivo o red. Frena los abusos.',
+  'email.admin_notice.enabled': 'Si está activado, Tipi avisa por correo a los administradores cuando hay solicitudes de cuenta pendientes. Apagado, no se manda ese aviso.',
+  'email.admin_notice.min_interval_minutes': 'Minutos mínimos entre un aviso a administradores y el siguiente. Las solicitudes que lleguen en ese lapso se juntan en un solo resumen.',
+  'email.novedades.max_recipients_per_send': 'Cuántas personas como máximo reciben el aviso de una versión nueva en un mismo envío. Si hay más, el envío se rechaza.',
+  'invitations.email.ttl_days': 'Cuántos días sirve el enlace de una invitación por correo. Pasado ese plazo hay que invitar de nuevo.',
+  'invitations.email.max_active_per_user': 'Cuántas invitaciones por correo puede tener pendientes a la vez cada persona. Al llegar al tope no puede enviar otra hasta que alguna se acepte o venza.',
+  'invitations.email.ip_limit_per_hour': 'Cuántas invitaciones por correo se pueden mandar por hora desde un mismo dispositivo o red. Frena el envío masivo.',
+  'email.sending_paused': 'Si está activado, no sale ninguna invitación por correo. Úsalo para detener los envíos de emergencia; al apagarlo vuelven a salir.',
+  'email.verification_required': 'Si está activado, quien se registra debe confirmar su correo con un enlace antes de que un administrador pueda aprobar su cuenta. Apagado, confirmarlo es opcional.',
+  'email.verification.ttl_hours': 'Cuántas horas sirve el enlace para confirmar el correo. Pasado ese plazo, la persona pide otro desde «Mi cuenta».',
+};

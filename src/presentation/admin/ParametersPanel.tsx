@@ -25,7 +25,7 @@ import { NovedadesNoticeBlock } from './NovedadesNoticeBlock.tsx';
 import { VetParametersCard } from './VetParametersPanel.tsx';
 import { SceneLimitRow, useSceneLimits } from './SceneLimitsPanel.tsx';
 import { LIM_LOADING, LIM_LOAD_ERROR, type LimitKey } from './scene-limits-view.ts';
-import { PromoFieldView, PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
+import { ParameterHelp, PromoFieldView, PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
 import { BlocksEditor, DriverEditor, ModelEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
 import { Chips, Disclosure, ROW, ROW_TITLE, SwitchBlock, resetText } from './param-ui.tsx';
 import type { LimitsLoaded } from './scene-limits-api.ts';
@@ -358,6 +358,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
               {others.map((param) => (
                 <div key={param.key} data-testid={`param-${param.key}`} className={ROW}>
                   <h5 className={ROW_TITLE}>{KEY_LABEL[param.key]}</h5>
+                  <ParameterHelp testId={`param-${param.key}`} />
                   {param.valueType === 'JSON_BLOCKS' ? <p className="text-sm text-text-muted">{BLOCKS_INTERNAL_NOTE}</p> : <Chips title={KEY_LABEL[param.key]} current={param.value} fallback={param.default} />}
                 </div>
               ))}

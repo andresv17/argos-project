@@ -50,12 +50,12 @@ describe('T3836 vista pura: mensaje uniforme y enfriamiento visible', () => {
   const base = { address: 'a@b.co', verified: false, busy: false, cooldownSeconds: 0, notice: null, onRequest: () => undefined };
   const view = (over: Partial<Parameters<typeof AccountEmailVerificationView>[0]>): string => renderToStaticMarkup(h(AccountEmailVerificationView, { ...base, ...over }));
 
-  it('tras pulsar: mensaje neutro (nunca afirma el envio) y queda un texto estatico de espera (sin temporizador: INV-AUTH2-002); el boton solo se deshabilita mientras la peticion esta en curso', () => {
+  it('tras pulsar: mensaje neutro (nunca afirma el envio) y queda la cuenta atras (024 T4012) y el boton se reactiva al llegar a cero', () => {
     const markup = view({ cooldownSeconds: 42, notice: { variant: 'success', text: VERIFICATION_SENT_MESSAGE } });
     expect(markup).toContain('Si el correo puede verificarse, te enviamos un enlace');
     expect(markup).not.toMatch(/ya (lo )?enviamos|se envi[oó]|enviado/i);
-    expect(markup).toContain('Puedes pedir otro enlace en 1 minuto.');
-    expect(markup).not.toMatch(/<button[^>]*\sdisabled=""[^>]*>Verificar correo<\/button>/);
+    expect(markup).toContain('Puedes pedir otro enlace en 42 s.'); // 024 T4012: cuenta atras visible
+    expect(markup).toMatch(/<button[^>]*\sdisabled=""[^>]*>Verificar correo<\/button>/); // 024: deshabilitado hasta llegar a cero
   });
 
   it('ocupado deshabilita el boton; el limite por IP (espera larga) no promete segundos', () => {

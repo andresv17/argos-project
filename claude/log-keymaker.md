@@ -267,3 +267,9 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - oauth-landing.ts: `role="status" aria-live="polite"` pasa de `<main>` a un `<div>` interno; t3995 gana aserción (sin role en main). Sin barra animada (b), sin 'ARGOS' (a), T3993 = B.
 - Estado de fallo (c/d) NO aplicado: /architect dijo A (sin contrato), pero el contrato OpenAPI de GET /auth/google/callback (specs 002/004) fija el 400 como problem+json y t1120 valida contra él (4 fallos al probar). Revertido; requiere enmienda de contrato (Neo/architect). Vista de fallo queda solo en el prototipo.
 - Gates etapa 1: tsc limpio; t3995+t1120 24/24; oracles 0 débiles CUMPLE; traceability 024 CUMPLE.
+
+## 2026-12-14 024 Bloque F (#188) parte 1: T4010/T4011/T4012/T4013/T4014
+- T4010: 6 claves (invitations.email.*, email.sending_paused, email.verification_required/ttl_hours) en el panel «Correo de Tipi» vía `EMAIL_DELIVERY_KEYS` (aparte de `EMAIL_OPS_KEYS`, fijada por t3772 al orden del contrato 1.16.0); sin permiso de escritura la fila queda en solo lectura (antes se ocultaba).
+- T4012: cuenta atrás de «Verificar correo» (<=60 s) contra instante absoluto, tick 1 s por `browserRenewal.scheduler`, limpieza al desmontar, botón deshabilitado hasta cero, anuncio sr-only solo al empezar/terminar; espera larga (IP, >60 s) sin cuenta atrás.
+- T4014: `PARAMETER_HELP` (18 claves) pintada bajo el título (ParameterHelp); pendiente revisión de lenguaje por /neb.
+- Pruebas: t4011 (6), t4013 (6), t3836 ajustada (8), t3772/t3715/t3618 verdes.

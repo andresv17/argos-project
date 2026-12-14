@@ -17,8 +17,23 @@ export const EMAIL_OPS_KEYS = [
   'email.admin_notice.min_interval_minutes',
   'email.novedades.max_recipients_per_send',
 ] as const satisfies readonly ParameterKey[];
-export type EmailOpsKey = (typeof EMAIL_OPS_KEYS)[number];
-export const isEmailOpsKey = (key: string): key is EmailOpsKey => (EMAIL_OPS_KEYS as readonly string[]).includes(key);
+/**
+ * 024 Bloque F (T4010, REQ-PAR24-001): seis claves de invitaciones por correo y verificacion, ya `writable` en el catalogo (solo SUPER_ADMIN escribe; el resto ve solo lectura).
+ * Van aparte de `EMAIL_OPS_KEYS` porque esa lista se fija contra el orden del contrato `admin-parameters` 1.16.0 (t3772).
+ */
+export const EMAIL_DELIVERY_KEYS = [
+  'invitations.email.ttl_days',
+  'invitations.email.max_active_per_user',
+  'invitations.email.ip_limit_per_hour',
+  'email.sending_paused',
+  'email.verification_required',
+  'email.verification.ttl_hours',
+] as const satisfies readonly ParameterKey[];
+export type EmailDeliveryKey = (typeof EMAIL_DELIVERY_KEYS)[number];
+/** Orden de pantalla: las 8 de 023 y luego las 6 de 024. */
+export const EMAIL_PANEL_KEYS = [...EMAIL_OPS_KEYS, ...EMAIL_DELIVERY_KEYS] as const;
+export type EmailOpsKey = (typeof EMAIL_PANEL_KEYS)[number];
+export const isEmailOpsKey = (key: string): key is EmailOpsKey => (EMAIL_PANEL_KEYS as readonly string[]).includes(key);
 
 export const EMAIL_BLOCK_TITLE = 'Correo de Tipi';
 export const EMAIL_SAVED_SUFFIX = 'guardado.';
@@ -46,6 +61,12 @@ export const EMAIL_FIELD: Readonly<Record<EmailOpsKey, FieldText>> = {
   'email.admin_notice.enabled': { heading: 'Aviso a administradores de solicitudes pendientes', kind: 'boolean' },
   'email.admin_notice.min_interval_minutes': { heading: 'Tiempo mínimo entre avisos a administradores', unit: 'minutos', kind: 'integer' },
   'email.novedades.max_recipients_per_send': { heading: 'Destinatarios por envío de Novedades', unit: 'destinatarios', kind: 'integer' },
+  'invitations.email.ttl_days': { heading: 'Vigencia del enlace de invitación por correo', unit: 'días', kind: 'integer' },
+  'invitations.email.max_active_per_user': { heading: 'Invitaciones por correo activas por persona', unit: 'invitaciones', kind: 'integer' },
+  'invitations.email.ip_limit_per_hour': { heading: 'Invitaciones por correo por IP', unit: 'envíos por hora', kind: 'integer' },
+  'email.sending_paused': { heading: 'Pausa de invitaciones por correo', kind: 'boolean' },
+  'email.verification_required': { heading: 'Exigir verificar el correo al registrarse', kind: 'boolean' },
+  'email.verification.ttl_hours': { heading: 'Vigencia del enlace de verificación de correo', unit: 'horas', kind: 'integer' },
 };
 
 export type EmailFieldCheck = { readonly ok: true; readonly value: string } | { readonly ok: false; readonly message: string };
