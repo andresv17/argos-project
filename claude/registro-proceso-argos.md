@@ -5632,3 +5632,4 @@
 - 2026-12-14 keymaker: Bloque J (#178) T4090-T4096 REVIEW; gates etapa 1 OK; tablas R-NAV24 solo en log (no se toca specs/**).
 - 2026-12-14 keymaker: Bloque M backend (T4132-T4135,T4136 API,T4137,T4138) REVIEW; vista y T4130 pendientes de prototipo de Neo.
 - 2026-12-14 keymaker: Bloque N parcial (T4153 funcion pura + t4155); T4150/T4151/T4152/T4154 pendientes.
+- 2026-12-14 keymaker: Bloque O: solo T4170 (inventario en log); T4171 trinity y T4172 Neo pendientes; T4173..T4176 no iniciadas; T4175 sin tocar.
