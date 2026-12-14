@@ -9,11 +9,11 @@ info:
     si la peticion es una navegacion (`Accept` incluye `text/html`) se devuelve una tarjeta Tipi unica; en cualquier otro caso, `application/problem+json` exactamente como en 3.6.0.
     El callback de /admin (009) conserva su `404 text/plain` uniforme y NO entra en esta enmienda. Los tests t1120 y t1125 no cambian (su inject sin `Accept: text/html` sigue recibiendo problem+json).
     El estado APPROVED lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14, T3993."
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-12-14). Enmienda aditiva sobre pet-tracker-api 3.6.0 /auth/google/callback, respuesta 400: mismo status y mismo codigo, cuerpo negociado por Accept (text/html para navegacion con Vary: Accept; problem+json en el resto). Sin reflejar error, code ni state. Firma pendiente de Neo (Nivel 2)."
