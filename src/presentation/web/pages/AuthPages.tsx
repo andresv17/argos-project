@@ -185,15 +185,27 @@ function ExpiredNotice(): JSX.Element {
   );
 }
 
+function ApprovedNotice(): JSX.Element {
+  return (
+    <div className="mb-4">
+      <StatusBubble variant="success" id="login-notice">
+        Tu cuenta ya fue aprobada. Inicia sesión para entrar.
+      </StatusBubble>
+    </div>
+  );
+}
+
 export function LoginPage(): JSX.Element {
   const session = useSession();
   const navigate = useNavigate();
   const location = useLocation();
   const titleRef = useRef<HTMLHeadingElement>(null);
   // El motivo llega por estado de navegación (no por query): se captura al montar y se limpia del historial para no repetirse al recargar.
-  const [expired] = useState(() => (location.state as { readonly reason?: unknown } | null)?.reason === 'expired');
+  const [reason] = useState(() => (location.state as { readonly reason?: unknown } | null)?.reason);
+  const expired = reason === 'expired';
+  const approved = reason === 'approved'; // 024-02: llega de «en revisión» con la cuenta ya aprobada (estado en memoria, sin identidad)
   useEffect(() => {
-    if (!expired) return;
+    if (!expired && !approved) return;
     titleRef.current?.focus();
     navigate(location.pathname, { replace: true, state: null });
     // Solo al montar con el aviso.
@@ -210,7 +222,7 @@ export function LoginPage(): JSX.Element {
     },
   });
   return (
-    <AuthLayout tabs="login" title="Iniciar sesión" subtitle="Accede a tu panel de salud animal." googleLead="O entra con tu cuenta de Google, sin contraseña." titleId="login-title" titleRef={titleRef} {...(stats === null ? {} : { aside: <PublicStatsBlock stats={stats} /> })} {...(expired ? { notice: <ExpiredNotice />, noticeId: 'login-notice' } : {})}>
+    <AuthLayout tabs="login" title="Iniciar sesión" subtitle="Accede a tu panel de salud animal." googleLead="O entra con tu cuenta de Google, sin contraseña." titleId="login-title" titleRef={titleRef} {...(stats === null ? {} : { aside: <PublicStatsBlock stats={stats} /> })} {...(expired ? { notice: <ExpiredNotice />, noticeId: 'login-notice' } : approved ? { notice: <ApprovedNotice />, noticeId: 'login-notice' } : {})}>
       <form noValidate aria-label="Iniciar sesión" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-4">
         <TextField auth="login" icon="user" id="login-username" label="Usuario o correo" name="username" autoComplete="username" placeholder="usuario" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
         <PasswordField auth="login" icon="lock" placeholder="••••••••••••" id="login-password" label="Contraseña" name="password" autoComplete="current-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />

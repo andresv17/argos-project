@@ -5,9 +5,10 @@
  *
  * @implements REQ-APR9-001, REQ-APR9-002, NFR-009-001; SC-009-001, SC-009-002
  */
-import { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ACCOUNT_STATUS_TITLE, type PendingAccountStatus } from '../account-status.ts';
+import { APPROVED_NOTICE_REASON, readRegistrationStatus, type RegistrationStatus } from '../registration-status-api.ts';
 import { AuthLayout } from './AuthPages.tsx';
 import { StatusBubble } from '../components/StatusBubble.tsx';
 
@@ -16,10 +17,30 @@ const LEAD: Readonly<Record<PendingAccountStatus, string>> = {
   REJECTED: 'Con esta cuenta no puedes entrar a Tipi.',
 };
 
-export function AccountStatusPage({ status }: { readonly status: PendingAccountStatus }): JSX.Element {
+/**
+ * 024-02 (REQ-ACC24-001, REQ-ACC24-002, EDGE-024-010): al abrir «en revisión» se consulta el estado de la PROPIA solicitud (cookie de ticket `HttpOnly`, la SPA no la ve). Aprobada: redirige a `/login` con el aviso
+ * «Tu cuenta ya fue aprobada» (estado de navegación en memoria, sin identidad ni almacenamiento). Sin cookie o con cualquier fallo (404 indistinto): botón «Iniciar sesión». Pendiente o rechazada no cambian.
+ */
+export function AccountStatusPage({ status, readStatus = readRegistrationStatus }: { readonly status: PendingAccountStatus; readonly readStatus?: () => Promise<RegistrationStatus | null> }): JSX.Element {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const navigate = useNavigate();
+  const [degraded, setDegraded] = useState(false);
   useEffect(() => {
     titleRef.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (status !== 'PENDING') return;
+    let alive = true;
+    void readStatus().then((current) => {
+      if (!alive) return;
+      if (current === 'APPROVED') navigate('/login', { replace: true, state: { reason: APPROVED_NOTICE_REASON } });
+      else if (current === null) setDegraded(true);
+    });
+    return () => {
+      alive = false;
+    };
+    // Una consulta al abrir la pantalla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <AuthLayout title={ACCOUNT_STATUS_TITLE[status]} titleId="account-status-title" titleRef={titleRef} back={{ to: '/login', label: 'Volver al acceso' }}>
@@ -29,6 +50,14 @@ export function AccountStatusPage({ status }: { readonly status: PendingAccountS
           Si te pedimos confirmar tu correo, revisa tu bandeja y abre el enlace.{' '}
           <Link to="/verificar-correo" className="font-semibold text-primary underline">
             Reenviar enlace
+          </Link>
+        </p>
+      ) : null}
+      {degraded ? (
+        <p className="mt-3 text-sm text-slate-800">
+          Si ya te aprobaron,{' '}
+          <Link to="/login" className="inline-flex min-h-12 items-center font-semibold text-primary underline">
+            Iniciar sesión
           </Link>
         </p>
       ) : null}
