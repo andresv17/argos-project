@@ -299,9 +299,9 @@ Neo respondió todas las decisiones pendientes; son **definitivas** y este paque
 > Al escanear el QR:
 > 1. El lector podrá abrir un enlace con la foto y alergias críticas de tu mascota así como tus datos en caso de pérdida.
 > 2. El lector podrá dejar sus datos para ser contactado.
-> 3. Cuando alguien lea el QR, tu recibirás una notificación en tu página de Tipi indicando que alguien ha leído el QR, independiente de si deja datos o no.
+> 3. Cuando alguien lea el QR, tú recibirás una notificación en tu página de Tipi indicando que alguien ha leído el QR, independiente de si deja datos o no.
 
-(El texto de Neo dice «tu recibirás»; se conserva literal porque es copy exacto de Neo. Se avisa a Neo de la tilde faltante en «tú» sin corregirla por cuenta propia.)
+(Corregido por directiva de Neo, 2026-12-14: «tú recibirás» con tilde; punto f del prototipo en `claude/prototipos-024-bloque-g/`.)
 
 ## Trazabilidad con features anteriores
 | Origen | Relación con 024 |
