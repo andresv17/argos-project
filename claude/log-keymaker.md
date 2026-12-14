@@ -453,3 +453,7 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - BAJA-1: comentarios de admin-sections.ts y usage-stats-view.ts corregidos (SUPPORT por URL se redirige; el aviso 403 solo si el servidor lo devolviera). Sin cambio de código.
 - BAJA-4: email-lists loadDerived rechaza versión legada == etiquetada vigente (baja y supresión); prueba nueva en t4174; t4173 'errores sin valor' ahora niega el valor crudo y citado.
 - Gates etapa 1: tsc 0; vitest 6 archivos/81 verdes; oracles CUMPLE; traceability 024 CUMPLE. No tocados: MEDIA-1, BAJA-5.
+
+## 2026-12-14 BAJA-5 rótulo «Manadas creadas» (orden de Neo, Nivel 2)
+- usage-stats-view.ts: METRIC_LABEL.HOUSEHOLDS_CREATED 'Hogares creados' -> 'Manadas creadas'. Ninguna prueba fijaba el texto; t4136 gana una aserción (rótulo y ausencia de «Hogares creados» en el HTML).
+- Gates etapa 1: tsc 0; vitest t4136 (10) verde; oracles CUMPLE; traceability 024 CUMPLE.

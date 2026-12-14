@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ADMIN_SECTIONS } from '../../../src/presentation/admin/admin-sections.ts';
 import { UsageDetailView, UsageTotalsView } from '../../../src/presentation/admin/UsageStatsPanel.tsx';
 import { parseUsageStats, USAGE_METRICS, type UsageStats } from '../../../src/presentation/admin/usage-stats-api.ts';
-import { addDays, barPercent, detailTable, formatCount, isEmptyStats, presetRange, rangeDays, validateRange } from '../../../src/presentation/admin/usage-stats-view.ts';
+import { METRIC_LABEL, addDays, barPercent, detailTable, formatCount, isEmptyStats, presetRange, rangeDays, validateRange } from '../../../src/presentation/admin/usage-stats-view.ts';
 
 /**
  * T4136 parte web (Feature 024, Bloque M, GH #181; `/keymaker`): vista «Estadísticas» de /admin. Sin jsdom: lógica pura y `renderToStaticMarkup`.
@@ -66,6 +66,10 @@ describe('T4136 web: respuesta y totales (INV-024-003)', () => {
     expect(html).toContain('1.200');
     expect(html).not.toMatch(/USD|correo electrónico de|userId/i);
     expect(formatCount(1200)).toBe('1.200');
+  });
+  it('el rótulo de HOUSEHOLDS_CREATED usa el término de producto «Manadas creadas» (BAJA-5)', () => {
+    expect(METRIC_LABEL.HOUSEHOLDS_CREATED).toBe('Manadas creadas');
+    expect(renderToStaticMarkup(h(UsageTotalsView, { stats }))).not.toContain('Hogares creados');
   });
   it('estado vacío cuando todos los totales son 0', () => {
     expect(isEmptyStats({ ...stats, totals: [{ metric: 'LOGINS', total: 0 }] })).toBe(true);

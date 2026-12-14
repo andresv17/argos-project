@@ -31,7 +31,7 @@ export const METRIC_LABEL: Readonly<Record<UsageMetric, string>> = {
   ACTIVE_USERS_DAILY: 'Usuarios activos (día)',
   ACTIVE_USERS_MONTHLY: 'Usuarios activos (mes)',
   PETS_CREATED: 'Mascotas creadas',
-  HOUSEHOLDS_CREATED: 'Hogares creados',
+  HOUSEHOLDS_CREATED: 'Manadas creadas',
   LINKS_VET: 'Vínculos con veterinario',
   LINKS_CARE: 'Vínculos de cuidado',
   LINKS_QR: 'Vínculos por QR',
