@@ -69,6 +69,8 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'email.admin_notice.enabled': 'Aviso a administradores de solicitudes pendientes',
   'email.admin_notice.min_interval_minutes': 'Tiempo mínimo entre avisos a administradores',
   'email.novedades.max_recipients_per_send': 'Destinatarios por envío de Novedades',
+  // 024 (T4152, Bloque N): tarifa por correo; se edita en la tarjeta «Correo de Tipi» y se muestra en USD (INV-024-007).
+  'email.cost_micro_usd_per_email': 'Costo por correo enviado',
 };
 
 export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';
@@ -262,6 +264,7 @@ export const PARAMETER_HELP: Readonly<Partial<Record<ParameterKey, string>>> = {
   'email.admin_notice.enabled': 'Si está activado, Tipi avisa por correo a las personas administradoras cuando hay solicitudes de cuenta pendientes de revisar. Si lo apagas, ese aviso no se envía y las solicitudes solo se ven dentro de la administración.',
   'email.admin_notice.min_interval_minutes': 'Minutos mínimos que deben pasar entre un aviso a administradores y el siguiente. Las solicitudes que lleguen en ese lapso se juntan en un solo resumen. Un número mayor da menos correos.',
   'email.novedades.max_recipients_per_send': 'Cuántas personas como máximo reciben el aviso de una versión nueva en un mismo envío. Si hay más destinatarios que este número, el envío se rechaza, así que súbelo antes si necesitas llegar a más gente.',
+  'email.cost_micro_usd_per_email': 'Lo que cuesta enviar un correo, en USD. Solo sirve para estimar el costo mensual por usuario; no cambia ningún envío. Con 0 el rubro de correos queda «sin tarifa» en la estimación.',
   'invitations.email.ttl_days': 'Días que sirve el enlace de una invitación por correo. Pasado ese plazo la invitación vence y hay que enviar una nueva.',
   'invitations.email.max_active_per_user': 'Cuántas invitaciones por correo puede tener pendientes a la vez cada persona. Al llegar al tope, no puede enviar otra hasta que alguna se acepte o venza.',
   'invitations.email.ip_limit_per_hour': 'Cuántas invitaciones por correo se pueden enviar por hora desde un mismo dispositivo o red. Al superarlo, se rechazan hasta la hora siguiente. Frena los envíos masivos.',

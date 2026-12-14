@@ -35,6 +35,8 @@ const SIN_PROTOTIPO: Readonly<Record<string, readonly string[]>> = {
     'Pausa de invitaciones por correo',
     'Exigir verificar el correo al registrarse',
     'Vigencia del enlace de verificación de correo',
+    // 024 (T4152, Bloque N): tarifa por correo en USD.
+    'Costo por correo enviado',
   ],
 };
 const PENDIENTES: Readonly<Record<string, readonly string[]>> = {};

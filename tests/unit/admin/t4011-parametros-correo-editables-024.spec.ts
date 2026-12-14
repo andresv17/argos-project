@@ -22,7 +22,7 @@ const card = (params: readonly ParameterView[]): string => renderToStaticMarkup(
 describe('T4011 las 6 claves en el panel [REQ-PAR24-001]', () => {
   it('estan en el panel tras las 8 de 023, con rotulo y fila editable (formulario con Guardar) cada una', () => {
     expect([...EMAIL_DELIVERY_KEYS]).toEqual([...KEYS]);
-    expect(EMAIL_PANEL_KEYS.slice(-6)).toEqual([...KEYS]);
+    expect(EMAIL_PANEL_KEYS.slice(-7, -1)).toEqual([...KEYS]);
     const html = card(KEYS.map((k) => view(k)));
     for (const key of KEYS) {
       expect(isEmailOpsKey(key)).toBe(true);

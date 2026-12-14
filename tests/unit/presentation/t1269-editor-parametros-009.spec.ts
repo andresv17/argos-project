@@ -207,7 +207,7 @@ describe('T1307 sceneImagesFit en el cliente (contrato 1.5.0)', () => {
     const out = await fetchParameterCatalog();
     expect(out.kind).toBe('OK');
     if (out.kind === 'OK') {
-      expect(out.value.params).toHaveLength(52); // 023 F (T3772, admin 1.16.0): +8 claves de modo de envio y limites del correo; 023 F (T3810): +2 claves de verificacion de correo; 023 F (T3630): +4 claves de invitaciones por correo;
+      expect(out.value.params).toHaveLength(53); // 023 F (T3772, admin 1.16.0): +8 claves de modo de envio y limites del correo; 023 F (T3810): +2 claves de verificacion de correo; 023 F (T3630): +4 claves de invitaciones por correo;
       expect(out.value.imagesFit).toEqual(FIT);
     }
   });

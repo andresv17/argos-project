@@ -15,11 +15,11 @@ import type { RepositorySet } from '../../../src/application/ports/repositories.
 const spec = (key: (typeof EMAIL_OPERATION_ADMIN_KEYS)[number]) => ADMIN_PARAMETER_CATALOG[key];
 
 describe('T3772 catalogo 1.16.0 [REQ-INV23-029]', () => {
-  it('REQ-INV23-029: las 8 claves van al final del orden, tras las 2 de 1.15.5, y el catalogo llega a 52', () => {
-    expect(ADMIN_PARAMETER_KEYS).toHaveLength(52);
-    expect(ADMIN_PARAMETER_KEYS.slice(-8)).toEqual([...EMAIL_OPERATION_ADMIN_KEYS]);
-    expect(ADMIN_PARAMETER_KEYS.slice(-10, -8)).toEqual(['email.verification_required', 'email.verification.ttl_hours']);
-    expect(PARAMETER_KEYS.slice(-8)).toEqual([...EMAIL_OPERATION_ADMIN_KEYS]);
+  it('REQ-INV23-029: las 8 claves van al final del orden, tras las 2 de 1.15.5, y el catalogo llega a 53 (024 N: + email.cost_micro_usd_per_email)', () => {
+    expect(ADMIN_PARAMETER_KEYS).toHaveLength(53);
+    expect(ADMIN_PARAMETER_KEYS.slice(-9, -1)).toEqual([...EMAIL_OPERATION_ADMIN_KEYS]);
+    expect(ADMIN_PARAMETER_KEYS.slice(-11, -9)).toEqual(['email.verification_required', 'email.verification.ttl_hours']);
+    expect(PARAMETER_KEYS.slice(-9, -1)).toEqual([...EMAIL_OPERATION_ADMIN_KEYS]);
     expect([...EMAIL_OPS_KEYS]).toEqual([...EMAIL_OPERATION_ADMIN_KEYS]);
     for (const key of EMAIL_OPERATION_ADMIN_KEYS) expect(typeof KEY_LABEL[key], key).toBe('string');
   });

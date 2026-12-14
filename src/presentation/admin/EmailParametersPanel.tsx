@@ -19,6 +19,7 @@ import {
   EMAIL_PANEL_KEYS,
   EMAIL_PAUSED_LEGACY_NOTICE,
   EMAIL_SAVED_SUFFIX,
+  emailFormValue,
   emailShownValue,
   validateEmailField,
   type EmailOpsKey,
@@ -37,12 +38,12 @@ type Message = { readonly kind: 'ok' | 'error'; readonly text: string } | null;
 function EmailField({ param, onSaved, onPrecondition, onSessionLost }: Omit<CardProps, 'params' | 'children'> & { readonly param: ParameterView }): JSX.Element {
   const key = param.key as EmailOpsKey;
   const text = EMAIL_FIELD[key];
-  const [draft, setDraft] = useState(param.value);
+  const [draft, setDraft] = useState(emailFormValue(key, param.value));
   const [busy, setBusy] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [message, setMessage] = useState<Message>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => setDraft(param.value), [param.value, param.etag]);
+  useEffect(() => setDraft(emailFormValue(key, param.value)), [param.value, param.etag]); // eslint-disable-line react-hooks/exhaustive-deps
   const submit = async (): Promise<void> => {
     if (busy) return;
     setMessage(null);
@@ -79,11 +80,11 @@ function EmailField({ param, onSaved, onPrecondition, onSessionLost }: Omit<Card
       fieldError={fieldError}
       message={message}
       {...(text.unit === undefined ? {} : { unit: text.unit })}
-      {...(text.kind === 'integer' ? { inputMode: 'numeric' as const } : {})}
+      {...(text.kind === 'integer' ? { inputMode: 'numeric' as const } : text.kind === 'usd' ? { inputMode: 'decimal' as const } : {})}
       {...(options === undefined ? {} : { options })}
       {...(labels === undefined ? {} : { optionLabels: labels })}
       onReset={() => {
-        setDraft(param.default);
+        setDraft(emailFormValue(key, param.default));
         setFieldError(null);
         setMessage({ kind: 'ok', text: resetText(emailShownValue(key, param.default)) });
       }}

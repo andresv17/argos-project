@@ -409,3 +409,9 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - Prototipo con defectos a..i: rango 30 dias, Bogota, <=366, mes agrupado en cliente, detalle 31 filas, 403/429/422/vacio. Ajuste: sin role=alert/status manuales (StatusBubble los trae; t3014).
 - Pruebas: nueva tests/unit/presentation/t4136-estadisticas-web-024.spec.ts; ajustados t1841, t2078, t2667 (10 secciones).
 - Gates: tsc 0; vitest 8 archivos/108; oracles 0 debiles; traceability 024 CUMPLE. PENDIENTE ajeno: t1846 (conteo de operaciones) depende del backend M, no tocado.
+
+## 2026-12-14 (B) T4152 clave email.cost_micro_usd_per_email (#182) -> REVIEW
+- Catalogo: EMAIL_COST_ADMIN_KEYS (INTEGER, defecto 0, rango 0..1 000 000 micro-USD, writable) al final de ADMIN_PARAMETER_KEYS (53 claves); PARAMETER_KEYS, KEY_LABEL y ayuda en parameters-view. Sin contrato nuevo (contracts/README: N entra por la via normal de claves).
+- UI: fila «Costo por correo enviado» en «Correo de Tipi» (EMAIL_COST_KEYS tras las de entrega); se escribe y se ve en USD (kind 'usd', parseUsdToMicro/usdAmount), 0 valido; nunca micro en pantalla (t4032 verde).
+- Oraculos de conteo/offset: 52->53 y desplazamientos en 9 specs (promo-catalog-015, absence, t3618, t3772, t3437, suggestions-admin-catalog, t3630 api, t1307, t1269) + t4011 y t3618 fila a fila. Nuevo t4152-clave-costo-correo-024.spec.ts (5).
+- Gates: tsc 0; vitest 30+ archivos verdes; oracles 0 debiles; traceability 024 CUMPLE.
