@@ -39,7 +39,7 @@ Sin tabla, sin migración, sin `consumed_at`, sin hash almacenado, sin purga (na
 - **Riesgo aceptado (límite de la regla de sesión)**: si la purga de sesiones borra la sesión del usuario aprobado antes de que venza la cookie (hasta 14 días), el ticket volvería a validar y mostraría «aprobada» una vez más; solo revela el estado de la propia solicitud al portador de la cookie (sin sesión ni datos), y se borra en el siguiente 404 o inicio de sesión. Aceptado por D24-09 = B; ver EDGE-024-038.
 
 ## `registration_summary_state` (F, D24-12 = A)
-- Una fila: `next_due_at` (UTC, NULL si no hay solicitudes pendientes de aviso), `pending_count`. El barrido existente la revisa al vencer `min_interval_minutes` y reserva el envío por clave (`REGISTRATION_SUMMARY:<next_due_at>`) en `notification_email_dispatch`.
+- Una fila: `next_due_at` (UTC, NULL si no hay solicitudes pendientes de aviso), `pending_count`. El barrido existente la revisa al vencer `min_interval_minutes` y reserva el envío mediante UPDATE condicional atómico sobre esa misma fila de estado (`registration_summary_state`): `UPDATE ... SET next_due_at=<siguiente> WHERE next_due_at=$1` con `$1` = el `next_due_at` leído; gana quien obtiene `rowCount`/`changes` = 1 y los demás no envían. No se reserva en `notification_email_dispatch`.
 
 ## Contratos y compilación
 Los contratos de `contracts/openapi/` describen las rutas y DTO anteriores; `error-catalog.json` añade los códigos nuevos. `compile-contracts.sh --feature 024` los compila hacia `src/generated/` solo tras la firma de Neo (T3908).
