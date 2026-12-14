@@ -221,3 +221,9 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - T3927/T3929/T3930/T3931/T3933/T3935/T3936: migraciones 0082/0083 (SQLite) y 0078/0079 (PG), repos PG/SQLite/memoria, historial en la misma tx del reinicio, anonimizacion en `eraseAccountInTransaction` (cubre baja admin y voluntaria), ruta `GET /api/admin/users/:userRef/quota-resets` (OPERATIONS), `lastActiveAt` en lista/detalle solo para SUPER_ADMIN y OPERATOR, purga a 36 meses en el barrido. Commit a1a9221.
 - T3940: politica (frase, «medir el uso agregado», cookie del estado de la solicitud), jurisdiccion Republica de Colombia, paquete legal 0.3.0 (terms y privacy). Commit 9823993.
 - NO hecho (bloqueado por T3920, /sati + Neo): T3923, T3924 (pila de cursores UI), T3926 (copy revocar), UI de historial (T3930) y columna «Ultima vez activo» (T3933), T3932 (auditado en codigo: cumple). Ver claude/evidencia-task-024-bloqueB-2026-12-14.md.
+
+## 2026-12-14 — Remediación Bloque B 024 (actas trinity y lock)
+- MEDIA-1 trinity: scope `USER_QUOTA_RESETS_READ` (120/min) en `admin-governance-rate-limit.ts` y ruta GET quota-resets; prueba 429+Retry-After en t3936. Commit 91504b9. Sin cambio de contrato.
+- MEDIA-2/3 lock: `touch` PG en SAVEPOINT (`postgres-admin-users-024.ts`) y reordenado antes de `sessions.save` (`auth-use-cases.ts`). Commit 6b48a15.
+- Pruebas lock (t3940): fallo de touch, SAVEPOINT PG simulado, touch concurrente/día Bogotá, baja vs reset, purga 36 m, limit=050, cursor ajeno, SCENES EDGE-024-003. Commit d5f2401.
+- ALTA lock H-1 (baja admin forzada): NO implementada; requiere decisión de Neo (ver reporte a Morpheus). Gates etapa 1 PASS.
