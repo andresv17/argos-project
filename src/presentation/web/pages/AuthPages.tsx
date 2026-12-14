@@ -159,7 +159,7 @@ function GoogleAccess({ lead, inviteToken = null }: { readonly lead: string; rea
       <a
         href={GOOGLE_START_PATH}
         {...(inviteToken === null ? {} : { href: '#google-invite', role: 'button', onClick: (event: { preventDefault(): void }) => { event.preventDefault(); startWithInvite(); } })}
-        className="inline-flex h-14 items-center justify-center gap-3 rounded-2xl border border-midnight/10 bg-white px-8 text-sm font-semibold text-midnight shadow-sm transition hover:bg-clay focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+        className="inline-flex h-14 items-center justify-center gap-3 rounded-2xl border border-midnight/10 bg-white px-8 text-sm font-semibold text-midnight shadow-sm transition hover:bg-admin-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
       >
         {/* Icono de Google local (SVG en línea, decorativo): sin CDN (DIF-19-25, CSP 018). */}
         <svg aria-hidden="true" viewBox="0 0 48 48" width="20" height="20" className="h-5 w-5">

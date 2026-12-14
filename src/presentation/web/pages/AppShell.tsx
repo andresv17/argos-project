@@ -212,7 +212,7 @@ export function ProfileMenu({ displayName, avatarVersion = null, avatarFocus = n
     }
   };
   const itemClass =
-    'flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-medium text-midnight hover:bg-clay hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
+    'flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-medium text-midnight hover:bg-admin-meadow hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
   return (
     <div ref={wrapperRef} className="relative shrink-0" onKeyDown={onKeyDown}>
       <button
@@ -352,7 +352,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
           {accountChanged ? (
             <div className="mb-4 grid gap-3">
               <StatusBubble variant="guide">Cambió la cuenta de esta sesión. Mostramos los datos de la cuenta actual.</StatusBubble>
-              <button type="button" onClick={dismissAccountChanged} className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 sm:w-fit">
+              <button type="button" onClick={dismissAccountChanged} className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-admin-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 sm:w-fit">
                 Entendido
               </button>
             </div>

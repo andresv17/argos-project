@@ -46,7 +46,7 @@ function LiveRegions({ error, notice }: { readonly error: string | null; readonl
 }
 const CARD = 'grid min-w-0 gap-4 rounded-block border border-white bg-white p-5 shadow-glass md:p-6';
 const CARD_TITLE = 'text-lg font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
-const ROW = 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl border border-white bg-white/60 p-4 shadow-sm transition hover:bg-accent/30 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center sm:p-5';
+const ROW = 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl border border-white bg-white/60 p-4 shadow-sm transition hover:bg-admin-meadow sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center sm:p-5';
 const ROW_ACTION = 'min-w-0 [&>button]:max-w-full [&>button]:[overflow-wrap:anywhere]';
 const initialsOf = (username: string): string => petInitials(username.split(/[_.-]+/).join(' '));
 

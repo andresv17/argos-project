@@ -61,7 +61,7 @@ function SecretInput({ id, label, name, value, disabled, invalid, describedBy, o
           aria-controls={id}
           aria-label={`${visible ? 'Ocultar' : 'Ver'} ${name === 'newPassword' ? 'la nueva clave' : 'la confirmación'}`}
           onClick={() => setVisible((v) => !v)}
-          className="min-h-12 min-w-12 shrink-0 rounded-full border border-primary bg-white px-4 text-sm font-semibold text-primary hover:bg-meadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-12 min-w-12 shrink-0 rounded-full border border-primary bg-white px-4 text-sm font-semibold text-primary hover:bg-admin-meadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {visible ? 'Ocultar' : 'Ver'}
         </button>

@@ -5639,3 +5639,4 @@
 - 2026-12-14 /oracle: reval d26a107 — J PASS, I PASS CON CONDICIONES (H-X-01 abierta, decision Neo); J-01/J-04/I-01 cerradas; gates OK salvo t3241: claude/veredicto-oracle-bloqueIJ-reval-d26a107-2026-12-14.md
 - 2026-12-14 keymaker: (A) H-X-01 cerrada: Anexo 2 dice «Gestionar Tipis» (help-copy.ts, t4037)
 - 2026-12-14 keymaker: (B) Res.6 PET_CARE->pestana cuidador#cuidados, PET_RECORDS->registro#registros con scroll (t4096)
+- 2026-12-14 keymaker: (C) Res.10 botones: hover crema -> admin-meadow, admin pill/text-white, test res10 (REQ-UXS24-002)

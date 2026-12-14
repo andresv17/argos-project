@@ -199,7 +199,7 @@ export function PasswordField({ id, label, name, value, onChange, errors, requir
           aria-pressed={visible}
           aria-controls={id}
           onClick={() => setVisible((v) => !v)}
-          className="min-h-12 shrink-0 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary shadow-sm hover:bg-meadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+          className="min-h-12 shrink-0 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary shadow-sm hover:bg-admin-meadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
         >
           Mostrar contraseña
         </button>
@@ -317,7 +317,7 @@ export const Button = forwardRef<HTMLButtonElement, {
   const styles = {
     // B1 (019, feedback de Neo): estándar único de botón = azul midnight en reposo, verde forest al pasar el cursor (el de «Entrar» y el de seleccionar archivo).
     primary: 'bg-midnight text-white shadow-lg shadow-midnight/10 hover:bg-forest',
-    secondary: 'border border-primary bg-white text-primary shadow-sm hover:bg-meadow',
+    secondary: 'border border-primary bg-white text-primary shadow-sm hover:bg-admin-meadow',
     danger: 'bg-danger text-white shadow-lg shadow-midnight/10 hover:bg-red-800',
     // Draft 3 (019): botón lime con texto forest, para tarjetas oscuras.
     accent: 'bg-lime text-forest shadow-lg shadow-lime/20 hover:bg-white',

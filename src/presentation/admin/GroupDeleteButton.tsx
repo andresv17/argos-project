@@ -10,7 +10,7 @@ import { cleanupGroups } from './suggestions-api.ts';
 import { GROUP_DELETE_BUTTON, GROUP_DELETE_FAILED, GROUP_DELETE_HINT, GROUP_DELETE_QUESTION, GROUP_DELETE_YES, groupDeleted } from './suggestions-view.ts';
 
 const RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border px-5 text-sm font-semibold sm:w-auto ${RING}`;
+const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${RING}`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
 

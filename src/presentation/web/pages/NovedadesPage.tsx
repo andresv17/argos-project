@@ -30,7 +30,7 @@ export const NOVEDADES_TEXT = {
 } as const;
 
 const LINK = 'inline-flex min-h-11 w-fit items-center rounded-block font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON = 'inline-flex min-h-12 items-center justify-center rounded-panel border border-primary bg-white px-5 py-2 text-center text-base font-semibold text-primary shadow-sm hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const BUTTON = 'inline-flex min-h-12 items-center justify-center rounded-full border border-primary bg-white px-5 py-2 text-center text-base font-semibold text-primary shadow-sm hover:bg-admin-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON_PRIMARY = 'inline-flex min-h-12 items-center justify-center rounded-panel bg-midnight px-5 py-2 text-center text-base font-semibold text-white shadow-lg shadow-midnight/10 hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const HERO = 'relative isolate grid gap-3 overflow-hidden rounded-hero bg-hero-gradient p-card text-white shadow-hero md:p-12';
 const PANEL = 'grid min-w-0 gap-3 rounded-panel border border-hairline bg-white p-card text-text-primary shadow-glass';

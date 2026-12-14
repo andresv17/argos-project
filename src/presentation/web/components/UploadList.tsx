@@ -30,7 +30,7 @@ export interface UploadListViewProps {
   readonly headingRef?: Ref<HTMLHeadingElement>;
 }
 
-const BUTTON = 'min-h-12 min-w-12 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const BUTTON = 'min-h-12 min-w-12 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-admin-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 
 /** Ícono distinto por estado (decorativo: el texto ya informa). Girar solo bajo `motion-safe:`. */
 function StatusIcon({ status }: { readonly status: UploadRowStatus }): JSX.Element {

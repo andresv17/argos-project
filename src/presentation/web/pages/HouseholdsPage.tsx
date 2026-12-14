@@ -159,7 +159,7 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
           {view.members.map((member) => {
             const badge = ownerBadge({ userId: member.membership.userId, displayName: member.membership.displayName, colorToken: member.colorToken ?? null });
             return (
-              <li key={member.membership.membershipId} className="grid min-w-0 gap-2 rounded-2xl border border-white bg-white/60 p-5 shadow-sm transition hover:bg-accent/30 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-start">
+              <li key={member.membership.membershipId} className="grid min-w-0 gap-2 rounded-2xl border border-white bg-white/60 p-5 shadow-sm transition hover:bg-admin-meadow sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-start">
                 <span className="flex min-w-0 items-start gap-3 sm:col-start-1 sm:row-start-1">
                   <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-lime shadow-sm">
                     {petInitials(member.membership.displayName)}
