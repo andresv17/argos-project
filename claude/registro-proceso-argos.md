@@ -5633,3 +5633,6 @@
 - 2026-12-14 keymaker: Bloque M backend (T4132-T4135,T4136 API,T4137,T4138) REVIEW; vista y T4130 pendientes de prototipo de Neo.
 - 2026-12-14 keymaker: Bloque N parcial (T4153 funcion pura + t4155); T4150/T4151/T4152/T4154 pendientes.
 - 2026-12-14 keymaker: Bloque O: solo T4170 (inventario en log); T4171 trinity y T4172 Neo pendientes; T4173..T4176 no iniciadas; T4175 sin tocar.
+- 2026-12-14 trinity: actas T4097 (Bloque J, apto sin hallazgos MEDIA+) y T4171 (HKDF aprobable con C1..C8, MEDIA-1 enum+registration-ticket, MEDIA-2 invariantes de config): claude/acta-trinity-bloqueJ-024-2026-12-14.md, claude/acta-trinity-hkdf-024-2026-12-14.md.
+- 2026-12-14 /oracle: veredicto Bloques I (PASS CON CONDICIONES) y J (FAIL: ALTA t1235 por «/admin» en web/notification-destinations.ts) en claude/veredicto-oracle-bloqueIJ-024-2026-12-14.md; ademas t3241 falla por help-copy.ts (otro bloque).
+- 2026-12-14 keymaker: reintento I/J 024 (J-01, J-04, I-01 corregidos; H-X-01 pendiente por conflicto spec 022 vs 024 Anexo 2)

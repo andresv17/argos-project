@@ -1,6 +1,6 @@
 /**
- * Matriz de destinos de las notificaciones (024, T4093/T4094; REQ-NAV24-002, REQ-NAV24-003, REQ-NAV24-004). Dato puro: cada `target.kind` del portal web con su ruta, pestaña, ancla y el `id` del TÍTULO al que se hace scroll,
- * y las secciones del centro de `/admin`. Es la fuente que verifican las suites del scroll (`scroll-mt` bajo la barra fija en escritorio); el mapeo real de rutas sigue en `notification-routes.ts`.
+ * Matriz de destinos de las notificaciones (024, T4093/T4094; REQ-NAV24-002, REQ-NAV24-003, REQ-NAV24-004). Dato puro: cada `target.kind` del portal web con su ruta, pestaña, ancla y el `id` del TÍTULO al que se hace scroll.
+ * Es la fuente que verifican las suites del scroll (`scroll-mt` bajo la barra fija en escritorio); el mapeo real de rutas sigue en `notification-routes.ts`.
  *
  * @implements REQ-NAV24-002, REQ-NAV24-003, REQ-NAV24-004
  */
@@ -26,10 +26,4 @@ export const WEB_NOTIFICATION_DESTINATIONS: readonly WebNotificationDestination[
   { kind: 'PET', types: ['PROMOTED_TO_PRINCIPAL', 'RECORD_CREATED', 'VACCINE_DUE_SOON', 'DEWORMING_DUE_SOON'], route: '/?pet=<id>', tab: null, titleId: null, source: null },
   { kind: 'PET_CARE', types: ['CARE_DOSE_LOGGED', 'CARE_DOSE_REVERTED', 'CARE_ROUTINE_DONE', 'CARE_ROUTINE_OVERDUE', 'CARE_LINK_FIRST_USE', 'CARE_LINK_EXPIRING'], route: '/?pet=<id>', tab: null, titleId: null, source: null },
   { kind: 'PET_RECORDS', types: [], route: '/?pet=<id>', tab: null, titleId: null, source: null },
-];
-
-/** Centro de `/admin`: todas las notificaciones (solicitud de registro y disputa) llevan a la sección `solicitudes`, que se alinea bajo la cabecera fija (`scroll-mt-28`). Ninguna es meramente informativa. */
-export const ADMIN_NOTIFICATION_DESTINATIONS: readonly { readonly kind: 'REGISTRATION' | 'DISPUTE'; readonly section: string }[] = [
-  { kind: 'REGISTRATION', section: 'solicitudes' },
-  { kind: 'DISPUTE', section: 'solicitudes' },
 ];
