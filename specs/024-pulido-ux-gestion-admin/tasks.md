@@ -28,7 +28,7 @@
 | [GH:#180] | D — Contraseña local y desvincular Google | T3970..T3981 | `/keymaker`, `/sati`, `/trinity`, `/lock`, `/oracle`, Neo |
 | [GH:#190] | E — Callback de Google OAuth | T3990..T3997 | `/keymaker`, `/sati`, `/trinity`, `/oracle`, Neo |
 | [GH:#188] | F — Parámetros de correo, cooldown y resumen | T4010..T4017 | `/keymaker`, `/oracle` |
-| [GH:#175], [GH:#176] | G — Copy, USD y textos guía | T4030..T4038 | `/keymaker`, `/sati`, `/oracle` |
+| [GH:#175], [GH:#176] | G — Copy, USD y textos guía | T4030..T4039 | `/keymaker`, `/sati`, `/oracle` |
 | [GH:#191] (alias 024-05) y [GH:#195] (024-04) | H — Fondos crema y calendario | T4060..T4068 | `/keymaker`, `/sati`, `/oracle` |
 | [GH:#177] | I — «Acerca de» sin imagen | T4080..T4083 | `/keymaker`, `/oracle` |
 | [GH:#178] | J — Logo y scroll de notificaciones | T4090..T4098 | `/keymaker`, `/trinity`, `/oracle` |
@@ -153,6 +153,7 @@ P2. `[GH:#175]`: T4030..T4032. `[GH:#176]`: T4033..T4037. Textos exactos en el A
 - [ ] T4036 [IMPL] [GH:#176] textos de Cuidador, Compartir (con la IA de veterinario, frase aprobada), Propietarios (con las acciones críticas que T4033 verificó), Registro y QR del Anexo de `spec.md`. Prueba local: abrir cada pestaña y comparar con el Anexo, palabra por palabra — REQ-UXC24-006, REQ-UXC24-007, REQ-UXC24-008, REQ-UXC24-009, REQ-UXC24-010; Dep: T4033, T4035 · Agente: `/keymaker` · **Linked PR:** pendiente
 - [ ] T4037 [TEST] [GH:#175] [GH:#176] Suites dirigidas de copy (textos exactos, ausencia de «Cualquier dominio sirve.» y de «micro-USD», componente único, lista numerada 1..3 de QR). Prueba local: `npx vitest run` sobre las suites de copy pasa en local — REQ-UXC24-001, REQ-UXC24-002, REQ-UXC24-003, REQ-UXC24-004, REQ-UXC24-005, REQ-UXC24-010, SC-024-007; Dep: T4030, T4031, T4032, T4036 · Agente: `/keymaker` · **Linked PR:** pendiente
 - [ ] T4038 [AUDIT] [GH:#175] [GH:#176] `/oracle` valida el bloque G con los cuatro gates de la etapa 1. Prueba local: ejecutar en local los cuatro gates de la etapa 1 — SC-024-007; Dep: T4037 · Agente: `/oracle` · **Linked PR:** pendiente
+- [ ] T4039 [IMPL] **REVIEW (keymaker `3ea0917`; `[x]` es de Neo)** [GH:#175] [ORDEN-NEO-2026-12-14] Registro sin ayuda bajo el checkbox «Quiero recibir las novedades de Tipi»: eliminar `NEWSLETTER_CHECKBOX_HINT` y su paso `hint=`; con `hint` ausente `CheckboxField` no renderiza el párrafo ni deja `aria-describedby` apuntando a un id inexistente (se conservan solo otros ids, p. ej. error); la etiqueta no cambia y el checkbox sigue sin marcar. Prueba local: abrir el registro y ver el checkbox sin texto de ayuda; `npx vitest run tests/unit/presentation/t3764-listas-baja-ui-023.spec.ts` pasa en local — REQ-UXC24-011, EDGE-024-039; Dep: T3907 · Agente: `/keymaker` · **Linked PR:** pendiente
 
 ## Bloque H — Fondos crema (Superdesign) y calendario cortado [GH:#191, GH:#195]
 P2. `[GH:#191]` absorbe `[SIN-GH:024-05]` (duplicado); el calendario es `024-04` = `[GH:#195]`. La skill `superdesign` está disponible en la sesión; su carpeta `.claude/skills/superdesign/` sigue sin versionar en la rama de Neo.
