@@ -280,3 +280,9 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - DESVIACION declarada para /architect: la reserva usa escritura condicional sobre la propia fila de estado y NO `notification_email_dispatch` (esa tabla es por usuario con FK; los destinatarios del aviso son correos de ARGOS_ADMIN_EMAILS, sin user id). Mismo efecto (at-most-once entre instancias).
 - Pines actualizados: schema-parity, sqlite-repositories (0085, 82 tablas), postgres-pool (81), t831 (82), postgres-repositories-part3 (65 claves). NO probado contra PG real.
 - Pruebas: t4016 (5), t3745 (10), t2312/t3767/notification-sweep-budget verdes.
+
+## 2026-12-14 024 Bloque G parte 1 (#175): T4030/T4031/T4032
+- T4030: nota de «Foto del Hogar» (HouseholdPhoto.tsx) sin `max-w-prose` (medida en `ch` que cortaba el texto antes del ancho de la tarjeta) -> `min-w-0 break-words`; t879 ajustada. Verificacion visual 320/1024/1280 pendiente de Neo/sati (sin navegador en este bloque).
+- T4031: etiqueta «Fecha de nacimiento» y ayuda «No se muestra a nadie. Debes tener 18 años o más.» (birth-date.ts); `EMAIL_HINT` eliminado de registro y Mi cuenta. privacy-content.ts (legal, no tocar) aun dice «Fecha de nacimiento (opcional)»: avisar a Neo.
+- T4032: unicos rotulos visibles con micro-USD: ai-parameters-view.ts (tarifas de entrada/salida) -> «USD por millón de tokens». La descripcion del catalogo de dominio (admin-parameter-catalog.ts:199-200) dice micro-USD pero la UI no la pinta; no se toca (contrato/catalogo).
+- Pruebas: t4031 (2), t4032 (3), t879/t3815 ajustadas. Gates etapa 1 PASS.

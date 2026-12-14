@@ -38,7 +38,7 @@ import { humanSchemaMessage } from '../schema-messages.ts';
 import { createUserAvatarApi } from '../user-avatar-api.ts';
 import { GOOGLE_LINK_FIELD, googleLinkFeedback, startGoogleLink } from '../google-login.ts';
 import { useSession } from '../session.tsx';
-import { EMAIL_FORMAT_MESSAGE, EMAIL_HINT, EMAIL_LABEL, isEmailShaped } from '../birth-date.ts';
+import { EMAIL_FORMAT_MESSAGE, EMAIL_LABEL, isEmailShaped } from '../birth-date.ts';
 import { readSelfEmails, resolvePrimaryEmail, setPrimaryEmail, type PrimaryEmailSource } from '../self-emails.ts';
 import { backupExpiresAt, deletionReadiness, type DeletionReadiness } from '../account-deletion-readiness.ts';
 import { useContractForm } from '../use-contract-form.ts';
@@ -224,7 +224,7 @@ function ProfileSection(): JSX.Element {
         <p className="text-sm text-text-muted">{`Usuario: ${user?.username ?? ''} (no editable)`}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField id="profile-displayName" label="Nombre visible" name="displayName" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
-          <TextField id="profile-email" label={EMAIL_LABEL} hint={EMAIL_HINT} errorIcon name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
+          <TextField id="profile-email" label={EMAIL_LABEL} errorIcon name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
           <SelectField id="profile-preferredLanguage" label="Idioma" name="preferredLanguage" value={form.values.preferredLanguage ?? 'es'} options={LANGUAGES} onChange={form.onChange} errors={form.errors} />
           <TimeZoneSelect id="profile-timezone" label="Zona horaria" value={form.values.timezone ?? ''} onChange={(zone) => form.onChange('timezone', zone)} />
         </div>

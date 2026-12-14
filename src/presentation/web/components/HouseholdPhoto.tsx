@@ -76,7 +76,7 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
       <Title id={titleId} ref={fallbackRef} tabIndex={-1} className="text-base font-semibold text-slate-900">
         Foto del Hogar
       </Title>
-      <p className="max-w-prose text-sm text-slate-900">Es opcional: sirve de referencia para dibujar la escena. No subas fotos donde aparezca alguien, en especial menores.</p>
+      <p className="min-w-0 break-words text-sm text-slate-900">Es opcional: sirve de referencia para dibujar la escena. No subas fotos donde aparezca alguien, en especial menores.</p>
       {error === null ? null : (
         <StatusBubble variant="error">
           {error}

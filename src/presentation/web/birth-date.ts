@@ -8,9 +8,9 @@
 
 import { civilFromDays, daysFromCivil } from './civil-days.ts';
 
-/** Textos exactos del prototipo T3511 (aprobado). */
-export const BIRTH_DATE_OPTIONAL_LABEL = 'Fecha de nacimiento (opcional)';
-export const BIRTH_DATE_HINT = 'Es opcional y la usamos solo para estadísticas. No se muestra a nadie. Debes tener 18 años o más.';
+/** Textos exactos de Neo (024, T4031, REQ-UXC24-003): etiqueta y ayuda de la fecha de nacimiento; el campo sigue siendo opcional (sin el sufijo en la etiqueta). */
+export const BIRTH_DATE_OPTIONAL_LABEL = 'Fecha de nacimiento';
+export const BIRTH_DATE_HINT = 'No se muestra a nadie. Debes tener 18 años o más.';
 export const BIRTH_DATE_REQUIRED_MESSAGE = 'Escribe tu fecha de nacimiento.';
 export const BIRTH_DATE_FUTURE_MESSAGE = 'La fecha de nacimiento no puede ser futura.';
 export const BIRTH_DATE_UNDERAGE_MESSAGE = 'Debes tener 18 años cumplidos para registrar tu fecha de nacimiento.';
@@ -18,7 +18,6 @@ export const BIRTH_DATE_SAVED_MESSAGE = 'Fecha de nacimiento guardada.';
 export const BIRTH_DATE_ERASED_MESSAGE = 'Fecha de nacimiento borrada.';
 export const BIRTH_DATE_FAILED_MESSAGE = 'No se pudo guardar la fecha de nacimiento. Revisa la fecha e intenta de nuevo.';
 export const EMAIL_LABEL = 'Correo';
-export const EMAIL_HINT = 'Cualquier dominio sirve.';
 export const EMAIL_REQUIRED_MESSAGE = 'Escribe tu correo.';
 export const EMAIL_FORMAT_MESSAGE = 'Revisa el correo: debe tener el formato nombre@dominio.com.';
 /** Piso del selector nativo (el servidor rechaza ademas mas de 120 anios). */

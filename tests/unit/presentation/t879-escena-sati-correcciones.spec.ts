@@ -111,11 +111,13 @@ describe('T879 H-S4 rejilla de dos columnas desde lg: y H-S13 aria-busy', () => 
 });
 
 describe('T879 H-S5 medida de lectura (max-w-prose)', () => {
-  it('cada párrafo del aviso, la casilla y la nota de la foto llevan max-w-prose', () => {
+  it('cada párrafo del aviso y la casilla llevan max-w-prose; la nota de la foto del hogar ocupa el ancho (T4030)', () => {
     const html = consent();
     for (const section of NOTICE_SECTIONS) for (const paragraph of section.paragraphs) expect(html).toMatch(new RegExp(`<p class="[^"]*max-w-prose[^"]*">\\s*${paragraph.slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
     expect(html).toMatch(/<label[^>]*class="[^"]*max-w-prose/);
-    expect(photo()).toMatch(/<p class="[^"]*max-w-prose[^"]*">Es opcional/);
+    // T4030 (024, REQ-UXC24-001): la nota de «Foto del Hogar» ya NO limita su medida; ocupa el ancho de la tarjeta y se lee de corrido, sin corte en «aparezca».
+    expect(photo()).not.toMatch(/<p class="[^"]*max-w-prose[^"]*">Es opcional/);
+    expect(photo()).toMatch(/<p class="[^"]*min-w-0 break-words[^"]*">Es opcional[^<]*aparezca alguien/);
   });
 });
 

@@ -27,7 +27,7 @@ import { createEmailInvitationsApi, type ValidatedInvitationView } from '../emai
 import { INVITE_INVALID_MESSAGE, INVITE_MISMATCH_MESSAGE, inviteFragmentPath, readInviteToken } from '../invite-link.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import { ApiProblem, EMAIL_IN_USE_MESSAGE } from '../api.ts';
-import { EMAIL_HINT, EMAIL_LABEL, registrationEmailError } from '../birth-date.ts';
+import { EMAIL_LABEL, registrationEmailError } from '../birth-date.ts';
 import { formValues, validateInput, type FieldErrors, type FormBody } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
 
@@ -471,7 +471,7 @@ export function RegisterPage(): JSX.Element {
           <TextField auth="register" id="register-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" placeholder="user.name" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
           <TextField auth="register" id="register-displayName" label="Nombre visible" name="displayName" autoComplete="off" placeholder="Tu nombre" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
         </div>
-        <TextField auth="register" id="register-email" label={EMAIL_LABEL} hint={EMAIL_HINT} errorIcon required name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
+        <TextField auth="register" id="register-email" label={EMAIL_LABEL} errorIcon required name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
         <EmailInUseLink message={form.errors['email']} />
         <PasswordField auth="register" placeholder="Mínimo 10 caracteres" id="register-password" label="Contraseña (10 a 128, con mayúscula, número y símbolo)" name="password" autoComplete="new-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
         <PasswordStrengthMeter id="register-password" value={form.values.password ?? ''} />

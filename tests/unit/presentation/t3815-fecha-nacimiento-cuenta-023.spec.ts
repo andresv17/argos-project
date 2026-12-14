@@ -20,7 +20,8 @@ describe('T3815 AccountBirthDateView [REQ-AUT23-014, NFR-023-004]', () => {
     const markup = view();
     expect(markup).toContain('type="date"');
     expect(markup).toContain('id="profile-birthDate"');
-    expect(markup).toContain('Fecha de nacimiento (opcional)');
+    expect(markup).toContain('Fecha de nacimiento');
+    expect(markup).not.toContain('(opcional)');
     expect(markup).toContain(`max="${TODAY}"`);
     expect(markup).toContain('min="1900-01-01"');
     expect(markup).not.toMatch(/required=""/);
