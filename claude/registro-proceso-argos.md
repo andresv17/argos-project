@@ -5616,3 +5616,4 @@
 2026-12-14 [keymaker] 024 Bloque G parte 3: HelpCard + Anexos 1..5 (T4035/T4036/T4037) y PARAMETER_HELP 18 textos (T4014); REVIEW sin [x]; t3618 rojo preexistente
 - 2026-12-14 /oracle: acta Bloque G completo (cd2be7e, T4014/T4035-T4037) PASS CON CONDICIONES: tsc 0, vitest 125/126 (t3618 rojo preexistente desde 9192017, MEDIA-1), oracles 0 débiles, trazabilidad CUMPLE; ver claude/veredicto-oracle-bloqueG-completo-024-2026-12-14.md
 - 2026-12-14 keymaker: MEDIA-1 t3618 rotulos de correo alineados con EMAIL_FIELD; gates verdes (commit local)
+2026-12-14 keymaker: Bloque E fallo navegable del callback (400 HTML/problem+json por Accept) implementado; gates verdes (commit local)

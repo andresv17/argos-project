@@ -24,7 +24,7 @@ import { isAccountStatusResult } from '../../../application/use-cases/auth-use-c
 import { ipLimitKey } from '../../../domain/sharing/ip-limit-key.ts';
 import { jsonBody } from '../request-input.ts';
 import { clearSessionCookie, requireSession, sessionTokenOf, setSessionCookie } from '../plugins/session-auth.ts';
-import { applyOauthLandingHeaders, oauthLandingPage } from './oauth-landing.ts';
+import { acceptsHtml, applyOauthFailureCommonHeaders, applyOauthLandingHeaders, oauthFailurePage, oauthLandingPage } from './oauth-landing.ts';
 import type { RouteContext } from './use-cases.ts';
 
 export const OAUTH_COOKIE = 'argos_oauth';
@@ -103,6 +103,11 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
       return reply.status(200).send(oauthLandingPage('/'));
     } catch (failure) {
       clearOAuthCookie(reply, cookieSecure);
+      // 024 (T3993, google-callback-failure 0.1.0): el fallo uniforme se negocia por `Accept`; la navegacion recibe la tarjeta Tipi, el resto el problem+json de siempre.
+      if ((failure as { code?: unknown } | null)?.code === 'ERR-AUTH-GOOGLE-FAILED') {
+        applyOauthFailureCommonHeaders(reply);
+        if (acceptsHtml(request.headers.accept)) return applyOauthLandingHeaders(reply).status(400).send(oauthFailurePage());
+      }
       throw failure;
     }
   });

@@ -302,3 +302,5 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 ## 2026-12-14 MEDIA-1 t3618
 - Spec t3618 :112 actualizado: 5 rotulos de invitaciones/verificacion alineados con EMAIL_FIELD (9192017). Orden y toEqual estricto intactos; src sin cambios.
 - Gates: tsc 0, t3618 9/9, verify-oracles CUMPLE (1294, 0 debiles), traceability 024 CUMPLE.
+
+2026-12-14 [keymaker] 024 Bloque E fallo c/d del callback (T3993, #190): 400 HTML por Accept en oauth-landing.ts + google-auth.routes.ts (catch), CSS tarjeta en public/oauth-continuando.css, test t4040 (3). Gates: tsc 0; vitest 53/53 (t4040,t3995,t1120,t1125,t1134); oracles 0 debiles; trazabilidad CUMPLE. Nota: DomainError de use-cases es v31, se detecta por code (duck typing).

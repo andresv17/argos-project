@@ -59,3 +59,32 @@ export function oauthLandingPage(destination: OauthLandingDestination): string {
     '</div></main></body></html>'
   );
 }
+
+/**
+ * 024 Bloque E (#190, T3993, contrato google-callback-failure 0.1.0): estado de fallo c/d del callback.
+ * Mismo 400 y mismo `ERR-AUTH-GOOGLE-FAILED`; solo cambia la representacion, negociada por `Accept`. Documento estatico e identico para toda causa:
+ * no interpola `error`, `code`, `state` ni ningun valor de la peticion; el enlace va a la constante `/`.
+ */
+export function acceptsHtml(accept: unknown): boolean {
+  return typeof accept === 'string' && accept.split(',').some((part) => part.split(';')[0]!.trim().toLowerCase() === 'text/html');
+}
+
+/** Cabeceras del 400 en ambas representaciones: `Vary: Accept` y `no-store` (el error handler global conserva lo ya puesto). */
+export function applyOauthFailureCommonHeaders(reply: FastifyReply): FastifyReply {
+  return reply.header('vary', 'Accept').header('cache-control', 'no-store').header('referrer-policy', 'no-referrer').header('x-content-type-options', 'nosniff');
+}
+
+/** Tarjeta Tipi unica del fallo (sin script, sin recurso externo, sin la marca anterior en el copy). */
+export function oauthFailurePage(): string {
+  return (
+    '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
+    '<meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    `<title>Tipi</title><link rel="stylesheet" href="${OAUTH_LANDING_STYLESHEET_PATH}"></head>` +
+    '<body><main class="landing"><div class="failure-card" role="alert">' +
+    '<svg class="failure-icon" viewBox="0 0 24 24" width="48" height="48" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1.2" fill="currentColor"/></svg>' +
+    '<h1>No pudimos iniciar tu sesión</h1>' +
+    '<p>Algo salió mal al continuar con Google. Inténtalo de nuevo.</p>' +
+    '<a class="failure-button" href="/" referrerpolicy="no-referrer">Volver a iniciar sesión</a>' +
+    '</div></main></body></html>'
+  );
+}

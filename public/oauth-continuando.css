@@ -9,3 +9,9 @@ h1{margin:0 0 .75rem;font-size:1.5rem;line-height:1.2;font-weight:800;color:var(
 p{margin:0;font-size:.875rem}
 a{display:inline-block;min-height:44px;line-height:44px;color:var(--forest);font-weight:600;text-decoration:underline}
 a:focus-visible{outline:2px solid var(--terracota);outline-offset:2px;border-radius:.375rem}
+/* Estado de fallo (024 Bloque E, T3993): tarjeta blanca, icono rojo y boton «Volver a iniciar sesion». */
+.failure-card{background:#fff;border:1px solid #E2E8F0;border-radius:1rem;padding:2rem 1.5rem;box-shadow:0 1px 3px rgba(18,22,35,.08)}
+.failure-icon{display:block;margin:0 auto 1rem;color:#B91C1C}
+.failure-card p{margin-bottom:1.5rem}
+.failure-button{display:inline-block;min-height:44px;line-height:44px;padding:0 1.5rem;border-radius:.5rem;background:var(--forest);color:#fff;text-decoration:none;font-weight:600}
+.failure-button:focus-visible{outline:2px solid var(--terracota);outline-offset:2px}
