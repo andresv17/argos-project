@@ -1,7 +1,9 @@
 /**
  * Textos y formato de la Gestión de usuarios de /admin (023, Bloque C, T3580; prototipo `claude/prototipos-023-usuarios/usuarios.html` firmado por Neo en T3571). Sin edad, correo ni fecha de nacimiento (D23-23).
  *
- * @implements REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-006, REQ-USR23-008, D23-05
+ * 024 (Bloque B, #179; prototipo `claude/prototipos-024-bloque-b/` aprobado por Neo): «Mostrando N de TOTAL», «Última vez activo» (solo SUPER_ADMIN y OPERATOR), historial de reinicios de cuota y copy de «Revocar sesiones».
+ *
+ * @implements REQ-USR24-001, REQ-USR24-002, REQ-USR24-004, REQ-USR24-007, REQ-USR24-009, REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-006, REQ-USR23-008, D23-05
  */
 import type { DeactivationReason, DeletionChannel, QuotaFeature, StatusFilter, UserItem, UserStatus } from './users-api.ts';
 
@@ -37,9 +39,9 @@ export function deletionReasonText(reason: DeactivationReason | null, channel: D
   return channel === 'SELF_PORTAL' ? 'No aplica: eliminación voluntaria' : 'Sin motivo registrado';
 }
 
-/** Conteo al final de la lista (REQ-USR23-001): `total` cuenta las coincidencias de todas las páginas. */
+/** Conteo de la lista acumulada (REQ-USR24-001): `total` es el del servidor (todas las paginas), `shown` lo cargado hasta ahora. */
 export function countText(total: number, shown: number): string {
-  return `${total} ${total === 1 ? 'usuario coincide' : 'usuarios coinciden'}. Mostrando ${shown}.`;
+  return `Mostrando ${shown} de ${total} ${total === 1 ? 'usuario' : 'usuarios'}`;
 }
 export const quotaText = (used: number, limit: number): string => `${used} de ${limit} usados`;
 
@@ -53,12 +55,26 @@ export const NOT_LOCKED = 'La cuenta no está bloqueada: no hay nada que desbloq
 export const GOOGLE_ONLY = 'Esta cuenta entra con Google y no tiene contraseña local: no se puede emitir una clave temporal.';
 export const STEP_UP_FAILED = 'No se pudo verificar tu identidad (puede haber vencido o no tener permiso). Vuelve a empezar.';
 export const RATE_LIMITED = 'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.';
-export const BLOCKED_HOUSEHOLD = 'La cuenta es propietaria de un hogar compartido con otras personas. No se cascadea ni se transfiere: la baja queda bloqueada.';
-export const BLOCKED_PETS = 'La cuenta tiene mascotas asignadas a hogares compartidos con otras personas. No se cascadea ni se transfiere: la baja queda bloqueada.';
+/** EDGE-024-026 (`ERR-USR24-LAST-SUPER-ADMIN`, 409): la baja de la propia cuenta o de la ultima cuenta SUPER_ADMIN se rechaza sin efectos. */
+export const LAST_SUPER_ADMIN = 'No puedes dar de baja tu propia cuenta ni la última cuenta de superadministrador. Debe quedar al menos un administrador. No se cambió nada.';
+/** REQ-USR24-009: la baja administrativa ya no se bloquea por hogares compartidos; transfiere la propiedad. */
+export const BAJA_TRANSFER = 'Si comparte un hogar con otras personas, la propiedad del hogar y de sus mascotas pasa al miembro activo más antiguo (con prioridad al administrador del hogar); sin miembros activos, se borran.';
+/** REQ-USR24-002 (D24-01 = A, [ENMIENDA-NEO-2026-12-14]): el efecto real de `revokeUserSessions` (sesiones y enlaces de restablecimiento; ni contrasena ni bloqueo). */
+export const REVOKE_HELP = 'Cierra todas sus sesiones y anula sus enlaces de restablecimiento de contraseña. No cambia su contraseña ni bloquea la cuenta.';
+export const REVOKE_CONFIRM_BODY = 'Se cierran todas sus sesiones, en todos los dispositivos, y se anulan los enlaces de restablecimiento de contraseña que tenga pendientes. Su contraseña no cambia y la cuenta no se bloquea: podrá volver a entrar con la clave de siempre. Queda en la auditoría.';
+export const LAST_ACTIVE_LABEL = 'Última vez activo';
+export const NO_DATA = 'Sin dato';
+export const HISTORY_TITLE = 'Historial de reinicios de cuota';
+export const HISTORY_HELP = 'Cada vez que un superadministrador reinicia una cuota queda aquí, del más reciente al más antiguo. Se conserva 36 meses. Solo lectura.';
+export const HISTORY_EMPTY = 'Nunca se reinició una cuota. Cuando un superadministrador reinicie una cuota de esta persona, verás aquí qué función, cuándo y quién.';
+export const HISTORY_FAILED = 'No pudimos cargar el historial. La cuota no cambió. Inténtalo de nuevo.';
+export const HISTORY_INACTIVE = 'Esta cuenta ya fue dada de baja. Su historial de cuotas se separa de la persona al eliminarla, por eso no aparece.';
+export const lastActiveText = (iso: string | null): string => (iso === null ? NO_DATA : formatInstant(iso));
+export const historyCountText = (shown: number, total: number | null): string => (total === null ? `Mostrando ${shown} ${shown === 1 ? 'reinicio' : 'reinicios'}` : `Mostrando ${shown} de ${total} reinicios`);
 export const USERNAME_MISMATCH = 'Escribe exactamente el nombre de usuario de la cuenta, respetando mayúsculas y minúsculas.';
 
 export const quotaResetDone = (feature: QuotaFeature, username: string): string => `Cuota de ${FEATURE_LABEL[feature]} reiniciada para ${username}.`;
-export const sessionsRevokedDone = (username: string): string => `Sesiones de ${username} revocadas. La cuenta sigue como estaba (bloqueo sin cambios).`;
+export const sessionsRevokedDone = (username: string): string => `Sesiones de ${username} revocadas. Sus enlaces de restablecimiento quedaron anulados. Su contraseña y el estado de la cuenta no cambiaron.`;
 export const unlockedDone = (username: string): string => `Cuenta de ${username} desbloqueada. Sus sesiones no se tocaron.`;
 export const deactivatedDone = (username: string): string => `Baja registrada: ${username} ya no existe. Canal: Dado de baja. Su nombre queda reservado 30 días.`;
 
@@ -67,4 +83,10 @@ export function summaryLine(item: UserItem): string {
   const requested = `Solicitud: ${formatDay(item.requestedAt)}`;
   const accepted = item.acceptedAt === null ? NO_APPROVAL_FLOW : `Aceptación: ${formatDay(item.acceptedAt)}`;
   return `${requested} · ${accepted}`;
+}
+
+/** «Cargar más» acumulativo (REQ-USR24-001, EDGE-024-002): agrega la pagina nueva sin duplicar lo ya cargado (una baja concurrente puede repetir un borde); conserva el orden y lo ya cargado. */
+export function mergeUnique<T>(current: readonly T[], incoming: readonly T[], keyOf: (item: T) => string): readonly T[] {
+  const seen = new Set(current.map(keyOf));
+  return [...current, ...incoming.filter((item) => !seen.has(keyOf(item)))];
 }

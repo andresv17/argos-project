@@ -30,6 +30,21 @@ export interface UserItem {
   /** Contrato 0.1.1: solo ACTIVE; ausente se trata como no bloqueada. */
   readonly locked: boolean;
   readonly quota: Readonly<Record<QuotaFeature, QuotaCounter>> | null;
+  /** Contrato admin-users 0.2.0: ultima actividad UTC; `null` = «Sin dato». El servidor solo la envia a SUPER_ADMIN y OPERATOR (INV-024-002); ausente se trata como `null`. */
+  readonly lastActiveAt: string | null;
+}
+/** Fila del historial de reinicios de cuota (admin-users 0.2.0): sin correo, usuario ni texto libre. */
+export interface QuotaResetItem {
+  readonly id: string;
+  readonly feature: QuotaFeature;
+  readonly resetAt: string;
+  readonly valueBefore: number;
+  readonly valueAfter: number;
+  readonly actorRef: string;
+}
+export interface QuotaResetPage {
+  readonly items: readonly QuotaResetItem[];
+  readonly nextCursor: string | null;
 }
 export interface UserPage {
   readonly items: readonly UserItem[];
@@ -81,16 +96,17 @@ function parseQuota(raw: unknown): UserItem['quota'] | undefined {
 
 export function parseUserItem(raw: unknown): UserItem | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { userRef, username, status, requestedAt, acceptedAt, deletedAt, deletionChannel, deletionReason, quota, locked } = raw as Record<string, unknown>;
+  const { userRef, username, status, requestedAt, acceptedAt, deletedAt, deletionChannel, deletionReason, quota, locked, lastActiveAt } = raw as Record<string, unknown>;
   if (typeof userRef !== 'string' || !UUID.test(userRef) || typeof username !== 'string' || username.length === 0) return null;
   if (status !== 'ACTIVE' && status !== 'INACTIVE') return null;
   if (!isInstant(requestedAt) || !isInstantOrNull(acceptedAt) || !isInstantOrNull(deletedAt)) return null;
   if (deletionChannel !== null && deletionChannel !== 'ADMIN_BAJA' && deletionChannel !== 'SELF_PORTAL') return null;
   if (deletionReason !== undefined && deletionReason !== null && (typeof deletionReason !== 'string' || !REASONS.includes(deletionReason))) return null;
   if (locked !== undefined && typeof locked !== 'boolean') return null;
+  if (lastActiveAt !== undefined && !isInstantOrNull(lastActiveAt)) return null;
   const parsedQuota = parseQuota(quota);
   if (parsedQuota === undefined) return null;
-  return { userRef, username, status, requestedAt, acceptedAt, deletedAt, deletionChannel, deletionReason: (deletionReason ?? null) as DeactivationReason | null, locked: locked === true, quota: parsedQuota };
+  return { userRef, username, status, requestedAt, acceptedAt, deletedAt, deletionChannel, deletionReason: (deletionReason ?? null) as DeactivationReason | null, locked: locked === true, quota: parsedQuota, lastActiveAt: lastActiveAt ?? null };
 }
 
 export function parseUserPage(body: unknown): UserPage | null {
@@ -104,6 +120,20 @@ export function parseUserPage(body: unknown): UserPage | null {
     parsed.push(item);
   }
   return { items: parsed, nextCursor: nextCursor as string | null, total };
+}
+
+export function parseQuotaResetPage(body: unknown): QuotaResetPage | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const { items, nextCursor } = body as { items?: unknown; nextCursor?: unknown };
+  if (!Array.isArray(items) || (nextCursor !== null && typeof nextCursor !== 'string')) return null;
+  const out: QuotaResetItem[] = [];
+  for (const raw of items) {
+    if (typeof raw !== 'object' || raw === null) return null;
+    const { id, feature, resetAt, valueBefore, valueAfter, actorRef } = raw as Record<string, unknown>;
+    if (typeof id !== 'string' || !FEATURES.includes(feature as QuotaFeature) || !isInstant(resetAt) || !isCount(valueBefore) || !isCount(valueAfter) || typeof actorRef !== 'string') return null;
+    out.push({ id, feature: feature as QuotaFeature, resetAt, valueBefore, valueAfter, actorRef });
+  }
+  return { items: out, nextCursor: nextCursor as string | null };
 }
 
 export function parseAccepted(body: unknown): readonly AcceptedItem[] | null {
@@ -164,6 +194,12 @@ export function fetchUsers(input: { readonly q: string; readonly status: StatusF
   return call(`/users?${params.toString()}`, { method: 'GET' }, parseUserPage);
 }
 export const fetchUser = (userRef: string): Promise<UsersOutcome<UserItem>> => call(refPath(userRef), { method: 'GET' }, parseUserItem);
+/** Historial de reinicios de cuota de una cuenta (admin-users 0.2.0, solo lectura): mas reciente primero; el cliente guarda solo el ultimo cursor. */
+export function fetchQuotaResets(userRef: string, cursor: string | null): Promise<UsersOutcome<QuotaResetPage>> {
+  const params = new URLSearchParams({ limit: '10' });
+  if (cursor !== null) params.set('cursor', cursor);
+  return call(`${refPath(userRef)}/quota-resets?${params.toString()}`, { method: 'GET' }, parseQuotaResetPage);
+}
 export const fetchAccepted = (): Promise<UsersOutcome<readonly AcceptedItem[]>> => call('/signup-requests/accepted', { method: 'GET' }, parseAccepted);
 export const resetQuota = (userRef: string, feature: QuotaFeature): Promise<UsersOutcome<true>> => call(`${refPath(userRef)}/quota/reset`, { method: 'POST', body: { feature, confirm: true } }, anything);
 export const revokeSessions = (userRef: string): Promise<UsersOutcome<true>> => call(`${refPath(userRef)}/sessions/revoke`, { method: 'POST', body: {} }, anything);
