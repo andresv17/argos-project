@@ -227,3 +227,9 @@
 ## 2026-12-14 — [ENMIENDA-MOUSE-024] correcciones estructurales del acta de /mouse
 - REQ-CTA24-004 -> T3917 (Bloque A, #192). INV-024-009 -> T3963 (Bloque C, #193, por la bandera de aviso). EDGE-024-028 -> T3962 (Bloque C, #193). T3957/T3958 retiradas del listado (nota en tasks.md y spec.md); sin renumerar.
 - Dep ampliadas: T3915 (+T3917), T3961 (+T3962, T3963). Total de tareas: 157. Sin [x], sin contratos, sin push.
+
+## 2026-12-14 — [DECISION-NEO-2026-12-14] EDGE-024-021 = B (Architect)
+- Neo (Nivel 2) eligió la opción B: se mantiene la sucesión de REQ-OWN12-008(c); 409 solo por hogar compartido ACTIVE.
+- spec.md: nota PENDIENTE sustituida por «EDGE-024-021 = B»; líneas 78, 99 (REQ-CTA24-004) y 229-ss (EDGE-024-021) reescritas a la regla B. Tabla D24 sin fila sobre este tema (nada que corregir).
+- tasks.md: T3916 desbloqueada (regla B + prueba); T3917 alineada. Sin [x], sin APPROVED.
+- Gate verify-traceability --feature 024: CUMPLE (136/136).
