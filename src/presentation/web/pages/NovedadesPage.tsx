@@ -4,7 +4,7 @@
  * Vistas: lista (la ultima resaltada), version abierta (anterior, siguiente y todas), estado vacio y «No encontramos esa version». Sin formulario ni bloque de suscripcion: el alta de la lista NOVEDADES vive solo en Mi cuenta (preferencias de correo) y en el registro; la baja, en el correo (D23-26).
  * Texto plano: nada se inyecta como HTML. Abrir la lista (o una version) marca la version como vista (`novedades-seen.ts`).
  *
- * @implements REQ-NOV23-001, REQ-NOV23-004, EDGE-023-012
+ * @implements REQ-NOV23-001, REQ-NOV23-004, EDGE-023-012, REQ-NOV24-001
  */
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -24,7 +24,7 @@ export const NOVEDADES_TEXT = {
   empty: 'Cuando publiquemos algo nuevo, lo vas a ver aquí. Vuelve pronto.',
   notFoundTitle: 'No encontramos esa versión',
   notFound: 'Esa versión no existe o ya no está en la lista.',
-  all: 'Ver todas las novedades',
+  all: 'Volver a Novedades',
   older: 'Versión anterior',
   newer: 'Versión siguiente',
 } as const;

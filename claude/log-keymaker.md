@@ -304,3 +304,7 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - Gates: tsc 0, t3618 9/9, verify-oracles CUMPLE (1294, 0 debiles), traceability 024 CUMPLE.
 
 2026-12-14 [keymaker] 024 Bloque E fallo c/d del callback (T3993, #190): 400 HTML por Accept en oauth-landing.ts + google-auth.routes.ts (catch), CSS tarjeta en public/oauth-continuando.css, test t4040 (3). Gates: tsc 0; vitest 53/53 (t4040,t3995,t1120,t1125,t1134); oracles 0 debiles; trazabilidad CUMPLE. Nota: DomainError de use-cases es v31, se detecta por code (duck typing).
+
+## 2026-12-14 Bloque K Novedades (T4110, T4111 borrador, T4112 parcial, T4113, T4114; #189)
+- NOVEDADES_TEXT.all = «Volver a Novedades» (detalle y not-found). «Próximamente» de 1.4.0 en content/novedades.json (5 ítems, sin fechas). Checklist nuevo claude/checklist-novedades.md con la regla REQ-NOV24-003. Borrador claude/borrador-proximamente-024-2026-12-14.md (1.4.0 y propuesta 1.5.0).
+- Entrada 1.5.0 NO publicada: rompe alineación con package.json hasta T4203 (bump) y requiere texto/fecha aprobados por Neo. Test nuevo t4114 (6). Tareas en REVIEW, no [x].

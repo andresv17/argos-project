@@ -5617,3 +5617,5 @@
 - 2026-12-14 /oracle: acta Bloque G completo (cd2be7e, T4014/T4035-T4037) PASS CON CONDICIONES: tsc 0, vitest 125/126 (t3618 rojo preexistente desde 9192017, MEDIA-1), oracles 0 débiles, trazabilidad CUMPLE; ver claude/veredicto-oracle-bloqueG-completo-024-2026-12-14.md
 - 2026-12-14 keymaker: MEDIA-1 t3618 rotulos de correo alineados con EMAIL_FIELD; gates verdes (commit local)
 2026-12-14 keymaker: Bloque E fallo navegable del callback (400 HTML/problem+json por Accept) implementado; gates verdes (commit local)
+- 2026-12-14 oracle: Bloque E callback (778575e, T3993) PASS; 0 CRIT/ALTA/MEDIA, 2 INFO; tsc ok, vitest 37/37, oracles CUMPLE, traceability 024 CUMPLE. Acta: claude/veredicto-oracle-bloqueE-callback-024-2026-12-14.md
+2026-12-14 keymaker: Bloque K Novedades (Volver a Novedades, Próximamente 1.4.0, checklist, t4114) implementado; entrada 1.5.0 pendiente de Neo/T4203 (commit local)
