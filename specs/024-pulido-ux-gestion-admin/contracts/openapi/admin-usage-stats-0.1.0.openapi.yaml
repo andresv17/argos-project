@@ -14,8 +14,8 @@ info:
     approval: null
     supersedes: null
     change_type: MINOR
-    change_note: "0.1.0 DRAFT (Architect 2026-12-14, GH #181). +GET /admin/stats/usage. Firma pendiente de Neo (T4131)."
-    traceability: [REQ-EST24-001, REQ-EST24-003, REQ-EST24-004, REQ-EST24-005, INV-024-003, EDGE-024-017]
+    change_note: "0.1.0 DRAFT (Architect 2026-12-14, GH #181). +GET /admin/stats/usage. [ENMIENDA-024-A] Roles reales (SUPER_ADMIN y OPERATOR; SUPPORT 403), 429 y no-store en todas las respuestas. Firma pendiente de Neo (T4131)."
+    traceability: [REQ-EST24-001, REQ-EST24-003, REQ-EST24-004, REQ-EST24-005, INV-024-003, EDGE-024-017, EDGE-024-033, EDGE-024-035, EDGE-024-036]
 servers:
   - url: /api
 security:
@@ -27,7 +27,7 @@ paths:
       x-sdd-change: NEW
       summary: Totales agregados de uso por metrica en un rango de fechas
       description: >
-        Roles SUPER_ADMIN y ADMIN (no OPERATOR). Rango civil `America/Bogota`, extremos incluidos, maximo 366 dias; `from` > `to` o rango mayor responde 422 `ERR-EST24-RANGE-INVALID`. Solo totales: no se
+        [ENMIENDA-024-A, Trinity T24-02] Roles SUPER_ADMIN y OPERATOR (grupo OPERATIONS, `src/infrastructure/http/admin-role-registry.ts:28`; los roles reales son SUPER_ADMIN | OPERATOR | SUPPORT, `src/domain/admin/platform-role.ts:13`; no existe `ADMIN`). SUPPORT recibe 403, con prueba negativa por rol. Rango civil `America/Bogota`, extremos incluidos, maximo 366 dias; `from` > `to` o rango mayor responde 422 `ERR-EST24-RANGE-INVALID`. Solo totales: no se
         devuelven filas por persona ni listados nominales. `Cache-Control: no-store`.
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
@@ -41,9 +41,10 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UsageStats' }
-        '401': { description: "Sin sesion de administrador" }
-        '403': { description: "ERR-ACC-FORBIDDEN (OPERATOR u otro rol sin permiso)" }
-        '422': { description: "ERR-EST24-RANGE-INVALID" }
+        '401': { description: "Sin sesion de administrador", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } } } }
+        '403': { description: "ERR-ACC-FORBIDDEN (SUPPORT u otro rol sin permiso)", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } } } }
+        '422': { description: "ERR-EST24-RANGE-INVALID (from > to, fechas no ISO o rango de 367 dias o mas; 366 se acepta)", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } } } }
+        '429': { description: "ERR-RATE-LIMITED", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } }, Retry-After: { schema: { type: integer, minimum: 1 } } } }
 components:
   securitySchemes:
     adminSession: { type: apiKey, in: cookie, name: argos_admin_session }

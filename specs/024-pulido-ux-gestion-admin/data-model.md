@@ -20,7 +20,7 @@ Una fila por reinicio de cuota **exitoso**, escrita en la misma unidad de trabaj
 - `id` (clave), `target_ref` (referencia opaca del usuario afectado: `users.id` si sigue vivo; id de su fila de traza si fue dado de baja), `actor_ref` (referencia opaca del administrador), `feature` (enum cerrado igual al de `resetUserQuota` en admin-users 0.1.x: `SCENES`, `ASSISTANT`, `SUGGESTIONS`), `reset_at` (UTC), `value_before` (entero ≥ 0), `value_after` (entero ≥ 0), `purge_after` (UTC; `reset_at` + 36 meses).
 - **Sin** correo, nombre de usuario, texto libre ni IP. Índice `(target_ref, reset_at DESC)`.
 - Retención: 36 meses (misma regla que la traza, `INV-023-002`); purga con el barrido existente. Si el usuario es dado de baja, las filas **se conservan** hasta su `purge_after` (el historial sirve a la trazabilidad interna) y no se eliminan en cascada; no cuelgan del hogar ni de las mascotas (REQ-USR24-009).
-- Dato sobre una persona: **[RAMA]** confirma finalidad, retención y que no entra al respaldo descargable del titular salvo dictamen (D24-15 aplica por analogía).
+- Dato sobre una persona: **[RAMA]** confirma finalidad, retención y que no entra al respaldo descargable del titular salvo dictamen (D24-15 aplica por analogía). El respaldo solo exporta mascotas (`backup-use-cases.ts:3`), así que no es el instrumento de acceso a este dato: brecha previa a 024, sin implementar [ENMIENDA-024-A].
 
 ## `users.last_active_at` (B, M, REQ-USR24-007, D24-16)
 - `TEXT NULL` UTC (SQLite) / `TIMESTAMPTZ NULL` (PG), **sin relleno** de las cuentas existentes (EDGE-024-005: «Sin dato»).
@@ -39,8 +39,8 @@ Una fila por reinicio de cuota **exitoso**, escrita en la misma unidad de trabaj
 - Un correo bloqueado recibe la misma respuesta que un registro normal (EDGE-024-006).
 
 ## `registration_tickets` (C, solo D24-09 = B)
-- `ticket_hash` (SHA-256 del identificador de 256 bits; **nunca** el identificador), `user_id` (FK a la solicitud), `created_at`, `expires_at` (14 días), `consumed_at` NULL. Se consume al aprobar y se purga al vencer.
-- La cookie lleva solo el identificador aleatorio, `HttpOnly; Secure; SameSite=Strict; Path=/api/auth/registration-status`.
+- `ticket_hash` (SHA-256 del identificador de 256 bits; **nunca** el identificador), `user_id` (FK a la solicitud), `created_at`, `expires_at` (14 días), `consumed_at` NULL. `consumed_at` se marca al **iniciar sesión con éxito** (el `GET` de estado no consume: es idempotente) y se purga al vencer [ENMIENDA-024-A] (Trinity T24-07).
+- La cookie lleva solo el identificador aleatorio, `HttpOnly; Secure; SameSite=Strict; Path=/api/auth/registration-status`; se borra con `Set-Cookie` de `Max-Age=0` en la respuesta de inicio de sesión que consume el ticket y en el 404, que es idéntico byte a byte para ausente, inválido, vencido o consumido. El ticket nunca se emite en el 409 `EMAIL-IN-USE` [ENMIENDA-024-A].
 
 ## Estado previo a la cola (C, solo D24-08 = B)
 - Estado nuevo `PENDING_EMAIL` en `STATE-ACCT9-001` (transición única `PENDING_EMAIL → PENDING` al confirmar el token; vencido el token sin confirmar, la solicitud se descarta con retención corta). Reutiliza la tabla de tokens de verificación de 023 (24 h, un solo uso, solo hash). **Se descarta con D24-08 = A.**
