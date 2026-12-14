@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T4130 · Estadísticas de uso en /admin</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1b2430;--mut:#4a5565;--line:#c9d0da;--pri:#0b5cad;--priink:#fff;--warn:#8a4b00;--warnbg:#fff4e0;--err:#a3132c;--errbg:#fdecef;--ok:#0f6b3a;--bar:#0b5cad}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip:focus{position:static;width:auto;height:auto;padding:12px;background:#fff;display:inline-block}
+:focus-visible{outline:3px solid #ffbf47;outline-offset:2px;box-shadow:0 0 0 5px #1b2430}
+.tag{margin:0;padding:8px 16px;background:#1b2430;color:#fff;font-size:.85rem}
+.admin-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.admin-bar nav{display:flex;flex-wrap:wrap;gap:4px}
+.admin-bar a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--ink);text-decoration:none;border-radius:8px}
+.admin-bar a[aria-current=page]{background:#e3eefb;color:#073e75;font-weight:600}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0}h2{font-size:1.15rem;margin:0 0 8px}
+.lead{color:var(--mut);margin:0 0 16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+form.range{display:grid;gap:12px;grid-template-columns:1fr}
+label{display:block;font-weight:600;margin-bottom:4px}
+input[type=date],select{width:100%;min-height:44px;padding:8px 12px;font:inherit;border:2px solid #5b6675;border-radius:8px;background:#fff;color:var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{min-height:44px;min-width:44px;padding:0 16px;font:inherit;border-radius:8px;border:2px solid var(--pri);background:#fff;color:var(--pri);cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--pri);color:var(--priink)}
+.hint{color:var(--mut);font-size:.9rem;margin:4px 0 0}
+.alert{border-radius:8px;padding:12px 16px;margin:12px 0 0;border:1px solid}
+.alert.err{background:var(--errbg);color:var(--err);border-color:var(--err)}
+.alert.warn{background:var(--warnbg);color:var(--warn);border-color:var(--warn)}
+.grp{margin-bottom:16px}
+.cards{display:grid;gap:12px;grid-template-columns:1fr;margin:0;padding:0;list-style:none}
+.cards li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.cards .n{display:block;font-size:1.75rem;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.cards .l{color:var(--mut);font-size:.95rem}
+.cards .u{font-size:.85rem;color:var(--mut)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:320px;background:#fff}
+caption{text-align:left;padding:8px 12px;font-weight:600}
+th,td{padding:10px 12px;border-top:1px solid var(--line);text-align:left}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+thead th{background:#eef1f5}
+.bar{display:block;height:10px;background:var(--bar);border-radius:5px;min-width:2px}
+.barcell{width:35%}
+.empty{text-align:center;padding:32px 16px;color:var(--mut)}
+.loading{padding:24px;color:var(--mut)}
+.demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.demo p{margin:0 8px 0 0;font-weight:600}
+.note{font-size:.9rem;color:var(--mut)}
+.row2{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:700px){form.range{grid-template-columns:1fr 1fr}.cards{grid-template-columns:1fr 1fr}.row2{grid-template-columns:1fr 1fr}}
+@media(min-width:1024px){.cards{grid-template-columns:repeat(3,1fr)}form.range{grid-template-columns:1fr 1fr auto}}
+@media(min-width:1280px){.cards{grid-template-columns:repeat(4,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head>
+<body>
+<a href="#main" class="sr-only skip">Saltar al contenido</a>
+<p class="tag">Prototipo T4130 [DESIGN] · Bloque M (#181) · pendiente de aprobación de Neo · datos ilustrativos, sin personas</p>
+<header class="admin-bar"><strong>ARGOS · Administración</strong>
+<nav aria-label="Secciones de administración"><a href="#">Usuarios</a><a href="#">Costos</a><a href="#" aria-current="page">Estadísticas</a><a href="#">Auditoría</a></nav>
+<span class="note">Sesión: OPERATOR</span></header>
+<main id="main">
+<h1>Estadísticas de uso</h1>
+<p class="lead">Totales agregados de la plataforma. No hay datos por persona ni listados nominales. Los días se cuentan en hora de Bogotá (UTC−5).</p>
+
+<section class="panel" aria-labelledby="h-rango">
+<h2 id="h-rango">Rango de fechas</h2>
+<form class="range" id="frm" novalidate>
+<div><label for="from">Desde</label><input type="date" id="from" aria-describedby="rg-hint" autocomplete="off"></div>
+<div><label for="to">Hasta</label><input type="date" id="to" aria-describedby="rg-hint" autocomplete="off"></div>
+<div style="align-self:end"><button type="submit" class="primary" style="width:100%">Aplicar rango</button></div>
+</form>
+<p class="hint" id="rg-hint">Máximo 366 días, extremos incluidos. Zona horaria: America/Bogota.</p>
+<div class="presets" role="group" aria-label="Rangos rápidos" style="margin-top:12px">
+<button type="button" data-d="7">7 días</button><button type="button" data-d="30" aria-pressed="true">30 días</button><button type="button" data-d="90">90 días</button><button type="button" data-d="366">366 días</button>
+</div>
+<div id="err" role="alert"></div>
+</section>
+
+<div class="panel demo" aria-label="Controles solo del prototipo"><p>Estado (solo prototipo):</p>
+<button type="button" data-st="ok" aria-pressed="true">Con datos</button><button type="button" data-st="empty" aria-pressed="false">Sin datos</button><button type="button" data-st="load" aria-pressed="false">Cargando</button><button type="button" data-st="403" aria-pressed="false">Rol SUPPORT (403)</button><button type="button" data-st="429" aria-pressed="false">Límite (429)</button></div>
+
+<div id="view" aria-live="polite"></div>
+</main>
+<script>
+var M={LOGINS:'Inicios de sesión',ACTIVE_USERS_DAILY:'Usuarios activos (día)',ACTIVE_USERS_MONTHLY:'Usuarios activos (mes)',PETS_CREATED:'Mascotas creadas',HOUSEHOLDS_CREATED:'Hogares creados',LINKS_VET:'Vínculos con veterinario',LINKS_CARE:'Vínculos de cuidado',LINKS_QR:'Vínculos por QR',CARE_ACTIONS:'Acciones de cuidado',SCENES_GENERATED:'Escenas generadas',ASSISTANT_QUERIES_OWNER:'Consultas al asistente (dueño)',ASSISTANT_QUERIES_VET:'Consultas al asistente (veterinario)',EMAILS_TRANSACTIONAL:'Correos transaccionales',EMAILS_NOTIFICATION:'Correos de notificación',EMAILS_LIST:'Correos de lista'};
+var G=[['Actividad',['LOGINS','ACTIVE_USERS_DAILY','ACTIVE_USERS_MONTHLY']],['Altas',['PETS_CREATED','HOUSEHOLDS_CREATED']],['Vínculos',['LINKS_VET','LINKS_CARE','LINKS_QR']],['Uso del producto',['CARE_ACTIONS','SCENES_GENERATED']],['Asistente',['ASSISTANT_QUERIES_OWNER','ASSISTANT_QUERIES_VET']],['Correos por familia',['EMAILS_TRANSACTIONAL','EMAILS_NOTIFICATION','EMAILS_LIST']]];
+var BASE={LOGINS:120,ACTIVE_USERS_DAILY:48,ACTIVE_USERS_MONTHLY:210,PETS_CREATED:6,HOUSEHOLDS_CREATED:4,LINKS_VET:5,LINKS_CARE:3,LINKS_QR:9,CARE_ACTIONS:210,SCENES_GENERATED:35,ASSISTANT_QUERIES_OWNER:64,ASSISTANT_QUERIES_VET:22,EMAILS_TRANSACTIONAL:70,EMAILS_NOTIFICATION:95,EMAILS_LIST:18};
+var st='ok',gran='DAY',metric='LOGINS',zero=false;
+var $=function(i){return document.getElementById(i)};
+function iso(d){return d.toISOString().slice(0,10)}
+function addDays(s,n){var d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return iso(d)}
+function diff(a,b){return Math.round((new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/864e5)+1}
+var END='2026-12-14';
+function fmt(n){return n.toLocaleString('es-CO')}
+function fdate(s){var d=new Date(s+'T00:00:00Z');return d.toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
+function val(m,i){var v=BASE[m]*(0.6+0.8*Math.abs(Math.sin(i*1.7+m.length)));return Math.round(v)}
+function build(f,t){var n=diff(f,t),days=[],tot={},max={};Object.keys(M).forEach(function(m){tot[m]=0;max[m]=0});
+ for(var i=0;i<n;i++){var d=addDays(f,i),row={day:d,v:{}};Object.keys(M).forEach(function(m){var v=zero?0:val(m,i);if(m==='ACTIVE_USERS_MONTHLY'){v=zero?0:BASE[m]+Math.round(10*Math.sin(i/9));max[m]=Math.max(max[m],v)}else tot[m]+=v;row.v[m]=v});days.push(row)}
+ tot.ACTIVE_USERS_MONTHLY=max.ACTIVE_USERS_MONTHLY;return{n:n,days:days,tot:tot}}
+function render(){var v=$('view');
+ if(st==='load'){v.innerHTML='<div class="panel loading" role="status">Cargando estadísticas…</div>';return}
+ if(st==='403'){v.innerHTML='<div class="panel"><div class="alert err" role="alert"><strong>No tienes permiso para ver las estadísticas.</strong> Esta sección es solo para los roles Super administrador y Operador. Pide acceso a un Super administrador.</div></div>';return}
+ if(st==='429'){v.innerHTML='<div class="panel"><div class="alert warn" role="alert"><strong>Demasiadas consultas seguidas.</strong> Espera unos segundos y vuelve a intentar.</div><p><button type="button" class="primary" onclick="setSt(\'ok\')">Reintentar</button></p></div>';return}
+ var f=$('from').value,t=$('to').value,d=build(f,t),h='';
+ if(st==='empty'||zero){h+='<div class="panel empty"><h2>Sin actividad en este rango</h2><p>No hay registros entre '+fdate(f)+' y '+fdate(t)+'. Prueba con un rango más amplio. Los datos se conservan 24 meses.</p></div>'}
+ h+='<section class="panel" aria-labelledby="h-tot"><h2 id="h-tot">Totales del rango</h2><p class="hint">Del '+fdate(f)+' al '+fdate(t)+' ('+d.n+' '+(d.n===1?'día':'días')+', hora de Bogotá). Usuarios activos del día: suma de los días del rango. Usuarios activos del mes: el máximo del rango.</p>';
+ G.forEach(function(g){h+='<div class="grp"><h3>'+g[0]+'</h3><ul class="cards">';g[1].forEach(function(m){var u=m==='ACTIVE_USERS_DAILY'?'suma diaria':m==='ACTIVE_USERS_MONTHLY'?'máximo del rango':'';h+='<li><span class="n">'+fmt(d.tot[m])+'</span><span class="l">'+M[m]+'</span>'+(u?'<br><span class="u">'+u+'</span>':'')+'</li>'});h+='</ul></div>'});
+ h+='</section>';
+ h+='<section class="panel" aria-labelledby="h-det"><h2 id="h-det">Detalle por día o por mes</h2><div class="row2"><div><label for="met">Métrica</label><select id="met">';
+ Object.keys(M).forEach(function(m){h+='<option value="'+m+'"'+(m===metric?' selected':'')+'>'+M[m]+'</option>'});
+ h+='</select></div><div><label for="gran">Agrupar por</label><select id="gran"><option value="DAY"'+(gran==='DAY'?' selected':'')+'>Día</option><option value="MONTH"'+(gran==='MONTH'?' selected':'')+'>Mes</option></select></div></div>';
+ var rows=[];if(gran==='DAY'){d.days.forEach(function(r){rows.push([fdate(r.day),r.v[metric]])})}else{var mm={},ord=[];d.days.forEach(function(r){var k=r.day.slice(0,7);if(!(k in mm)){mm[k]=0;ord.push(k)}mm[k]=metric==='ACTIVE_USERS_MONTHLY'?Math.max(mm[k],r.v[metric]):mm[k]+r.v[metric]});ord.forEach(function(k){rows.push([new Date(k+'-01T00:00:00Z').toLocaleDateString('es-CO',{month:'long',year:'numeric',timeZone:'UTC'}),mm[k]])})}
+ var mx=Math.max.apply(null,rows.map(function(r){return r[1]}))||1;var cap=rows.length>31?rows.slice(-31):rows;
+ h+='<div class="tablewrap" tabindex="0" role="region" aria-labelledby="cap"><table><caption id="cap">'+M[metric]+' por '+(gran==='DAY'?'día':'mes')+(rows.length>cap.length?' (últimos 31 de '+rows.length+')':'')+'</caption><thead><tr><th scope="col">'+(gran==='DAY'?'Día':'Mes')+'</th><th scope="col" class="num">Total</th><th scope="col" class="barcell"><span class="sr-only">Proporción</span></th></tr></thead><tbody>';
+ cap.forEach(function(r){h+='<tr><th scope="row" style="font-weight:400">'+r[0]+'</th><td class="num">'+fmt(r[1])+'</td><td class="barcell" aria-hidden="true"><span class="bar" style="width:'+Math.round(100*r[1]/mx)+'%"></span></td></tr>'});
+ h+='</tbody></table></div><p class="hint">Los días sin datos se muestran como 0. Las barras son solo un apoyo visual: el valor siempre está en texto.</p></section>';
+ v.innerHTML=h;$('met').onchange=function(){metric=this.value;render();$('met').focus()};$('gran').onchange=function(){gran=this.value;render();$('gran').focus()}}
+function setSt(s){st=s;document.querySelectorAll('[data-st]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.st===s)});render()}
+function apply(){var f=$('from').value,t=$('to').value,e=$('err'),msg='';
+ if(!f||!t)msg='Indica las dos fechas en formato AAAA-MM-DD.';else if(f>t)msg='La fecha «Desde» no puede ser posterior a «Hasta».';else if(diff(f,t)>366)msg='El rango máximo es de 366 días. Reduce el rango (ahora son '+diff(f,t)+' días).';
+ if(msg){e.innerHTML='<div class="alert err"><strong>Rango no válido.</strong> '+msg+'</div>';$('from').setAttribute('aria-invalid','true');$('to').setAttribute('aria-invalid','true');return false}
+ e.innerHTML='';$('from').removeAttribute('aria-invalid');$('to').removeAttribute('aria-invalid');return true}
+$('frm').onsubmit=function(ev){ev.preventDefault();document.querySelectorAll('.presets button').forEach(function(b){b.setAttribute('aria-pressed','false')});if(apply()){if(st==='load'||st==='403'||st==='429')st='ok';render()}};
+document.querySelectorAll('.presets button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.presets button').forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');var n=+b.dataset.d;$('to').value=END;$('from').value=addDays(END,-(n-1));if(apply())render()}});
+document.querySelectorAll('[data-st]').forEach(function(b){b.onclick=function(){setSt(b.dataset.st)}});
+$('to').value=END;$('from').value=addDays(END,-29);
+var q=location.hash;if(q==='#vacio'){st='empty';zero=true}if(q==='#error'){$('from').value='2025-11-01';apply()}
+render();
+</script></body></html>
