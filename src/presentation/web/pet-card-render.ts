@@ -1,8 +1,8 @@
 /**
  * Render del carné digital a PNG (Feature 023, Bloque H, `[GH:#103]`; T3672; REQ-CAR23-001, REQ-CAR23-003, EDGE-023-010; rediseño Feature 024, Bloque L, `[GH:#183]`, T4122; REQ-CAR24-001, REQ-CAR24-002).
  * Efecto en el navegador: pinta el `PetCardModel` (de `pet-card-view.ts`) en un canvas 2D y lo entrega como `Blob` PNG por el mismo camino que el QR (`toDataURL` + `atob`; lección 2026-11-28: sin `new Image()` del SVG ni `canvas.toBlob`).
- * Diseño aprobado por Neo (prototipo `claude/prototipos-024-bloque-l/`): tarjeta CR80 horizontal (2022 x 1276 px por cara, 600 ppp), frente y reverso apilados; paleta Tipi (midnight, forest, mint y terracota solo en acentos y avisos); sin datos del dueño.
- * El QR se dibuja módulo a módulo con `fillRect`, con zona de silencio de 4 módulos. La foto llega ya decodificada (`ImageBitmap`) y se recorta como `object-fit: cover` + `object-position`; sin foto o si falla, se pinta la inicial.
+ * Diseño aprobado por Neo (prototipo `claude/prototipos-024-bloque-l/`): tarjeta CR80 horizontal (2022 x 1276 px por cara, 600 ppp), frente y reverso apilados; paleta Tipi (midnight, forest, mint y terracota solo en acentos y avisos); sin datos del dueño en el frente.
+ * T4122 (orden de Neo, D24-17): el reverso sigue la referencia de `Carné/` (responsable y alertas médicas, sin QR ni insignias); el módulo QR del modelo ya no se dibuja. La foto llega ya decodificada (`ImageBitmap`) y se recorta como `object-fit: cover` + `object-position`; sin foto o si falla, se pinta la inicial.
  * Descarga con `downloadBlobAs` y compartir con Web Share (con descarga de respaldo desde la UI).
  *
  * @implements REQ-CAR23-001, REQ-CAR23-003, EDGE-023-010, REQ-CAR24-001, REQ-CAR24-002
@@ -11,16 +11,13 @@ import { type AvatarFocusValue } from './avatar-framing.ts';
 import { pngDataUrlToBlob } from './emergency-view.ts';
 import { browserScheduler } from './browser-scheduler.ts';
 import { browserFetch, fetchImageBlob } from './media-api.ts';
-import { cardCaps, PET_CARD_FACE_HEIGHT, PET_CARD_FACE_WIDTH, PET_CARD_HEIGHT, PET_CARD_MARGIN, PET_CARD_WIDTH, type PetCardModel } from './pet-card-view.ts';
+import { cardCaps, PET_CARD_FACE_HEIGHT, PET_CARD_FACE_WIDTH, PET_CARD_HEIGHT, PET_CARD_MARGIN, PET_CARD_WIDTH, type PetCardModel, type PetCardOwnerRow } from './pet-card-view.ts';
 import { avatarImagePath } from './view-model.ts';
 
 /** Colores del carné: cada uno es un token de `tailwind.config.ts` (paleta Tipi; sin crema ni clay). */
 const MIDNIGHT = '#121623'; // colors.midnight
 const FOREST = '#1F3D36'; // colors.forest
 const TERRACOTA = '#C4552D'; // colors.terracota (solo acentos de la línea de cabecera)
-const TERRACOTA_DARK = '#9A3E1E'; // terracota oscuro del aviso (6,0:1 sobre ALERT_BG)
-const ALERT_BG = '#FBEDE6';
-const ALERT_BORDER = '#E3A58C';
 const MINT = '#DCE8DD';
 const MINT_BORDER = '#9DB8A8';
 const MEADOW = '#E9F1EF';
@@ -29,7 +26,6 @@ const TEXT = '#14231F'; // colors['text-primary']
 const MUTED = '#475569'; // colors['text-muted']
 const SLATE_500 = '#64748B';
 const WHITE = '#ffffff'; // colors['surface-solid']
-const BLACK = '#000000'; // QR: negro sobre blanco
 const SLATE_50 = '#F8FAFC'; // ADN: fondo frío (slate-50)
 /** Sombra de la tarjeta. */
 const SHADOW_CARD = 'rgba(18, 22, 35, 0.18)';
@@ -42,7 +38,6 @@ const U = PET_CARD_FACE_WIDTH / 100;
 const NAME_MIN_PX = 40;
 /** Geometría vertical de la cara (en U): cabecera, línea y pie del prototipo. */
 const HEAD_H = 11;
-const BACK_HEAD_H = 9;
 const LINE_H = 0.9;
 const FOOT_BASELINE = PET_CARD_FACE_HEIGHT - 2.7 * U;
 const BODY_BOTTOM = PET_CARD_FACE_HEIGHT - 4.64 * U;
@@ -271,87 +266,137 @@ function drawFront(ctx: CanvasRenderingContext2D, model: PetCardModel, assets: P
   drawFooter(ctx, model);
 }
 
-/** Reverso: cabecera «Ficha de emergencia», QR (o caja explicativa) a la izquierda y texto a la derecha. */
-function drawBack(ctx: CanvasRenderingContext2D, model: PetCardModel): void {
-  const head = ctx.createLinearGradient(0, 0, PET_CARD_FACE_WIDTH, 0);
-  head.addColorStop(0, MIDNIGHT);
-  head.addColorStop(1, FOREST);
-  ctx.fillStyle = head;
-  ctx.fillRect(0, 0, PET_CARD_FACE_WIDTH, BACK_HEAD_H * U);
-  ctx.fillStyle = WHITE;
-  ctx.font = `800 ${2.6 * U}px ${DISPLAY}`;
-  ctx.fillText(cardCaps(model.backTitle), 4 * U, 5.4 * U);
+/** Reverso (T4122, D24-17): medidas de la referencia de `Carné/` (base 535 px) convertidas a la cara: `Q` = 1 px de la referencia. */
+const Q = PET_CARD_FACE_WIDTH / 535;
+const BACK_BG = '#F9F9F7';
+const BACK_ALERT_BG = '#F7EAE4';
+const BACK_ALERT_BORDER = '#E0A18B';
+const BACK_ALERT_TEXT = '#C0392B';
+const BACK_ALERT_ICON = '#9E3620';
+const BACK_INK = '#0F172A';
+/** Pictogramas del reverso (viewBox 16): usuario, teléfono y correo; `Path2D` interpreta el trazado SVG. */
+const BACK_ICON_PATHS: Readonly<Record<PetCardOwnerRow['icon'], string>> = {
+  user: 'M8 2.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0 -5.6Z M3 13.5C3 10.9 5.2 9.2 8 9.2C10.8 9.2 13 10.9 13 13.5C13 13.8 12.8 14 12.5 14H3.5C3.2 14 3 13.8 3 13.5Z',
+  phone: 'M3.6 2.2C4.1 1.7 4.9 1.7 5.4 2.2L6.8 3.6C7.2 4 7.3 4.7 7 5.2L6.2 6.4C6.9 7.8 8.2 9.1 9.6 9.8L10.8 9C11.3 8.7 12 8.8 12.4 9.2L13.8 10.6C14.3 11.1 14.3 11.9 13.8 12.4L12.8 13.4C11.9 14.3 10.5 14.5 9.3 13.9C6.2 12.3 3.7 9.8 2.1 6.7C1.5 5.5 1.7 4.1 2.6 3.2L3.6 2.2Z',
+  mail: 'M2.5 3.5C1.95 3.5 1.5 3.95 1.5 4.5V11.5C1.5 12.05 1.95 12.5 2.5 12.5H13.5C14.05 12.5 14.5 12.05 14.5 11.5V4.5C14.5 3.95 14.05 3.5 13.5 3.5H2.5ZM3 5L8 8.3L13 5V6.2L8 9.5L3 6.2V5Z',
+};
+const BACK_TRIANGLE_PATH = 'M8.85 3.1C9.36 2.2 10.64 2.2 11.15 3.1L18.1 15.4C18.6 16.3 17.95 17.4 16.95 17.4H3.05C2.05 17.4 1.4 16.3 1.9 15.4L8.85 3.1Z';
 
-  const y0 = (BACK_HEAD_H + 3.4) * U;
-  const box = 36 * U;
-  const bx = 4 * U;
-  if (model.qr !== null) {
-    roundedRect(ctx, bx, y0, box, box, 2.4 * U);
+/** Dibuja un pictograma de `viewBox` cuadrado de lado `box` en (x, y) con `size` px; sin `Path2D` (entornos de prueba) no se dibuja. */
+function drawPathIcon(ctx: CanvasRenderingContext2D, path: string, box: number, x: number, y: number, size: number, fill: string): void {
+  if (typeof Path2D !== 'function') return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / box, size / box);
+  ctx.fillStyle = fill;
+  ctx.fill(new Path2D(path));
+  ctx.restore();
+}
+
+/** Reverso como la referencia de Neo: cabecera «Información de contacto y salud», bloque RESPONSABLE y caja roja de alertas médicas. Sin QR, sin insignias, sin dirección ni condición. */
+function drawBack(ctx: CanvasRenderingContext2D, model: PetCardModel): void {
+  ctx.fillStyle = BACK_BG;
+  ctx.fillRect(0, 0, PET_CARD_FACE_WIDTH, PET_CARD_FACE_HEIGHT);
+  const headH = 33 * Q;
+  const head = ctx.createLinearGradient(0, 0, PET_CARD_FACE_WIDTH, 0);
+  head.addColorStop(0, '#25274D');
+  head.addColorStop(0.52, '#1B5472');
+  head.addColorStop(1, '#138B94');
+  ctx.fillStyle = head;
+  ctx.fillRect(0, 0, PET_CARD_FACE_WIDTH, headH);
+  // Sirena de la cabecera (blanca).
+  const sirenX = 20 * Q;
+  const sirenY = (headH - 18 * Q) / 2;
+  if (typeof Path2D === 'function') {
+    ctx.save();
+    ctx.translate(sirenX, sirenY);
+    ctx.scale((18 * Q) / 24, (18 * Q) / 24);
+    ctx.strokeStyle = WHITE;
     ctx.fillStyle = WHITE;
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D('M12 2.5V4.5M5.3 5.3L6.7 6.7M18.7 5.3L17.3 6.7M3 12H5M19 12H21'));
+    ctx.stroke(new Path2D('M8 17V12.5C8 10.3 9.8 8.5 12 8.5C14.2 8.5 16 10.3 16 12.5V17'));
+    ctx.fill(new Path2D('M6 17H18V20H6Z'));
+    ctx.restore();
+  }
+  ctx.fillStyle = WHITE;
+  ctx.font = `600 ${12.5 * Q}px ${BODY}`;
+  ctx.fillText(cardCaps(model.backTitle), sirenX + 26 * Q, headH / 2 + 12.5 * Q * 0.35);
+
+  const back = model.back;
+  const x0 = 22 * Q;
+  const width = PET_CARD_FACE_WIDTH - 2 * x0;
+  let y = headH + 14 * Q;
+  if (back.ownerRows.length > 0) {
+    ctx.fillStyle = BACK_INK;
+    ctx.font = `600 ${13.5 * Q}px ${BODY}`;
+    y += 13.5 * Q * 1.2;
+    ctx.fillText(cardCaps(back.ownerHeading), x0, y - 13.5 * Q * 0.2);
+    const rowPx = 13 * Q;
+    for (const row of back.ownerRows) {
+      ctx.font = `600 ${rowPx}px ${BODY}`;
+      const prefix = `${row.label}: `;
+      const prefixW = ctx.measureText(prefix).width;
+      ctx.font = `400 ${rowPx}px ${BODY}`;
+      const textX = x0 + 20 * Q;
+      const lines = wrapText(ctx, row.value, width - 20 * Q - prefixW);
+      lines.forEach((line, i) => {
+        y += Math.max(rowPx * 1.2, 15.7 * Q);
+        if (i === 0) {
+          drawPathIcon(ctx, BACK_ICON_PATHS[row.icon], 16, x0, y - 13 * Q * 0.95, 13 * Q, SLATE_500);
+          ctx.fillStyle = BACK_INK;
+          ctx.font = `600 ${rowPx}px ${BODY}`;
+          ctx.fillText(prefix, textX, y - rowPx * 0.25);
+          ctx.font = `400 ${rowPx}px ${BODY}`;
+          ctx.fillText(line, textX + prefixW, y - rowPx * 0.25);
+        } else {
+          ctx.fillStyle = BACK_INK;
+          ctx.fillText(line, textX + prefixW, y - rowPx * 0.25);
+        }
+      });
+    }
+    y += 20 * Q;
+  }
+  if (back.alerts.length > 0) {
+    const padX = 11 * Q;
+    const itemPx = 12.8 * Q;
+    const lead = Math.max(itemPx * 1.2, 15.4 * Q);
+    ctx.font = `400 ${itemPx}px ${BODY}`;
+    const itemLines = back.alerts.map((text) => wrapText(ctx, text, width - 2 * padX - 8 * Q));
+    const count = itemLines.reduce((n, l) => n + l.length, 0);
+    const titlePx = 13.5 * Q;
+    const boxH = 8 * Q + titlePx * 1.2 + 2 * Q + count * lead + 9 * Q;
+    roundedRect(ctx, x0, y, width, boxH, 12 * Q);
+    ctx.fillStyle = BACK_ALERT_BG;
     ctx.fill();
-    ctx.strokeStyle = HAIRLINE;
+    ctx.strokeStyle = BACK_ALERT_BORDER;
     ctx.lineWidth = 2;
     ctx.stroke();
-    // Zona de silencio de 4 módulos a cada lado; módulos enteros (nítidos).
-    const inner = box - 2 * U;
-    const scale = Math.max(1, Math.floor(inner / (model.qr.dim + 8)));
-    const drawn = scale * model.qr.dim;
-    const qx = bx + (box - drawn) / 2;
-    const qy = y0 + (box - drawn) / 2;
-    ctx.fillStyle = BLACK;
-    for (const [mx, my] of model.qr.modules) ctx.fillRect(qx + mx * scale, qy + my * scale, scale, scale);
-  } else {
-    roundedRect(ctx, bx, y0, box, box, 2.4 * U);
-    ctx.fillStyle = SLATE_50;
-    ctx.fill();
-    ctx.strokeStyle = SLATE_500;
-    ctx.lineWidth = 0.5 * U;
-    if (typeof ctx.setLineDash === 'function') ctx.setLineDash([1.2 * U, 0.8 * U]);
-    ctx.stroke();
-    if (typeof ctx.setLineDash === 'function') ctx.setLineDash([]);
-    ctx.fillStyle = MUTED;
-    ctx.font = `600 ${2.3 * U}px ${BODY}`;
-    ctx.textAlign = 'center';
-    const lines = wrapText(ctx, model.back.boxText ?? '', box - 4 * U);
-    const lead = 2.3 * U * 1.35;
-    lines.forEach((text, i) => ctx.fillText(text, bx + box / 2, y0 + box / 2 - ((lines.length - 1) * lead) / 2 + i * lead + 0.8 * U));
-    ctx.textAlign = 'left';
-  }
-
-  const tx = bx + box + 3.6 * U;
-  const tw = 96 * U - tx;
-  let y = y0;
-  ctx.fillStyle = MIDNIGHT;
-  ctx.font = `800 ${4.3 * U}px ${DISPLAY}`;
-  for (const text of wrapText(ctx, model.back.heading, tw)) {
-    y += 4.3 * U * 1.2;
-    ctx.fillText(text, tx, y - 4.3 * U * 0.22);
-  }
-  if (model.back.text !== '') {
-    ctx.fillStyle = TEXT;
-    ctx.font = `500 ${2.9 * U}px ${BODY}`;
-    y += 1.4 * U;
-    for (const text of wrapText(ctx, model.back.text, tw)) {
-      y += 2.9 * U * 1.4;
-      ctx.fillText(text, tx, y - 2.9 * U * 0.28);
+    let by = y + 8 * Q + titlePx * 1.2;
+    drawPathIcon(ctx, BACK_TRIANGLE_PATH, 20, x0 + padX, by - 15 * Q * 0.9, 15 * Q, BACK_ALERT_ICON);
+    ctx.fillStyle = BACK_ALERT_TEXT;
+    ctx.font = `600 ${titlePx}px ${BODY}`;
+    ctx.fillText(cardCaps(back.alertsHeading), x0 + padX + 21 * Q, by - titlePx * 0.2);
+    by += 2 * Q;
+    ctx.font = `400 ${itemPx}px ${BODY}`;
+    for (const lines of itemLines) {
+      lines.forEach((line, i) => {
+        by += lead;
+        ctx.fillStyle = BACK_INK;
+        if (i === 0) ctx.fillText('•', x0 + padX, by - itemPx * 0.25);
+        ctx.fillText(line, x0 + padX + 8 * Q, by - itemPx * 0.25);
+      });
     }
   }
-  if (model.back.alert !== null) {
-    y += 2.4 * U;
-    ctx.font = `600 ${2.6 * U}px ${BODY}`;
-    const lines = wrapText(ctx, model.back.alert, tw - 4.8 * U);
-    const lead = 2.6 * U * 1.35;
-    const h = lines.length * lead + 3.2 * U;
-    roundedRect(ctx, tx, y, tw, h, 2.4 * U);
-    ctx.fillStyle = ALERT_BG;
-    ctx.fill();
-    ctx.strokeStyle = ALERT_BORDER;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = TERRACOTA_DARK;
-    lines.forEach((text, i) => ctx.fillText(text, tx + 2.4 * U, y + 1.6 * U + (i + 1) * lead - 2.6 * U * 0.3));
+  if (back.emptyText !== null) {
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 ${13 * Q}px ${BODY}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(back.emptyText, PET_CARD_FACE_WIDTH / 2, headH + (PET_CARD_FACE_HEIGHT - headH) / 2);
+    ctx.textAlign = 'left';
   }
-  drawFooter(ctx, model);
 }
 
 /** Pinta una cara (blanca, borde hairline, sombra) en el origen `oy` y llama a `paint` con coordenadas locales de la cara. */

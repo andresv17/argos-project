@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { avatarFocusOf, avatarVersionOf, isDeceased, type ComputedAge, type PetProfile } from '../view-model.ts';
 import { downloadBlobAs } from '../emergency-view.ts';
-import { buildPetCardModel, PET_CARD_HEIGHT, PET_CARD_TEXTS, PET_CARD_WIDTH, petCardInputFromProfile, type PetCardModel } from '../pet-card-view.ts';
+import { buildPetCardModel, medicalAlertsFromRecords, PET_CARD_HEIGHT, PET_CARD_TEXTS, PET_CARD_WIDTH, petCardInputFromProfile, type PetCardModel, type PetCardOwnerInput } from '../pet-card-view.ts';
 import { canSharePng, loadPetCardPhoto, renderPetCardPng, sharePetCard, type PetCardPhoto, type PetCardPng } from '../pet-card-render.ts';
 import { Button } from './Field.tsx';
 import { StatusBubble, type StatusVariant } from './StatusBubble.tsx';
@@ -20,6 +20,9 @@ export const PET_CARD_UI = {
   title: 'Carné digital',
   includeMicrochip: 'Incluir el microchip',
   includeBirthDate: 'Incluir la fecha de nacimiento',
+  includeOwner: 'Incluir mis datos de contacto en el reverso',
+  includeMedicalAlerts: 'Incluir alertas médicas y alergias en el reverso',
+  privacyNote: 'Este archivo incluye datos de contacto o de salud; cualquier persona que lo reciba podrá verlos.',
   download: 'Descargar PNG',
   share: 'Compartir',
   preparing: 'Preparando imagen…',
@@ -46,10 +49,13 @@ export function photoFailureVisible(photoReady: boolean, failedLoading: boolean,
   return photoReady && failedLoading && avatarVersion !== null;
 }
 
-export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false }: { readonly profile: PetProfile; readonly age: ComputedAge | null; readonly qrSvg?: string | null; /** M-02 (Neo): tarjeta de emergencia desactivada; avisa que los PNG ya descargados conservan un QR que ya no funciona. */ readonly qrCardOff?: boolean }): JSX.Element {
+export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false, owner = null, customParameters = null }: { readonly profile: PetProfile; readonly age: ComputedAge | null; readonly qrSvg?: string | null; /** T4122 (D24-17-b): datos del responsable; solo se pasan cuando descarga la titular (principal); otro rol no los recibe y la fila no se dibuja. */ readonly owner?: PetCardOwnerInput | null; /** T4122: registros de la ficha (DIET_CHANGE y ALLERGY) ya leídos por el panel; sin lectura, sin dieta. */ readonly customParameters?: ReadonlyArray<{ readonly category: string; readonly title: string; readonly recordedAt: string }> | null; /** M-02 (Neo): tarjeta de emergencia desactivada; avisa que los PNG ya descargados conservan un QR que ya no funciona. */ readonly qrCardOff?: boolean }): JSX.Element {
   const hasChip = typeof profile.microchipId === 'string' && profile.microchipId.trim() !== '';
   const [includeChip, setIncludeChip] = useState(false);
   const [includeBirth, setIncludeBirth] = useState(true);
+  // REQ-CAR24-005: apagados por defecto; solo en memoria de la sesión (INV-024-009).
+  const [includeOwner, setIncludeOwner] = useState(false);
+  const [includeAlerts, setIncludeAlerts] = useState(false);
   const [photo, setPhoto] = useState<{ readonly key: string; readonly asset: PetCardPhoto | null; readonly failed: boolean } | null>(null);
   const [rendered, setRendered] = useState<{ readonly model: PetCardModel; readonly asset: PetCardPhoto | null; readonly result: PetCardPng } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -62,6 +68,8 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false 
     setForPet(profile.id);
     setIncludeChip(false);
     setIncludeBirth(true);
+    setIncludeOwner(false);
+    setIncludeAlerts(false);
     setNotice(null);
   }
   const [sharing, setSharing] = useState(false);
@@ -73,6 +81,8 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false 
   const focus = avatarFocusOf(profile);
   const photoKey = `${profile.id}:${avatarVersion ?? 'none'}:${photoAttempt}`;
   const deceased = isDeceased(profile);
+  const hasOwnerData = owner !== null && [owner.name, owner.phone, owner.email].some((v) => typeof v === 'string' && v.trim() !== '');
+  const medicalAlerts = useMemo(() => medicalAlertsFromRecords((profile as { readonly criticalAllergies?: readonly string[] }).criticalAllergies, customParameters), [profile, customParameters]);
 
   useEffect(() => {
     let alive = true;
@@ -87,8 +97,8 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false 
   }, [photoKey]);
 
   const model = useMemo(
-    () => buildPetCardModel(petCardInputFromProfile(profile, age, { includeMicrochip: includeChip && hasChip, includeBirthDate: includeBirth, qrSvg })),
-    [profile, age, includeChip, includeBirth, hasChip, qrSvg],
+    () => buildPetCardModel(petCardInputFromProfile(profile, age, { includeMicrochip: includeChip && hasChip, includeBirthDate: includeBirth, qrSvg, owner, medicalAlerts, includeOwner: includeOwner && hasOwnerData, includeMedicalAlerts: includeAlerts && medicalAlerts !== null })),
+    [profile, age, includeChip, includeBirth, hasChip, qrSvg, owner, medicalAlerts, includeOwner, includeAlerts, hasOwnerData],
   );
   const photoReady = photo !== null && photo.key === photoKey;
   const photoFailed = photoFailureVisible(photoReady, photoReady && photo.failed, avatarVersion);
@@ -153,6 +163,19 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false 
               <input type="checkbox" className="h-5 w-5 accent-forest" checked={includeBirth} onChange={(e) => { setNotice(null); setIncludeBirth(e.target.checked); }} />
               {PET_CARD_UI.includeBirthDate}
             </label>
+            {hasOwnerData ? (
+              <label className="flex min-h-11 items-center gap-3 text-sm text-text-primary">
+                <input type="checkbox" className="h-5 w-5 accent-forest" checked={includeOwner} onChange={(e) => { setNotice(null); setIncludeOwner(e.target.checked); }} />
+                {PET_CARD_UI.includeOwner}
+              </label>
+            ) : null}
+            {medicalAlerts !== null ? (
+              <label className="flex min-h-11 items-center gap-3 text-sm text-text-primary">
+                <input type="checkbox" className="h-5 w-5 accent-forest" checked={includeAlerts} onChange={(e) => { setNotice(null); setIncludeAlerts(e.target.checked); }} />
+                {PET_CARD_UI.includeMedicalAlerts}
+              </label>
+            ) : null}
+            {(includeOwner && hasOwnerData) || (includeAlerts && medicalAlerts !== null) ? <p className="text-sm text-text-muted">{PET_CARD_UI.privacyNote}</p> : null}
           </div>
           <div className="flex flex-wrap gap-3">
             {failed ? (

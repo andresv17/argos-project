@@ -19,6 +19,27 @@ const age = { years: 3, months: 4 } as never;
 const markup = (p: PetProfile = profile, qrSvg?: string | null): string => renderToStaticMarkup(h(PetCardDownload, { profile: p, age, ...(qrSvg === undefined ? {} : { qrSvg }) }));
 const read = (path: string): string => readFileSync(path, 'utf8');
 
+describe('T4122 PetCardDownload: interruptores del reverso (REQ-CAR24-004, REQ-CAR24-005, D24-17-b)', () => {
+  const withData = (extra: Record<string, unknown>): string => renderToStaticMarkup(h(PetCardDownload, { profile, age, ...extra } as never));
+  it('sin datos del responsable ni alertas (otro rol / sin lectura): no hay interruptores del reverso', () => {
+    const html = markup();
+    expect(html).not.toContain(PET_CARD_UI.includeOwner);
+    expect(html).not.toContain(PET_CARD_UI.includeMedicalAlerts);
+  });
+  it('con datos: los interruptores existen, apagados por defecto, y no hay aviso de privacidad hasta encender uno', () => {
+    const html = withData({ owner: { name: 'Clara', phone: null, email: 'c@x.es' }, customParameters: [{ category: 'DIET_CHANGE', title: 'Sin pollo', recordedAt: '2026-05-01' }] });
+    expect(html).toContain(PET_CARD_UI.includeOwner);
+    expect(html).toContain(PET_CARD_UI.includeMedicalAlerts);
+    expect(html).not.toContain(PET_CARD_UI.privacyNote);
+    expect((html.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? []).filter((b) => b.includes('checked=""')).length).toBe(1); // solo la fecha de nacimiento
+  });
+  it('PetsPage arma el responsable solo para la titular (principal) y pasa los registros ya leidos', () => {
+    const page = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');
+    expect(page).toMatch(/owner=\{user !== null && dashboard\.owner\.userId === user\.id \?/);
+    expect(page).toMatch(/customParameters=\{dashboard\.customParameters\}/);
+  });
+});
+
 describe('T3674 PetCardDownload (marcado inicial)', () => {
   it('interruptores por defecto: microchip apagado, fecha de nacimiento encendida', () => {
     const html = markup();

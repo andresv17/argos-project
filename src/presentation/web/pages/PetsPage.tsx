@@ -445,7 +445,7 @@ export function PetsPage(): JSX.Element {
   // Con la tarjeta de emergencia recién emitida (activar o regenerar) el carné incluye el QR (QR-1); si no, sale sin QR y con la nota.
   const cardSlot =
     dashboard !== null && consult === undefined && dashboard.myRole !== 'READER' ? (
-      <PetCardDownload profile={dashboard.profile} age={dashboard.computedAge} qrSvg={issuedQr !== null && issuedQr.petId === dashboard.profile.id ? issuedQr.qrSvg : null} qrCardOff={emergencyOn !== null && emergencyOn.petId === dashboard.profile.id && emergencyOn.deactivated} />
+      <PetCardDownload profile={dashboard.profile} age={dashboard.computedAge} qrSvg={issuedQr !== null && issuedQr.petId === dashboard.profile.id ? issuedQr.qrSvg : null} qrCardOff={emergencyOn !== null && emergencyOn.petId === dashboard.profile.id && emergencyOn.deactivated} owner={user !== null && dashboard.owner.userId === user.id ? { name: user.displayName, phone: (user as { readonly phone?: string | null }).phone ?? null, email: user.email } : null} customParameters={dashboard.customParameters} />
     ) : undefined;
   // 017 (T2322, REQ-TAB17-001..003, AD-17-08): pestaña y subsección de la ficha en `?tab=`/`?sub=`. Hasta que el panel de ESTA mascota está cargado (se conocen los flags del rol) el estado es «pendiente»;
   // la edición del perfil no entra en la lista (solo oculta pestañas; la URL no se reescribe al editar). `?pet` sigue de un solo uso (D-1 = A).

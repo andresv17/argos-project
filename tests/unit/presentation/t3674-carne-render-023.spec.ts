@@ -2,7 +2,7 @@
  * T3674 (Feature 023, Bloque H, [GH:#103]): render del carne a PNG con contexto 2D FALSO (jsdom no tiene canvas): QR con `fillRect`, nombre sin truncar, foto/inicial,
  * PNG por `toDataURL` + `atob`, fallos sin lanzar, Web Share y descarga de respaldo (REQ-CAR23-001, REQ-CAR23-003, EDGE-023-010; SC-023-008).
  *
- * @implements REQ-CAR23-001, REQ-CAR23-003, EDGE-023-010
+ * @implements REQ-CAR23-001, REQ-CAR23-003, EDGE-023-010, REQ-CAR24-003, REQ-CAR24-004, REQ-CAR24-005
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { encodeQr, qrToSvg } from '../../../src/domain/emergency/qr-encoder.ts';
@@ -36,27 +36,40 @@ afterEach(() => {
 });
 
 describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', () => {
-  it('REQ-CAR23-001, REQ-CAR23-003, SC-023-008: con QR dibuja cada modulo con fillRect (sin Image ni drawImage del SVG)', () => {
+  it('REQ-CAR24-003, SC-023-008: el reverso no dibuja QR ni insignias aunque llegue el SVG (orden de Neo), y no usa Image ni drawImage', () => {
     vi.stubGlobal('Image', () => { throw new Error('new Image() prohibido (leccion 2026-11-28)'); });
     const model = buildPetCardModel({ ...input, qrSvg: SVG });
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, model);
-    const dark = calls.filter((c) => c.fn === 'fillRect' && c.fill === '#000000');
-    expect(dark.length).toBe(model.qr?.modules.length);
+    expect(calls.filter((c) => c.fn === 'fillRect' && c.fill === '#000000')).toHaveLength(0);
     expect(calls.some((c) => c.fn === 'drawImage')).toBe(false);
-    expect(texts(calls)).toContain('FICHA DE EMERGENCIA');
-    expect(texts(calls).some((t) => t.startsWith('Si encuentras a Luna'))).toBe(true);
-    expect(texts(calls)).not.toContain('El código QR se incluye al activar o regenerar la tarjeta de emergencia.');
+    const all = texts(calls).join(' ');
+    expect(all).toContain('INFORMACIÓN DE CONTACTO Y SALUD');
+    expect(all).not.toMatch(/FICHA DE EMERGENCIA|Si encuentras|Vacunas al día|Microchip registrado/);
   });
-  it('sin QR no hay modulos ni texto del QR; microchip y datos si se dibujan', () => {
+  it('REQ-CAR24-003: reverso con interruptores apagados: solo cabecera y texto neutro, sin filas fantasma', () => {
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, buildPetCardModel(input));
-    expect(calls.some((c) => c.fn === 'fillRect' && c.fill === '#000000')).toBe(false);
     const all = texts(calls);
-    // T4122: el reverso siempre lleva la cabecera; sin QR no hay módulos y sale el aviso literal M-02.
-    expect(all).toContain('FICHA DE EMERGENCIA');
-    expect(all.join(' ')).toContain('El código QR se incluye al activar o regenerar la tarjeta de emergencia.'); // el aviso se parte en líneas según el ancho
+    expect(all).toContain('INFORMACIÓN DE CONTACTO Y SALUD');
+    expect(all).toContain('Sin datos de contacto ni de salud en este carné.');
+    expect(all).not.toContain('RESPONSABLE');
+    expect(all).not.toContain('ALERTAS MÉDICAS Y ALERGIAS');
     expect(all).toEqual(expect.arrayContaining(['Luna', 'Perro · Criollo', 'EDAD', '3 años y 4 meses', 'MICROCHIP', '985 112 004 558 213', 'tipi.pet', 'Carné digital']));
+  });
+  it('REQ-CAR24-003..005, INV-024-010: reverso completo: RESPONSABLE con filas y caja de ALERTAS con vinetas, sin direccion, condicion ni insignias', () => {
+    const { ctx, calls } = fakeCtx();
+    drawPetCard(ctx, buildPetCardModel({
+      ...input,
+      owner: { name: 'Clara Méndez Torres', phone: '+34 612 849 301', email: 'clara@petcare.es' },
+      medicalAlerts: { allergies: ['Alergia a pulgas'], diet: 'Sin pollo' },
+      includeOwner: true,
+      includeMedicalAlerts: true,
+    }));
+    const all = texts(calls);
+    expect(all).toEqual(expect.arrayContaining(['RESPONSABLE', 'Nombre: ', 'Clara Méndez Torres', 'Teléfono: ', '+34 612 849 301', 'Correo: ', 'clara@petcare.es', 'ALERTAS MÉDICAS Y ALERGIAS', 'Alergia a pulgas', 'Dieta: Sin pollo']));
+    expect(all.filter((t) => t === '•')).toHaveLength(2);
+    expect(all.join(' ')).not.toMatch(/direcci|condici|Vacunas|Microchip registrado|FICHA DE EMERGENCIA/i);
   });
   it('[REQ-CAR24-001] fondo opaco, dos caras CR80 horizontales de 2022x1276 apiladas y cabecera con la marca', () => {
     expect(PET_CARD_FACE_WIDTH / PET_CARD_FACE_HEIGHT).toBeCloseTo(85.6 / 54, 2);
@@ -122,11 +135,10 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     expect(Number(draw?.args[3])).toBeLessThan(600);
     expect(texts(b.calls)).not.toContain('L');
   });
-  it('fallecida: cabecera «EN MEMORIA», reverso de recuerdo y ninguna fila fantasma', () => {
+  it('fallecida: cabecera «EN MEMORIA», reverso sin QR y ninguna fila fantasma', () => {
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, buildPetCardModel({ ...input, deceased: true, qrSvg: SVG }));
     expect(texts(calls)).toContain('EN MEMORIA');
-    expect(texts(calls)).toContain('Siempre en nuestro recuerdo');
     expect(calls.some((c) => c.fn === 'fillRect' && c.fill === '#000000')).toBe(false);
   });
 });

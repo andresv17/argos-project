@@ -4,7 +4,7 @@
  * no depende de la ficha (REQ-CAR23-004), de modo que las adopciones de la Feature 025 puedan reutilizarla con un objeto simple.
  *
  * Reglas (prototipo aprobado por Neo, T3671): un dato ausente no se dibuja (sin huecos ni «—»); sin foto se pinta la inicial; el nombre baja de tamaño por tramos y nunca se trunca;
- * el QR solo existe con un SVG de emergencia seguro (QR-1: lo aporta quien lo conoce, justo tras activar o regenerar) y NUNCA en una mascota fallecida; sin teléfono ni datos del dueño.
+ * el QR solo existe con un SVG de emergencia seguro (QR-1: lo aporta quien lo conoce, justo tras activar o regenerar) y NUNCA en una mascota fallecida; sin datos del dueño en el frente ni en el QR (el reverso del PNG los lleva solo con su interruptor, T4122).
  *
  * @implements REQ-CAR23-001, REQ-CAR23-002, REQ-CAR23-003, REQ-CAR23-004, EDGE-023-010
  */
@@ -40,6 +40,31 @@ export interface PetCardInput {
   readonly deceased?: boolean | undefined;
   /** SVG del QR de emergencia; solo se conoce justo tras activar o regenerar la tarjeta (QR-1). */
   readonly qrSvg?: string | null | undefined;
+  /** 024 (T4122, D24-17, REQ-CAR24-004): datos del responsable para el reverso; DTO interno, nunca entra en el QR ni en una respuesta pública. Solo se arma para la titular (D24-17-b). */
+  readonly owner?: PetCardOwnerInput | null | undefined;
+  /** 024 (T4122): alergias y dieta del reverso (lecturas autenticadas ya existentes). */
+  readonly medicalAlerts?: PetCardMedicalAlertsInput | null | undefined;
+  /** Interruptores del reverso (REQ-CAR24-005): apagados por defecto; ausente = apagado. */
+  readonly includeOwner?: boolean | undefined;
+  readonly includeMedicalAlerts?: boolean | undefined;
+}
+
+export interface PetCardOwnerInput {
+  readonly name?: string | null | undefined;
+  readonly phone?: string | null | undefined;
+  readonly email?: string | null | undefined;
+}
+
+export interface PetCardMedicalAlertsInput {
+  readonly allergies?: readonly string[] | null | undefined;
+  readonly diet?: string | null | undefined;
+}
+
+/** Fila del bloque RESPONSABLE del reverso; `icon` elige el pictograma (usuario, teléfono, correo). */
+export interface PetCardOwnerRow {
+  readonly icon: 'user' | 'phone' | 'mail';
+  readonly label: string;
+  readonly value: string;
 }
 
 export interface PetCardRow {
@@ -63,17 +88,18 @@ export interface PetCardModel {
   readonly brandLine: string;
   /** QR real (módulos); `null` sin QR, y siempre en memoria. */
   readonly qr: { readonly dim: number; readonly modules: ReadonlyArray<readonly [number, number]> } | null;
-  /** Cabecera del reverso (siempre «Ficha de emergencia»). */
+  /** Cabecera del reverso (siempre «Información de contacto y salud»). */
   readonly backTitle: string;
-  /** Reverso: con QR, sin QR (aviso M-02) o en memoria. */
+  /**
+   * Reverso (T4122, D24-17): bloque RESPONSABLE y caja de alertas médicas; cada fila solo con dato, sin dirección ni condición (no existen en el modelo),
+   * sin insignias y sin QR. Un bloque sin filas no se dibuja; `emptyText` solo si no hay ningún bloque.
+   */
   readonly back: {
-    readonly kind: 'qr' | 'noQr' | 'memorial';
-    /** Texto de la caja del QR cuando no hay QR; `null` con QR. */
-    readonly boxText: string | null;
-    readonly heading: string;
-    readonly text: string;
-    /** Aviso literal M-02 (solo sin QR). */
-    readonly alert: string | null;
+    readonly ownerHeading: string;
+    readonly ownerRows: readonly PetCardOwnerRow[];
+    readonly alertsHeading: string;
+    readonly alerts: readonly string[];
+    readonly emptyText: string | null;
   };
   readonly footLeft: string;
   readonly footRight: string;
@@ -86,13 +112,15 @@ const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', '
 export const PET_CARD_TEXTS = {
   kind: 'Carné de mascota',
   memorial: 'En memoria',
-  qrTitle: 'Ficha de emergencia',
+  backTitle: 'Información de contacto y salud',
+  ownerHeading: 'Responsable',
+  ownerNameLabel: 'Nombre',
+  ownerPhoneLabel: 'Teléfono',
+  ownerEmailLabel: 'Correo',
+  alertsHeading: 'Alertas médicas y alergias',
+  dietPrefix: 'Dieta: ',
+  backEmpty: 'Sin datos de contacto ni de salud en este carné.',
   brandLine: 'Registro en Tipi',
-  qrBody: 'Escanea el código con la cámara de tu teléfono para ver cómo ayudarle.',
-  noQrBox: 'Sin código QR en este carné.',
-  noQrHeading: 'Carné sin código QR',
-  memorialBox: 'Este carné es un recuerdo: no lleva código QR.',
-  memorialHeading: 'Siempre en nuestro recuerdo',
   footLeft: 'tipi.pet',
   footRight: 'Carné digital',
   /** Nota de la ficha cuando el carné sale sin QR (QR-1). */
@@ -151,6 +179,47 @@ function cardFileName(name: string): string {
 
 const clean = (value: string | null | undefined): string => (typeof value === 'string' ? value.trim() : '');
 
+/** Reverso (T4122, D24-17, REQ-CAR24-003..005): filas solo con dato; el responsable y las alertas solo con su interruptor encendido. Máx. 3 alergias (R-CAR24-DATOS). */
+function buildBack(input: PetCardInput): PetCardModel['back'] {
+  const ownerRows: PetCardOwnerRow[] = [];
+  if (input.includeOwner === true && input.owner !== null && input.owner !== undefined) {
+    const name = clean(input.owner.name);
+    const phone = clean(input.owner.phone);
+    const email = clean(input.owner.email);
+    if (name !== '') ownerRows.push({ icon: 'user', label: PET_CARD_TEXTS.ownerNameLabel, value: name });
+    if (phone !== '') ownerRows.push({ icon: 'phone', label: PET_CARD_TEXTS.ownerPhoneLabel, value: phone });
+    if (email !== '') ownerRows.push({ icon: 'mail', label: PET_CARD_TEXTS.ownerEmailLabel, value: email });
+  }
+  const alerts: string[] = [];
+  if (input.includeMedicalAlerts === true && input.medicalAlerts !== null && input.medicalAlerts !== undefined) {
+    for (const allergy of (input.medicalAlerts.allergies ?? []).map(clean).filter((a) => a !== '').slice(0, 3)) alerts.push(allergy);
+    const diet = clean(input.medicalAlerts.diet);
+    if (diet !== '') alerts.push(`${PET_CARD_TEXTS.dietPrefix}${diet}`);
+  }
+  return {
+    ownerHeading: PET_CARD_TEXTS.ownerHeading,
+    ownerRows,
+    alertsHeading: PET_CARD_TEXTS.alertsHeading,
+    alerts,
+    emptyText: ownerRows.length === 0 && alerts.length === 0 ? PET_CARD_TEXTS.backEmpty : null,
+  };
+}
+
+/** Alergias y dieta del reverso desde lecturas ya existentes (REQ-CAR24-004): primero las críticas; sin ellas, el último registro ALLERGY; dieta = último DIET_CHANGE. Sin dato, `null`. */
+export function medicalAlertsFromRecords(
+  criticalAllergies: readonly string[] | null | undefined,
+  customParameters: ReadonlyArray<{ readonly category: string; readonly title: string; readonly recordedAt: string }> | null | undefined,
+): PetCardMedicalAlertsInput | null {
+  const latest = (category: string): string | undefined =>
+    [...(customParameters ?? [])].filter((r) => r.category === category && clean(r.title) !== '').sort((a, b) => (a.recordedAt < b.recordedAt ? 1 : a.recordedAt > b.recordedAt ? -1 : 0))[0]?.title;
+  const critical = (criticalAllergies ?? []).map(clean).filter((a) => a !== '');
+  const fallback = latest('ALLERGY');
+  const allergies = critical.length > 0 ? critical : fallback === undefined ? [] : [clean(fallback)];
+  const diet = latest('DIET_CHANGE');
+  if (allergies.length === 0 && diet === undefined) return null;
+  return { allergies, diet: diet === undefined ? null : clean(diet) };
+}
+
 export function buildPetCardModel(input: PetCardInput): PetCardModel {
   const name = clean(input.name) === '' ? 'Mascota' : clean(input.name);
   const memorial = input.deceased === true;
@@ -169,17 +238,15 @@ export function buildPetCardModel(input: PetCardInput): PetCardModel {
   if (input.includeMicrochip && clean(input.microchipId) !== '') rows.push({ label: 'Microchip', value: formatChip(clean(input.microchipId)), mono: true });
 
   const parsedQr = !memorial && typeof input.qrSvg === 'string' ? parseQrModules(input.qrSvg) : null;
-  const caption = [...name].length > 20 ? 'esta mascota' : name;
   const qr = parsedQr === null ? null : { dim: parsedQr.dim, modules: parsedQr.modules };
-  const lived = rows.find((r) => r.label === 'Vivió')?.value;
-  const back: PetCardModel['back'] = memorial
-    ? { kind: 'memorial', boxText: PET_CARD_TEXTS.memorialBox, heading: PET_CARD_TEXTS.memorialHeading, text: lived === undefined ? '' : `${name} vivió ${lived}.`, alert: null }
-    : qr === null
-      ? { kind: 'noQr', boxText: PET_CARD_TEXTS.noQrBox, heading: PET_CARD_TEXTS.noQrHeading, text: '', alert: PET_CARD_TEXTS.noQrNote }
-      : { kind: 'qr', boxText: null, heading: `Si encuentras a ${caption}`, text: PET_CARD_TEXTS.qrBody, alert: null };
+  const back = buildBack(input);
 
   const spoken = [`Carné de ${name}`, clean(input.speciesLabel), breed, ...rows.map((r) => `${r.label.toLowerCase()} ${r.value}`)].filter((p) => p !== '');
-  const altText = `${spoken.join(', ')}${memorial ? '. En memoria' : ''}${qr === null ? '.' : '. Incluye QR de la ficha de emergencia.'}`;
+  const backSpoken = [
+    ...back.ownerRows.map((r) => `${r.label.toLowerCase()} ${r.value}`),
+    ...(back.alerts.length === 0 ? [] : [`${PET_CARD_TEXTS.alertsHeading.toLowerCase()}: ${back.alerts.join('; ')}`]),
+  ];
+  const altText = `${spoken.join(', ')}${memorial ? '. En memoria' : ''}. Reverso${backSpoken.length === 0 ? ': sin datos de contacto ni de salud.' : `. ${back.ownerRows.length === 0 ? '' : `${PET_CARD_TEXTS.ownerHeading}: `}${backSpoken.join('. ')}.`}`;
 
   return {
     name,
@@ -191,7 +258,7 @@ export function buildPetCardModel(input: PetCardInput): PetCardModel {
     kindLabel: memorial ? PET_CARD_TEXTS.memorial : PET_CARD_TEXTS.kind,
     brandLine: PET_CARD_TEXTS.brandLine,
     qr,
-    backTitle: PET_CARD_TEXTS.qrTitle,
+    backTitle: PET_CARD_TEXTS.backTitle,
     back,
     footLeft: PET_CARD_TEXTS.footLeft,
     footRight: PET_CARD_TEXTS.footRight,
@@ -204,7 +271,15 @@ export function buildPetCardModel(input: PetCardInput): PetCardModel {
 export function petCardInputFromProfile(
   profile: Pick<PetProfile, 'name' | 'species' | 'breed' | 'sex' | 'birthDate' | 'birthDateIsEstimate' | 'microchipId' | 'lifeStatus'> & { readonly speciesOther?: string | null },
   age: ComputedAge | null | undefined,
-  options: { readonly includeMicrochip: boolean; readonly includeBirthDate: boolean; readonly qrSvg?: string | null },
+  options: {
+    readonly includeMicrochip: boolean;
+    readonly includeBirthDate: boolean;
+    readonly qrSvg?: string | null;
+    readonly owner?: PetCardOwnerInput | null;
+    readonly medicalAlerts?: PetCardMedicalAlertsInput | null;
+    readonly includeOwner?: boolean;
+    readonly includeMedicalAlerts?: boolean;
+  },
 ): PetCardInput {
   const other = clean(profile.speciesOther);
   return {
@@ -220,5 +295,9 @@ export function petCardInputFromProfile(
     includeBirthDate: options.includeBirthDate,
     deceased: profile.lifeStatus === 'DECEASED',
     qrSvg: options.qrSvg ?? null,
+    owner: options.owner ?? null,
+    medicalAlerts: options.medicalAlerts ?? null,
+    includeOwner: options.includeOwner === true,
+    includeMedicalAlerts: options.includeMedicalAlerts === true,
   };
 }

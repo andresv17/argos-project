@@ -2,12 +2,12 @@
  * T3674 (Feature 023, Bloque H, [GH:#103]): funcion pura `pet-card-view` del carne digital (REQ-CAR23-001..004, EDGE-023-010; SC-023-008).
  * Sin DOM ni canvas: datos de entrada -> modelo de vista.
  *
- * @implements REQ-CAR23-002, REQ-CAR23-003, REQ-CAR23-004, EDGE-023-010
+ * @implements REQ-CAR23-002, REQ-CAR23-003, REQ-CAR23-004, EDGE-023-010, REQ-CAR24-003, REQ-CAR24-004, REQ-CAR24-005, INV-024-010
  */
 import { describe, expect, it } from 'vitest';
 import { encodeQr, qrToSvg } from '../../../src/domain/emergency/qr-encoder.ts';
 import { parseQrModules } from '../../../src/presentation/web/emergency-view.ts';
-import { buildPetCardModel, PET_CARD_TEXTS, petCardInputFromProfile, type PetCardInput } from '../../../src/presentation/web/pet-card-view.ts';
+import { buildPetCardModel, medicalAlertsFromRecords, PET_CARD_TEXTS, petCardInputFromProfile, type PetCardInput } from '../../../src/presentation/web/pet-card-view.ts';
 
 const SVG = qrToSvg(encodeQr('https://argos.example/e/token-de-prueba'));
 const base: PetCardInput = {
@@ -86,17 +86,14 @@ describe('T3674 pet-card-view: nombre largo y sin foto (EDGE-023-010)', () => {
 });
 
 describe('T3674 pet-card-view: QR de emergencia (REQ-CAR23-003, QR-1)', () => {
-  it('con SVG valido trae los modulos reales y el texto aprobado, sin telefono ni dueno', () => {
+  it('con SVG valido trae los modulos reales (QR y escaner no cambian) y el reverso no lleva datos sin interruptor', () => {
     const m = buildPetCardModel({ ...base, qrSvg: SVG });
     expect(m.qr?.modules.length).toBe(parseQrModules(SVG)?.modules.length);
     expect(m.qr?.modules.length).toBeGreaterThan(100);
-    expect(m.backTitle).toBe('Ficha de emergencia');
-    expect(m.back).toEqual({ kind: 'qr', boxText: null, heading: 'Si encuentras a Luna', text: 'Escanea el código con la cámara de tu teléfono para ver cómo ayudarle.', alert: null });
-    expect(m.altText).toContain('Incluye QR de la ficha de emergencia');
-    expect(JSON.stringify(m)).not.toMatch(/phone|dueñ|owner|tel[eé]fono (del|de contacto)/i);
-  });
-  it('nombre largo en el QR usa «esta mascota» (prototipo)', () => {
-    expect(buildPetCardModel({ ...base, name: 'Sir Bartholomew Fernández de la Vega', qrSvg: SVG }).back.heading).toBe('Si encuentras a esta mascota');
+    expect(m.backTitle).toBe('Información de contacto y salud');
+    expect(m.back).toMatchObject({ ownerRows: [], alerts: [], emptyText: PET_CARD_TEXTS.backEmpty });
+    expect(m.altText).not.toContain('QR');
+    expect(JSON.stringify(m.qr)).not.toMatch(/phone|dueñ|owner/i); // INV-024-010: ningun dato del responsable entra en el QR
   });
   it('sin SVG, con SVG inseguro o sin modulos: sin QR', () => {
     expect(buildPetCardModel(base).qr).toBeNull();
@@ -104,8 +101,6 @@ describe('T3674 pet-card-view: QR de emergencia (REQ-CAR23-003, QR-1)', () => {
     expect(buildPetCardModel({ ...base, qrSvg: '<svg><script>alert(1)</script></svg>' }).qr).toBeNull();
     expect(buildPetCardModel({ ...base, qrSvg: '<svg viewBox="0 0 5 5"></svg>' }).qr).toBeNull();
     expect(buildPetCardModel(base).altText).not.toContain('QR');
-    // 024 (T4123): sin QR el reverso lleva el aviso literal M-02 de 023, sin QR dibujado.
-    expect(buildPetCardModel(base).back).toMatchObject({ kind: 'noQr', alert: 'El código QR se incluye al activar o regenerar la tarjeta de emergencia.', boxText: 'Sin código QR en este carné.' });
   });
   it('[decision Neo] mascota fallecida: marca «En memoria», «Vivio» y SIN QR aunque llegue el SVG', () => {
     const m = buildPetCardModel({ ...base, deceased: true, qrSvg: SVG });
@@ -114,8 +109,54 @@ describe('T3674 pet-card-view: QR de emergencia (REQ-CAR23-003, QR-1)', () => {
     expect(m.qr).toBeNull();
     expect(m.rows[0]).toEqual({ label: 'Vivió', value: '3 años y 4 meses' });
     expect(m.altText).toContain('En memoria');
-    expect(m.back).toMatchObject({ kind: 'memorial', heading: 'Siempre en nuestro recuerdo', text: 'Luna vivió 3 años y 4 meses.', alert: null });
     expect(buildPetCardModel(base).kindLabel).toBe('Carné de mascota');
+  });
+});
+
+describe('T4122 pet-card-view: reverso como la referencia (REQ-CAR24-003..005, INV-024-010, D24-17)', () => {
+  const owner = { name: 'Clara Méndez Torres', phone: '+34 612 849 301', email: 'clara@petcare.es' };
+  const alerts = { allergies: ['Alergia a picaduras de pulga'], diet: 'Pienso hipoalergénico' };
+  const full = { ...base, owner, medicalAlerts: alerts, includeOwner: true, includeMedicalAlerts: true };
+  it('interruptores apagados por defecto: ni responsable ni alertas aunque el DTO los traiga', () => {
+    const m = buildPetCardModel({ ...base, owner, medicalAlerts: alerts });
+    expect(m.back).toMatchObject({ ownerRows: [], alerts: [], emptyText: PET_CARD_TEXTS.backEmpty });
+    expect(JSON.stringify(m)).not.toContain('Clara');
+  });
+  it('encendidos: nombre, telefono y correo; alergias y dieta; sin direccion ni condicion ni insignias', () => {
+    const m = buildPetCardModel(full);
+    expect(m.back.ownerRows).toEqual([
+      { icon: 'user', label: 'Nombre', value: 'Clara Méndez Torres' },
+      { icon: 'phone', label: 'Teléfono', value: '+34 612 849 301' },
+      { icon: 'mail', label: 'Correo', value: 'clara@petcare.es' },
+    ]);
+    expect(m.back.alerts).toEqual(['Alergia a picaduras de pulga', 'Dieta: Pienso hipoalergénico']);
+    expect(m.back.emptyText).toBeNull();
+    expect(JSON.stringify(m.back)).not.toMatch(/direcci|condici|vacuna|microchip registrado|insignia/i);
+    expect(m.altText).toContain('Reverso');
+  });
+  it('cada fila solo si hay dato: sin telefono, sin correo, sin dieta; maximo 3 alergias', () => {
+    const m = buildPetCardModel({ ...full, owner: { name: 'Clara', phone: '  ', email: null }, medicalAlerts: { allergies: ['a', 'b', 'c', 'd'], diet: ' ' } });
+    expect(m.back.ownerRows.map((r) => r.icon)).toEqual(['user']);
+    expect(m.back.alerts).toEqual(['a', 'b', 'c']);
+    expect(buildPetCardModel({ ...full, owner: null, medicalAlerts: null }).back).toMatchObject({ ownerRows: [], alerts: [] });
+    expect(buildPetCardModel({ ...full, medicalAlerts: { allergies: [], diet: 'Sin pollo' } }).back.alerts).toEqual(['Dieta: Sin pollo']);
+  });
+  it('solo con responsable o solo con alertas: el otro bloque no existe', () => {
+    expect(buildPetCardModel({ ...full, includeMedicalAlerts: false }).back.alerts).toEqual([]);
+    expect(buildPetCardModel({ ...full, includeOwner: false }).back.ownerRows).toEqual([]);
+  });
+  it('medicalAlertsFromRecords: criticas primero; sin ellas, el ultimo ALLERGY; dieta = ultimo DIET_CHANGE; sin datos null', () => {
+    const recs = [
+      { category: 'ALLERGY', title: 'Polen', recordedAt: '2026-01-01' },
+      { category: 'ALLERGY', title: 'Pulgas', recordedAt: '2026-06-01' },
+      { category: 'DIET_CHANGE', title: 'Pienso A', recordedAt: '2026-02-01' },
+      { category: 'DIET_CHANGE', title: 'Pienso B', recordedAt: '2026-05-01' },
+      { category: 'SYMPTOM', title: 'Tos', recordedAt: '2026-07-01' },
+    ];
+    expect(medicalAlertsFromRecords(['Penicilina'], recs)).toEqual({ allergies: ['Penicilina'], diet: 'Pienso B' });
+    expect(medicalAlertsFromRecords([], recs)).toEqual({ allergies: ['Pulgas'], diet: 'Pienso B' });
+    expect(medicalAlertsFromRecords([], [])).toBeNull();
+    expect(medicalAlertsFromRecords(undefined, null)).toBeNull();
   });
 });
 
