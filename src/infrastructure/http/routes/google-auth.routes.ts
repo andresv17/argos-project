@@ -146,6 +146,22 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
     return reply.header('cache-control', 'no-store').status(200).send({ authorizationUrl });
   });
 
+  // 024 (T3974, GH #180; `account-credentials` 0.1.0): inicio de la re-autenticacion reciente con intencion CREATE_PASSWORD (la prueba vive en el servidor; ninguna cabecera ni cuerpo la lleva). Sesion y CSRF antes de leer el cuerpo.
+  app.post('/api/account/password/create/reauth', { onRequest: requireSession(useCases.authenticate) }, async (request, reply) => {
+    limiter.consume('link', request.userId);
+    if (!isEmptyBody(request.body)) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'La petición no admite cuerpo.');
+    const { authorizationUrl, oauthToken } = await useCases.startCreatePasswordReauth.execute(request.userId, sessionTokenOf(request)!);
+    setOAuthCookie(reply, oauthToken, cookieSecure);
+    return reply.header('cache-control', 'no-store').status(200).send({ authorizationUrl });
+  });
+
+  // 024 (T3974; `createLocalPassword`): fija la primera contrasena local; 204 sin cache. Tope de cuerpo 1024 bytes (413), cubo `deleteAccount` por usuario.
+  app.post('/api/account/password/create', { onRequest: requireSession(useCases.authenticate), bodyLimit: 1024 }, async (request, reply) => {
+    limiter.consume('deleteAccount', request.userId); // mismo cubo por usuario que la baja con Google (tope de intentos sensibles)
+    await useCases.createLocalPassword.execute(request.userId, sessionTokenOf(request), jsonBody(request.body));
+    return reply.header('cache-control', 'no-store').status(204).send();
+  });
+
   // 009 (T1130; `deleteAccountWithGoogleReauth`): elimina la cuenta con la prueba de titularidad de ESTA sesión. 204 con la cookie de sesión expirada.
   app.post('/api/account/deletion/google', { onRequest: requireSession(useCases.authenticate) }, async (request, reply) => {
     limiter.consume('deleteAccount', request.userId);

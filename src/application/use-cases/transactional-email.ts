@@ -47,6 +47,18 @@ export async function pendingForPrimaryEmail(deps: ApplicationDeps, r: Repositor
   return to === null ? null : { to, type, fields };
 }
 
+/**
+ * 024 (T3973/T3974, mitigacion residual de T24-04): aviso `PASSWORD_CREATED` de la primera contrasena local al correo PRINCIPAL y, si existe y es distinto, tambien al correo local (sin token ni contrasena).
+ * Se resuelve dentro de la transaccion del llamador; `[]` si el correo no esta conectado.
+ */
+export async function pendingForFirstPassword(deps: ApplicationDeps, r: RepositorySet, account: UserAccount, via: 'RESET_LINK' | 'ACCOUNT_PAGE', createdAt: string): Promise<PendingTransactional[]> {
+  if (deps.email === undefined) return [];
+  const fields = { username: account.username, createdAt, via } as const;
+  const primary = await pendingForPrimaryEmail(deps, r, account, 'PASSWORD_CREATED', fields);
+  const local = account.email === null || account.email === undefined || account.email.trim() === '' ? null : account.email.trim().toLowerCase();
+  return [...(primary === null ? [] : [primary]), ...(local === null || local === primary?.to ? [] : [{ to: local, type: 'PASSWORD_CREATED' as const, fields }])];
+}
+
 /** Entrega posterior a la respuesta; acepta uno o varios (cada uno por separado: el fallo de uno no frena a los demas). */
 export function deliverTransactional(deps: ApplicationDeps, pending: PendingTransactional | readonly (PendingTransactional | null)[] | null): void {
   const email = deps.email;

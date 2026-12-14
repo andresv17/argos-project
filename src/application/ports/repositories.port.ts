@@ -132,6 +132,11 @@ export interface UserRepositoryPort {
   /** 023 (T3579): marca la clave actual como temporal emitida en `issuedAt` (`must_change_password = true`) o limpia ambos (`null`). Falla si el usuario no existe. `insert` y `update` nunca lo modifican. */
   setTemporaryPasswordState(userId: string, issuedAt: string | null): Promise<void>;
   /**
+   * 024 (T3974, T24-01, EDGE-024-029): fija la PRIMERA contrasena local con `UPDATE ... SET password_hash = ? WHERE id = ? AND password_hash = '!no-password!'` (el centinela de `NO_PASSWORD_SENTINEL`); `true` si cambio exactamente 1 fila,
+   * `false` si la cuenta ya tenia contrasena (perdio la carrera) o no existe. No toca otras columnas.
+   */
+  setFirstPasswordHash(userId: string, passwordHash: string): Promise<boolean>;
+  /**
    * Usernames (capitalización guardada) cuyo `LOWER(username)` empieza por `lowerPrefix`, ordenados por `LOWER(username)` y limitados a `limit`
    * (autocompletado de colaboradores, REQ-INV8-001). El prefijo ya viene validado (`[A-Za-z0-9._-]{3,30}`) y en minúsculas; el `_` NO es comodín.
    */

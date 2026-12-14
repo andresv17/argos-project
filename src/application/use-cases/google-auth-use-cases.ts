@@ -36,7 +36,7 @@ import {
   type GoogleChooseUsernameInput,
   type GoogleLinkStartInput,
 } from '../../generated/v31/index.ts';
-import type { OAuthFlowStateRecord } from '../ports/auth-identity.port.ts';
+import type { OAuthFlowIntent, OAuthFlowStateRecord, ProofIntent } from '../ports/auth-identity.port.ts';
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import { verifyCurrentPassword } from './account-use-cases.ts';
 import { recordAudit } from './audit-support.ts';
@@ -99,7 +99,7 @@ export async function beginAuthorization(
   google: GoogleServices,
   repositories: RepositorySet,
   now: string,
-  intent: 'LOGIN' | 'LINK' | 'DELETE',
+  intent: OAuthFlowIntent,
   userId: string | null,
   originSessionHash: string | null,
   maxAgeSeconds?: number,
@@ -249,7 +249,7 @@ export class CompleteGoogleLoginUseCase {
     const sink: { notice: PendingTransactional | null } = { notice: null };
     const result = await this.deps.uow.runInTransaction((repositories) => {
       sink.notice = null;
-      if (flow.intent === 'DELETE') return this.proveOwnership(repositories, flow, identity.sub, identity.authTime, now);
+      if (flow.intent === 'DELETE' || flow.intent === 'CREATE_PASSWORD') return this.proveOwnership(repositories, flow, identity.sub, identity.authTime, now, flow.intent);
       return flow.intent === 'LINK' ? this.link(repositories, flow, identity.sub, email, now, sink) : this.login(google, repositories, identity.sub, email, now, flow.invitationId ?? null);
     });
     deliverTransactional(this.deps, sink.notice);
@@ -261,7 +261,7 @@ export class CompleteGoogleLoginUseCase {
    * consumida); no abre sesión, no vincula y no borra. Se acredita únicamente si: la sesión de origen sigue viva y es de la misma cuenta, la cuenta sigue sin contraseña, el `sub`
    * verificado por Google es el vinculado a la cuenta y la autenticación es reciente (`auth_time` dentro de `max_age`). Cualquier otra cosa es el 400 uniforme y no deja marca.
    */
-  private async proveOwnership(repositories: RepositorySet, flow: OAuthFlowStateRecord, sub: string, authTime: number | undefined, now: string): Promise<GoogleCallbackResult> {
+  private async proveOwnership(repositories: RepositorySet, flow: OAuthFlowStateRecord, sub: string, authTime: number | undefined, now: string, intent: ProofIntent): Promise<GoogleCallbackResult> {
     const userId = flow.userId;
     const originHash = flow.originSessionHash;
     if (userId === null || originHash === null) throw googleFailed();
@@ -272,7 +272,8 @@ export class CompleteGoogleLoginUseCase {
     const linked = await repositories.authIdentities.listByUser(userId);
     if (!linked.some((identity) => identity.providerSubject === sub)) throw googleFailed();
     if (!isRecentAuthentication(authTime, now, ACCOUNT_DELETE_REAUTH_MAX_AGE_SECONDS)) throw googleFailed();
-    if (!(await repositories.oauthFlows.markDeletionProof(flow.tokenHash, sub))) throw googleFailed();
+    // 024 (T3974): la misma acreditacion sirve a CREATE_PASSWORD (cuenta sin contrasena local, `sub` vinculado, autenticacion reciente); la marca lleva SU intencion y no sirve a la otra.
+    if (!(await repositories.oauthFlows.markDeletionProof(flow.tokenHash, sub, intent))) throw googleFailed();
     return { kind: 'REAUTHENTICATED' };
   }
 

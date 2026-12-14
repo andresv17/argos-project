@@ -280,6 +280,12 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       const { mustChangePassword: _flag, temporaryPasswordIssuedAt: _issued, ...rest } = state.users[index]!;
       state.users[index] = issuedAt === null ? rest : { ...rest, mustChangePassword: true, temporaryPasswordIssuedAt: issuedAt };
     },
+    async setFirstPasswordHash(userId, passwordHash) {
+      const index = state.users.findIndex((u) => u.id === userId && u.passwordHash === NO_PASSWORD_SENTINEL);
+      if (index < 0) return false;
+      state.users[index] = { ...state.users[index]!, passwordHash };
+      return true;
+    },
     async setBirthDate(userId, birthDate) {
       const index = state.users.findIndex((u) => u.id === userId);
       if (index < 0) throw new Error('users: el usuario no existe');
@@ -1053,9 +1059,9 @@ function authIdentityRepository(state: MemoryState): AuthIdentityRepositoryPort 
 /** Forma coherente de una fila de `oauth_flow_states` (los CHECK de la migración 0017/0013). */
 function isCoherentFlow(f: OAuthFlowStateRecord): boolean {
   // 009 (0018): `pendingSubject` solo puede llevar valor en DELETE (marca de la prueba de titularidad).
-  const authorization = f.phase === 'AUTHORIZATION' && f.state !== null && f.nonce !== null && f.codeVerifier !== null && (f.pendingSubject === null || f.intent === 'DELETE') && f.pendingEmail === null;
+  const authorization = f.phase === 'AUTHORIZATION' && f.state !== null && f.nonce !== null && f.codeVerifier !== null && (f.pendingSubject === null || f.intent === 'DELETE' || f.intent === 'CREATE_PASSWORD') && f.pendingEmail === null;
   const username = f.phase === 'USERNAME' && f.intent === 'LOGIN' && f.state === null && f.nonce === null && f.codeVerifier === null && f.pendingSubject !== null && f.pendingEmail !== null;
-  const bound = f.intent === 'LINK' || f.intent === 'DELETE';
+  const bound = f.intent === 'LINK' || f.intent === 'DELETE' || f.intent === 'CREATE_PASSWORD';
   const originOk = bound === (f.originSessionHash !== null) && (f.originSessionHash === null || f.originSessionHash.length === 64);
   return f.tokenHash.length === 64 && f.expiresAt > f.createdAt && (authorization || username) && bound === (f.userId !== null) && originOk;
 }
@@ -1084,23 +1090,28 @@ function oauthFlowRepository(state: MemoryState): OAuthFlowStateRepositoryPort {
       state.oauthFlows = all().filter((f) => f.expiresAt > nowIsoTimestamp);
       return before - state.oauthFlows.length;
     },
-    async findDeletionProof(userId, originSessionHash, nowIsoTimestamp) {
+    async findDeletionProof(userId, originSessionHash, nowIsoTimestamp, intent = 'DELETE') {
       const proofs = all()
-        .filter((f) => f.intent === 'DELETE' && f.userId === userId && f.originSessionHash === originSessionHash && f.consumedAt !== null && f.pendingSubject !== null && f.expiresAt > nowIsoTimestamp)
+        .filter((f) => f.intent === intent && f.userId === userId && f.originSessionHash === originSessionHash && f.consumedAt !== null && f.pendingSubject !== null && f.expiresAt > nowIsoTimestamp)
         .sort((a, b) => (b.consumedAt! < a.consumedAt! ? -1 : b.consumedAt! > a.consumedAt! ? 1 : a.tokenHash < b.tokenHash ? -1 : 1));
       return copy(proofs[0] ?? null);
     },
-    async markDeletionProof(tokenHash, verifiedSubject) {
-      const index = all().findIndex((f) => f.tokenHash === tokenHash && f.intent === 'DELETE' && f.consumedAt !== null && f.pendingSubject === null);
+    async markDeletionProof(tokenHash, verifiedSubject, intent = 'DELETE') {
+      const index = all().findIndex((f) => f.tokenHash === tokenHash && f.intent === intent && f.consumedAt !== null && f.pendingSubject === null);
       if (index < 0) return false;
       all()[index] = { ...all()[index]!, pendingSubject: verifiedSubject };
       return true;
     },
-    async consumeDeletionProof(tokenHash, nowIsoTimestamp) {
-      const index = all().findIndex((f) => f.tokenHash === tokenHash && f.intent === 'DELETE' && f.consumedAt !== null && f.pendingSubject !== null && f.expiresAt > nowIsoTimestamp);
+    async consumeDeletionProof(tokenHash, nowIsoTimestamp, intent = 'DELETE') {
+      const index = all().findIndex((f) => f.tokenHash === tokenHash && f.intent === intent && f.consumedAt !== null && f.pendingSubject !== null && f.expiresAt > nowIsoTimestamp);
       if (index < 0) return false;
       all().splice(index, 1);
       return true;
+    },
+    async deleteProofsByUser(userId) {
+      const before = all().length;
+      state.oauthFlows = all().filter((f) => !(f.userId === userId && (f.intent === 'DELETE' || f.intent === 'CREATE_PASSWORD')));
+      return before - state.oauthFlows.length;
     },
   };
 }

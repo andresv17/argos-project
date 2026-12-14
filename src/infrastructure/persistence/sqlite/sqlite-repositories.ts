@@ -19,6 +19,7 @@
  * @implements INV-ARCH-004, INV-ARCH-005, INV-AUTH-003, INV-PET-005, INV-HOUSE-003, INV-PET2-001, INV-REC2-002, ERR-INTERNAL-UNEXPECTED
  */
 
+import { NO_PASSWORD_SENTINEL } from '../../../domain/auth/password-sentinel.ts';
 import { sqliteEmailVerificationRepository } from './sqlite-email-verification-repository.ts';
 import { sqlitePasswordResetRepository } from './sqlite-password-reset-repository.ts';
 import { sqliteNotificationEmailRepository } from './sqlite-notification-email-repository.ts';
@@ -312,6 +313,7 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
   const writeTemporaryPassword = db.prepare('UPDATE users SET must_change_password = ?, temporary_password_issued_at = ? WHERE id = ?');
   const insert = db.prepare('INSERT INTO users (id, username, password_hash, data, email, preferred_language, timezone, email_verified_at, account_status, adult_declared_at, adult_notice_version, terms_accepted_at, terms_version, birth_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
   const update = db.prepare('UPDATE users SET password_hash = ?, data = ?, email = ?, preferred_language = ?, timezone = ? WHERE id = ? AND username = ?');
+  const writeFirstPassword = db.prepare('UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?'); // 024 (T3974): UPDATE condicional del centinela
   const remove = db.prepare('DELETE FROM users WHERE id = ?');
   // Foto de perfil (011, #78): columnas propias de `users`, fuera de `data`.
   type UserAvatarRow = { readonly avatar_version: number; readonly avatar_object_id: string | null; readonly avatar_focus_x: number | null; readonly avatar_focus_y: number | null };
@@ -403,6 +405,9 @@ function userRepository(db: SqliteDatabase): UserRepositoryPort {
     },
     async setPrimaryEmailSource(userId, source) {
       if (writePrimarySource.run(source, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async setFirstPasswordHash(userId, passwordHash) {
+      return writeFirstPassword.run(passwordHash, userId, NO_PASSWORD_SENTINEL).changes === 1;
     },
     async setBirthDate(userId, birthDate) {
       if (writeBirthDate.run(birthDate, userId).changes !== 1) throw new Error('FOREIGN KEY constraint failed: users');
@@ -1398,11 +1403,12 @@ function oauthFlowRepository(db: SqliteDatabase): OAuthFlowStateRepositoryPort {
   const consume = db.prepare('UPDATE oauth_flow_states SET consumed_at = ? WHERE token_hash = ? AND phase = ? AND consumed_at IS NULL AND expires_at > ?');
   const purge = db.prepare('DELETE FROM oauth_flow_states WHERE expires_at <= ?');
   // 009 (T1130, REQ-DEL9-001, INV-DEL9-001): prueba de titularidad = fila DELETE ya consumida y con la marca `pending_subject`; se consume eliminándola (1 fila exacta).
-  const findProof = db.prepare<[string, string, string], OAuthFlowRow>(
-    `SELECT ${columns} FROM oauth_flow_states WHERE intent = 'DELETE' AND user_id = ? AND origin_session_hash = ? AND consumed_at IS NOT NULL AND pending_subject IS NOT NULL AND expires_at > ? ORDER BY consumed_at DESC, token_hash LIMIT 1`,
+  const findProof = db.prepare<[string, string, string, string], OAuthFlowRow>(
+    `SELECT ${columns} FROM oauth_flow_states WHERE intent = ? AND user_id = ? AND origin_session_hash = ? AND consumed_at IS NOT NULL AND pending_subject IS NOT NULL AND expires_at > ? ORDER BY consumed_at DESC, token_hash LIMIT 1`,
   );
-  const markProof = db.prepare("UPDATE oauth_flow_states SET pending_subject = ? WHERE token_hash = ? AND intent = 'DELETE' AND consumed_at IS NOT NULL AND pending_subject IS NULL");
-  const consumeProof = db.prepare("DELETE FROM oauth_flow_states WHERE token_hash = ? AND intent = 'DELETE' AND consumed_at IS NOT NULL AND pending_subject IS NOT NULL AND expires_at > ?");
+  const markProof = db.prepare("UPDATE oauth_flow_states SET pending_subject = ? WHERE token_hash = ? AND intent = ? AND consumed_at IS NOT NULL AND pending_subject IS NULL");
+  const proofsOfUser = db.prepare("DELETE FROM oauth_flow_states WHERE user_id = ? AND intent IN ('DELETE', 'CREATE_PASSWORD')");
+  const consumeProof = db.prepare("DELETE FROM oauth_flow_states WHERE token_hash = ? AND intent = ? AND consumed_at IS NOT NULL AND pending_subject IS NOT NULL AND expires_at > ?");
   const toFlow = (row: OAuthFlowRow): OAuthFlowStateRecord => ({
     tokenHash: row.token_hash,
     phase: row.phase,
@@ -1434,15 +1440,18 @@ function oauthFlowRepository(db: SqliteDatabase): OAuthFlowStateRepositoryPort {
     async purgeExpired(nowIsoTimestamp) {
       return purge.run(nowIsoTimestamp).changes;
     },
-    async findDeletionProof(userId, originSessionHash, nowIsoTimestamp) {
-      const row = findProof.get(userId, originSessionHash, nowIsoTimestamp);
+    async findDeletionProof(userId, originSessionHash, nowIsoTimestamp, intent = 'DELETE') {
+      const row = findProof.get(intent, userId, originSessionHash, nowIsoTimestamp);
       return row === undefined ? null : toFlow(row);
     },
-    async markDeletionProof(tokenHash, verifiedSubject) {
-      return markProof.run(verifiedSubject, tokenHash).changes === 1;
+    async markDeletionProof(tokenHash, verifiedSubject, intent = 'DELETE') {
+      return markProof.run(verifiedSubject, tokenHash, intent).changes === 1;
     },
-    async consumeDeletionProof(tokenHash, nowIsoTimestamp) {
-      return consumeProof.run(tokenHash, nowIsoTimestamp).changes === 1;
+    async consumeDeletionProof(tokenHash, nowIsoTimestamp, intent = 'DELETE') {
+      return consumeProof.run(tokenHash, intent, nowIsoTimestamp).changes === 1;
+    },
+    async deleteProofsByUser(userId) {
+      return proofsOfUser.run(userId).changes;
     },
   };
 }

@@ -20,6 +20,7 @@
  * @implements REQ-PG-002, INV-HOUSE-003, INV-HOUSE2-001, REQ-AUD-001, INV-PET-005, REQ-PET2-001, INV-ARCH-004, INV-AUTH-003, INV-AUTH2-002, REQ-AUTH2-003, REQ-ACC-001, REQ-ACC-002, ERR-INTERNAL-UNEXPECTED
  */
 
+import { NO_PASSWORD_SENTINEL } from '../../../domain/auth/password-sentinel.ts';
 import {
   DomainError,
   validateHousehold,
@@ -217,6 +218,10 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
     async setPrimaryEmailSource(userId, source) {
       const result = await client.query('UPDATE users SET primary_email_source = $1 WHERE id = $2', [source, userId]);
       if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async setFirstPasswordHash(userId, passwordHash) {
+      const result = await client.query('UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3', [passwordHash, userId, NO_PASSWORD_SENTINEL]);
+      return result.rowCount === 1;
     },
     async setBirthDate(userId, birthDate) {
       const result = await client.query('UPDATE users SET birth_date = $1 WHERE id = $2', [birthDate, userId]);

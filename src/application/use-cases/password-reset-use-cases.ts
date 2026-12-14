@@ -24,7 +24,7 @@ import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import { recordAudit } from './audit-support.ts';
 import { resolveLoginAccount } from './auth-use-cases.ts';
 import { emailHashOf } from './invite-key.ts';
-import { deliverTransactional, pendingForPrimaryEmail, type PendingTransactional } from './transactional-email.ts';
+import { deliverTransactional, pendingForFirstPassword, pendingForPrimaryEmail, type PendingTransactional } from './transactional-email.ts';
 import { assertMatchesAnnotatedSchema, type ApplicationDeps } from './use-case-support.ts';
 
 export const PASSWORD_RESET_TTL_MINUTES_DEFAULT = 30;
@@ -134,11 +134,7 @@ export class ConfirmPasswordResetUseCase {
       // TODAS las sesiones: la cadena vacia no coincide con ningun hash, asi que no se conserva ninguna (no se abre una sesion nueva).
       await r.sessions.revokeOthersByTokenHash(account.id, '', now);
       if (!firstPassword) return [await pendingForPrimaryEmail(this.deps, r, changed, 'PASSWORD_CHANGED', { changedAt: now, scope: 'ALL' })];
-      // Mitigacion residual de T24-04: el aviso de la primera contrasena sale al correo principal Y al correo local si existe y es distinto (sin token ni contrasena).
-      const fields = { username: account.username, createdAt: now, via: 'RESET_LINK' } as const;
-      const primary = await pendingForPrimaryEmail(this.deps, r, changed, 'PASSWORD_CREATED', fields);
-      const local = account.email === null || account.email === undefined || account.email.trim() === '' ? null : account.email.trim().toLowerCase();
-      return [primary, this.deps.email === undefined || local === null || local === primary?.to ? null : { to: local, type: 'PASSWORD_CREATED' as const, fields }];
+      return pendingForFirstPassword(this.deps, r, changed, 'RESET_LINK', now); // mitigacion residual de T24-04: tambien al correo local distinto
     });
     deliverTransactional(this.deps, notice);
   }
