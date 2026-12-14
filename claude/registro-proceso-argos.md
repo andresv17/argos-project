@@ -5629,3 +5629,4 @@
 - 2026-12-14 keymaker: c36a073 fix presentation-architecture y t3014 en 024 (REVIEW)
 - 2026-12-14 oracle: revalidacion corta fcfacba+c36a073 PASS (28 archivos/301 tests, gates OK, allowlist v47 aceptable, ratificacion Neo recomendada no bloqueante) -> claude/veredicto-oracle-revalidacion-fcfacba-c36a073-2026-12-14.md
 - 2026-12-14 keymaker: Bloque I (#177) T4080-T4082 REVIEW; gates etapa 1 OK.
+- 2026-12-14 keymaker: Bloque J (#178) T4090-T4096 REVIEW; gates etapa 1 OK; tablas R-NAV24 solo en log (no se toca specs/**).

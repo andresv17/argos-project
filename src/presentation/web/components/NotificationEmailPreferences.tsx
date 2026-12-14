@@ -51,7 +51,7 @@ export async function saveEmailTopic({ api, confirmed, topic, next }: { readonly
   }
 }
 
-const CARD = 'grid scroll-mt-6 gap-4 rounded-panel border border-white/80 bg-white/70 p-card shadow-sm supports-[backdrop-filter]:backdrop-blur-md sm:p-10';
+const CARD = 'grid scroll-mt-6 lg:scroll-mt-24 gap-4 rounded-panel border border-white/80 bg-white/70 p-card shadow-sm supports-[backdrop-filter]:backdrop-blur-md sm:p-10';
 const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const SWITCH_BASE = `inline-flex min-h-12 min-w-[5.5rem] items-center gap-2 rounded-full border-2 px-1 py-1 text-sm font-bold ${FOCUS_RING}`;
 
@@ -91,7 +91,7 @@ export function NotificationEmailPreferencesView({ preferences, loadFailed, stat
   const blocked = preferences !== null && preferences.emailStatus !== 'VERIFIED';
   return (
     <section id="preferencias-correo" aria-labelledby="preferencias-correo-title" {...(loading ? { 'aria-busy': true } : {})} className={CARD}>
-      <h2 id="preferencias-correo-title" tabIndex={-1} className={`scroll-mt-6 font-display text-2xl tracking-tight text-midnight ${FOCUS_RING}`}>
+      <h2 id="preferencias-correo-title" tabIndex={-1} className={`scroll-mt-6 lg:scroll-mt-24 font-display text-2xl tracking-tight text-midnight ${FOCUS_RING}`}>
         Preferencias de correo
       </h2>
       <p className="max-w-prose text-sm text-slate-700">{EMAIL_PREF_INTRO}</p>

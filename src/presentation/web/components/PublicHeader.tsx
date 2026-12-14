@@ -11,7 +11,10 @@ export function PublicHeader({ width = 'max-w-4xl' }: { readonly width?: 'max-w-
   return (
     <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/80 px-6 py-4 backdrop-blur-md print:hidden">
       <div className={`mx-auto flex w-full ${width} items-center gap-2`}>
-        <div role="img" aria-label={BRAND_NAME} className="h-10 w-28 shrink-0 bg-[url('/brand/tipi-logo-horizontal.svg')] bg-contain bg-left bg-no-repeat" />
+        {/* 024 (T4091, REQ-NAV24-001): el logo es un enlace a `/` sin parámetros y sin `Referer` (páginas con token: enlace de veterinario, ficha del QR, cuidador). Ancla simple: estas vistas se sirven sin Router. */}
+        <a href="/" referrerPolicy="no-referrer" aria-label={BRAND_NAME} className="inline-block shrink-0 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2">
+          <div role="img" aria-label={BRAND_NAME} className="h-10 w-28 bg-[url('/brand/tipi-logo-horizontal.svg')] bg-contain bg-left bg-no-repeat" />
+        </a>
         <BetaBadge />
       </div>
     </header>
