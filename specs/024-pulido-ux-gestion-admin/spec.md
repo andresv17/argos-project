@@ -143,7 +143,7 @@ Neo respondió todas las decisiones pendientes; son **definitivas** y este paque
 - **REQ-UXC24-005**: las 5 secciones guía (Cuidador, Compartir, Propietarios, Registro, QR) usan **un mismo componente** de ayuda con el mismo formato visual.
 - **REQ-UXC24-006**: texto del Modo cuidador (Anexo 1).
 - **REQ-UXC24-007**: texto de Compartir, que menciona explícitamente la **IA de veterinario** con la frase aprobada por Neo (Anexo 2).
-- **REQ-UXC24-008** (D24-05): texto de Propietarios con las acciones críticas que `/keymaker` verifica en T4033 contra `co-ownership.ts` y el spec 021 (Anexo 3).
+- **REQ-UXC24-008** (D24-05): texto de Propietarios con las acciones críticas que `/keymaker` verifica en T4033 contra `co-ownership.ts` y la spec 012 (Anexo 3).
 - **REQ-UXC24-009**: texto de Registro (Anexo 4).
 - **REQ-UXC24-010**: texto de QR que reemplaza al actual, con la lista numerada 1..3 (Anexo 5). Pruebas unitarias de copy actualizadas.
 
@@ -283,12 +283,12 @@ Neo respondió todas las decisiones pendientes; son **definitivas** y este paque
 >
 > Quien abra el enlace también puede usar la IA de veterinario para hacer preguntas sobre la información que compartiste.
 
-**Anexo 3 — Propietarios** (D24-05: lista de acciones críticas a verificar en T4033)
+**Anexo 3 — Propietarios** (D24-05: lista de acciones críticas verificada en T4033)
 > Sabemos que tu mascota puede pertenecer a más de una persona, por eso Tipi te permite agregar hasta 3 propietarios para cada una, para que cada uno pueda gestionarla.
 >
-> Solo ten en cuenta que para cada acción crítica necesitarás la aprobación de todos los demás propietarios. Son acciones críticas: eliminar la mascota, transferirla a otra persona, cambiar quién es el propietario principal, invitar a un nuevo propietario y aceptar a quien reclama la mascota con su microchip.
+> Solo ten en cuenta que para cada acción crítica necesitarás la aprobación de todos. Son acciones críticas: eliminar la mascota, transferirla a otra persona, cambiar quién es el propietario principal, invitar a un nuevo propietario y aceptar a quien reclama la mascota con su microchip.
 
-(T4033, `/keymaker`, 2026-12-14: lista verificada contra `co-ownership.ts`, `owner-request-use-cases.ts` y la spec 012; detalle en `research.md` R-UXC24. La primera frase es literal de Neo; la segunda concreta la marca «verificar en T4033».)
+(T4033, `/keymaker`, 2026-12-14: lista verificada contra `co-ownership.ts`, `owner-request-use-cases.ts` y la spec 012; detalle en `research.md` R-UXC24. La primera frase, con «la aprobación de todos», es literal de Neo (restituida por /architect tras la MEDIA-1 del acta de Oracle); la segunda frase, con la lista de cinco acciones, es la concreción delegada a T4033; «todos» significa todos los demás propietarios activos distintos del solicitante.)
 
 **Anexo 4 — Registro**
 > Lleva aquí el control de los datos de tu mascota.
