@@ -262,3 +262,7 @@
 - H1=(a) aviso GOOGLE_UNLINKED único best-effort post-commit sin reintento/outbox; H3=(a) solo correo local. Firmas account-credentials-0.1.1 y error-catalog-0.2.2 APPROVED.
 - spec.md (EDGE-024-032, REQ-CRD24-004, línea 80, EDGE-024-031) y tasks.md (T3974, T3975, T3977, T3978, T3981, nota de bloque) alineados; T3978 declara fallo de auditoría, no «fallo de resolución».
 - Gates: ruby yaml/json OK; verify-traceability --feature 024 CUMPLE. Sin [x] marcados.
+
+## 2026-12-14 — Reverso del carné (D24-17, orden de Neo iter 45)
+- spec.md: D24-17, REQ-CAR24-003..005, INV-024-010 (enmienda de REQ-CAR23-003/INV-023-005 solo para el PNG). research.md: R-CAR24-DATOS (mapa de origen, contratos, riesgo).
+- Sin enmienda de contratos APPROVED (basta DTO interno); sin DRAFT; dirección y condición no existen (decisión D24-17-a de Neo); DEUDA-LEGAL-PRIVACIDAD-024 extendida (anotación en entorno-y-lecciones a cargo de morpheus).
