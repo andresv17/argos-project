@@ -28,12 +28,13 @@ const SIN_PROTOTIPO: Readonly<Record<string, readonly string[]>> = {
     'Aviso a administradores de solicitudes pendientes',
     'Tiempo mínimo entre avisos a administradores',
     'Destinatarios por envío de Novedades',
-    'Días de vigencia de la invitación por correo',
+    // 024 (T4010, Bloque F): las 6 claves de invitaciones y verificación pasan a ser editables y sus rótulos vigentes son los de `EMAIL_FIELD`.
+    'Vigencia del enlace de invitación por correo',
     'Invitaciones por correo activas por persona',
-    'Envíos de invitaciones por IP y hora',
-    'Envío de invitaciones por correo en pausa',
-    'Exigir verificar el correo de los registros nuevos',
-    'Horas de vigencia del enlace de verificación',
+    'Invitaciones por correo por IP',
+    'Pausa de invitaciones por correo',
+    'Exigir verificar el correo al registrarse',
+    'Vigencia del enlace de verificación de correo',
   ],
 };
 const PENDIENTES: Readonly<Record<string, readonly string[]>> = {};

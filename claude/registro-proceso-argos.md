@@ -5614,3 +5614,5 @@
 - 2026-12-14 /oracle: veredicto Bloque G parcial (T4030-T4033) PASS CON CONDICIONES; 1 MEDIA (Anexo 3 spec.md requiere confirmacion /architect), 3 BAJA, 1 INFO. Gates: tsc 0, vitest 12 archivos/97 tests OK, oraculos debiles 0, trazabilidad CUMPLE. Acta: claude/veredicto-oracle-bloqueG-parcial-024-2026-12-14.md
 2026-12-14 [architect] 024 delta DRAFT google-callback-failure-0.1.0 (400 negociado por Accept, firma Neo pendiente) + README contratos; spec Anexo 5 «tú recibirás»; ayudas PARAMETER_HELP propuestas en claude/ayudas-parameter-help-024.md
 2026-12-14 [keymaker] 024 Bloque G parte 3: HelpCard + Anexos 1..5 (T4035/T4036/T4037) y PARAMETER_HELP 18 textos (T4014); REVIEW sin [x]; t3618 rojo preexistente
+- 2026-12-14 /oracle: acta Bloque G completo (cd2be7e, T4014/T4035-T4037) PASS CON CONDICIONES: tsc 0, vitest 125/126 (t3618 rojo preexistente desde 9192017, MEDIA-1), oracles 0 débiles, trazabilidad CUMPLE; ver claude/veredicto-oracle-bloqueG-completo-024-2026-12-14.md
+- 2026-12-14 keymaker: MEDIA-1 t3618 rotulos de correo alineados con EMAIL_FIELD; gates verdes (commit local)

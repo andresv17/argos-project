@@ -298,3 +298,7 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - T4037: t4037-ayuda-unica-024.spec.ts (textos contra el Anexo leido de disco). Pruebas viejas ajustadas: t2361, t2442, t2463, t2465, t2751, t4011.
 - T4014: PARAMETER_HELP reemplazada por los 18 textos de claude/ayudas-parameter-help-024.md. Verificado en codigo: (1) album: el tope solo se lee al subir y en el contador, nada borra fotos (media-use-cases.ts:51,153,233); (2) ausencia: «continuos» (absence-trigger.ts:9,73); (3) envio: readEmailSendingMode lee la fila en cada envio (transactional-email.ts:27). Las tres frases se conservan.
 - Gates etapa 1: tsc 0; vitest --changed 104/105 archivos, 1324/1325 tests (rojo preexistente t3618, falla tambien en HEAD); oracles 0 debiles; traceability CUMPLE.
+
+## 2026-12-14 MEDIA-1 t3618
+- Spec t3618 :112 actualizado: 5 rotulos de invitaciones/verificacion alineados con EMAIL_FIELD (9192017). Orden y toEqual estricto intactos; src sin cambios.
+- Gates: tsc 0, t3618 9/9, verify-oracles CUMPLE (1294, 0 debiles), traceability 024 CUMPLE.
