@@ -162,6 +162,12 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
     return reply.header('cache-control', 'no-store').status(204).send();
   });
 
+  // 024 (T3975; `unlinkGoogle`): desvincula Google con la contrasena actual. El 429 por intentos fallidos lo decide el contador por usuario del caso de uso (compartido con changePassword y deleteAccount) ANTES del hash. 204 sin cache.
+  app.delete('/api/account/google', { onRequest: requireSession(useCases.authenticate), bodyLimit: 1024 }, async (request, reply) => {
+    await useCases.unlinkGoogle.execute(request.userId, sessionTokenOf(request), jsonBody(request.body));
+    return reply.header('cache-control', 'no-store').status(204).send();
+  });
+
   // 009 (T1130; `deleteAccountWithGoogleReauth`): elimina la cuenta con la prueba de titularidad de ESTA sesión. 204 con la cookie de sesión expirada.
   app.post('/api/account/deletion/google', { onRequest: requireSession(useCases.authenticate) }, async (request, reply) => {
     limiter.consume('deleteAccount', request.userId);

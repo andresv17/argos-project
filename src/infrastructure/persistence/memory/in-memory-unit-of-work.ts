@@ -1053,6 +1053,11 @@ function authIdentityRepository(state: MemoryState): AuthIdentityRepositoryPort 
       all().push(copy(identity));
       return true;
     },
+    async deleteByUserAndProvider(userId, provider) {
+      const before = all().length;
+      state.authIdentities = all().filter((i) => !(i.userId === userId && i.provider === provider));
+      return before - state.authIdentities.length;
+    },
   };
 }
 

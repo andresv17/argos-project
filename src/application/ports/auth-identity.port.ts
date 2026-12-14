@@ -30,6 +30,8 @@ export interface AuthIdentityRepositoryPort {
    * Falla si el usuario no existe (clave foránea).
    */
   insertIfAbsent(identity: AuthIdentityRecord): Promise<boolean>;
+  /** 024 (T3975, REQ-CRD24-003): quita la(s) identidad(es) del proveedor de ESTE usuario y devuelve cuantas filas borro (0 = no habia ninguna). Se revierte con la transaccion. */
+  deleteByUserAndProvider(userId: string, provider: AuthProvider): Promise<number>;
 }
 
 /** AUTHORIZATION: `state`, `nonce` y verificador PKCE esperan el retorno de Google. USERNAME: identidad verificada por Google que espera la elección de `username` (solo LOGIN). */

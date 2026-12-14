@@ -51,6 +51,10 @@ export function authIdentityRepository(client: PoolClientLike): AuthIdentityRepo
       );
       return result.rowCount === 1;
     },
+    async deleteByUserAndProvider(userId, provider) {
+      const result = await client.query('DELETE FROM auth_identities WHERE user_id = $1 AND provider = $2', [userId, provider]);
+      return result.rowCount ?? 0;
+    },
   };
 }
 

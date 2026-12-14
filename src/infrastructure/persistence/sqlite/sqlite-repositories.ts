@@ -1355,6 +1355,7 @@ function authIdentityRepository(db: SqliteDatabase): AuthIdentityRepositoryPort 
   const bySubject = db.prepare<[string, string], AuthIdentityRow>(`SELECT ${columns} FROM auth_identities WHERE provider = ? AND provider_subject = ?`);
   const byUser = db.prepare<[string], AuthIdentityRow>(`SELECT ${columns} FROM auth_identities WHERE user_id = ? ORDER BY created_at, provider, provider_subject`);
   const insert = db.prepare(`INSERT INTO auth_identities (${columns}) VALUES (?, ?, ?, ?, ?) ON CONFLICT (provider, provider_subject) DO NOTHING`);
+  const removeByUser = db.prepare('DELETE FROM auth_identities WHERE user_id = ? AND provider = ?'); // 024 (T3975)
   const toIdentity = (row: AuthIdentityRow): AuthIdentityRecord => ({ provider: row.provider, providerSubject: row.provider_subject, userId: row.user_id, createdAt: row.created_at, ...(row.email === null ? {} : { email: row.email }) });
   return {
     async findByEmail(normalizedEmail) {
@@ -1370,6 +1371,9 @@ function authIdentityRepository(db: SqliteDatabase): AuthIdentityRepositoryPort 
     },
     async insertIfAbsent(identity) {
       return insert.run(identity.provider, identity.providerSubject, identity.userId, identity.createdAt, identity.email ?? null).changes === 1;
+    },
+    async deleteByUserAndProvider(userId, provider) {
+      return removeByUser.run(userId, provider).changes;
     },
   };
 }
