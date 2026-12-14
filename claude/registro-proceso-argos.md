@@ -5590,3 +5590,4 @@
 2026-12-14 architect: 024 [ENMIENDA-H1-R3-024] H-1=A en EDGE-024-026, T3942/T3943 renombre, T3944 se firma en 024; sin [x]
 - 2026-12-14 [oracle] T3939 Bloque B 024 HEAD 0119781: PASS, 0 CRIT/ALTA/MEDIA/BAJA. Acta claude/veredicto-oracle-bloqueB-024-2026-12-14.md
 - 2026-12-14 [keymaker] 024 Bloque C implementado (T3952..T3956, T3962, T3963; commits 2ed100d..7b2c78a); pendiente /trinity /rama /oracle; T3950 sin aprobar.
+2026-12-14 architect: 024 [ENMIENDA-BLOQUE-C-024] D24-09=B sin tabla alineado en data-model/tasks(T3950,T3952,T3960,T4171,T4172)/spec EDGE-024-038; sin [x]

@@ -248,3 +248,7 @@
 - spec EDGE-024-026: quitado «H-1 pendiente»; regla H-1 = A (delegado SUPER pasa a DISABLED y se borran sesiones admin en la misma transacción; raíz intacta; última SUPER_ADMIN protegida); guarda por identidad.
 - tasks T3942: guarda por identidad + H-1 = A, cita t3942-guarda-identidad-baja-admin-024.api.spec.ts. T3943: prueba de dos hogares citada en ese archivo. T3944: se firma en 024 (implementada en 9dd5d73), sin [x].
 - Sin APPROVED ni [x]. Sin tocar src/tests/legal.
+
+## 2026-12-14 — [ENMIENDA-BLOQUE-C-024] D24-09 = B sin tabla (Architect)
+- data-model: retirada registration_tickets (tabla, migracion, purga); cookie firmada v1.<userId>.<exp>.<HMAC> + regla de sesion; registration_summary_state se conserva (no existe en src), pasa a 0081/0085.
+- tasks T3950 (pendiente aprobacion visual de Neo), T3952, T3960, T4171, T4172; spec EDGE-024-038 (riesgo aceptado purga de sesiones). Clave HKDF interina desde auditHmacSecret. Sin [x] ni APPROVED. verify-traceability 024: CUMPLE.

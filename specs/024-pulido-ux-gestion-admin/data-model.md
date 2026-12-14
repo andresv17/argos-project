@@ -7,11 +7,11 @@ Migraciones **aditivas** por motor; sin cambios destructivos. Todo propuesto (`D
 | `admin_quota_reset_log` | B (#179) | siempre | `0078` | `0082` | **[RAMA]** (anonimizado en la baja) |
 | `users.last_active_at` | B (#179), M | siempre | `0079` | `0083` | **[RAMA]** |
 | `usage_daily_counters` | M (#181) | siempre | `0080` | `0084` | **[RAMA]** (agregados) |
-| `registration_tickets` | C (#193) | D24-09 = B (decidida) | `0081` | `0085` | **[RAMA] [TRINITY]** |
-| `registration_summary_state` | F (#188) | D24-12 = A (decidida) | `0082` | `0086` | — |
+| ~~`registration_tickets`~~ | C (#193) | D24-09 = B, **variante sin tabla** (retirada) [ENMIENDA-BLOQUE-C-024] | sin tabla | sin tabla | **[TRINITY]** (cookie firmada) |
+| `registration_summary_state` | F (#188) | D24-12 = A (decidida); no existe aún en `src` (Bloque F sin implementar), se conserva | `0081` | `0085` | — |
 | Clave de catálogo `email.cost_micro_usd_per_email` | N (#182) | D24-07 | sin tabla | sin tabla | — |
 
-Sin tablas ni migraciones para: Bloques A, D, E, G, H, I, J, K, L, N (salvo la clave) ni para la consolidación de secretos (O), que no cambia el esquema. **Retirados por decisión de Neo**: `email_blocklist` (D24-04 = A, no se bloquea el correo) y el estado `PENDING_EMAIL` (D24-08 = A). Los números `0081`/`0085` y `0082`/`0086` se reasignaron a las tablas que quedan.
+Sin tablas ni migraciones para: Bloques A, D, E, G, H, I, J, K, L, N (salvo la clave) ni para la consolidación de secretos (O), que no cambia el esquema. **Retirados por decisión de Neo**: `email_blocklist` (D24-04 = A, no se bloquea el correo) y el estado `PENDING_EMAIL` (D24-08 = A). Los números `0081`/`0085` pasan a `registration_summary_state` [ENMIENDA-BLOQUE-C-024] al retirarse `registration_tickets`; no hay migración ni purga del ticket de registro.
 
 ## `admin_quota_reset_log` (B, REQ-USR24-003, D24-02)
 Una fila por reinicio de cuota **exitoso**, escrita en la misma unidad de trabajo que `resetUserQuota`.
@@ -31,9 +31,12 @@ Una fila por reinicio de cuota **exitoso**, escrita en la misma unidad de trabaj
 - Métricas (D24-06): `LOGINS`, `EMAILS_TRANSACTIONAL`, `EMAILS_NOTIFICATION`, `EMAILS_LIST`, `SCENES_GENERATED`, `ASSISTANT_QUERIES_OWNER`, `ASSISTANT_QUERIES_VET`, `LINKS_VET`, `LINKS_CARE`, `LINKS_QR`, `PETS_CREATED`, `HOUSEHOLDS_CREATED`, `CARE_ACTIONS`, `ACTIVE_USERS_DAILY`, `ACTIVE_USERS_MONTHLY`.
 - Los escaneos de QR (`QR_SCANS`) quedan fuera del MVP (backlog, decisión de Neo). Visible para `SUPER_ADMIN` y `OPERATOR`. Retención 24 meses, purga con el barrido. Incremento por `UPSERT`. Paridad PG/SQLite.
 
-## `registration_tickets` (C, #193, D24-09 = B decidida)
-- `ticket_hash` (SHA-256 del identificador de 256 bits; **nunca** el identificador), `user_id` (FK a la solicitud), `created_at`, `expires_at` (14 días), `consumed_at` NULL. `consumed_at` se marca al **iniciar sesión con éxito** (el `GET` de estado no consume: es idempotente) y se purga al vencer (Trinity T24-07).
-- La cookie lleva solo el identificador aleatorio, `HttpOnly; Secure; SameSite=Strict; Path=/api/auth/registration-status`; se borra con `Set-Cookie` de `Max-Age=0` en la respuesta de inicio de sesión que consume el ticket y en el 404, que es idéntico byte a byte para ausente, inválido, vencido o consumido. El ticket nunca se emite en el 409 `EMAIL-IN-USE`.
+## Ticket de registro — cookie firmada, sin tabla (C, #193, D24-09 = B, variante sin tabla) [ENMIENDA-BLOQUE-C-024]
+Sin tabla, sin migración, sin `consumed_at`, sin hash almacenado, sin purga (nada que purgar en base de datos). Implementado por `/keymaker` en `src/infrastructure/http/registration-ticket.ts`.
+- **Cookie** `argos_reg_ticket`: `HttpOnly; Secure; SameSite=Strict; Path=/api/auth/registration-status`, vigencia 14 días. Valor `v1.<userId>.<exp>.<HMAC>` (`exp` en segundos; HMAC-SHA256 base64url). Se emite en el 201 del registro (nunca en el 409 `EMAIL-IN-USE`) y se borra con `Set-Cookie` de `Max-Age=0` en el inicio de sesión con éxito y en el 404.
+- **Estado**: se lee de `users` (`PENDING`/`APPROVED`/`REJECTED`) y de `sessions` (`findLastActivityOfUser`). **Regla de sesión**: si el usuario tiene una sesión con actividad >= instante de emisión (`exp` - 14 días), el estado responde 404 (el ticket quedó consumido de hecho por el inicio de sesión). El 404 es idéntico byte a byte para ausente, inválido, vencido o consumido; el `GET` es idempotente.
+- **Clave de firma (INTERINA)**: HKDF-SHA256 (salt `argos-registration-ticket`, `info = argos|v1|registration-ticket`, 32 bytes) desde `deps.auditHmacSecret` (`ARGOS_AUDIT_HMAC_SECRET`). Provisional hasta el maestro del Bloque O: cuando exista `argos-master-key` se migra a `deriveSecret(master, 'registration-ticket', 1)` con doble verificación gradual (tarea en T4171/T4172/T4173). Sin secreto nuevo.
+- **Riesgo aceptado (límite de la regla de sesión)**: si la purga de sesiones borra la sesión del usuario aprobado antes de que venza la cookie (hasta 14 días), el ticket volvería a validar y mostraría «aprobada» una vez más; solo revela el estado de la propia solicitud al portador de la cookie (sin sesión ni datos), y se borra en el siguiente 404 o inicio de sesión. Aceptado por D24-09 = B; ver EDGE-024-038.
 
 ## `registration_summary_state` (F, D24-12 = A)
 - Una fila: `next_due_at` (UTC, NULL si no hay solicitudes pendientes de aviso), `pending_count`. El barrido existente la revisa al vencer `min_interval_minutes` y reserva el envío por clave (`REGISTRATION_SUMMARY:<next_due_at>`) en `notification_email_dispatch`.
