@@ -38,6 +38,7 @@ import { orderPetsForSummary } from '../../../domain/summary/clinical-summary.ts
 import { isStoredPetProfile, type LifeStatus, type PetProfile } from '../../../domain/pet/pet-invariants.ts';
 import { sqliteSceneEmailQuotaRepository } from './sqlite-scene-email-quota.ts';
 import { sqliteUserExistenceTraceRepository } from './sqlite-user-existence-trace.ts';
+import { sqliteRegistrationSummaryStateRepository } from './sqlite-registration-summary-024.ts';
 import { sqliteAdminQuotaResetLogRepository, sqliteUserActivityRepository } from './sqlite-admin-users-024.ts';
 import { sqliteAiAssistantTurnRepository, sqliteAiConsentRepository, sqliteAiUsageRepository } from './sqlite-ai-repositories.ts';
 import { sqliteSuggestionGroupRepository, sqliteSuggestionOperatorRepository, sqliteSuggestionRepository } from './sqlite-suggestion-repositories.ts';
@@ -1491,6 +1492,7 @@ export function createSqliteRepositories(db: SqliteDatabase): RepositorySet {
     aiAssistantTurns: sqliteAiAssistantTurnRepository(db),
     userExistenceTrace: sqliteUserExistenceTraceRepository(db),
     adminQuotaResetLog: sqliteAdminQuotaResetLogRepository(db),
+    registrationSummaryState: sqliteRegistrationSummaryStateRepository(db),
     userActivity: sqliteUserActivityRepository(db),
     suggestionGroups: sqliteSuggestionGroupRepository(db),
     suggestions: sqliteSuggestionRepository(db),

@@ -17,6 +17,7 @@ import { memoryEmailSubscriptionRepository, memoryEmailSuppressionRepository, ty
 import { memoryEmailInvitationRepository, type EmailInvitationMemoryState } from './in-memory-email-invitation-repository.ts';
 import { memorySuggestionGroupRepository, memorySuggestionOperatorRepository, memorySuggestionRepository, type SuggestionMemoryState } from './in-memory-suggestion-repositories.ts';
 import { memoryUserExistenceTraceRepository, type TraceMemoryState } from './in-memory-user-existence-trace.ts';
+import { memoryRegistrationSummaryStateRepository } from './in-memory-registration-summary-024.ts';
 import { memoryAdminQuotaResetLogRepository, memoryUserActivityRepository } from './in-memory-admin-users-024.ts';
 import type { QuotaResetLogRow } from '../../../application/ports/admin-quota-reset-log.port.ts';
 import { memoryAiAssistantTurnRepository, memoryAiConsentRepository, memoryAiUsageRepository, type AiMemoryState } from './in-memory-ai-repositories.ts';
@@ -165,6 +166,8 @@ export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryStat
   /** 024 Bloque B (#179): historial de reinicios de cuota y `users.last_active_at` por cuenta; opcionales: ausentes = vacios. */
   adminQuotaResetLog?: QuotaResetLogRow[];
   userLastActive?: Record<string, string>;
+  /** 024 Bloque F (T4015): `registration_summary_state` (una fila); ausente = sin resumen retenido. */
+  registrationSummary?: { nextDueAt: string | null; pendingCount: number };
   /** `platform_parameters` (T1264): clave -> fila; opcional, ausente = vacia. */
   platformParameters?: Record<string, { value: string; description: string; updatedAt: string }>;
   /** Escena del hogar (feature 006): `scenes`, `sceneAttempts`, `sceneConsents` y `sceneQuotaCarry` (opcionales; ausentes = vacías). */
@@ -1623,6 +1626,7 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     sceneEmailQuota: memorySceneEmailQuotaRepository(state),
     userExistenceTrace: memoryUserExistenceTraceRepository(state),
     adminQuotaResetLog: memoryAdminQuotaResetLogRepository(state),
+    registrationSummaryState: memoryRegistrationSummaryStateRepository(state),
     userActivity: memoryUserActivityRepository(state),
     aiUsage: memoryAiUsageRepository(state),
     aiConsents: memoryAiConsentRepository(state),

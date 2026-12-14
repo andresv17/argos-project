@@ -273,3 +273,10 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - T4012: cuenta atrás de «Verificar correo» (<=60 s) contra instante absoluto, tick 1 s por `browserRenewal.scheduler`, limpieza al desmontar, botón deshabilitado hasta cero, anuncio sr-only solo al empezar/terminar; espera larga (IP, >60 s) sin cuenta atrás.
 - T4014: `PARAMETER_HELP` (18 claves) pintada bajo el título (ParameterHelp); pendiente revisión de lenguaje por /neb.
 - Pruebas: t4011 (6), t4013 (6), t3836 ajustada (8), t3772/t3715/t3618 verdes.
+
+## 2026-12-14 024 Bloque F (#188) parte 2: T4015/T4016 resumen de solicitudes (D24-12 = A)
+- Migraciones aditivas SQLite 0085 / PG 0081 `registration_summary_state` (una fila: next_due_at, pending_count; sin datos de solicitantes). Puerto `registration-summary-state.port.ts` (hold/find/claim) + repos sqlite/postgres/memoria; `RepositorySet.registrationSummaryState` (65 claves).
+- Lógica en admin-pending-notice.ts: solicitud dentro del intervalo => `hold(dueAt)` (el primer vencimiento gana); `runRegistrationSummary` (último paso de `runNotificationSweep`) reserva con `claim(dueAt)` (UPDATE condicional atómico = reserva por clave `REGISTRATION_SUMMARY:<next_due_at>`) y envía UN aviso con el conteo real de pendientes. Un aviso inmediato posterior cubre/limpia lo retenido.
+- DESVIACION declarada para /architect: la reserva usa escritura condicional sobre la propia fila de estado y NO `notification_email_dispatch` (esa tabla es por usuario con FK; los destinatarios del aviso son correos de ARGOS_ADMIN_EMAILS, sin user id). Mismo efecto (at-most-once entre instancias).
+- Pines actualizados: schema-parity, sqlite-repositories (0085, 82 tablas), postgres-pool (81), t831 (82), postgres-repositories-part3 (65 claves). NO probado contra PG real.
+- Pruebas: t4016 (5), t3745 (10), t2312/t3767/notification-sweep-budget verdes.

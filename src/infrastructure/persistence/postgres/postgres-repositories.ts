@@ -75,6 +75,7 @@ import { postgresEmergencyCardRepository, postgresEmergencyConsentRepository } f
 import { postgresCoOwnerRepository, postgresCoOwnerUnresolvedRepository, postgresOwnerRequestRepository, postgresOwnershipOps } from './postgres-ownership-repositories.ts';
 import { postgresSceneEmailQuotaRepository } from './postgres-scene-email-quota.ts';
 import { postgresUserExistenceTraceRepository } from './postgres-user-existence-trace.ts';
+import { postgresRegistrationSummaryStateRepository } from './postgres-registration-summary-024.ts';
 import { postgresAdminQuotaResetLogRepository, postgresUserActivityRepository } from './postgres-admin-users-024.ts';
 import { postgresAiAssistantTurnRepository, postgresAiConsentRepository, postgresAiUsageRepository } from './postgres-ai-repositories.ts';
 import { postgresSuggestionGroupRepository, postgresSuggestionOperatorRepository, postgresSuggestionRepository } from './postgres-suggestion-repositories.ts';
@@ -996,6 +997,7 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     aiAssistantTurns: postgresAiAssistantTurnRepository(client),
     userExistenceTrace: postgresUserExistenceTraceRepository(client),
     adminQuotaResetLog: postgresAdminQuotaResetLogRepository(client),
+    registrationSummaryState: postgresRegistrationSummaryStateRepository(client),
     userActivity: postgresUserActivityRepository(client),
     suggestionGroups: postgresSuggestionGroupRepository(client),
     suggestions: postgresSuggestionRepository(client),
