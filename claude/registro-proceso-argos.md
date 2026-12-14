@@ -5575,3 +5575,4 @@
 - 2026-12-14 [architect] Enmiendas no decisivas [ENMIENDA-024-A] al paquete 024 (12 puntos de mifune/lock/rama/trinity) en el worktree; DRAFT, sin [x], sin APPROVED, sin push. Ver claude/log-architect.md
 - 2026-12-14 [architect] Paquete 024 cerrado con las decisiones de Neo (D24-01..16 + EDGE): HKDF dentro de 024 (T4170..T4177), sin blocklist ni PENDING_EMAIL, issues #192..#195, 156 tareas (2 retiradas); DRAFT, sin [x]/APPROVED/push. Ver claude/log-architect.md
 - 2026-12-14 [architect] [ENMIENDA-MOUSE-024] 024: T3917, T3962, T3963 añadidas; T3957/T3958 retiradas; 157 tareas; pendiente re-ejecutar mouse. Ver claude/log-architect.md
+- 2026-12-14 [keymaker] 024 T3901 + Bloque A (T3912/T3913/T3916/T3917) hechos en rama 024; 5 IDs huérfanos spec->tasks y discrepancia EDGE-024-021 vs 012 a /architect (ver log-keymaker).

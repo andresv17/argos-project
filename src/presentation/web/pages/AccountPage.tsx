@@ -14,7 +14,7 @@
  *
  * Notificaciones (016, Bloque E, #96, T2254): sección entre «Teléfono» y «Vincular Google» (ancla `#notificaciones`); la lógica vive en `components/NotificationPreferences.tsx`.
  *
- * @implements REQ-PRF17-001, REQ-PRF17-004, REQ-PRF17-005, REQ-PRF17-006, EDGE-017-030, SC-017-031, REQ-PRF17-002, REQ-PRF17-003, REQ-TAB17-001, REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, REQ-NAV13-002, REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH, REQ-CLI20-005, REQ-MED20-002
+ * @implements REQ-CTA24-001, REQ-CTA24-002, REQ-CTA24-003, EDGE-024-019, INV-024-001, REQ-PRF17-001, REQ-PRF17-004, REQ-PRF17-005, REQ-PRF17-006, EDGE-017-030, SC-017-031, REQ-PRF17-002, REQ-PRF17-003, REQ-TAB17-001, REQ-PRE16-001, REQ-PRE16-002, REQ-PRE16-004, REQ-NAV13-002, REQ-PRF11-001, REQ-PRF11-002, INV-PRF11-001, REQ-DEL9-001, REQ-DEL9-002, INV-DEL9-001, EDGE-009-049, REQ-VIN8-001, REQ-VIN8-002, NFR-008-002, REQ-UI2-004, REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-AUTH2-001, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-ACCOUNT-CONFIRMATION-MISMATCH, REQ-CLI20-005, REQ-MED20-002
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -39,6 +39,7 @@ import { GOOGLE_LINK_FIELD, googleLinkFeedback, startGoogleLink } from '../googl
 import { useSession } from '../session.tsx';
 import { EMAIL_FORMAT_MESSAGE, EMAIL_HINT, EMAIL_LABEL, isEmailShaped } from '../birth-date.ts';
 import { readSelfEmails, resolvePrimaryEmail, setPrimaryEmail, type PrimaryEmailSource } from '../self-emails.ts';
+import { backupExpiresAt, deletionReadiness, type DeletionReadiness } from '../account-deletion-readiness.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import { nextFocusIndex, type Schemas } from '../view-model.ts';
@@ -276,31 +277,24 @@ function PasswordSection(): JSX.Element {
   );
 }
 
-function DangerZone(): JSX.Element {
-  const { api, dropSession } = useSession();
-  const navigate = useNavigate();
-  // El token efímero de la exportación vive solo en memoria: nunca en localStorage ni en la URL (REQ-ACC-002).
-  const [token, setToken] = useState<string | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
-  const form = useContractForm({
-    schema: 'DeleteAccountInput',
-    initial: { confirmationPhrase: '', password: '' },
-    send: async (body) => {
-      await unwrap(api.POST('/account/deletion', { params: CSRF_PARAMS, body: { ...body, ...(token === null ? {} : { backupConfirmationToken: token }) } as Schemas['DeleteAccountInput'] }));
-      dropSession();
-      navigate('/login', { replace: true });
-    },
-  });
-  const download = async (): Promise<void> => {
-    setExportError(null);
-    try {
-      const exported = await requestBackupExport(api);
-      downloadBlob(exported.blob, exported.fileName);
-      setToken(exported.token);
-    } catch (e) {
-      setExportError(problemMessage(e instanceof ApiProblem ? e.problem : catalogProblem('ERR-INTERNAL-UNEXPECTED')));
-    }
-  };
+export interface DeleteAccountViewProps {
+  readonly values: Readonly<Record<string, string>>;
+  readonly errors: FieldErrors;
+  readonly message: string | null;
+  readonly busy: boolean;
+  /** Descarga del respaldo en curso (se libera siempre en el bloque de cierre, EDGE-024-019). */
+  readonly downloading: boolean;
+  readonly backupReady: boolean;
+  readonly exportError: string | null;
+  readonly readiness: DeletionReadiness;
+  readonly onChange: (name: string, value: string) => void;
+  readonly onDownload: () => void;
+  readonly onSubmit: (event: FormEvent) => void;
+}
+
+/** Vista pura de la zona de peligro con contraseña (024, T3912): el botón dice qué requisito falta y el error de descarga se anuncia. @implements REQ-CTA24-001, REQ-CTA24-002, EDGE-024-019 */
+export function DeleteAccountView(props: DeleteAccountViewProps): JSX.Element {
+  const { values, errors, message, busy, downloading, backupReady, exportError, readiness, onChange, onDownload, onSubmit } = props;
   return (
     <section aria-labelledby="danger-title" className={DANGER}>
       <DangerHeading>
@@ -312,29 +306,90 @@ function DangerZone(): JSX.Element {
       <div className="grid gap-2">
         <p className="text-sm font-semibold">Paso 1: descarga tu respaldo</p>
         <div>
-          <Button variant="secondary" onClick={() => void download()}>
-            Descargar respaldo
+          <Button variant="secondary" onClick={onDownload} disabled={downloading}>
+            {downloading ? 'Descargando…' : 'Descargar respaldo'}
           </Button>
         </div>
         <FormError message={exportError} />
-        {token === null ? null : (
-          <StatusBubble variant="success">Respaldo descargado. Ya puedes confirmar la eliminación.</StatusBubble>
-        )}
+        {backupReady ? <StatusBubble variant="success">Respaldo descargado. Ya puedes confirmar la eliminación (el permiso dura 10 minutos).</StatusBubble> : null}
       </div>
-      <form noValidate aria-label="Eliminar cuenta" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-3">
+      <form noValidate aria-label="Eliminar cuenta" onSubmit={onSubmit} className="grid gap-3">
         <p className="text-sm font-semibold">Paso 2: confirma</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField id="deletion-confirmationPhrase" label="Escribe ELIMINAR MI CUENTA" name="confirmationPhrase" required value={form.values.confirmationPhrase ?? ''} onChange={form.onChange} errors={form.errors} />
-          <PasswordField id="deletion-password" label="Contraseña actual" name="password" autoComplete="current-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
+          <TextField id="deletion-confirmationPhrase" label="Escribe ELIMINAR MI CUENTA" name="confirmationPhrase" required value={values.confirmationPhrase ?? ''} onChange={onChange} errors={errors} />
+          <PasswordField id="deletion-password" label="Contraseña actual" name="password" autoComplete="current-password" required value={values.password ?? ''} onChange={onChange} errors={errors} />
         </div>
-        <FormError errors={form.errors} message={form.message} />
+        <FormError errors={errors} message={message} />
+        <p id="deletion-submit-help" data-deletion-hint role="status" aria-live="polite" className="max-w-prose text-sm">
+          {readiness.hint}
+        </p>
         <div>
-          <Button type="submit" variant="danger" disabled={form.busy || token === null}>
+          <Button type="submit" variant="danger" disabled={busy || !readiness.ready} describedBy="deletion-submit-help">
             Eliminar mi cuenta
           </Button>
         </div>
       </form>
     </section>
+  );
+}
+
+function DangerZone(): JSX.Element {
+  const { api, dropSession } = useSession();
+  const navigate = useNavigate();
+  // El token efímero de la exportación vive solo en memoria: nunca en localStorage ni en la URL (REQ-ACC-002).
+  const [token, setToken] = useState<string | null>(null);
+  const [issuedAt, setIssuedAt] = useState<number | null>(null);
+  const [now, setNow] = useState<number>(() => Date.now());
+  const [downloading, setDownloading] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const form = useContractForm({
+    schema: 'DeleteAccountInput',
+    initial: { confirmationPhrase: '', password: '' },
+    send: async (body) => {
+      await unwrap(api.POST('/account/deletion', { params: CSRF_PARAMS, body: { ...body, ...(token === null ? {} : { backupConfirmationToken: token }) } as Schemas['DeleteAccountInput'] }));
+      dropSession();
+      navigate('/login', { replace: true });
+    },
+  });
+  // 024 (T3912): al vencer el permiso de 10 minutos se descarta el token y se avisa; el servidor sigue siendo quien decide (INV-024-001).
+  useEffect(() => {
+    const expiresAt = backupExpiresAt(issuedAt);
+    if (expiresAt === null) return undefined;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, expiresAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [issuedAt]);
+  const readiness = deletionReadiness({ phrase: form.values.confirmationPhrase ?? '', password: form.values.password ?? '', backupIssuedAtMs: token === null ? null : issuedAt, now });
+  const expired = readiness.missing.includes('backup-expired');
+  const download = async (): Promise<void> => {
+    setExportError(null);
+    setDownloading(true);
+    try {
+      const exported = await requestBackupExport(api);
+      downloadBlob(exported.blob, exported.fileName);
+      const issued = Date.now();
+      setToken(exported.token);
+      setIssuedAt(issued);
+      setNow(issued);
+    } catch (e) {
+      setExportError(problemMessage(e instanceof ApiProblem ? e.problem : catalogProblem('ERR-INTERNAL-UNEXPECTED')));
+    } finally {
+      setDownloading(false);
+    }
+  };
+  return (
+    <DeleteAccountView
+      values={form.values}
+      errors={form.errors}
+      message={form.message}
+      busy={form.busy}
+      downloading={downloading}
+      backupReady={token !== null && !expired}
+      exportError={exportError}
+      readiness={readiness}
+      onChange={form.onChange}
+      onDownload={() => void download()}
+      onSubmit={(e) => void form.onSubmit(e)}
+    />
   );
 }
 
