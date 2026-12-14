@@ -40,7 +40,7 @@ import { ChangePasswordUseCase, ChangeTemporaryPasswordUseCase, DeleteAccountUse
 import { DeleteAccountWithGoogleUseCase, StartAccountDeletionReauthUseCase } from '../../../application/use-cases/account-google-deletion-use-cases.ts';
 import { DeleteAvatarUseCase, GetAvatarUseCase, PatchAvatarFocusUseCase, PutAvatarUseCase } from '../../../application/use-cases/avatar-use-cases.ts';
 import { AssignPetsToHouseholdUseCase, AssignPetToHouseholdUseCase, ListPetAssignmentsUseCase, UnassignPetFromHouseholdUseCase } from '../../../application/use-cases/assignment-use-cases.ts';
-import { AuthenticateRequestUseCase, GetCurrentSessionUseCase, LoginUseCase, LogoutUseCase, RegisterUserUseCase } from '../../../application/use-cases/auth-use-cases.ts';
+import { AuthenticateRequestUseCase, GetCurrentSessionUseCase, LoginUseCase, LogoutUseCase, RegisterUserUseCase, GetRegistrationStatusUseCase } from '../../../application/use-cases/auth-use-cases.ts';
 import { ChooseGoogleUsernameUseCase, CompleteGoogleLoginUseCase, StartGoogleInviteUseCase, StartGoogleLinkUseCase, StartGoogleLoginUseCase } from '../../../application/use-cases/google-auth-use-cases.ts';
 import { ExportBackupUseCase, ImportBackupUseCase, PreviewBackupImportUseCase } from '../../../application/use-cases/backup-use-cases.ts';
 import {
@@ -184,6 +184,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     validateUnsubscribeToken: new ValidateUnsubscribeTokenUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
     receiveEmailProviderEvent: new ReceiveEmailProviderEventUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
     register: new RegisterUserUseCase(deps),
+    registrationStatus: new GetRegistrationStatusUseCase(deps),
     login: new LoginUseCase(deps),
     logout: new LogoutUseCase(deps),
     authenticate: new AuthenticateRequestUseCase(deps),

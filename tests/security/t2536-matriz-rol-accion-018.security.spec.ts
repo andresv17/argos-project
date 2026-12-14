@@ -81,6 +81,7 @@ describe('T2536 [REQ-SEC18-001] matriz de roles sobre la mascota: tabla dorada c
 /** Rutas que NO exigen sesion de usuario por diseno (`METODO ruta` tal como la imprime Fastify). Cualquier otra debe responder 401 sin sesion. */
 const PUBLIC_BY_DESIGN: ReadonlySet<string> = new Set([
   'POST /api/auth/register',
+  'GET /api/auth/registration-status', // 024-02: público por diseño; responde solo al portador del ticket (404 indistinto en cualquier otro caso)
   'POST /api/auth/login',
   'POST /api/auth/logout',
   'GET /api/auth/google/start',

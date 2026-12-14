@@ -202,6 +202,29 @@ export class RegisterUserUseCase {
   }
 }
 
+/**
+ * 024-02 (REQ-ACC24-001, REQ-ACC24-002, INV-024-004): estado de la propia solicitud para el portador del ticket. Solo lee `users`; devuelve `null` si la cuenta ya no existe o su estado
+ * no es uno de los tres de solicitud. No escribe, no consume nada y no devuelve datos de la persona.
+ * @implements REQ-ACC24-001, REQ-ACC24-002, INV-024-004
+ */
+export class GetRegistrationStatusUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  /**
+   * `issuedAt` = instante de emisión del ticket. El ticket queda CONSUMIDO (`null`) si la cuenta ya inició sesión después de emitirlo (alguna sesión con actividad >= `issuedAt`): un valor de cookie copiado
+   * no sirve tras el inicio de sesión aunque no se borrara (D24-09 = B: el consumo se marca al iniciar sesión con éxito; sin tabla, se deriva de las sesiones).
+   */
+  async execute(userId: string, issuedAt: string): Promise<'PENDING' | 'APPROVED' | 'REJECTED' | null> {
+    const found = await this.deps.uow.runInTransaction(async (repositories) => ({ account: await repositories.users.findById(userId), lastActivity: await repositories.sessions.findLastActivityOfUser(userId) }));
+    const account = found.account;
+    if (account === null || (found.lastActivity !== null && found.lastActivity >= issuedAt)) return null;
+    const status = account.accountStatus;
+    // El contrato nombra APPROVED a la cuenta ya aprobada: ACTIVE en el dominio (ausente = cuenta previa a 009, también ACTIVE; `isAccountActive`).
+    if (isAccountActive(status)) return 'APPROVED';
+    return status === 'PENDING' || status === 'REJECTED' ? status : null;
+  }
+}
+
 /** @implements REQ-AUTH2-002, REQ-LOG-001, INV-AUTH-006, INV-LOG-002, REQ-AUT23-006, REQ-AUT23-007, INV-023-004, EDGE-023-005, EDGE-023-015 */
 export class LoginUseCase {
   constructor(private readonly deps: ApplicationDeps) {}

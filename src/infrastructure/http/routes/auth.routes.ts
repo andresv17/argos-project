@@ -11,10 +11,13 @@ import type { FastifyInstance } from 'fastify';
 import { isAccountStatusResult } from '../../../application/use-cases/auth-use-cases.ts';
 import { jsonBody } from '../request-input.ts';
 import { clearSessionCookie, requireSession, sessionTokenOf, setSessionCookie } from '../plugins/session-auth.ts';
-import type { LoginIpRateLimiter } from '../login-rate-limit.ts';
+import { LoginIpRateLimiter } from '../login-rate-limit.ts';
 import type { RegistrationRateLimiter } from '../registration-rate-limit.ts';
-import { clearRegistrationTicketCookie, type RegistrationTicketCodec, setRegistrationTicketCookie } from '../registration-ticket.ts';
+import { clearRegistrationTicketCookie, REGISTRATION_TICKET_COOKIE, RegistrationTicketCodec, setRegistrationTicketCookie } from '../registration-ticket.ts';
 import type { RouteContext } from './use-cases.ts';
+
+/** 024-02: tope de consultas del estado de la solicitud por IP (cada consulta cuenta; es un tope de abuso, no de fallos). */
+const STATUS_LIMIT = { maxFailures: 60, windowMinutes: 1 } as const;
 
 /** @implements REQ-AUTH2-001, REQ-AUTH2-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, REQ-APR9-002, EDGE-009-040, ERR-ACCOUNT-REGISTRATION-RATE-LIMITED, EDGE-018-014 */
 export function registerAuthRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, tickets: RegistrationTicketCodec, nowMs: () => number, registrationLimiter: RegistrationRateLimiter, loginLimiter: LoginIpRateLimiter, emailProbeLimiter: LoginIpRateLimiter): void {
@@ -35,6 +38,21 @@ export function registerAuthRoutes(app: FastifyInstance, { useCases, cookieSecur
     // 024-02 (D24-09 = B): el ticket solo se emite con el 201 (un 409 EMAIL-IN-USE ya lanzó antes); lleva el id firmado, nunca viaja en el cuerpo.
     setRegistrationTicketCookie(reply, tickets.issue(created.userId, nowMs()), cookieSecure);
     return reply.header('cache-control', 'no-store').status(201).send(created.result);
+  });
+
+  // 024-02 (REQ-ACC24-001, REQ-ACC24-002, INV-024-004): solo responde al portador del ticket; ausente, inválido, vencido o ya consumido = el mismo 404 con `Set-Cookie` de borrado. El GET no consume el ticket.
+  const statusLimiter = new LoginIpRateLimiter(nowMs, STATUS_LIMIT);
+  app.get('/api/auth/registration-status', async (request, reply) => {
+    reply.header('cache-control', 'no-store').header('vary', 'Cookie');
+    statusLimiter.assertAllowed(request.ip);
+    statusLimiter.recordFailure(request.ip);
+    const ticket = tickets.verify(request.cookies[REGISTRATION_TICKET_COOKIE], nowMs());
+    const accountStatus = ticket === null ? null : await useCases.registrationStatus.execute(ticket.userId, new Date(ticket.issuedAtMs).toISOString());
+    if (accountStatus === null) {
+      clearRegistrationTicketCookie(reply, cookieSecure);
+      return reply.status(404).type('text/plain; charset=utf-8').send('Not Found');
+    }
+    return reply.status(200).send({ accountStatus });
   });
 
   app.post('/api/auth/login', async (request, reply) => {
