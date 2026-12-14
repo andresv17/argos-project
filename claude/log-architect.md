@@ -238,3 +238,9 @@
 - EDGE-024-026 = ARCHITECT: verificado que 023 no lo cubre. Código `ERR-USR24-LAST-SUPER-ADMIN` (409) en `contracts/errors/error-catalog-0.2.1.json` (DRAFT, approval null, [PENDIENTE-FIRMA-NEO]); 0.1.0 APPROVED intacto. Nuevas: REQ-USR24-010, T3941 (Neo firma), T3942 (guarda + prueba local).
 - T3923/T3924: «Cargar más» acumulativo (sin pila de cursores ni Anterior/Siguiente); T3926: copy de revocar sesiones; T3930: historial con «Cargar más». spec REQ-USR24-001/002/004, EDGE-024-002, plan ADR-024-01 alineados.
 - Baja admin forzada con transferencia sin 409 (Neo): REQ-USR24-009, EDGE-024-004, T3931(d), T3936 (ya no aserta 409), T3937 y nueva T3943. Sin [x], sin APPROVED. verify-traceability 024: CUMPLE.
+
+## 2026-12-14 — [ENMIENDA-RAMA-R2-024] 024 Bloque B: decisiones del veredicto /rama R2 (Architect)
+- MEDIA-1: sucesor propio por hogar; asignaciones de terceros se conservan solo si el nuevo propietario es miembro ACTIVE del hogar, si no se retiran. spec REQ-USR24-009/EDGE-024-004; T3943 (prueba dos hogares).
+- BAJA-1: la guarda cuenta personas (identidad SUPER_ADMIN vinculada a cuenta activa); autobaja por vinculación; rol no se retira. H-1 sigue pendiente de Neo. spec EDGE-024-026; T3942.
+- MEDIA-4: nueva T3944 (keymaker): previous mínimo sin id/username y HMAC con clave; no bloquea 024. BAJA-4: notifyPromoted en rama forzada y hook idempotente (T3943). BAJA-3 comparador en T3943.
+- ALTA-1/ALTA-2 (legal) intactas, de Neo/abogado. Sin [x] ni APPROVED. verify-traceability 024: CUMPLE.
