@@ -355,3 +355,8 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - GET /api/admin/stats/usage (OPERATIONS; SUPPORT 403; limitador USAGE_STATS_READ; ERR-EST24-RANGE-INVALID 422). Purga 24m en NOTIFICATION_SWEEP.
 - PENDIENTE: T4130 prototipo /sati + aprobacion de Neo y la VISTA de /admin (T4136 parte web). T4139 /rama y T4140 /oracle son de otros roles. Fuera de MVP: QR_SCANS.
 - Tests: t4138 (14), ajustes de paridad/migraciones (5 archivos persistence). Gates: tsc 0; vitest 64 archivos/910 (filtros de los casos de uso tocados) + persistence 107; oracles 0 debiles; traceability 024 CUMPLE. `vitest --changed` excede 590 s (suite muy amplia): no se uso completo.
+
+## 2026-12-14 Bloque N costo mensual (#182) parcial: T4153, T4155 (parte pura) (REQ-COS24-001)
+- monthly-cost-estimate.ts: estimateMonthlyUserCost con bigint (sin coma flotante), rubros escenas/asistente dueno/asistente vet/correos, rubro sin tarifa = 0 y rotulado, total, tope de existentes y proyeccion N; textos en USD (usdText). Entradas explicitas: tokens de entrada medios y tope de correos quedan como INPUT (su valor/constante lo fija T4150).
+- BLOQUEADAS: T4150 (inventario/formula en research.md §R-COS24: spec dir + decisiones por confirmar: nombres de topes de correo y tokens medios), T4151 (prototipo /sati + aprobacion de Neo), T4152 (clave email.cost_micro_usd_per_email: depende de las decisiones de T4150), T4154 (vista; requiere T4151). 
+- Gates: tsc 0; vitest t4155 (5); oracles 0 debiles; traceability 024 CUMPLE. T4153 en REVIEW.
