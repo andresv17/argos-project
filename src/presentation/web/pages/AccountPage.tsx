@@ -341,7 +341,7 @@ function DangerZone(): JSX.Element {
   // El token efímero de la exportación vive solo en memoria: nunca en localStorage ni en la URL (REQ-ACC-002).
   const [token, setToken] = useState<string | null>(null);
   const [issuedAt, setIssuedAt] = useState<number | null>(null);
-  const [now, setNow] = useState<number>(() => Date.now());
+  const [now, setNow] = useState<number>(() => browserRenewal.now());
   const [downloading, setDownloading] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const form = useContractForm({
@@ -367,7 +367,7 @@ function DangerZone(): JSX.Element {
     try {
       const exported = await requestBackupExport(api);
       downloadBlob(exported.blob, exported.fileName);
-      const issued = Date.now();
+      const issued = browserRenewal.now();
       setToken(exported.token);
       setIssuedAt(issued);
       setNow(issued);

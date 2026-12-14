@@ -32,6 +32,8 @@ const ALLOWED: Readonly<Record<string, { readonly max: number; readonly why: str
   'admin/SessionExpiryNotice.tsx': { max: 2, why: WHY.A },
   'admin/SoloArbitrationPanel.tsx': { max: 4, why: WHY.C },
   'web/App.tsx': { max: 1, why: WHY.E },
+  // 024 (T4010-T4014): region viva sr-only que anuncia solo el inicio y el fin de la cuenta atras de reenvio de verificacion; el numero visible no es live; no es una burbuja de mensaje.
+  'web/components/AccountEmailVerification.tsx': { max: 1, why: WHY.A },
   'web/components/AccountPhone.tsx': { max: 2, why: WHY.B },
   'web/components/AvatarCropper.tsx': { max: 2, why: WHY.C },
   // 021 N (T3100): el encuadrador sustituye al recortador en el flujo; su unica region viva es la sr-only de estado (REQ-PRF21-007, NFR-021-007); la alerta de retirada reutiliza RemoveConfirm del recortador.
