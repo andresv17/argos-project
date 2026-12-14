@@ -244,3 +244,7 @@
 - BAJA-1: la guarda cuenta personas (identidad SUPER_ADMIN vinculada a cuenta activa); autobaja por vinculación; rol no se retira. H-1 sigue pendiente de Neo. spec EDGE-024-026; T3942.
 - MEDIA-4: nueva T3944 (keymaker): previous mínimo sin id/username y HMAC con clave; no bloquea 024. BAJA-4: notifyPromoted en rama forzada y hook idempotente (T3943). BAJA-3 comparador en T3943.
 - ALTA-1/ALTA-2 (legal) intactas, de Neo/abogado. Sin [x] ni APPROVED. verify-traceability 024: CUMPLE.
+## 2026-12-14 — [ENMIENDA-H1-R3-024] 024: H-1 = A (Architect)
+- spec EDGE-024-026: quitado «H-1 pendiente»; regla H-1 = A (delegado SUPER pasa a DISABLED y se borran sesiones admin en la misma transacción; raíz intacta; última SUPER_ADMIN protegida); guarda por identidad.
+- tasks T3942: guarda por identidad + H-1 = A, cita t3942-guarda-identidad-baja-admin-024.api.spec.ts. T3943: prueba de dos hogares citada en ese archivo. T3944: se firma en 024 (implementada en 9dd5d73), sin [x].
+- Sin APPROVED ni [x]. Sin tocar src/tests/legal.

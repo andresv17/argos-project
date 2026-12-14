@@ -5587,3 +5587,4 @@
 - 2026-12-14 [keymaker] 024 Bloque B: T3943 baja admin forzada con transferencia (bf04898), T3942 guarda ERR-USR24-LAST-SUPER-ADMIN + compilador 0.2.1 (4265931), UI Cargar mas/Ultima vez activo/historial/copy revocar (3993f25); gates etapa 1 PASS; sin push.
 - 2026-12-14 [architect] 024 [ENMIENDA-RAMA-R2-024]: regla por hogar MEDIA-1, criterio personas BAJA-1, T3944 hash ACCOUNT_DELETE, aviso/idempotencia BAJA-4; traza 024 CUMPLE
 2026-12-14 keymaker: 024 remediacion H-1(A)/H-2/H-3/H-4 + T3943 BAJA-3/4 + T3944 en 9dd5d73; tsc/vitest dirigido/oracles/traza PASS; spec EDGE-024-026 contradice H-1=A (architect)
+2026-12-14 architect: 024 [ENMIENDA-H1-R3-024] H-1=A en EDGE-024-026, T3942/T3943 renombre, T3944 se firma en 024; sin [x]
