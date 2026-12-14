@@ -161,22 +161,24 @@ export function CreatePasswordView(p: CreatePasswordViewProps): JSX.Element {
       </h2>
       <Stepper step={2} />
       {fieldErrors.length === 0 ? null : (
-        <div id="create-password-summary" role="alert" tabIndex={-1} className={`grid gap-1 rounded-2xl border-2 border-red-700 bg-red-50 p-4 text-sm text-red-900 ${FOCUS_H}`}>
-          <p className="font-semibold">Revisa {fieldErrors.length === 1 ? '1 campo' : `${fieldErrors.length} campos`} antes de continuar</p>
-          <ul className="list-disc pl-5">
-            {fieldErrors.map((e) => (
-              <li key={e.id}>
-                <a href={`#${e.id}`} className="underline">
-                  {e.text}
-                </a>
-              </li>
-            ))}
-          </ul>
+        <div id="create-password-summary" tabIndex={-1} className={FOCUS_H}>
+          <StatusBubble variant="error">
+            <p className="font-semibold">Revisa {fieldErrors.length === 1 ? '1 campo' : `${fieldErrors.length} campos`} antes de continuar</p>
+            <ul className="list-disc pl-5">
+              {fieldErrors.map((e) => (
+                <li key={e.id}>
+                  <a href={`#${e.id}`} className="underline">
+                    {e.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </StatusBubble>
         </div>
       )}
       {p.message === null ? null : (
-        <div id="create-password-message" role="alert" tabIndex={-1} className={`rounded-2xl border-2 border-red-700 bg-red-50 p-4 text-sm text-red-900 ${FOCUS_H}`}>
-          {p.message}
+        <div id="create-password-message" tabIndex={-1} className={FOCUS_H}>
+          <StatusBubble variant="error">{p.message}</StatusBubble>
         </div>
       )}
       <form noValidate aria-label="Crear contraseña" onSubmit={p.onSubmit} className="grid gap-3">
@@ -203,9 +205,11 @@ export function PasswordAlreadySetView({ onBack }: { readonly onBack: () => void
       <h2 id="create-password-title" tabIndex={-1} className={`${H2} ${FOCUS_H}`}>
         Crear contraseña
       </h2>
-      <div id="create-password-message" role="alert" tabIndex={-1} className={`grid gap-1 rounded-2xl border-2 border-red-700 bg-red-50 p-4 text-sm text-red-900 ${FOCUS_H}`}>
-        <p className="font-semibold">Tu cuenta ya tiene contraseña</p>
-        <p>La creaste en otra pestaña o dispositivo. No cambiamos nada. Si no la recuerdas, usa «Olvidé mi contraseña».</p>
+      <div id="create-password-message" tabIndex={-1} className={FOCUS_H}>
+        <StatusBubble variant="error">
+          <p className="font-semibold">Tu cuenta ya tiene contraseña</p>
+          <p>La creaste en otra pestaña o dispositivo. No cambiamos nada. Si no la recuerdas, usa «Olvidé mi contraseña».</p>
+        </StatusBubble>
       </div>
       <div>
         <Button onClick={onBack}>Volver a Mi cuenta</Button>
@@ -252,18 +256,18 @@ export function GoogleAccessView(p: GoogleAccessViewProps): JSX.Element {
           Desvincular Google
         </h2>
         <p className="max-w-prose text-sm">Dejarás de entrar con{p.googleAddress === null ? ' Google' : ` ${p.googleAddress}`}.</p>
-        <div className="grid gap-1 rounded-2xl border-2 border-blue-700 bg-blue-50 p-4 text-sm text-[#1E3A5F]">
+        <StatusBubble variant="guide">
           <p className="font-semibold">Qué pasa al desvincular</p>
           <ul className="list-disc pl-5">
             <li>Entras solo con tu usuario y contraseña.</li>
             <li>Te enviamos un aviso a {p.local === null ? 'tu correo local' : p.local.address}.</li>
             <li>Si tu correo principal era el de Google, vuelve a ser tu correo local.</li>
           </ul>
-        </div>
+        </StatusBubble>
         {p.message === null ? null : (
-          <div id="unlink-google-message" role="alert" tabIndex={-1} className={`rounded-2xl border-2 border-red-700 bg-red-50 p-4 text-sm text-red-900 ${FOCUS_H}`}>
-            {p.message}
-          </div>
+          <div id="unlink-google-message" tabIndex={-1} className={FOCUS_H}>
+          <StatusBubble variant="error">{p.message}</StatusBubble>
+        </div>
         )}
         <form noValidate aria-label="Desvincular Google" onSubmit={p.onSubmit} className="grid gap-3">
           <PasswordField id="unlink-google-currentPassword" label="Contraseña actual" name="currentPassword" autoComplete="current-password" required revealable={false} disabled={p.busy} hint="La pedimos para confirmar que eres tú." value={p.password} onChange={(_name, value) => p.onPasswordChange(value)} errors={p.passwordError === null ? {} : { currentPassword: p.passwordError }} />
@@ -290,9 +294,11 @@ export function GoogleAccessView(p: GoogleAccessViewProps): JSX.Element {
       </div>
       <p className="max-w-prose text-sm">Tu cuenta está vinculada con Google{p.googleAddress === null ? '' : ` (${p.googleAddress})`}: puedes entrar con ella desde la pantalla de acceso.</p>
       {pending && p.local !== null ? (
-        <div data-local-email-pending className="grid gap-2 rounded-2xl border-2 border-blue-700 bg-blue-50 p-4 text-sm text-[#1E3A5F]">
-          <p className="font-semibold">{COPY.localPendingTitle}</p>
-          <p>Te enviamos un enlace a {p.local.address}. Mientras no lo confirmes, no podrás desvincular Google.</p>
+        <div data-local-email-pending className="grid gap-2">
+          <StatusBubble variant="guide">
+            <p className="font-semibold">{COPY.localPendingTitle}</p>
+            <p>Te enviamos un enlace a {p.local.address}. Mientras no lo confirmes, no podrás desvincular Google.</p>
+          </StatusBubble>
           <div>
             <Button variant="secondary" onClick={p.onResend} disabled={p.resend.busy}>
               Reenviar enlace
@@ -325,8 +331,8 @@ export function GoogleAccessView(p: GoogleAccessViewProps): JSX.Element {
         </p>
       )}
       {p.blockedMessage === null ? null : (
-        <div id="unlink-google-blocked" role="alert" tabIndex={-1} className={`rounded-2xl border-2 border-red-700 bg-red-50 p-4 text-sm text-red-900 ${FOCUS_H}`}>
-          {p.blockedMessage}
+        <div id="unlink-google-blocked" tabIndex={-1} className={FOCUS_H}>
+          <StatusBubble variant="error">{p.blockedMessage}</StatusBubble>
         </div>
       )}
       <p className="max-w-prose text-sm text-text-muted">{COPY.securityNote}</p>
