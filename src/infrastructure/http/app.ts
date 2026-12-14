@@ -19,6 +19,7 @@ import { registerStaticAssets } from './plugins/static-assets.ts';
 import { registerAccountRoutes } from './routes/account.routes.ts';
 import { registerCountryHintRoutes } from './routes/country-hint.routes.ts';
 import { registerAuthRoutes } from './routes/auth.routes.ts';
+import { RegistrationTicketCodec } from './registration-ticket.ts';
 import { registerGoogleAuthRoutes } from './routes/google-auth.routes.ts';
 import { GoogleRateLimiter } from './google-rate-limit.ts';
 import { AdminAccessLimiter } from './admin-rate-limit.ts';
@@ -149,7 +150,7 @@ export async function buildApp({ deps, cookieSecure, publicBaseUrl, logger = fal
   const registrationLimiter = new RegistrationRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()));
   // 023 (MEDIA-1 /trinity T3805): un solo limitador de sondeos «correo en uso» por IP, compartido por el registro y el alta con Google.
   const emailProbeLimiter = new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()), EMAIL_PROBE_LIMIT);
-  registerAuthRoutes(app, context, registrationLimiter, new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), emailProbeLimiter);
+  registerAuthRoutes(app, context, new RegistrationTicketCodec(deps.auditHmacSecret), () => Date.parse(deps.clock.nowIsoTimestamp()), registrationLimiter, new LoginIpRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), emailProbeLimiter);
   registerGoogleAuthRoutes(app, context, new GoogleRateLimiter(() => Date.parse(deps.clock.nowIsoTimestamp())), registrationLimiter, emailProbeLimiter);
   // Métricas públicas y visitas por fuente (015, Bloque G, T2094): casos de uso compartidos por la parte pública y la de /admin.
   const publicMetrics = createPublicMetricsUseCases(deps);

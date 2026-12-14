@@ -18,7 +18,7 @@ describe('T1244 [REQ-APR9-004] registerActiveAccount sobre la API (SQLite)', () 
   it('con la política de T1246 (el alta nace PENDING y no devuelve cookie) el arnés activa la fila con la decisión del arnés y entra con las mismas credenciales', async () => {
     api = await createIdentityApi();
     const { registered, cookie } = await registerActiveAccount(api, BODY);
-    expect([registered.status, registered.json, registered.cookie]).toEqual([201, { accountStatus: 'PENDING' }, null]);
+    expect([registered.status, registered.json, registered.cookie?.split('=')[0]]).toEqual([201, { accountStatus: 'PENDING' }, 'argos_reg_ticket']); // 024-02: solo el ticket, no una sesión
     expect(cookie).toMatch(/^argos_session=/);
     expect(api.db.prepare('SELECT account_status, decided_at, decided_by FROM users WHERE username = ?').get(BODY.username)).toEqual({ account_status: 'ACTIVE', decided_at: '2026-11-23T10:00:00.000Z', decided_by: HARNESS_ADMIN_ID });
     const me = await api.call('GET', '/api/auth/me', { cookie });

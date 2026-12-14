@@ -138,6 +138,11 @@ export class RegisterUserUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
   async execute(input: unknown): Promise<AccountStatusResult> {
+    return (await this.executeWithAccount(input)).result;
+  }
+
+  /** 024-02 (D24-09 = B): igual que `execute` y además el id de la cuenta creada, SOLO para que la ruta firme el ticket de «en revisión» (nunca va al cuerpo). */
+  async executeWithAccount(input: unknown): Promise<{ readonly result: AccountStatusResult; readonly userId: string }> {
     // 010 (REQ-MEN10-001, INV-MEN10-001): la declaración 18+ se exige ANTES del esquema y de cualquier consulta de existencia; el rechazo es uniforme.
     // 021 (REQ-REG21-002, EDGE-021-015): `termsAccepted` se exige justo despues de 18+ (orden fijo) y tambien ANTES de la existencia; 422 uniforme.
     // 022 E1 (D22-19): la casilla opcional de IA se separa antes del esquema cerrado de 021 (orden de validacion intacto); sin marcarla el registro sigue igual.
@@ -189,7 +194,7 @@ export class RegisterUserUseCase {
       if (newsletter.optIn) await repositories.emailSubscriptions.set(account.id, 'NOVEDADES', true, 'REGISTRATION', now);
       // 023 F (T3810, D23-19): con `email.verification_required` activo el registro emite el token de verificacion (solo hash) y el correo sale despues de la respuesta; apagado, no escribe nada.
       verification = await issueEmailVerification(this.deps, repositories, account, now);
-      return { accountStatus: INITIAL_ACCOUNT_STATUS };
+      return { result: { accountStatus: INITIAL_ACCOUNT_STATUS }, userId: account.id };
     });
     deliverEmailVerification(this.deps, verification);
     scheduleAdminPendingNotice(this.deps); // 023 F R2 (T3745): aviso opcional a administradores (apagado por defecto, con tope de frecuencia)

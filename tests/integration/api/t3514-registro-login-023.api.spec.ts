@@ -30,7 +30,7 @@ describe('T3514 POST /api/auth/register: correo obligatorio y de cualquier domin
     const rejected = await register(withoutEmail);
     expect([problemOf(rejected), (rejected.json as { field: string }).field, rejected.setCookie]).toEqual([{ status: 422, code: 'ERR-SCHEMA-VALIDATION-FAILED' }, 'email', null]);
     const created = await register(registration());
-    expect([created.status, created.json, created.setCookie]).toEqual([201, { accountStatus: 'PENDING' }, null]);
+    expect([created.status, created.json, created.setCookie?.split('=')[0]]).toEqual([201, { accountStatus: 'PENDING' }, 'argos_reg_ticket']); // 024-02: solo el ticket, nunca una sesión
     expect(api.db.prepare('SELECT email FROM users WHERE username = ?').pluck().get('nueva.usuaria')).toBe('nueva@outlook.com');
     expect(api.db.prepare('SELECT count(*) FROM users WHERE username = ?').pluck().get('sin.correo')).toBe(0);
   });

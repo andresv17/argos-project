@@ -89,7 +89,8 @@ describe('cliente generado de la SPA contra la API real', () => {
     const client = createWebApi(await baseUrl());
     const registered = await client.POST('/auth/register', { params: CSRF_PARAMS, body: { email: 'u1@ejemplo.test', adultDeclaration: true, termsAccepted: true, username: 'nuevo', displayName: 'Nuevo', password: 'Secreto2026!', confirmPassword: 'Secreto2026!' } });
     // 009 (T1246): el alta nace PENDING y no inicia sesión (sin Set-Cookie); el arnés T1244 la activa y la persona entra con sus credenciales.
-    expect(registered.response.headers.get('set-cookie')).toBeNull();
+    expect(registered.response.headers.get('set-cookie')).toMatch(/^argos_reg_ticket=/); // 024-02: solo el ticket «en revisión», nunca argos_session
+    expect(registered.response.headers.get('set-cookie')).not.toContain('argos_session');
     await activateAccount(sqliteRunner(api!.db), 'sqlite', 'nuevo', '2026-11-23T10:00:00.000Z');
     const entered = await client.POST('/auth/login', { params: CSRF_PARAMS, body: { username: 'nuevo', password: 'Secreto2026!' } });
     const cookie = (entered.response.headers.get('set-cookie') ?? '').split(';')[0]!;
