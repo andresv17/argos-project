@@ -52,3 +52,4 @@
 - **Username:** la reserva de 30 días es independiente del historial de 36 meses.
 - **`DEUDA-023-AUDIT-HMAC`:** ACCOUNT_DELETE guarda hash sin clave del perfil; se corrige en un PR aparte.
 - **`DEUDA-023-VERIFICAR-COOLDOWN-UI`:** `AccountEmailVerification.tsx:72`, el texto de espera de «Verificar correo» no decrementa. Aprobada por Neo como deuda; máximo para Feature 024.
+- **`DEUDA-024-CONSOLIDAR-SECRETS-GCP`:** requisito global desde Feature 024 (sin pasar de 024): consolidar secretos en GCP Secret Manager (p. ej. derivación HKDF desde clave maestra o secreto JSON agrupado) para bajar costo sin perder separación criptográfica ni seguridad. Aprobado por Neo.
