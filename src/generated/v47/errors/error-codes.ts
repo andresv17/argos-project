@@ -1389,6 +1389,14 @@ export const ERROR_CATALOG = {
     "detailTemplate": "No se encontro el usuario.",
     "requirementRef": "REQ-USR23-002"
   },
+  "ERR-USR24-LAST-SUPER-ADMIN": {
+    "type": "urn:argos:error:ERR-USR24-LAST-SUPER-ADMIN",
+    "status": 409,
+    "title": "No se puede dar de baja la ultima cuenta SUPER_ADMIN ni a uno mismo",
+    "invariantRef": "REQ-USR24-010",
+    "detailTemplate": "No puedes dar de baja tu propia cuenta ni la última cuenta SUPER_ADMIN. Debe quedar al menos un administrador.",
+    "requirementRef": "REQ-USR24-010, EDGE-024-026"
+  },
   "ERR-VET-LINK-CAP-REACHED": {
     "type": "urn:argos:error:ERR-VET-LINK-CAP-REACHED",
     "status": 429,

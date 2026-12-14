@@ -2431,7 +2431,9 @@ console.log(`[SDD Contract Compiler] error-catalog ${meta23e.version}: ${overrid
 // T3908 (024): catálogo incremental APPROVED de la 024 (errors/error-catalog.json); códigos nuevos, duplicados prohibidos.
 let own24 = 0;
 if (feature === '024') {
-  const cat24 = readJson(join(c24, 'errors/error-catalog.json'));
+  // T3942: el catálogo 0.2.1 (APPROVED, copia las 5 entradas de 0.1.0 y añade ERR-USR24-LAST-SUPER-ADMIN) sustituye a 0.1.0 cuando existe.
+  const CAT24_FILE = readdirSync(join(c24, 'errors')).includes('error-catalog-0.2.1.json') ? 'errors/error-catalog-0.2.1.json' : 'errors/error-catalog.json';
+  const cat24 = readJson(join(c24, CAT24_FILE));
   if (!metaOk(cat24['x-sdd-metadata'])) die('024/errors/error-catalog.json: x-sdd-metadata inválido');
   onlyApproved('024/errors/error-catalog.json', cat24['x-sdd-metadata']);
   if (!Array.isArray(cat24.errors) || cat24.errors.length === 0) die('024/errors/error-catalog.json: "errors" debe ser una lista no vacía');
@@ -2439,7 +2441,7 @@ if (feature === '024') {
     if (typeof entry.code !== 'string' || !CODE_SHAPE.test(entry.code)) die(`024: código de error con forma inválida: ${String(entry.code)}`);
     if (!Number.isInteger(entry.http_status) || typeof entry.title !== 'string' || entry.title === '' || typeof entry.detailTemplate !== 'string' || entry.detailTemplate === '') die(`${entry.code}: se exige http_status entero, title y detailTemplate no vacíos`);
     if (!Array.isArray(entry.traceability) || entry.traceability.length === 0) die(`${entry.code}: traceability vacía`);
-    add(entry.code, normalizeEntry(entry), `${c24}/errors/error-catalog.json`);
+    add(entry.code, normalizeEntry(entry), `${c24}/${CAT24_FILE}`);
     own24 += 1;
   }
 }
