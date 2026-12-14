@@ -90,7 +90,7 @@ describe('T3674 pet-card-view: QR de emergencia (REQ-CAR23-003, QR-1)', () => {
     const m = buildPetCardModel({ ...base, qrSvg: SVG });
     expect(m.qr?.modules.length).toBe(parseQrModules(SVG)?.modules.length);
     expect(m.qr?.modules.length).toBeGreaterThan(100);
-    expect(m.backTitle).toBe('Información de contacto y salud');
+    expect(m.backTitle).toBe('Información de contacto & salud');
     expect(m.back.ownerRows.every((r) => r.value === '') && m.back.alertRows.every((r) => r.value === '')).toBe(true);
     expect(m.altText).not.toContain('QR');
     expect(JSON.stringify(m.qr)).not.toMatch(/phone|dueñ|owner/i); // INV-024-010: ningun dato del responsable entra en el QR
@@ -120,7 +120,7 @@ describe('T4122 pet-card-view: reverso como la referencia (REQ-CAR24-003..005, I
   const labels = (rows: ReadonlyArray<{ readonly label: string }>): string[] => rows.map((r) => r.label);
   it('secciones y filas SIEMPRE presentes, con valor vacio cuando no hay dato o el interruptor esta apagado', () => {
     for (const m of [buildPetCardModel(base), buildPetCardModel({ ...base, owner, medicalAlerts: alerts })]) {
-      expect(labels(m.back.ownerRows)).toEqual(['Nombre', 'Teléfono', 'Correo', 'Dirección']);
+      expect(labels(m.back.ownerRows)).toEqual(['Propietaria', 'Teléfono', 'Email', 'Dirección']);
       expect(labels(m.back.alertRows)).toEqual(['Alergias', 'Dieta', 'Condición']);
       expect(m.back.ownerRows.concat(m.back.alertRows as never).every((r) => r.value === '')).toBe(true);
       expect(JSON.stringify(m)).not.toContain('Clara');
@@ -129,10 +129,10 @@ describe('T4122 pet-card-view: reverso como la referencia (REQ-CAR24-003..005, I
   it('encendidos: valores reales; direccion y condicion siguen vacias (no existen en el modelo); sin insignias ni texto neutro', () => {
     const m = buildPetCardModel(full);
     expect(m.back.ownerRows).toEqual([
-      { icon: 'user', label: 'Nombre', value: 'Clara Méndez Torres' },
+      { icon: 'user', label: 'Propietaria', value: 'Clara Méndez Torres' },
       { icon: 'phone', label: 'Teléfono', value: '+34 612 849 301' },
-      { icon: 'mail', label: 'Correo', value: 'clara@petcare.es' },
-      { icon: 'home', label: 'Dirección', value: '' },
+      { icon: 'mail', label: 'Email', value: 'clara@petcare.es' },
+      { icon: 'pin', label: 'Dirección', value: '' },
     ]);
     expect(m.back.alertRows).toEqual([
       { label: 'Alergias', value: 'Alergia a picaduras de pulga' },

@@ -396,3 +396,10 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - QR restaurado en el FRENTE (columna derecha 22U; nombre/píldora/celdas ceden ancho; píldora baja de letra hasta 2 líneas; NAME_MIN_PX 40->36 por el caso extremo de 170 caracteres). Reverso sin QR. Notas de UI del QR sin tocar.
 - Interruptores del reverso ENCENDIDOS por defecto (visibles para apagarlos). Roles sin lectura (co-propietario/ADMIN/cuidador no reciben `owner`): filas del responsable vacías.
 - Gates: tsc 0; vitest 7 archivos/81; oracles 0 débiles; traceability 024 CUMPLE.
+
+## 2026-12-14 T4122 correcciones de la revision visual de /sati sobre 3357c3f (REVIEW)
+- ALTA: celdas del frente con QR: una celda cuyo valor no cabe en media columna a 2,3 U (microchip, edad) ocupa el ancho completo; todas las celdas comparten tamano de letra y linea base (cierra MEDIA edad desalineada); con 3+ lineas las celdas se compactan (7 U / hueco 1 U); NAME_MIN_PX 36->32 solo para el caso extremo de 170 caracteres.
+- MEDIA QR: `dim` ya incluye la zona de silencio de 4 modulos; antes se sumaban 8 mas (65 %). Ahora escala fraccionaria qrBox/dim con bordes redondeados a pixel: la matriz llena 84 % de la caja, sin salirse ni solaparse.
+- Textos como la referencia de Neo: «Propietaria:», «Email:», «INFORMACIÓN DE CONTACTO & SALUD», «ALERTAS MÉDICAS & ALERGIAS»; icono de direccion 'pin' (evenodd). Filas y secciones siempre visibles, valor vacio.
+- BAJA-1: t3674-render acota el QR al frente (y dentro de la caja, >= 75 %, margen de 4 modulos) + prueba nueva de microchip/edad.
+- Gates: tsc 0; vitest 7 archivos/82 verdes; oracles 0 debiles; traceability 024 CUMPLE.

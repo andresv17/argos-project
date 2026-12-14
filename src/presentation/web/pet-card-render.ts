@@ -11,7 +11,7 @@ import { type AvatarFocusValue } from './avatar-framing.ts';
 import { pngDataUrlToBlob } from './emergency-view.ts';
 import { browserScheduler } from './browser-scheduler.ts';
 import { browserFetch, fetchImageBlob } from './media-api.ts';
-import { cardCaps, PET_CARD_FACE_HEIGHT, PET_CARD_FACE_WIDTH, PET_CARD_HEIGHT, PET_CARD_MARGIN, PET_CARD_WIDTH, type PetCardModel, type PetCardOwnerRow } from './pet-card-view.ts';
+import { cardCaps, PET_CARD_FACE_HEIGHT, PET_CARD_FACE_WIDTH, PET_CARD_HEIGHT, PET_CARD_MARGIN, PET_CARD_WIDTH, type PetCardModel, type PetCardOwnerRow, type PetCardRow } from './pet-card-view.ts';
 import { avatarImagePath } from './view-model.ts';
 
 /** Colores del carné: cada uno es un token de `tailwind.config.ts` (paleta Tipi; sin crema ni clay). */
@@ -35,7 +35,7 @@ const MONO = 'ui-monospace, Menlo, Consolas, monospace';
 /** 1 % del ancho de la cara (equivale a 1 cqw del prototipo). */
 const U = PET_CARD_FACE_WIDTH / 100;
 /** Letra mínima del nombre en el PNG (px). */
-const NAME_MIN_PX = 36;
+const NAME_MIN_PX = 32;
 /** Geometría vertical de la cara (en U): cabecera, línea y pie del prototipo. */
 const HEAD_H = 11;
 const LINE_H = 0.9;
@@ -214,12 +214,16 @@ function drawFront(ctx: CanvasRenderingContext2D, model: PetCardModel, assets: P
     ctx.strokeStyle = HAIRLINE;
     ctx.lineWidth = 2;
     ctx.stroke();
-    // Zona de silencio de 4 módulos a cada lado; módulos enteros (nítidos).
-    const inner = qrBox - 2 * U;
-    const scale = Math.max(1, Math.floor(inner / (model.qr.dim + 8)));
-    const drawn = scale * model.qr.dim;
+    // `dim` ya incluye la zona de silencio de 4 módulos del SVG: la matriz ocupa toda la caja (41/49 = 84 %); el módulo puede ser fraccionario y cada borde se redondea a píxel entero (sin huecos ni solapes).
+    const scale = qrBox / model.qr.dim;
+    const ox = bx;
+    const oy = y0;
     ctx.fillStyle = '#000000'; // QR: negro sobre blanco
-    for (const [mx, my] of model.qr.modules) ctx.fillRect(bx + (qrBox - drawn) / 2 + mx * scale, y0 + (qrBox - drawn) / 2 + my * scale, scale, scale);
+    for (const [mx, my] of model.qr.modules) {
+      const rx = Math.round(ox + mx * scale);
+      const ry = Math.round(oy + my * scale);
+      ctx.fillRect(rx, ry, Math.round(ox + (mx + 1) * scale) - rx, Math.round(oy + (my + 1) * scale) - ry);
+    }
   }
   // La píldora de especie y raza baja de letra (mínimo 1,4 U) hasta caber en 2 líneas: con el QR la columna es más angosta.
   let subPx = 2.5 * U;
@@ -232,9 +236,35 @@ function drawFront(ctx: CanvasRenderingContext2D, model: PetCardModel, assets: P
   }
   const subLead = subPx * 1.2;
   const pillH = subLines.length === 0 ? 0 : subLines.length * subLead + 1.4 * U;
-  const rowCount = Math.ceil(model.rows.length / 2);
-  const cellH = 8.8 * U;
-  const cellGap = 1.8 * U;
+  const colGap = 1.8 * U;
+  const colW = (textW - colGap) / 2;
+  // Celdas de datos: una celda cuyo valor no cabe en media columna ocupa el ancho completo (microchip, edad larga); todas comparten un único tamaño de letra y línea base.
+  const CELL_PX = 2.7 * U;
+  const CELL_MIN_PX = 1.8 * U;
+  const SPAN_PX = 2.3 * U; // un valor que cabe en media columna a 2,3 U comparte línea con otra celda; si no, ocupa el ancho completo
+  const cellFont = (mono: boolean): string => `700 ${SPAN_PX}px ${mono ? MONO : BODY}`;
+  const cells: { row: PetCardRow; col: number; line: number; span: boolean }[] = [];
+  {
+    let col = 0;
+    let line = 0;
+    for (const row of model.rows) {
+      ctx.font = cellFont(row.mono === true);
+      const span = ctx.measureText(row.value).width > colW - 4 * U;
+      if (span && col === 1) {
+        line += 1;
+        col = 0;
+      }
+      cells.push({ row, col: span ? 0 : col, line, span });
+      if (span || col === 1) {
+        line += 1;
+        col = 0;
+      } else col = 1;
+    }
+    if (col === 1) line += 1;
+  }
+  const rowCount = cells.length === 0 ? 0 : Math.max(...cells.map((c) => c.line)) + 1;
+  const cellH = (rowCount > 2 ? 7 : 8.8) * U; // con 3+ líneas de celdas (columna angosta por el QR) se compactan para no quitarle la altura al nombre
+  const cellGap = (rowCount > 2 ? 1 : 1.8) * U;
   const rowsH = rowCount === 0 ? 0 : 2.4 * U + rowCount * cellH + (rowCount - 1) * cellGap;
   // El nombre baja de letra (paso de 2 px, mínimo NAME_MIN_PX) hasta caber sobre la píldora y las celdas; nunca se trunca (M-03; el contrato limita el nombre a 50).
   const nameBudget = y1 - y0 - (pillH === 0 ? 0 : 1.6 * U + pillH) - rowsH;
@@ -267,12 +297,16 @@ function drawFront(ctx: CanvasRenderingContext2D, model: PetCardModel, assets: P
     y += pillH;
   }
   y += 2.4 * U;
-  const colGap = 1.8 * U;
-  const colW = (textW - colGap) / 2;
-  model.rows.forEach((row, index) => {
-    const x = textX + (index % 2) * (colW + colGap);
-    const top = y + Math.floor(index / 2) * (cellH + cellGap);
-    roundedRect(ctx, x, top, colW, cellH, 2.2 * U);
+  let cellPx = CELL_PX;
+  for (const c of cells) {
+    const w = (c.span ? textW : colW) - 4 * U;
+    cellPx = Math.min(cellPx, fitFont(ctx, c.row.value, 700, c.row.mono === true ? MONO : BODY, CELL_PX, CELL_MIN_PX, w));
+  }
+  cells.forEach(({ row, col, line, span }) => {
+    const x = textX + col * (colW + colGap);
+    const top = y + line * (cellH + cellGap);
+    const cw = span ? textW : colW;
+    roundedRect(ctx, x, top, cw, cellH, 2.2 * U);
     ctx.fillStyle = WHITE;
     ctx.fill();
     ctx.strokeStyle = HAIRLINE;
@@ -282,9 +316,8 @@ function drawFront(ctx: CanvasRenderingContext2D, model: PetCardModel, assets: P
     ctx.font = `600 ${2.1 * U}px ${BODY}`;
     ctx.fillText(cardCaps(row.label), x + 2 * U, top + 1.2 * U + 2.1 * U * 0.95);
     ctx.fillStyle = TEXT;
-    const family = row.mono === true ? MONO : BODY;
-    fitFont(ctx, row.value, 700, family, (row.mono === true ? 2.7 : 3) * U, 1.8 * U, colW - 4 * U);
-    ctx.fillText(row.value, x + 2 * U, top + cellH - 1.5 * U);
+    ctx.font = `700 ${cellPx}px ${row.mono === true ? MONO : BODY}`;
+    ctx.fillText(row.value, x + 2 * U, top + cellH - (rowCount > 2 ? 1.2 : 1.5) * U);
   });
   drawFooter(ctx, model);
 }
@@ -299,7 +332,7 @@ const BACK_ALERT_ICON = '#9E3620';
 const BACK_INK = '#0F172A';
 /** Pictogramas del reverso (viewBox 16): usuario, teléfono y correo; `Path2D` interpreta el trazado SVG. */
 const BACK_ICON_PATHS: Readonly<Record<PetCardOwnerRow['icon'], string>> = {
-  home: 'M8 1.8L1.5 7.6H3.2V13.5H6.6V9.6H9.4V13.5H12.8V7.6H14.5L8 1.8Z',
+  pin: 'M8 1.2C5.1 1.2 2.9 3.4 2.9 6.2C2.9 9.7 8 14.9 8 14.9C8 14.9 13.1 9.7 13.1 6.2C13.1 3.4 10.9 1.2 8 1.2ZM8 8.3C6.8 8.3 5.9 7.4 5.9 6.2C5.9 5 6.8 4.1 8 4.1C9.2 4.1 10.1 5 10.1 6.2C10.1 7.4 9.2 8.3 8 8.3Z',
   user: 'M8 2.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0 -5.6Z M3 13.5C3 10.9 5.2 9.2 8 9.2C10.8 9.2 13 10.9 13 13.5C13 13.8 12.8 14 12.5 14H3.5C3.2 14 3 13.8 3 13.5Z',
   phone: 'M3.6 2.2C4.1 1.7 4.9 1.7 5.4 2.2L6.8 3.6C7.2 4 7.3 4.7 7 5.2L6.2 6.4C6.9 7.8 8.2 9.1 9.6 9.8L10.8 9C11.3 8.7 12 8.8 12.4 9.2L13.8 10.6C14.3 11.1 14.3 11.9 13.8 12.4L12.8 13.4C11.9 14.3 10.5 14.5 9.3 13.9C6.2 12.3 3.7 9.8 2.1 6.7C1.5 5.5 1.7 4.1 2.6 3.2L3.6 2.2Z',
   mail: 'M2.5 3.5C1.95 3.5 1.5 3.95 1.5 4.5V11.5C1.5 12.05 1.95 12.5 2.5 12.5H13.5C14.05 12.5 14.5 12.05 14.5 11.5V4.5C14.5 3.95 14.05 3.5 13.5 3.5H2.5ZM3 5L8 8.3L13 5V6.2L8 9.5L3 6.2V5Z',
@@ -313,11 +346,11 @@ function drawPathIcon(ctx: CanvasRenderingContext2D, path: string, box: number, 
   ctx.translate(x, y);
   ctx.scale(size / box, size / box);
   ctx.fillStyle = fill;
-  ctx.fill(new Path2D(path));
+  ctx.fill(new Path2D(path), 'evenodd');
   ctx.restore();
 }
 
-/** Reverso como la referencia de Neo: cabecera «Información de contacto y salud», bloque RESPONSABLE y caja roja de alertas médicas. Sin QR, sin insignias, sin dirección ni condición. */
+/** Reverso como la referencia de Neo: cabecera «Información de contacto & salud», bloque RESPONSABLE y caja roja de alertas médicas. Sin QR, sin insignias, sin dirección ni condición. */
 function drawBack(ctx: CanvasRenderingContext2D, model: PetCardModel): void {
   ctx.fillStyle = BACK_BG;
   ctx.fillRect(0, 0, PET_CARD_FACE_WIDTH, PET_CARD_FACE_HEIGHT);

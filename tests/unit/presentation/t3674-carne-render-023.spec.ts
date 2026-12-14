@@ -43,9 +43,20 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     drawPetCard(ctx, model);
     expect(calls.filter((c) => c.fn === 'fillRect' && c.fill === '#000000')).toHaveLength(model.qr?.modules.length ?? -1);
     expect(model.qr?.modules.length).toBeGreaterThan(100);
+    // BAJA-1: el QR vive solo en el FRENTE (primera cara), dentro de su caja de la columna derecha, con margen de silencio y llenando >= 75 % de la caja.
+    const blacks = calls.filter((c) => c.fn === 'fillRect' && c.fill === '#000000').map((c) => c.args as number[]);
+    const faceTop = Math.min(...calls.filter((c) => c.fn === 'fillRect').map((c) => Number(c.args[1])));
+    const frontBottom = faceTop + PET_CARD_FACE_HEIGHT;
+    expect(blacks.every(([, y, , h]) => y! >= faceTop && y! + h! <= frontBottom)).toBe(true);
+    const U = PET_CARD_FACE_WIDTH / 100;
+    const minX = Math.min(...blacks.map(([x]) => x!));
+    const maxX = Math.max(...blacks.map(([x, , w]) => x! + w!));
+    expect(maxX).toBeLessThanOrEqual(96 * U - 4 * ((22 * U) / (model.qr?.dim ?? 1)) + 1); // margen de silencio a la derecha
+    expect(maxX - minX).toBeGreaterThanOrEqual(0.75 * 22 * U);
+    expect(maxX - minX).toBeLessThanOrEqual(22 * U);
     expect(calls.some((c) => c.fn === 'drawImage')).toBe(false);
     const all = texts(calls).join(' ');
-    expect(all).toContain('INFORMACIÓN DE CONTACTO Y SALUD');
+    expect(all).toContain('INFORMACIÓN DE CONTACTO & SALUD');
     expect(all).not.toMatch(/FICHA DE EMERGENCIA|Si encuentras|Vacunas al día|Microchip registrado/);
     // sin QR no se dibuja ningun modulo
     const none = fakeCtx();
@@ -56,10 +67,10 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, buildPetCardModel(input));
     const all = texts(calls);
-    expect(all).toContain('INFORMACIÓN DE CONTACTO Y SALUD');
+    expect(all).toContain('INFORMACIÓN DE CONTACTO & SALUD');
     expect(all).toContain('RESPONSABLE');
-    expect(all).toContain('ALERTAS MÉDICAS Y ALERGIAS');
-    expect(all).toEqual(expect.arrayContaining(['Nombre: ', 'Teléfono: ', 'Correo: ', 'Dirección: ', 'Alergias:', 'Dieta:', 'Condición:']));
+    expect(all).toContain('ALERTAS MÉDICAS & ALERGIAS');
+    expect(all).toEqual(expect.arrayContaining(['Propietaria: ', 'Teléfono: ', 'Email: ', 'Dirección: ', 'Alergias:', 'Dieta:', 'Condición:']));
     expect(all.join(' ')).not.toContain('Sin datos de contacto');
     expect(all).toEqual(expect.arrayContaining(['Luna', 'Perro · Criollo', 'EDAD', '3 años y 4 meses', 'MICROCHIP', '985 112 004 558 213']));
   });
@@ -73,7 +84,7 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
       includeMedicalAlerts: true,
     }));
     const all = texts(calls);
-    expect(all).toEqual(expect.arrayContaining(['RESPONSABLE', 'Nombre: ', 'Clara Méndez Torres', 'Teléfono: ', '+34 612 849 301', 'Correo: ', 'clara@petcare.es', 'Dirección: ', 'ALERTAS MÉDICAS Y ALERGIAS', 'Alergias: Alergia a pulgas', 'Dieta: Sin pollo', 'Condición:']));
+    expect(all).toEqual(expect.arrayContaining(['RESPONSABLE', 'Propietaria: ', 'Clara Méndez Torres', 'Teléfono: ', '+34 612 849 301', 'Email: ', 'clara@petcare.es', 'Dirección: ', 'ALERTAS MÉDICAS & ALERGIAS', 'Alergias: Alergia a pulgas', 'Dieta: Sin pollo', 'Condición:']));
     expect(all.filter((t) => t === '•')).toHaveLength(3);
     expect(all.join(' ')).not.toMatch(/Vacunas|Microchip registrado|FICHA DE EMERGENCIA/i);
   });
@@ -89,7 +100,7 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     expect(texts(calls).join(' ')).not.toMatch(/propietario|vacun|esteriliz/i);
   });
   it('[EDGE-023-010] nombre largo: varias lineas que reunen el nombre completo, sin puntos suspensivos', () => {
-    const name = 'Sir Bartholomew Fernández de la Vega';
+    const name = 'Sir Bartholomew Maximilian Fernández de la Vega y Montenegro';
     const { ctx, calls } = fakeCtx(fontAware);
     drawPetCard(ctx, buildPetCardModel({ ...input, name }));
     const lines = texts(calls).filter((t) => name.includes(t) && t.length > 1); // la inicial «S» del avatar no es una linea del nombre
@@ -104,7 +115,7 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     const textX = 4 * U + 27 * U + 3.6 * U;
     for (const name of ['W'.repeat(50), `${'Wolfgang '.repeat(6)}Wolfgang`.slice(0, 50), 'Wolfgang Amadeus '.repeat(10).trim().slice(0, 170), 'W'.repeat(170)]) {
       const model = buildPetCardModel({ ...input, name, breed: 'Perro de agua portugues de pelo largo y rizado muy muy largo', includeMicrochip: true, qrSvg: SVG });
-      const { ctx, calls } = fakeCtx(fontAware);
+      const { ctx, calls } = fakeCtx((text, font) => fontAware(text, font) * (font.includes('Display') ? 1 : 0.84)); // celdas en cuerpo/mono (0,52 em), nombre en display ancho
       drawPetCard(ctx, model);
       const nameLines = calls.filter((c) => c.fn === 'fillText' && c.args[1] === textX && String(c.args[0]).trim() !== '' && name.includes(String(c.args[0])));
       expect(nameLines.map((c) => String(c.args[0])).join('').replace(/\s/g, '')).toBe(name.replace(/\s/g, ''));
@@ -227,5 +238,24 @@ describe('T3674 renderPetCardPng, foto y compartir', () => {
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: 'Carné: Luna', files: [expect.objectContaining({ name: 'carne-luna.png' })] }));
     expect(await sharePetCard(blob, 'a.png', 't', { share: async () => { throw Object.assign(new Error('x'), { name: 'AbortError' }); } })).toBe('cancelled');
     expect(await sharePetCard(blob, 'a.png', 't', { share: async () => { throw new Error('NotAllowedError'); } })).toBe('failed');
+  });
+});
+
+describe('T4122 sati: celdas del frente con QR (microchip dentro de su celda, letra y linea base comunes)', () => {
+  it('con QR y microchip el valor cabe en su celda (ancho completo) y edad y microchip comparten tamano de letra', () => {
+    const model = buildPetCardModel({ ...input, qrSvg: SVG });
+    const { ctx } = fakeCtx((text, font) => [...text].length * Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? 0) * (font.includes('monospace') ? 0.6 : 0.52));
+    const seen: { text: string; font: string; x: number }[] = [];
+    const spy = new Proxy(ctx, {
+      get: (t, k) => (k === 'fillText' ? (text: string, x: number, y: number): void => { seen.push({ text, font: String(t.font), x }); t.fillText(text, x, y); } : Reflect.get(t, k)),
+    });
+    drawPetCard(spy, model);
+    const U = PET_CARD_FACE_WIDTH / 100;
+    const chipText = '985 112 004 558 213';
+    const chip = seen.find((c) => c.text === chipText)!;
+    const px = (t: string): number => Number(/(\d+(?:\.\d+)?)px/.exec(seen.find((c) => c.text === t)!.font)![1]);
+    expect(chip.x + chipText.length * px(chipText) * 0.6).toBeLessThanOrEqual(96 * U - 22 * U - 2.4 * U); // no invade la columna del QR
+    expect(px(chipText)).toBe(px('3 años y 4 meses'));
+    expect(px(chipText)).toBeGreaterThanOrEqual(1.8 * U);
   });
 });

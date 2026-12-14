@@ -67,7 +67,7 @@ export interface PetCardAlertRow {
 
 /** Fila del bloque RESPONSABLE del reverso; `icon` elige el pictograma (usuario, teléfono, correo). */
 export interface PetCardOwnerRow {
-  readonly icon: 'user' | 'phone' | 'mail' | 'home';
+  readonly icon: 'user' | 'phone' | 'mail' | 'pin';
   readonly label: string;
   readonly value: string;
 }
@@ -93,7 +93,7 @@ export interface PetCardModel {
   readonly brandLine: string;
   /** QR real (módulos); `null` sin QR, y siempre en memoria. */
   readonly qr: { readonly dim: number; readonly modules: ReadonlyArray<readonly [number, number]> } | null;
-  /** Cabecera del reverso (siempre «Información de contacto y salud»). */
+  /** Cabecera del reverso (siempre «Información de contacto & salud»). */
   readonly backTitle: string;
   /**
    * Reverso (T4122, orden de Neo 2026-12-14 sobre D24-17): bloque RESPONSABLE (nombre, teléfono, correo, dirección) y caja de alertas (alergias, dieta, condición) SIEMPRE con todas sus filas;
@@ -117,12 +117,12 @@ const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', '
 export const PET_CARD_TEXTS = {
   kind: 'Carné de mascota',
   memorial: 'En memoria',
-  backTitle: 'Información de contacto y salud',
+  backTitle: 'Información de contacto & salud',
   ownerHeading: 'Responsable',
-  ownerNameLabel: 'Nombre',
+  ownerNameLabel: 'Propietaria',
   ownerPhoneLabel: 'Teléfono',
-  ownerEmailLabel: 'Correo',
-  alertsHeading: 'Alertas médicas y alergias',
+  ownerEmailLabel: 'Email',
+  alertsHeading: 'Alertas médicas & alergias',
   dietPrefix: 'Dieta: ',
   ownerAddressLabel: 'Dirección',
   alertAllergiesLabel: 'Alergias',
@@ -195,7 +195,7 @@ function buildBack(input: PetCardInput): PetCardModel['back'] {
     { icon: 'user', label: PET_CARD_TEXTS.ownerNameLabel, value: clean(owner?.name) },
     { icon: 'phone', label: PET_CARD_TEXTS.ownerPhoneLabel, value: clean(owner?.phone) },
     { icon: 'mail', label: PET_CARD_TEXTS.ownerEmailLabel, value: clean(owner?.email) },
-    { icon: 'home', label: PET_CARD_TEXTS.ownerAddressLabel, value: '' }, // no existe en el modelo (D24-17-a)
+    { icon: 'pin', label: PET_CARD_TEXTS.ownerAddressLabel, value: '' }, // no existe en el modelo (D24-17-a)
   ];
   const allergies = (alerts?.allergies ?? []).map(clean).filter((a) => a !== '').slice(0, 3).join(', ');
   const alertRows: PetCardAlertRow[] = [
