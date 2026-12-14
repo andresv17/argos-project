@@ -415,3 +415,8 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - UI: fila «Costo por correo enviado» en «Correo de Tipi» (EMAIL_COST_KEYS tras las de entrega); se escribe y se ve en USD (kind 'usd', parseUsdToMicro/usdAmount), 0 valido; nunca micro en pantalla (t4032 verde).
 - Oraculos de conteo/offset: 52->53 y desplazamientos en 9 specs (promo-catalog-015, absence, t3618, t3772, t3437, suggestions-admin-catalog, t3630 api, t1307, t1269) + t4011 y t3618 fila a fila. Nuevo t4152-clave-costo-correo-024.spec.ts (5).
 - Gates: tsc 0; vitest 30+ archivos verdes; oracles 0 debiles; traceability 024 CUMPLE.
+
+## 2026-12-14 (B) T4153 constantes del costo mensual (#182) -> REVIEW
+- monthly-cost-estimate.ts: TOKENS_ENTRADA_MEDIOS = ceil((AI_SUMMARY_MAX_CHARS 12 000 + AI_QUESTION_MAX_CHARS 500) / 4) = 3125, constante documentada (no parametro); VET_DAYS_PER_MONTH 30 + vetMonthlyQueries; N: PROJECTED_USERS_RANGE 1..100000, defecto 100, parseProjectedUsers; emailsPerMonth documentado como entrada explicita.
+- PENDIENTE para Neo/architect: 3125 es una estimacion prudente derivada de los topes de contexto (no medida); si Neo prefiere otra cifra, es una sola constante. Se declara en la vista (T4154).
+- Gates: tsc 0; vitest t4153 + t4155 (9); oracles 0 debiles; traceability 024 CUMPLE.

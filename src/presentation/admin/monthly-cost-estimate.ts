@@ -5,7 +5,31 @@
  *
  * @implements REQ-COS24-001, EDGE-024-013, INV-024-007
  */
+import { AI_QUESTION_MAX_CHARS, AI_SUMMARY_MAX_CHARS } from '../../domain/ai/ai-limits.ts';
 import { usdText } from './scene-limits-view.ts';
+
+/**
+ * TOKENS-ENTRADA-MEDIOS (R-COS24, T4153): tokens de entrada que se asumen por consulta del Asistente IA. CONSTANTE DOCUMENTADA, no parametro de catalogo (decision de Neo, R-COS24). Fuente: el contexto
+ * que `ai-limits.ts` deja entrar al modelo (resumen de la mascota `AI_SUMMARY_MAX_CHARS` = 12 000 caracteres y pregunta `AI_QUESTION_MAX_CHARS` = 500) a 4 caracteres por token (regla corriente para
+ * texto en espanol), redondeado hacia arriba: ceil(12 500 / 4) = 3 125. Es una ESTIMACION prudente (no incluye el prompt de sistema ni el historial); no es una tarifa ni un dato medido.
+ * La vista la declara junto al desglose.
+ */
+export const CHARS_PER_TOKEN = 4;
+export const TOKENS_ENTRADA_MEDIOS = Math.ceil((AI_SUMMARY_MAX_CHARS + AI_QUESTION_MAX_CHARS) / CHARS_PER_TOKEN);
+
+/** Dias de un mes para convertir el cupo diario del veterinario (`ai.vet.daily_quota` x 30, R-COS24). */
+export const VET_DAYS_PER_MONTH = 30;
+export const vetMonthlyQueries = (dailyQuota: number): number => (Number.isSafeInteger(dailyQuota) && dailyQuota >= 0 ? dailyQuota * VET_DAYS_PER_MONTH : 0);
+
+/** *N* de la proyeccion (D24-07): campo del cliente, entero 1..100 000, defecto 100; no se persiste. */
+export const PROJECTED_USERS_RANGE = { min: 1, max: 100_000 } as const;
+export const PROJECTED_USERS_DEFAULT = 100;
+/** Texto del campo -> *N* valido; `null` si no es un entero canonico en el rango (la vista conserva el valor anterior y avisa). */
+export function parseProjectedUsers(raw: string): number | null {
+  if (!/^[1-9]\d{0,5}$/.test(raw.trim())) return null;
+  const n = Number(raw.trim());
+  return n >= PROJECTED_USERS_RANGE.min && n <= PROJECTED_USERS_RANGE.max ? n : null;
+}
 
 /** Entero no negativo en micro-USD o conteo; `null` = tarifa ausente (el rubro cuenta 0 y se rotula). */
 export type Rate = number | null;
@@ -23,7 +47,7 @@ export interface CostInputs {
   /** Tarifas del asistente en micro-USD por millon de tokens (`ai.cost_input_micro_usd_per_mtok`, `ai.cost_output_micro_usd_per_mtok`). */
   readonly inputRateMicroPerMtok: Rate;
   readonly outputRateMicroPerMtok: Rate;
-  /** Correos al mes que un usuario puede recibir al tope y costo por correo (`email.cost_micro_usd_per_email`). */
+  /** Correos al mes que un usuario puede recibir al tope y costo por correo (`email.cost_micro_usd_per_email`). El tope de correos por usuario NO tiene clave de catalogo hoy: entra como entrada EXPLICITA de la funcion (R-COS24 nota a); quien llama lo declara. */
   readonly emailsPerMonth: number;
   readonly emailCostMicroUsd: Rate;
   /** Cuentas activas existentes (leidas de /admin) y *N* de la proyeccion. */
