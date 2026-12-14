@@ -115,16 +115,16 @@ describe('T3578 baja administrativa con step-up [REQ-USR23-008]', () => {
     expect(exists(g, 'baja.uno')).toBe(true);
   });
 
-  it('una cuenta propietaria de un hogar con otros miembros activos se bloquea con 409 ERR-ACCOUNT-OWNS-SHARED-* sin cascada', async () => {
+  it('024 (T3943): una cuenta propietaria de un hogar con otros miembros activos YA NO se bloquea con 409: se da de baja y la propiedad pasa al miembro ACTIVE (la autobaja voluntaria conserva el 409)', async () => {
     g = await bootGov();
     const andres = idOf(g, 'andres');
-    const before = g.api.db.prepare('SELECT count(*) FROM pets').pluck().get();
+    const maria = idOf(g, 'maria.v');
     const res = await deactivate(g, g.root, andres, full(await grantFor(g, g.root, andres), { confirmUsername: 'andres' }));
-    expect(res.status).toBe(409);
-    expect(String((res.json as { code: string }).code)).toMatch(/^ERR-ACCOUNT-OWNS-SHARED-(HOUSEHOLD|PETS)$/);
-    expect(exists(g, 'andres')).toBe(true);
-    expect(g.api.db.prepare('SELECT count(*) FROM pets').pluck().get()).toBe(before);
-    expect(g.api.db.prepare("SELECT count(*) FROM user_existence_trace WHERE username_key = 'andres'").pluck().get()).toBe(0);
+    expect(res.status).toBe(200);
+    expect(exists(g, 'andres')).toBe(false);
+    expect(g.api.db.prepare('SELECT owner_user_id FROM households').pluck().get()).toBe(maria);
+    expect(g.api.db.prepare('SELECT count(*) FROM pets WHERE owner_user_id = ?').pluck().get(maria)).toBe(8); // 3 propias + 5 de andres
+    expect(g.api.db.prepare("SELECT count(*) FROM user_existence_trace WHERE username_key = 'andres'").pluck().get()).toBe(1);
   });
 
   it('baja voluntaria previa: la baja admin responde 404 ERR-USR23-NOT-FOUND y queda UNA sola fila de traza (EDGE-023-006)', async () => {

@@ -81,3 +81,20 @@ export function planPetAssignmentsForDeletion<A extends AssignmentRef>(
   const foreign = assignments.filter((a) => cascadeHouseholdIds.includes(a.householdId) && !owned.has(a.petId));
   return { blockingAssignments: blocking, foreignAssignmentsInCascade: foreign };
 }
+
+/**
+ * 024 (decision de Neo 2026-12-14, baja ADMINISTRATIVA forzada, REQ-USR24-009): sucesor de un hogar compartido cuando se da de baja a su propietaria o a quien tiene mascotas asignadas.
+ * Es el miembro ACTIVE (distinto de la persona) mas antiguo, con prioridad al ADMIN del hogar; el empate se rompe por `userId` (orden estable). Sin ACTIVE: `null` (el hogar se borra como en 023).
+ * @implements REQ-USR24-009, EDGE-024-004
+ */
+export function chooseHouseholdSuccessor(memberships: readonly LegacyHouseholdMember[], householdId: string, leavingUserId: string): LegacyHouseholdMember | null {
+  const since = (m: LegacyHouseholdMember): string => m.firstJoinedAt ?? m.joinedAt ?? m.updatedAt;
+  const candidates = memberships.filter((m) => m.householdId === householdId && m.status === 'ACTIVE' && m.userId !== leavingUserId);
+  const ranked = [...candidates].sort((a, b) => {
+    const admin = Number(b.role === 'ADMIN') - Number(a.role === 'ADMIN');
+    if (admin !== 0) return admin;
+    if (since(a) !== since(b)) return since(a) < since(b) ? -1 : 1;
+    return a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0;
+  });
+  return ranked[0] ?? null;
+}

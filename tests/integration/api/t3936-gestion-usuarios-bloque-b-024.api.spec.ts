@@ -154,14 +154,90 @@ describe('T3931 baja administrativa: historial anonimizado y sin senales nuevas 
     expect(again.status).toBe(201);
   });
 
-  it('EDGE-024-004: la baja de quien conserva hogar o mascotas compartidas sigue bloqueada con 409 (conserva 023): no borra datos ajenos ni toca el historial de cuotas', async () => {
+  const HOUSEHOLD = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb01';
+  const PET_MARIA = '11111111-1111-4111-8111-111111111201';
+  /** Agrega un miembro ACTIVE al hogar compartido (fila copiada de la de maria, con rol y antiguedad propios). */
+  const addMember = (h: Gov, userId: string, role: 'ADMIN' | 'CAREGIVER', joinedAt: string): void => {
+    const data = JSON.stringify({ membershipId: `cccccccc-cccc-4ccc-8ccc-${userId.slice(-12)}`, householdId: HOUSEHOLD, userId, role, status: 'ACTIVE', invitedByUserId: null, invitedAt: null, joinedAt, firstJoinedAt: joinedAt, updatedAt: joinedAt });
+    h.api.db.prepare('INSERT INTO household_members (membership_id, household_id, user_id, status, first_joined_at, data, role, is_household_owner) VALUES (?, ?, ?, ?, ?, ?, ?, 0)').run(`cccccccc-cccc-4ccc-8ccc-${userId.slice(-12)}`, HOUSEHOLD, userId, 'ACTIVE', joinedAt, data, role);
+  };
+  const ownerOf = (h: Gov, table: 'households' | 'pets', id: string): string => h.api.db.prepare(`SELECT owner_user_id FROM ${table} WHERE id = ?`).pluck().get(id) as string;
+
+  it('EDGE-024-004 / REQ-USR24-009 (T3943): la baja admin de una propietaria con otros miembros ACTIVE NO responde 409: la propiedad del hogar y las mascotas pasan al ADMIN del hogar (prioridad) y no queda users.id', async () => {
     g = await bootGov();
+    const andres = idOf(g, 'andres');
     const maria = idOf(g, 'maria.v');
-    expect((await resetQuota(g, g.root, maria)).status).toBe(200);
+    const carlos = idOf(g, 'carlos_88');
+    addMember(g, carlos, 'ADMIN', '2026-06-01T10:00:00.000Z'); // mas reciente que maria, pero ADMIN: tiene prioridad
+    expect((await resetQuota(g, g.root, andres)).status).toBe(200);
+    const res = await deactivate(g, andres, 'andres');
+    expect(res.status).toBe(200);
+    expect(g.api.db.prepare('SELECT count(*) FROM users WHERE id = ?').pluck().get(andres)).toBe(0);
+    expect(ownerOf(g, 'households', HOUSEHOLD)).toBe(carlos);
+    expect(g.api.db.prepare('SELECT is_household_owner, role FROM household_members WHERE household_id = ? AND user_id = ?').get(HOUSEHOLD, carlos)).toEqual({ is_household_owner: 1, role: 'ADMIN' });
+    expect(g.api.db.prepare('SELECT count(*) FROM household_members WHERE user_id = ?').pluck().get(andres)).toBe(0);
+    for (const n of ['01', '02', '03', '04', '05']) expect(ownerOf(g, 'pets', `11111111-1111-4111-8111-1111111111${n}`)).toBe(carlos);
+    expect(g.api.db.prepare('SELECT count(*) FROM pet_assignments WHERE household_id = ?').pluck().get(HOUSEHOLD)).toBe(6); // 5 de andres (a nombre del nuevo principal) + la de maria
+    expect(g.api.db.prepare('SELECT count(*) FROM pet_assignments WHERE assigned_by_user_id = ?').pluck().get(andres)).toBe(0);
+    expect(ownerOf(g, 'pets', PET_MARIA)).toBe(maria);
+    expect(g.api.db.prepare('SELECT target_ref FROM admin_quota_reset_log').pluck().all()).toEqual([null]);
+    expect(auditDump(g)).not.toContain(andres);
+  });
+
+  it('sin ADMIN en el hogar, el miembro ACTIVE mas antiguo hereda la propiedad (T3943)', async () => {
+    g = await bootGov();
+    const andres = idOf(g, 'andres');
+    const maria = idOf(g, 'maria.v');
+    addMember(g, idOf(g, 'carlos_88'), 'CAREGIVER', '2026-06-01T10:00:00.000Z');
+    expect((await deactivate(g, andres, 'andres')).status).toBe(200);
+    expect(ownerOf(g, 'households', HOUSEHOLD)).toBe(maria);
+    expect(ownerOf(g, 'pets', '11111111-1111-4111-8111-111111111101')).toBe(maria);
+    expect(g.api.db.prepare('SELECT count(*) FROM household_members WHERE household_id = ? AND user_id = ?').pluck().get(HOUSEHOLD, andres)).toBe(0);
+  });
+
+  it('una mascota sin sucesor asignada a un hogar ajeno con miembros ACTIVE se TRANSFIERE (no se borra); las no asignadas se borran con la cuenta (T3943)', async () => {
+    g = await bootGov();
+    const andres = idOf(g, 'andres');
+    const maria = idOf(g, 'maria.v');
     const res = await deactivate(g, maria, 'maria.v');
-    expect([res.status, (res.json as { code?: string }).code]).toEqual([409, expect.stringMatching(/^ERR-ACCOUNT-OWNS-SHARED-/)]);
-    expect(g.api.db.prepare('SELECT count(*) FROM users WHERE username = ?').pluck().get('maria.v')).toBe(1);
-    expect(g.api.db.prepare('SELECT count(*) FROM admin_quota_reset_log WHERE target_ref = ?').pluck().get(maria)).toBe(1);
+    expect(res.status).toBe(200);
+    expect(g.api.db.prepare('SELECT count(*) FROM users WHERE username = ?').pluck().get('maria.v')).toBe(0);
+    expect(ownerOf(g, 'pets', PET_MARIA)).toBe(andres);
+    expect(g.api.db.prepare('SELECT assigned_by_user_id FROM pet_assignments WHERE pet_id = ? AND household_id = ?').pluck().get(PET_MARIA, HOUSEHOLD)).toBe(andres);
+    expect(g.api.db.prepare('SELECT count(*) FROM pets WHERE owner_user_id = ?').pluck().get(maria)).toBe(0);
+    expect(g.api.db.prepare('SELECT count(*) FROM pets WHERE id IN (?, ?)').pluck().get('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002')).toBe(0); // sin asignacion ni sucesor: se borran como en 023
+    expect(ownerOf(g, 'households', HOUSEHOLD)).toBe(andres);
+    expect(g.api.db.prepare('SELECT count(*) FROM household_members WHERE household_id = ?').pluck().get(HOUSEHOLD)).toBe(1);
+  });
+
+  it('sin miembros ACTIVE el hogar y las mascotas se borran con la cuenta como en 023 (T3943)', async () => {
+    g = await bootGov();
+    const andres = idOf(g, 'andres');
+    g.api.db.prepare("UPDATE household_members SET status = 'LEFT', data = json_set(data, '$.status', 'LEFT') WHERE user_id = ?").run(idOf(g, 'maria.v'));
+    g.api.db.prepare('DELETE FROM pet_assignments WHERE pet_id = ?').run(PET_MARIA);
+    expect((await deactivate(g, andres, 'andres')).status).toBe(200);
+    expect(g.api.db.prepare('SELECT count(*) FROM households WHERE id = ?').pluck().get(HOUSEHOLD)).toBe(0);
+    expect(g.api.db.prepare('SELECT count(*) FROM pets WHERE id = ?').pluck().get(PET_MARIA)).toBe(1); // la de maria (ajena) se conserva
+    expect(g.api.db.prepare('SELECT count(*) FROM pets WHERE owner_user_id = ?').pluck().get(andres)).toBe(0);
+  });
+
+  it('T3942 / EDGE-024-026 (REQ-USR24-010): la baja de la cuenta del propio actor responde 409 ERR-USR24-LAST-SUPER-ADMIN y no deja efectos', async () => {
+    g = await bootGov();
+    const lucia = idOf(g, 'lucia.r');
+    g.api.db.prepare('UPDATE users SET email = ? WHERE id = ?').run(g.root.email, lucia);
+    const res = await deactivate(g, lucia, 'lucia.r');
+    expect(problem(res)).toEqual({ status: 409, code: 'ERR-USR24-LAST-SUPER-ADMIN' });
+    expect(g.api.db.prepare('SELECT count(*) FROM users WHERE id = ?').pluck().get(lucia)).toBe(1);
+    expect(g.api.db.prepare('SELECT count(*) FROM user_existence_trace').pluck().get()).toBe(0);
+  });
+
+  it('T3942: con otro SUPER_ADMIN activo (el actor raiz) la baja de una cuenta de un delegado SUPER_ADMIN procede; la de un usuario comun tambien', async () => {
+    g = await bootGov();
+    const delegate = await addAdmin(g, 'SUPER_NONROOT', 'sa2');
+    const lucia = idOf(g, 'lucia.r');
+    g.api.db.prepare('UPDATE users SET email = ? WHERE id = ?').run(delegate.email, lucia);
+    expect((await deactivate(g, lucia, 'lucia.r')).status).toBe(200);
+    expect(g.api.db.prepare('SELECT count(*) FROM users WHERE id = ?').pluck().get(lucia)).toBe(0);
   });
 
   it('EDGE-024-027: dos bajas del mismo usuario (la segunda es 404 indistinto) y un reinicio sobre una cuenta dada de baja se rechaza sin escribir historial', async () => {

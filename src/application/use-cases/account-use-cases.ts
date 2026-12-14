@@ -29,7 +29,7 @@ import {
   type UserSelfProfile,
 } from '../../generated/index.ts';
 import { parseBirthDateChange } from '../../domain/auth/birth-date.ts';
-import { isConfirmationTokenShape, planHouseholdsForDeletion, planPetAssignmentsForDeletion } from '../../domain/account/account-deletion-guards.ts';
+import { chooseHouseholdSuccessor, isConfirmationTokenShape, planHouseholdsForDeletion, planPetAssignmentsForDeletion } from '../../domain/account/account-deletion-guards.ts';
 import type { LegacyHouseholdMember } from '../../domain/households/household-policies.ts';
 import { userAvatarObjectKey } from '../../domain/media/media-keys.ts';
 import { sceneQuotaKeyInput } from '../../domain/scene/scene-quota-key.ts';
@@ -44,7 +44,8 @@ import { CARE_AUTHOR_DELETED_LABEL } from '../../domain/care/care-actor.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { runOwnershipTransaction, settledRequest, withEffectiveStatus } from './co-ownership-support.ts';
-import { applyLeave } from './co-ownership-use-cases.ts';
+import { applyLeave, transferPetOnForcedAccountDeletion } from './co-ownership-use-cases.ts';
+import { transferHouseholdOwnership } from '../../domain/households/household-policies.ts';
 import { anonymizeActorNotices } from './notification-retention.ts';
 import { recordRevoked } from './care-link-support.ts';
 import { EmailInUseError, type SelfEmails } from '../../domain/auth/email-in-use.ts';
@@ -308,7 +309,7 @@ export interface ErasureOutcome {
 export async function eraseAccountInTransaction(
   deps: ApplicationDeps,
   repositories: RepositorySet,
-  params: { readonly userId: string; readonly account: UserAccount; readonly pseudonym: string; readonly now: string; readonly channel: DeletionChannel; readonly deletionReason?: DeactivationReason; readonly rejectBlocked: (block: ErasureBlock) => Error },
+  params: { readonly userId: string; readonly account: UserAccount; readonly pseudonym: string; readonly now: string; readonly channel: DeletionChannel; readonly deletionReason?: DeactivationReason; /** 024: baja ADMINISTRATIVA forzada: en vez de rechazar, transfiere hogar y mascotas sin sucesor al miembro ACTIVE mas antiguo (prioridad ADMIN). */ readonly forceTransfer?: boolean; readonly rejectBlocked: (block: ErasureBlock) => Error },
 ): Promise<ErasureOutcome> {
   const { userId, account, pseudonym, now, channel } = params;
   const objectKeys: string[] = [];
@@ -328,6 +329,25 @@ export async function eraseAccountInTransaction(
     if (successor === null) ownedPets.push(pet);
     else inheriting.push(pet.id);
   }
+  // 024 (REQ-USR24-009): en la baja forzada las mascotas sin sucesor que estan asignadas a un hogar con otro miembro ACTIVE no se borran: pasan al sucesor de ese hogar.
+  const forced = params.forceTransfer === true;
+  const forcedPets: Array<{ readonly petId: string; readonly newOwnerUserId: string }> = [];
+  if (forced) {
+    const candidateAssignments = (await Promise.all(ownedPets.map((pet) => repositories.assignments.listByPet(pet.id)))).flat();
+    const candidateHouseholdIds = [...new Set(candidateAssignments.map((a) => a.householdId))].sort();
+    const candidateMemberships = (await Promise.all(candidateHouseholdIds.map((id) => repositories.households.listMemberships(id)))).flat();
+    for (const pet of [...ownedPets]) {
+      const target = candidateAssignments
+        .filter((a) => a.petId === pet.id)
+        .map((a) => a.householdId)
+        .sort()
+        .map((householdId) => chooseHouseholdSuccessor(candidateMemberships, householdId, userId))
+        .find((m) => m !== null);
+      if (target === undefined || target === null) continue;
+      forcedPets.push({ petId: pet.id, newOwnerUserId: target.userId });
+      ownedPets.splice(ownedPets.indexOf(pet), 1);
+    }
+  }
   const ownedPetIds = ownedPets.map((p) => p.id);
   const staying = [...new Set([...inheriting, ...coOwnedPetIds])];
   // B5: mascotas propias SIN sucesor asignadas a un hogar con otro miembro ACTIVE; B6: aserción de seguridad (las de co-propiedad se desasignan antes de la cascada).
@@ -339,11 +359,27 @@ export async function eraseAccountInTransaction(
   const assignedHouseholdIds = [...new Set(assignments.map((a) => a.householdId))];
   const assignedMemberships = (await Promise.all(assignedHouseholdIds.map((id) => repositories.households.listMemberships(id)))).flat();
   const petPlan = planPetAssignmentsForDeletion(userId, ownedPetIds, assignments, assignedMemberships, plan.cascadeHouseholdIds);
-  if (plan.blockingHouseholdIds.length > 0 || petPlan.blockingAssignments.length > 0) {
+  if (!forced && (plan.blockingHouseholdIds.length > 0 || petPlan.blockingAssignments.length > 0)) {
     throw params.rejectBlocked({ blockingHouseholdIds: plan.blockingHouseholdIds, blockingAssignments: petPlan.blockingAssignments, memberships: [...memberships, ...assignedMemberships] });
   }
-  if (planPetAssignmentsForDeletion(userId, [...ownedPetIds, ...staying], assignments, assignedMemberships, plan.cascadeHouseholdIds).foreignAssignmentsInCascade.length > 0) {
+  if (planPetAssignmentsForDeletion(userId, [...ownedPetIds, ...staying, ...forcedPets.map((f) => f.petId)], assignments, assignedMemberships, plan.cascadeHouseholdIds).foreignAssignmentsInCascade.length > 0) {
     throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Un hogar en cascada contiene asignaciones de mascotas de otra persona; se revierte sin borrar datos ajenos.');
+  }
+  // 024 (baja forzada): la propiedad de los hogares compartidos pasa al sucesor ANTES de borrar las membresias; despues las mascotas sin sucesor.
+  if (forced) {
+    for (const householdId of plan.blockingHouseholdIds) {
+      const successor = chooseHouseholdSuccessor(memberships, householdId, userId);
+      if (successor === null) continue;
+      const out = transferHouseholdOwnership(memberships, householdId, userId, successor.userId, now);
+      // Primero la fila de la persona (queda ADMIN sin propiedad; se borra mas abajo): el indice unico admite un solo propietario por hogar.
+      for (const row of out.memberships.filter((m) => m.householdId === householdId && (m.userId === userId || m.membershipId === successor.membershipId)).sort((a) => (a.userId === userId ? -1 : 1))) await repositories.households.saveMembership(row);
+      await repositories.households.updateOwner(householdId, successor.userId);
+      await recordAudit(deps, repositories, { executorUserId: pseudonym, mutationType: 'OWNERSHIP_TRANSFER', entityType: 'HOUSEHOLD', entityId: householdId, previous: { householdId, owner: 'LEAVING' }, next: { householdId, owner: 'SUCCESSOR', kind: 'FORCED_ADMIN_DEACTIVATION' } });
+    }
+    const memberHouseholdsOf = (newOwnerUserId: string): Set<string> => new Set([...memberships, ...assignedMemberships].filter((m) => m.userId === newOwnerUserId && m.status === 'ACTIVE').map((m) => m.householdId));
+    for (const { petId, newOwnerUserId } of [...forcedPets].sort((a, b) => (a.petId < b.petId ? -1 : 1))) {
+      await transferPetOnForcedAccountDeletion(deps, repositories, { petId, leavingUserId: userId, newOwnerUserId, memberHouseholdIds: memberHouseholdsOf(newOwnerUserId) });
+    }
   }
   // 012: sucesión del principal y salida del co-propietario ANTES de la auditoría de la cuenta (así B8 seudonimiza también sus filas), en orden `pet_id ASC` bajo el bloqueo por mascota.
   for (const petId of [...staying].sort()) await applyLeave(deps, repositories, { petId, leavingUserId: userId, accountDeletion: true });

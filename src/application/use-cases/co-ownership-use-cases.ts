@@ -51,8 +51,13 @@ const notFound = (): DomainError => new DomainError('ERR-PET-NOT-FOUND', undefin
 const normalizeUsername = (value: unknown): unknown => (typeof value === 'string' ? value.normalize('NFC').trim().toLowerCase() : value);
 
 /** Retira las asignaciones a hogares hechas por quien sale y cancela sus solicitudes `PENDING` y sus invitaciones emitidas (REQ-OWN12-006 (f), REQ-OWN12-007, INV-OWN12-005). */
-async function withdrawDepartingOwner(deps: ApplicationDeps, repositories: RepositorySet, petId: string, leavingUserId: string, now: string): Promise<void> {
+async function withdrawDepartingOwner(deps: ApplicationDeps, repositories: RepositorySet, petId: string, leavingUserId: string, now: string, keepFor?: { readonly householdIds: ReadonlySet<string>; readonly newOwnerUserId: string }): Promise<void> {
   for (const assignment of (await repositories.assignments.listByPet(petId)).filter((a) => a.assignedByUserId === leavingUserId)) {
+    // 024 (baja administrativa forzada): la asignacion a un hogar donde el nuevo principal es miembro ACTIVE se conserva y pasa a su nombre.
+    if (keepFor !== undefined && keepFor.householdIds.has(assignment.householdId)) {
+      await repositories.assignments.save({ ...assignment, assignedByUserId: keepFor.newOwnerUserId });
+      continue;
+    }
     await deps.sceneHooks?.onPetUnassigned(repositories, { petId, householdId: assignment.householdId, now });
     await repositories.assignments.remove(petId, assignment.householdId);
     await PetsLinkRevocation.revokeForPetLeftHousehold(deps, repositories, { petId, householdId: assignment.householdId, actorUserId: leavingUserId, now }); // ENM-005-E §5.1 fila 1
@@ -353,6 +358,41 @@ export async function applyLeave(
     // 012 Bloque D (REQ-QR12-010, SC-012-087): el consentimiento de teléfono de quien sale se borra y la ficha se reconcilia (puede caer a OFF con AUTO_GUARD_LOST), en esta misma transacción.
     await onOwnerRemoved(deps, repositories, petId, leavingUserId);
     return { plan, resultingPrincipalUserId: plan.resultingPrincipalUserId };
+  }
+  throw retryable();
+}
+
+/**
+ * 024 (decision de Neo 2026-12-14, baja ADMINISTRATIVA forzada, REQ-USR24-009): la mascota SIN sucesor por co-propiedad de la cuenta que se da de baja pasa a `newOwnerUserId`
+ * (miembro ACTIVE mas antiguo del hogar, prioridad al ADMIN) en vez de borrarse. Mismo bloqueo por mascota y CAS de version que `applyLeave`; cancela las invitaciones pendientes,
+ * conserva las asignaciones a hogares donde el nuevo principal es miembro ACTIVE (`memberHouseholdIds`) y retira las demas. Audita con el tipo existente `PRINCIPAL_AUTO_PROMOTED` (solo hashes).
+ * @implements REQ-USR24-009, REQ-OWN12-011, EDGE-024-004
+ */
+export async function transferPetOnForcedAccountDeletion(
+  deps: ApplicationDeps,
+  repositories: RepositorySet,
+  input: { readonly petId: string; readonly leavingUserId: string; readonly newOwnerUserId: string; readonly memberHouseholdIds: ReadonlySet<string> },
+): Promise<void> {
+  const { petId, leavingUserId, newOwnerUserId } = input;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const state = await repositories.pets.findOwnershipForUpdate(petId);
+    if (state === null) throw notFound();
+    if (state.ownerUserId !== leavingUserId) return; // ya no es suya (carrera): nada que transferir
+    const now = deps.clock.nowIsoTimestamp();
+    const rows = await materializeExpiredInvitations(repositories, await repositories.coOwners.listByPet(petId), now);
+    await deps.sceneHooks?.onPetOwnershipTransferred(repositories, { petId, previousOwnerUserId: leavingUserId, newOwnerUserId, now });
+    if ((await repositories.pets.compareAndSetOwner(petId, leavingUserId, state.ownershipVersion, newOwnerUserId)) !== 1) continue;
+    for (const row of rows.filter((r) => r.status === 'INVITED')) {
+      await repositories.coOwners.transition(row.id, 'INVITED', { status: 'CANCELLED', leftAt: now });
+      await repositories.notifications.resolveBySource(row.id, now);
+    }
+    await recordOwnershipAudit(deps, repositories, leavingUserId, 'PRINCIPAL_AUTO_PROMOTED', petId, { principal: 'LEAVING' }, { principal: 'SUCCESSOR', kind: 'FORCED_ADMIN_DEACTIVATION' });
+    await withdrawDepartingOwner(deps, repositories, petId, leavingUserId, now, { householdIds: input.memberHouseholdIds, newOwnerUserId });
+    await mootAbsenceDisputesOnLeave(deps, repositories, petId, leavingUserId, now);
+    await revokeLinksOfNonOwners(deps, repositories, petId, leavingUserId, now);
+    await dropNoticesWithoutAccess(repositories, { recipientUserIds: [leavingUserId], petId });
+    await onOwnerRemoved(deps, repositories, petId, leavingUserId);
+    return;
   }
   throw retryable();
 }
