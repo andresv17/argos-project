@@ -457,3 +457,8 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 ## 2026-12-14 BAJA-5 rótulo «Manadas creadas» (orden de Neo, Nivel 2)
 - usage-stats-view.ts: METRIC_LABEL.HOUSEHOLDS_CREATED 'Hogares creados' -> 'Manadas creadas'. Ninguna prueba fijaba el texto; t4136 gana una aserción (rótulo y ausencia de «Hogares creados» en el HTML).
 - Gates etapa 1: tsc 0; vitest t4136 (10) verde; oracles CUMPLE; traceability 024 CUMPLE.
+
+## 2026-12-14 MEDIA-1 legadas obligatorias con la maestra en produccion (orden de Neo, Nivel 2)
+- master-key.ts: MIGRATION_WINDOW_OPEN (true; cerrarla = cambio de codigo aprobado por Neo), LEGACY_SECRET_ENVS (audit/ticket, unsubscribe, suppression, invite, PHONE_HMAC_KEY, INVITE_EMAIL_ENC_KEY), missingLegacySecrets y assertLegacySecretsPresent (solo NODE_ENV=production; registra el motivo con nombres, nunca valores, y lanza). server.ts la llama tras loadMasterKeyConfig.
+- Tests: t4174 (+3: lista, falta/vacia por variable con motivo registrado sin valor, fuera de produccion/ventana cerrada); audit-secret.security (produccion valida lleva PROD_MASTER + caso sin PHONE_HMAC_KEY que no arranca); build-server tolera el aviso `[secrets]` (fallo previo de T4173).
+- NO incluidas share-ip ni scene-quota (ya obligatorias por app-config). Gates: tsc 0; vitest config + build-server + audit-secret + t951/validate-secrets/t873 verdes; oracles CUMPLE; traceability 024 CUMPLE.

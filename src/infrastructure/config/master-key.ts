@@ -9,6 +9,9 @@
  *   (1..999) no chocan con una etiqueta.
  * - Falla cerrada (C7): con `NODE_ENV=production` o con correo conectado (`EMAIL_DRIVER=resend`) sin maestra valida la aplicacion NO arranca y NO cae a secretos legados. En desarrollo y pruebas rige una maestra CONSTANTE
  *   (`DEVELOPMENT_MASTER_KEY`), rechazada con `NODE_ENV=production` y sin relacion con ninguna clave de produccion.
+ * - Ventana de migracion (MEDIA-1 del veredicto /oracle; orden de Neo, Nivel 2): mientras `MIGRATION_WINDOW_OPEN` sea `true`, en produccion se EXIGEN tambien las variables legadas (`LEGACY_SECRET_ENVS`: auditoria y ticket de registro,
+ *   baja, supresion, invitaciones, telefono y cifrado del correo) junto a `ARGOS_MASTER_KEY`: son las claves `_PREV` de la doble verificacion, y sin ellas se perderian supresiones, invitaciones y hashes ya emitidos. Cerrar la ventana
+ *   (`MIGRATION_WINDOW_OPEN = false`) es un cambio de codigo, decision de Neo, tras completar la migracion (DEUDA-024-HKDF-RESIDUAL).
  * Los mensajes de error nombran solo la variable, nunca su valor.
  *
  * @implements REQ-SEC24-001, REQ-SEC24-002, INV-024-006, EDGE-024-018, EDGE-024-037
@@ -42,6 +45,34 @@ export interface MasterKeyConfig {
   readonly previous: MasterKey | null;
   /** `development` = maestra constante (nunca en produccion). */
   readonly source: 'environment' | 'development';
+}
+
+/** Ventana de migracion abierta: el servidor exige los secretos legados ademas de la maestra (se cierra solo por cambio de codigo aprobado por Neo). */
+export const MIGRATION_WINDOW_OPEN = true;
+
+/** Variables legadas que cubren la doble verificacion (el ticket de registro legado usa la clave de auditoria). */
+export const LEGACY_SECRET_ENVS = [
+  'ARGOS_AUDIT_HMAC_SECRET',
+  'ARGOS_UNSUBSCRIBE_HMAC_SECRET',
+  'ARGOS_SUPPRESSION_HMAC_SECRET',
+  'ARGOS_INVITE_HMAC_SECRET',
+  'PHONE_HMAC_KEY',
+  'ARGOS_INVITE_EMAIL_ENC_KEY',
+] as const;
+
+/** Nombres de las variables legadas ausentes o vacias exigidas por la ventana de migracion en produccion (vacio fuera de produccion o con la ventana cerrada). Nunca devuelve valores. */
+export function missingLegacySecrets(env: Readonly<Record<string, string | undefined>> = process.env, windowOpen: boolean = MIGRATION_WINDOW_OPEN): readonly string[] {
+  if (!windowOpen || env['NODE_ENV'] !== 'production') return [];
+  return LEGACY_SECRET_ENVS.filter((name) => env[name] === undefined || env[name] === '');
+}
+
+/** Falla cerrada de arranque: en produccion, con la ventana abierta, sin todas las legadas junto a la maestra el servidor no arranca; el motivo (solo nombres) se registra con `report`. */
+export function assertLegacySecretsPresent(env: Readonly<Record<string, string | undefined>> = process.env, report: (message: string) => void = (m) => console.error(m), windowOpen: boolean = MIGRATION_WINDOW_OPEN): void {
+  const missing = missingLegacySecrets(env, windowOpen);
+  if (missing.length === 0) return;
+  const reason = `Ventana de migracion HKDF abierta: con ${MASTER_KEY_ENV} en produccion tambien se exigen las variables legadas (${missing.join(', ')} ausentes); sin ellas se perderian supresiones, invitaciones y hashes. La aplicacion no arranca.`;
+  report(`[secrets] ${reason}`);
+  throw new Error(reason);
 }
 
 const isPurpose = (value: unknown): value is SecretPurpose => typeof value === 'string' && (SECRET_PURPOSES as readonly string[]).includes(value);

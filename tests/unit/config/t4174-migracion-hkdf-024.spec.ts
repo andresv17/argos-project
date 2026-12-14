@@ -8,7 +8,7 @@ import { loadEmailListsConfig } from '../../../src/infrastructure/config/email-l
 import { loadEmergencyServices } from '../../../src/infrastructure/config/emergency-config.ts';
 import { loadInviteEmailEncConfig } from '../../../src/infrastructure/config/invite-email-enc-config.ts';
 import { loadInviteHmacConfig } from '../../../src/infrastructure/config/invite-hmac-config.ts';
-import { derivedKeyring, loadMasterKeyConfig } from '../../../src/infrastructure/config/master-key.ts';
+import { LEGACY_SECRET_ENVS, assertLegacySecretsPresent, derivedKeyring, loadMasterKeyConfig, missingLegacySecrets } from '../../../src/infrastructure/config/master-key.ts';
 import { RegistrationTicketCodec } from '../../../src/infrastructure/http/registration-ticket.ts';
 import { afterEach } from 'vitest';
 import type { EmailInvitationRecord, EmailInvitationRepositoryPort } from '../../../src/application/ports/email-invitation.port.ts';
@@ -166,5 +166,35 @@ describe('T4174 ticket de registro: derivada del maestro y legada durante 14 dí
     expect(migrated.verify(ticket.replace('user-1', 'user-2'), nowMs)).toBeNull();
     expect(migrated.verify(ticket, nowMs + 15 * 24 * 3600 * 1000)).toBeNull();
     expect(new RegistrationTicketCodec('b'.repeat(64), Buffer.alloc(32, 9)).verify(ticket, nowMs)).toBeNull();
+  });
+});
+
+describe('T4174 MEDIA-1: la ventana de migración exige las legadas junto a la maestra en producción', () => {
+  const full: Record<string, string> = { NODE_ENV: 'production', ARGOS_MASTER_KEY: 'x'.repeat(43), ...Object.fromEntries(LEGACY_SECRET_ENVS.map((name) => [name, 'valor-secreto-legado-no-imprimir'])) };
+  it('cubre auditoría/ticket, baja, supresión, invitaciones, teléfono y cifrado', () => {
+    expect([...LEGACY_SECRET_ENVS].sort()).toEqual(['ARGOS_AUDIT_HMAC_SECRET', 'ARGOS_INVITE_EMAIL_ENC_KEY', 'ARGOS_INVITE_HMAC_SECRET', 'ARGOS_SUPPRESSION_HMAC_SECRET', 'ARGOS_UNSUBSCRIBE_HMAC_SECRET', 'PHONE_HMAC_KEY']);
+  });
+  it('con todas presentes arranca; faltando o vacía cualquiera, falla cerrada y registra el motivo solo con nombres', () => {
+    const reports: string[] = [];
+    expect(assertLegacySecretsPresent(full, (m) => reports.push(m))).toBeUndefined();
+    expect(reports).toHaveLength(0);
+    for (const name of LEGACY_SECRET_ENVS) {
+      for (const value of [undefined, '']) {
+        const env = { ...full, [name]: value };
+        const logged: string[] = [];
+        expect(() => assertLegacySecretsPresent(env, (m) => logged.push(m)), name).toThrow(new RegExp(name));
+        expect(missingLegacySecrets(env)).toEqual([name]);
+        expect(logged).toHaveLength(1);
+        expect(logged[0]).toContain(name);
+        expect(logged[0]).not.toContain('valor-secreto-legado-no-imprimir');
+      }
+    }
+    expect(missingLegacySecrets({ NODE_ENV: 'production', ARGOS_MASTER_KEY: 'x' })).toHaveLength(LEGACY_SECRET_ENVS.length);
+  });
+  it('fuera de producción o con la ventana cerrada no exige nada (desarrollo y pruebas intactos)', () => {
+    expect(missingLegacySecrets({ NODE_ENV: 'development' })).toEqual([]);
+    expect(missingLegacySecrets({ NODE_ENV: 'test' })).toEqual([]);
+    expect(missingLegacySecrets({ NODE_ENV: 'production' }, false)).toEqual([]);
+    expect(assertLegacySecretsPresent({ NODE_ENV: 'production' }, () => undefined, false)).toBeUndefined();
   });
 });
