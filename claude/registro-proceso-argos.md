@@ -5574,3 +5574,4 @@
 - 2026-12-14 [architect] Paquete SDD 024 en DRAFT (specs/024-pulido-ux-gestion-admin/: spec, plan, tasks 154 T3900..T4210, data-model, research, quickstart, 5 contratos DRAFT). 16 decisiones D24 pendientes de Neo; sin [x], sin APPROVED, sin push. Ver claude/log-architect.md
 - 2026-12-14 [architect] Enmiendas no decisivas [ENMIENDA-024-A] al paquete 024 (12 puntos de mifune/lock/rama/trinity) en el worktree; DRAFT, sin [x], sin APPROVED, sin push. Ver claude/log-architect.md
 - 2026-12-14 [architect] Paquete 024 cerrado con las decisiones de Neo (D24-01..16 + EDGE): HKDF dentro de 024 (T4170..T4177), sin blocklist ni PENDING_EMAIL, issues #192..#195, 156 tareas (2 retiradas); DRAFT, sin [x]/APPROVED/push. Ver claude/log-architect.md
+- 2026-12-14 [architect] [ENMIENDA-MOUSE-024] 024: T3917, T3962, T3963 añadidas; T3957/T3958 retiradas; 157 tareas; pendiente re-ejecutar mouse. Ver claude/log-architect.md
