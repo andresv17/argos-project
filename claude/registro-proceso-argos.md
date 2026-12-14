@@ -5601,3 +5601,4 @@
 - 2026-12-14 [keymaker] 024 Bloque D remediacion (H2/H5/googleNotLinked 0.2.2) + T3977 UI Mi cuenta (REVIEW, sin [x]); detalle en log-keymaker.md
 - 2026-12-14 [oracle] T3981 Bloque D 024: PASS (0 CRIT/ALTA/MEDIA) -> claude/veredicto-oracle-bloqueD-024-2026-12-14.md
 - 2026-12-14 [keymaker] 024 Bloque E: spike T3992 (A falla en Firefox/Safari -> B), T3991/T3994 pantalla Tipi, T3995 pruebas; commits 77fd1d0.. ; T3990/T3993 pendientes; sin [x]
+2026-12-14 sati: T3990 prototipo Bloque E (pantalla Continuando en Tipi) en claude/prototipos-024-bloque-e; pendiente Neo

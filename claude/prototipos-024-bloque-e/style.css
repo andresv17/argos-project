@@ -1,0 +1,48 @@
+/* Prototipo 024 Bloque E (T3990). Pantalla intermedia «Continuando en Tipi». Tokens de public/oauth-continuando.css + ADN Superdesign. Sin crema ni clay. Sin estilos en linea ni script. */
+:root{--midnight:#121623;--forest:#1F3D36;--terracota:#C4552D;--text:#14231F;--muted:#475569;--danger:#B91C1C;--danger-bg:#FEF2F2;--hairline:#E2E8F0;--slate-50:#F8FAFC;--slate-500:#64748B;--mint:#DCE8DD;--meadow:#E9F1EF}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--slate-50);color:var(--text);font:400 1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,p{margin:0}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--terracota);outline-offset:2px;border-radius:.375rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Panel de revision (solo prototipo, no existe en la pantalla real) */
+.rev{background:#fff;border-bottom:1px dashed var(--slate-500);padding:1rem}
+.rev h2{font-size:1rem;color:var(--midnight)}
+.rev p{font-size:.875rem;color:var(--muted);margin-top:.25rem;max-width:68ch}
+.rev nav{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.chip{display:inline-flex;align-items:center;min-height:48px;padding:0 1rem;border-radius:999px;border:1px solid var(--slate-500);background:#fff;color:var(--midnight);font:600 .875rem/1.1 system-ui,sans-serif;text-decoration:none}
+.chip:hover{background:var(--meadow)}
+.chip.on{background:var(--midnight);color:#fff;border-color:var(--midnight)}
+.stage:has(#cargando:target) ~ .rev .c-cargando,.stage:has(#fallo:target) ~ .rev .c-fallo{background:var(--midnight);color:#fff;border-color:var(--midnight)}
+
+/* Escenario */
+.state{display:none}
+.state:target{display:block}
+.stage:not(:has(.state:target)) #continuando{display:block}
+.landing{min-height:calc(100vh - 11rem);min-height:calc(100dvh - 11rem);display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:24rem;margin:0 auto;padding:2rem 1rem;text-align:center}
+.landing-logo{display:block;margin:0 auto 1.5rem;width:10rem;height:auto;max-width:60%}
+.landing h1{font-size:1.5rem;line-height:1.2;font-weight:800;color:var(--midnight);margin-bottom:.75rem;overflow-wrap:anywhere}
+.landing p{font-size:.875rem;color:var(--text)}
+.landing a{display:inline-block;min-height:48px;line-height:48px;color:var(--forest);font-weight:600;text-decoration:underline}
+
+/* Estado de carga: indicador con rol de progreso indeterminado; sin mover nada con reduccion de movimiento */
+.bar{position:relative;width:12rem;max-width:80%;height:.375rem;margin:0 auto 1rem;border-radius:999px;background:var(--mint);overflow:hidden}
+.bar::after{content:"";position:absolute;inset:0 auto 0 0;width:40%;border-radius:999px;background:var(--forest);animation:slide 1.4s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.bar::after{animation:none;width:100%}}
+
+/* Estado de fallo: tarjeta blanca, borde y texto de error, icono SVG + texto (el color no habla solo) */
+.fail{background:#fff;border:1px solid var(--hairline);border-radius:1.5rem;box-shadow:0 4px 20px -2px rgba(18,22,35,.05);padding:1.5rem 1.25rem;width:100%}
+.fail .ic{display:block;margin:0 auto 1rem;width:3rem;height:3rem;color:var(--danger)}
+.fail h1{font-size:1.25rem}
+.fail p{margin-bottom:1rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 1.5rem;border-radius:.75rem;background:var(--midnight);color:#fff;font:600 1rem/1 system-ui,sans-serif;text-decoration:none}
+.landing a.btn{display:inline-flex;align-items:center;justify-content:center;line-height:1;color:#fff;text-decoration:none}
+.btn:hover{background:var(--forest)}
+.landing a.btn:focus-visible{outline-offset:3px}
+.small-logo{width:6rem;margin-bottom:1.25rem}
+.stage:not(:has(.state:target)) ~ .rev nav .chip:first-child{background:var(--midnight);color:#fff;border-color:var(--midnight)}
+.stage:has(#cargando:target) ~ .rev nav .chip:first-child,.stage:has(#fallo:target) ~ .rev nav .chip:first-child{background:#fff;color:var(--midnight);border-color:var(--slate-500)}
