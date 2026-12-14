@@ -13,6 +13,7 @@ Solo hay contrato donde 024 cambia **rutas o modelos**. Sin contrato nuevo (camb
 | `openapi/account-credentials-0.1.0.openapi.yaml` | **APPROVED** (2026-12-14, T3971) | #180 | `POST /account/password/create` (re-autenticación con Google), `DELETE /account/google` (solo con contraseña y correo local); comportamiento del restablecimiento solo-Google en `x-sdd-derived` (a) | **T3971** [x] |
 | `openapi/email-transactional-0.1.5.openapi.yaml` | **APPROVED** (2026-12-14, T3971; enmienda PATCH por delta sobre 0.1.4) | #180 | `PASSWORD_CREATED`, `GOOGLE_UNLINKED` (22 → 24 tipos) | **T3971** [x] |
 | `openapi/auth-registration-status-0.1.0.openapi.yaml` | **APPROVED** (2026-12-14, T3951; D24-09 = B) | #193 (024-02) | `GET /auth/registration-status` con ticket opaco por cookie | **T3951** [x] |
+| `openapi/google-callback-failure-0.1.0.openapi.yaml` | **DRAFT** (`approval: null`; directiva de Neo 2026-12-14; enmienda MINOR sobre `pet-tracker-api` 3.6.0 `/auth/google/callback`) | #190 | Mismo `400` y `ERR-AUTH-GOOGLE-FAILED`; cuerpo negociado por `Accept` (`text/html` para navegación con `Vary: Accept`, problem+json en el resto), CSP de INV-024-008, sin reflejar `error`/`code`/`state` | **Pendiente de Neo** (firma; T3993) |
 | `errors/error-catalog.json` | **APPROVED** 0.1.0 (2026-12-14, T3971/T4131) | #180, #181 | `ERR-CRD24-PASSWORD-ALREADY-SET`, `ERR-CRD24-REAUTH-REQUIRED`, `ERR-CRD24-LAST-ACCESS-METHOD`, `ERR-CRD24-NO-LOCAL-EMAIL`, `ERR-EST24-RANGE-INVALID` | **T3971, T4131** [x] |
 
 ## Notas
