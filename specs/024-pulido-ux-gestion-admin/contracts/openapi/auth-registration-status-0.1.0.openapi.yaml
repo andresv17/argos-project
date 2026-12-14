@@ -1,0 +1,46 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 024 (Estado de la solicitud de registro para la pantalla «en revision»; 024-02)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO, DRAFT y CONDICIONAL (Architect 2026-12-14): solo vigente si Neo elige la opcion B de D24-09. El registro emite una cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth/registration-status`
+    con un identificador aleatorio de 256 bits (solo se guarda su SHA-256, vigencia 14 dias). Este endpoint responde SOLO al portador de esa cookie; sin cookie, con cookie invalida, vencida o consumida responde un 404
+    indistinto, de modo que no sirve para enumerar solicitudes (INV-024-004). Con APPROVED la SPA redirige a /login y el ticket se consume. No edita auth-registration. El estado lo fija solo Neo.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.0
+    status: DRAFT
+    approval: null
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-14, 024-02). +GET /auth/registration-status. Condicional a D24-09 = B. Firma pendiente de Neo (T3951). Revision de /trinity y /rama obligatoria (T3959, T3960)."
+    traceability: [REQ-ACC24-001, REQ-ACC24-002, INV-024-004, EDGE-024-010]
+servers:
+  - url: /api
+paths:
+  /auth/registration-status:
+    get:
+      operationId: getRegistrationStatus
+      x-sdd-change: NEW
+      summary: Estado de la propia solicitud de registro (solo para el portador del ticket)
+      description: >
+        Sin sesion. Lee la cookie de ticket; calcula su SHA-256 y busca el ticket vigente. `Cache-Control: no-store`. Limitado por IP. No devuelve nombre de usuario, correo ni identificador de cuenta.
+      responses:
+        '200':
+          description: Estado de la solicitud del portador
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [accountStatus]
+                properties:
+                  accountStatus: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+        '404': { description: "Indistinto: sin cookie, cookie invalida, vencida o consumida" }
+        '429': { description: "ERR-RATE-LIMITED con Retry-After" }
+x-sdd-derived:
+  - "(a) APPROVED consume el ticket (consumed_at); una segunda lectura responde 404."
+  - "(b) El ticket no es una sesion: no autoriza ninguna otra ruta."

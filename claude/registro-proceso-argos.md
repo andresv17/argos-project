@@ -5571,3 +5571,4 @@
 - 2026-12-13 /link: Terraform 023 BLOQUEADO en init (sin ADC para backend gcs argos-av-2026-tfstate); sin plan ni apply. Ver claude/log-link.md.
 - 2026-12-13 [oracle] Bloque G 21ec334: PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA; BAJA H-1 fila 'Borrarlo antes' eliminada, INFO H-2/H-3). tsc, 5 specs (169), oracles y trazabilidad 023 verdes; sin contratos/generated. Ver claude/veredicto-oracle-bloque-g-21ec334-2026-12-13.md
 - 2026-12-13 morpheus: push 023 + PR #185 (borrador). Terraform pendiente de ADC/secretos.
+- 2026-12-14 [architect] Paquete SDD 024 en DRAFT (specs/024-pulido-ux-gestion-admin/: spec, plan, tasks 154 T3900..T4210, data-model, research, quickstart, 5 contratos DRAFT). 16 decisiones D24 pendientes de Neo; sin [x], sin APPROVED, sin push. Ver claude/log-architect.md

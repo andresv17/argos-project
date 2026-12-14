@@ -1,0 +1,29 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 024 (catalogo de plantillas: PASSWORD_CREATED y GOOGLE_UNLINKED; GH #180)"
+  version: 0.1.5
+  description: >
+    Enmienda PATCH DRAFT por DELTA sobre email-transactional 0.1.4 (Architect 2026-12-14). Sin paths. Anade dos tipos de la familia TRANSACTIONAL, modo CRITICAL, al catalogo cerrado (22 -> 24 tipos). Todo lo demas
+    (enum existente, familias, modos, campos de los otros 22 tipos) es identico a 0.1.4/0.1.3, que no se editan. NOTA de implementacion: si /keymaker necesita el documento completo para compilar, lo materializa en T3908
+    copiando 0.1.4 y aplicando este delta; esta enmienda declara solo lo que cambia. El estado lo fija solo Neo.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.1.5
+    status: DRAFT
+    approval: null
+    supersedes: "0.1.4 (DRAFT/APPROVED segun 023; sin editar)"
+    change_type: PATCH
+    change_note: "0.1.5 DRAFT (Architect 2026-12-14, GH #180). +PASSWORD_CREATED [username, createdAt, via], +GOOGLE_UNLINKED [username, unlinkedAt]. Firma pendiente de Neo (T3971)."
+    traceability: [REQ-CRD24-004, INV-023-011, INV-024-005]
+paths: {}
+components:
+  schemas:
+    EmailTemplateTypeDelta:
+      type: string
+      description: "Valores que se SUMAN al enum de 0.1.4."
+      enum: [PASSWORD_CREATED, GOOGLE_UNLINKED]
+x-sdd-derived:
+  - "(a) PASSWORD_CREATED: family TRANSACTIONAL, mode CRITICAL, fields [username, createdAt, via] con via = RESET_LINK | ACCOUNT_PAGE (solo selecciona texto fijo). Se envia al correo principal al fijar la primera contrasena local (restablecimiento o «Mi cuenta»). Sin contrasena, sin token, sin identificador de Google."
+  - "(b) GOOGLE_UNLINKED: family TRANSACTIONAL, mode CRITICAL, fields [username, unlinkedAt]. El destino se resuelve ANTES de quitar la identidad de Google (EDGE-024-009). Sin identificador de Google."
+  - "(c) Ambos respetan supresion y modo de envio igual que PASSWORD_CHANGED; ningun dato clinico ni de terceros (INV-023-011)."
