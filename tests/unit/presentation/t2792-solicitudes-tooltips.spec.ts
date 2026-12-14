@@ -16,7 +16,7 @@ describe('t2792 tooltips de Solicitudes', () => {
     expect(out.match(/aria-label="Ayuda: [^"]+"/g)).toEqual([
       'aria-label="Ayuda: Aprobaciones y solicitudes de propiedad"',
       'aria-label="Ayuda: Invitaciones de co-propiedad recibidas"',
-      'aria-label="Ayuda: Invitaciones de Tipi recibidas"',
+      'aria-label="Ayuda: Invitaciones de Manada recibidas"',
       'aria-label="Ayuda: Reclamaciones y disputas"',
     ]);
     expect((out.match(/aria-expanded="false"/g) ?? []).length).toBe(4);
@@ -31,7 +31,7 @@ describe('t2792 tooltips de Solicitudes', () => {
     expect(new Set(texts).size).toBe(4);
     for (const text of texts) expect(text.length).toBeGreaterThan(40);
     expect(GROUP_TIP.disputas).toContain('microchip');
-    expect(GROUP_TIP.tipi).toContain('Tipi');
+    expect(GROUP_TIP.tipi).toContain('Manada');
     expect(GROUP_TIP['co-propiedad']).toContain('propietario');
     expect(GROUP_TIP.aprobaciones).toContain('propietario');
   });

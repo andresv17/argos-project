@@ -44,9 +44,8 @@ describe('T4036 textos del Anexo, palabra por palabra (REQ-UXC24-006..010)', () 
   it('Anexo 2 (Compartir, con la IA de veterinario)', () => {
     expect([...HELP_SHARE.paragraphs]).toEqual(quoted(2));
     expect(HELP_SHARE.paragraphs.at(-1)).toContain('IA de veterinario');
-    // H-X-01: el Anexo 2 dice «Gestionar Tipis» (nunca «Manadas», SC-022-005).
-    expect(HELP_SHARE.paragraphs.join(' ')).toContain('Gestionar Tipis');
-    expect(HELP_SHARE.paragraphs.join(' ')).not.toMatch(/Manadas?/);
+    // 024 (orden de Neo, R-ORD24): el Anexo 2 vuelve a decir «Gestionar Manadas»; revierte H-X-01.
+    expect(HELP_SHARE.paragraphs.join(' ')).toContain('Gestionar Manadas');
   });
   it('Anexo 3 (Propietarios): dos parrafos y cinco acciones criticas en viñetas', () => {
     const q = quoted(3);

@@ -19,9 +19,9 @@ import { HOUSEHOLD_ID, sceneView } from './escena-fixtures.ts';
  * @implements REQ-UXC17-001, SC-017-009
  */
 const noop = (): void => undefined;
-const HCARE_INTRO = 'Revisa las rutinas de cuidado de hoy de las mascotas de este Tipi y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.';
-const SCENE_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.';
-const SCENE_NO_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de este Tipi, creada con inteligencia artificial.';
+const HCARE_INTRO = 'Revisa las rutinas de cuidado de hoy de las mascotas de esta Manada y marca las que ya hiciste. Lo que puedes registrar depende del acceso que te dio su propietario.';
+const SCENE_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de esta Manada, creada con inteligencia artificial. Puedes pedir una nueva cuando quieras, dentro del cupo que ves abajo.';
+const SCENE_NO_QUOTA = 'La escena es una ilustración en pixel art de las mascotas de esta Manada, creada con inteligencia artificial.';
 const read = (path: string): string => readFileSync(path, 'utf8');
 const exported = (mod: unknown, name: string): unknown => (mod as Record<string, unknown>)[name];
 

@@ -41,7 +41,7 @@ describe('T1163 scenePendingMessage (REQ-UX8-001)', () => {
     const view = sceneView({ pending: 3, quota: quota(0, '2026-12-01T05:00:00.000Z'), actions: { canUpdate: false, canRegenerate: false, canUploadHouseholdPhoto: false, blockedReason: 'QUOTA_EXHAUSTED', retryAfterSeconds: null } });
     const message = scenePendingMessage(view);
     expect(message?.remaining).toBe('Generaciones restantes del período: 0 de 10. Se renuevan el 1 de diciembre.');
-    expect(message?.changes).toBe('Hubo cambios en tu Tipi o en tus mascotas.');
+    expect(message?.changes).toBe('Hubo cambios en tu Manada o en tus mascotas.');
   });
 
   it('[SC-008-033] con pending = 0 no hay aviso (null)', () => {

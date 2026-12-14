@@ -40,7 +40,7 @@ for (const width of VIEWPORT_WIDTHS) {
     await expect(page.getByText('Sigue sin conexión. Inténtalo de nuevo en un momento.')).toBeVisible();
     await page.unroute('**/api/auth/me');
     await page.getByRole('button', { name: 'Reintentar' }).click();
-    await expect(page.getByRole('heading', { name: 'Tipis', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Manadas', level: 1 })).toBeVisible();
     await ctx.close();
   });
 }

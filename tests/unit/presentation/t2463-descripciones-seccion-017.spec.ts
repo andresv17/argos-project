@@ -69,7 +69,7 @@ describe('T2463 (b) Compartir: arriba, Anexo 2 (REQ-UXC17-005, REQ-UXC24-007)', 
 });
 
 describe('T2463 (b) Escena con y sin cupo (REQ-UXC17-005, D-J5 = mantener)', () => {
-  it('[D1][D2] con cupo: h3 «Para qué sirve la escena», SCENE_INTRO y la frase de terceros, antes de «Mi Tipi», una sola vez', () => {
+  it('[D1][D2] con cupo: h3 «Para qué sirve la escena», SCENE_INTRO y la frase de terceros, antes de «Mi Manada», una sola vez', () => {
     const html = renderToStaticMarkup(h(SceneBlockView, sceneProps(sceneView())));
     const purpose = purposeOf(html);
     expect(purpose).toContain(`>${SCENE_PURPOSE_TITLE}</h3>`);

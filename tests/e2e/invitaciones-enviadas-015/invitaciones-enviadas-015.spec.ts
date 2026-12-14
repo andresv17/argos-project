@@ -2,7 +2,7 @@
  * T2038 [GH:#88] (Feature 015, Bloque C): recorrido de quickstart §C a 320, 1024 y 1280 px contra la API y la SPA reales, con roles en contextos de navegador separados:
  * titular de la mascota, co-propietario ACTIVE, administrador del hogar (ADMIN), co-propietario INVITED y tercero sin relación.
  * Cubre: (1) autocompletado con 3 caracteres, hasta 8 sugerencias, flechas, Enter y Escape; (2) invitar desde una sugerencia aparece «Pendiente» y se cancela, y un `username` inexistente da una
- * fila indistinguible; (3) «Invitaciones enviadas» del Tipi para el titular (con formulario) y para ADMIN (sin formulario); (4) 429 con «Demasiadas búsquedas, prueba más tarde»
+ * fila indistinguible; (3) «Invitaciones enviadas» de la Manada para el titular (con formulario) y para ADMIN (sin formulario); (4) 429 con «Demasiadas búsquedas, prueba más tarde»
  * (simulado a 320 y 1024 px; real, agotando el cupo, a 1280 px); (5) tercero y co-propietario INVITED no ven la lista ni cancelan (404 uniforme). Sin desplazamiento horizontal y objetivos >= 48 px.
  * Puertos aislados con `E2E_API_PORT` y `E2E_WEB_PORT`. Locale es-CO y zona America/Bogota los fija `playwright.config.ts`.
  *
@@ -211,11 +211,11 @@ for (const width of VIEWPORT_WIDTHS) {
       await page.goto('/households');
       await expect(page.getByRole('heading', { name: new RegExp(HOUSE), level: 3 })).toBeVisible();
       const box = combobox(page, TIPI_LABEL);
-      await target48(box, 'campo de usuario del Tipi', smallTargets);
+      await target48(box, 'campo de usuario de la Manada', smallTargets);
       await box.click();
       await box.pressSequentially(prefix);
       const options = page.getByRole('listbox', { name: 'Usuarios disponibles' }).getByRole('option');
-      await expect(options).toHaveCount(5); // en el Tipi el tope es 5
+      await expect(options).toHaveCount(5); // en la Manada el tope es 5
       await box.press('ArrowDown');
       const real = (await options.first().innerText()).trim();
       await box.press('Enter');

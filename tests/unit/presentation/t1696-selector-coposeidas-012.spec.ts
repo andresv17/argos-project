@@ -44,14 +44,14 @@ describe('MEDIA-1 el selector incluye las mascotas co-poseídas (annex §4, §5.
     const markup = renderToStaticMarkup(h(MemoryRouter, null, h(HouseholdDetailView, { view, tab: 'compartir', onTab: () => undefined, myUserId: ME, pets: pets as never, failed: false, coOwnedPetIds: new Set(['p-co']), children: null } as never)));
     expect(markup).toContain('Todas las mascotas (1)');
     expect(markup).toContain('Solo algunas mascotas');
-    expect(markup).not.toContain('Para compartir con tu veterinario, asigna al Tipi al menos una mascota tuya.');
+    expect(markup).not.toContain('Para compartir con tu veterinario, asigna a la Manada al menos una mascota tuya.');
   });
 
   it('[UI] sin co-poseídas, con solo mascotas ajenas, no hay selector (comportamiento de antes)', () => {
     const view = { household: { id: 'h1', name: 'Tipi Z' }, members: [], myRole: 'ADMIN', isHouseholdOwner: false } as never;
     const markup = renderToStaticMarkup(h(MemoryRouter, null, h(HouseholdDetailView, { view, tab: 'compartir', onTab: () => undefined, myUserId: ME, pets: [profile('p', 'Ajena', OTHER)] as never, failed: false, children: null } as never)));
     expect(markup).not.toContain('Solo algunas mascotas');
-    expect(markup).toContain('Para compartir con tu veterinario, asigna al Tipi al menos una mascota tuya.');
+    expect(markup).toContain('Para compartir con tu veterinario, asigna a la Manada al menos una mascota tuya.');
   });
 
   it('[UI] PetsPage ya no filtra por ownerUserId === usuario: usa eligibleSharePets y loadCoOwnedPetIds', () => {

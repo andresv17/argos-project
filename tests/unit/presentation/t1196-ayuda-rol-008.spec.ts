@@ -106,20 +106,20 @@ describe('aviso de hogar en el diálogo de crear enlace (T1196/T1197)', () => {
   it('[GH:#25][REQ-ROL8-002][EDGE-008-049][SC-008-057] quien puede crear enlaces ve el aviso aprobado junto a la elección de alcance, asociado al grupo por aria-describedby', () => {
     const markup = share({ canCreateLinks: true });
     expect(markup).toContain(HOUSEHOLD_LINK_NOTICE);
-    expect(HOUSEHOLD_LINK_NOTICE).toBe('Para compartir más de una mascota en un mismo enlace, agrúpalas en un Tipi. El enlace incluye solo las mascotas de ese Tipi que sean tuyas.');
+    expect(HOUSEHOLD_LINK_NOTICE).toBe('Para compartir más de una mascota en un mismo enlace, agrúpalas en una Manada. El enlace incluye solo las mascotas de esa Manada que sean tuyas.');
     expect(markup).toMatch(/<fieldset[^>]*aria-describedby="share-household-hint"/);
     expect(markup).toContain('id="share-household-hint"');
   });
 
   it('[GH:#25][REQ-ROL8-002][EDGE-008-049][SC-008-058] sin permiso para crear enlaces (Cuidador, Lector) el aviso no existe en el marcado; tampoco por omisión', () => {
-    expect(share({ canCreateLinks: false })).not.toContain('agrúpalas en un Tipi');
+    expect(share({ canCreateLinks: false })).not.toContain('agrúpalas en una Manada');
     expect(share({ canCreateLinks: false })).not.toContain('share-household-hint');
     const { canCreateLinks: _omitted, ...withoutProp } = props({});
-    expect(renderToStaticMarkup(h(ShareLinksView, withoutProp as ShareLinksViewProps))).not.toContain('agrúpalas en un Tipi');
+    expect(renderToStaticMarkup(h(ShareLinksView, withoutProp as ShareLinksViewProps))).not.toContain('agrúpalas en una Manada');
   });
 
   it('[GH:#25][REQ-ROL8-002][EDGE-008-049] el aviso no promete mascotas ajenas: solo «asignadas a ese hogar» y «que sean tuyas»', () => {
-    expect(HOUSEHOLD_LINK_NOTICE).toMatch(/solo las mascotas de ese Tipi que sean tuyas/);
+    expect(HOUSEHOLD_LINK_NOTICE).toMatch(/solo las mascotas de esa Manada que sean tuyas/);
     expect(HOUSEHOLD_LINK_NOTICE).not.toMatch(/todas las mascotas|de otros|de los demás|ajenas/i);
   });
 });

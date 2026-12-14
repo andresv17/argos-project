@@ -73,7 +73,7 @@ export interface SceneBlockViewProps {
 
 /** Estado vacío ilustrativo de la escena (T3555, REQ-UXP23-004): tipi con huellas en colores de marca, del mismo tamaño cuadrado que la imagen real; sustituye al cuadro con «?». */
 export const SCENE_EMPTY_TITLE = 'Tu escena aparecerá aquí';
-export const SCENE_EMPTY_BODY = 'Cuando la generes, verás a tu tipi en una sola imagen.';
+export const SCENE_EMPTY_BODY = 'Cuando la generes, verás a tu manada en una sola imagen.';
 export function SceneEmptyState(): JSX.Element {
   return (
     <div data-testid="scene-empty-state" className="flex aspect-square w-full max-w-md flex-col items-center justify-center gap-3 inset-box border-dashed p-6 text-center">

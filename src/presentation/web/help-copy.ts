@@ -30,7 +30,7 @@ export const HELP_SHARE: HelpCopy = {
     'Aquí puedes generar un enlace que puedes compartir a tu veterinario con toda la información de tu mascota sin que tenga que crear una cuenta de Tipi.',
     'Puedes decidir qué información incluir, la vigencia del enlace y puedes revocarlo cuando quieras.',
     'Desde la sección Mascotas puedes compartir la información de cada mascota de forma individual.',
-    'Desde la sección Gestionar Tipis puedes compartir la información de varias mascotas agrupadas.',
+    'Desde la sección Gestionar Manadas puedes compartir la información de varias mascotas agrupadas.',
     'Quien abra el enlace también puede usar la IA de veterinario para hacer preguntas sobre la información que compartiste.',
   ],
 };

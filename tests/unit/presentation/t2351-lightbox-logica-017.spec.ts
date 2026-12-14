@@ -204,7 +204,7 @@ describe('T2351 nombre del disparador y alt de la imagen ampliada (§2.7, L9)', 
     expect(m.lightboxTriggerLabel('ACCOUNT_PROFILE', {})).toBe('Ampliar tu foto de perfil');
     expect(m.lightboxTriggerLabel('ALBUM', { index: 3, total: 7, petName: 'Luna' })).toBe('Ampliar foto 3 de 7 de Luna');
     expect(m.lightboxTriggerLabel('HOUSEHOLD', {})).toBe('Ampliar');
-    expect(m.lightboxTriggerLabel('SCENE', {})).toBe('Ampliar la imagen de Mi Tipi');
+    expect(m.lightboxTriggerLabel('SCENE', {})).toBe('Ampliar la imagen de Mi Manada');
   });
 
   it('[L9] el alt heredado nunca es vacio: perfil compuesto, album con fecha, hogar, escena y archivo', async () => {
@@ -213,7 +213,7 @@ describe('T2351 nombre del disparador y alt de la imagen ampliada (§2.7, L9)', 
     expect(m.lightboxAlt('ACCOUNT_PROFILE', {})).toBe('Tu foto de perfil');
     expect(m.lightboxAlt('ALBUM', { index: 3, total: 7, petName: 'Luna', uploadedText: '17 nov 2026' })).toBe('Foto 3 de 7 de Luna, subida el 17 nov 2026');
     expect(m.lightboxAlt('HOUSEHOLD', {})).toBe('Foto de referencia de tu hogar');
-    expect(m.lightboxAlt('SCENE', { shown: 0 })).toBe('Escena del Tipi en pixel art sin mascotas');
+    expect(m.lightboxAlt('SCENE', { shown: 0 })).toBe('Escena de la Manada en pixel art sin mascotas');
     expect(m.lightboxAlt('FILES', { originalName: 'radiografia.png' })).toBe('radiografia.png');
   });
 });

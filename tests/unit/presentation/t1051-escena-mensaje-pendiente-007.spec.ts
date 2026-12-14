@@ -12,8 +12,8 @@ import { scenePendingMessage } from '../../../src/presentation/web/scene-view.ts
 import type { SceneViewData } from '../../../src/presentation/web/scene-api.ts';
 import { HOUSEHOLD_ID, sceneView } from './escena-fixtures.ts';
 
-const NEUTRAL = 'Hubo cambios en tu Tipi o en tus mascotas. Puedes volver a generarlo para ver los cambios.';
-const NEUTRAL_SIN_INVITACION = 'Hubo cambios en tu Tipi o en tus mascotas.';
+const NEUTRAL = 'Hubo cambios en tu Manada o en tus mascotas. Puedes volver a generarlo para ver los cambios.';
+const NEUTRAL_SIN_INVITACION = 'Hubo cambios en tu Manada o en tus mascotas.';
 const noop = (): void => undefined;
 const render = (view: SceneViewData): string =>
   renderToStaticMarkup(h(SceneBlockView, { idPrefix: 'escena-h1', scope: { kind: 'HOUSEHOLD', householdId: HOUSEHOLD_ID }, view, status: 'READY', error: null, busy: false, onRegenerate: noop }));

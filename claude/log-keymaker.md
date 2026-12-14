@@ -426,3 +426,10 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - Fuentes: tarifa de escena = scene.cost_micro_usd.<modelo vigente>; tarifas IA de los parametros ai.cost_*; correo = email.cost_micro_usd_per_email (0 = sin tarifa); cuentas activas = total de GET /admin/users?status=ACTIVE; maxOutputTokens = AI_ANSWER_MAX_OUTPUT_TOKENS (512, ai.max_output_tokens esta fuera del panel).
 - Tests: t4154-vista-costo-mensual-024.spec.ts (6); t3618 seis tarjetas -> siete. Gates: tsc 0; vitest 7 specs tocados verdes; oracles 0 debiles; traceability 024 CUMPLE.
 - PENDIENTE: tope de correos por usuario sin clave de catalogo: campo del cliente (defecto 0).
+
+## 2026-12-14 Orden de Neo: UI vuelve a «Manada/Manadas»; registro sin ayuda de novedades (REQ-UXC24-011, EDGE-024-039) -> REVIEW
+- (1) Revertido 1c8965a en src/: terms.ts de web, admin y servidor (HOUSEHOLD_TERM Manada/Manadas + frases femeninas), parameters-view, account-deletion-google, ShareLinks, SharedSummary, TransferOwnership, household-limit, AccountPage, HouseholdsPage, SolicitudesPage, schema-messages; help-copy (Anexo 2 «Gestionar Manadas»); SceneBlock «tu manada». Menu «Gestionar {HP.p}» y «Mis {HP.p}» salen de terms.ts. «Tipi» queda como marca (cuenta de Tipi, novedades de Tipi, BRAND_NAME).
+- Tests: revertidos los de 1c8965a (45 unit + 27 e2e) incl. t2801, t2802, t1506, t3241 (lista blanca de marca ampliada con los usos de marca de 023/024), t4037; fixtures tests/fixtures/legal-013 regeneradas (solo cambia Tipi->Manada en frases del hogar).
+- (2) NEWSLETTER_CHECKBOX_HINT eliminado de AuthPages.tsx y su paso hint=; CheckboxField ya no emite aria-describedby sin hint (probado en t3764).
+- NO tocados: legal/**, privacy-content.ts, terms-content.ts (su salida cambia solo por HP en terms.ts: «6. Manadas compartidas», etc.; la fixture se regenero). e2e (Playwright) no ejecutados.
+- Gates: tsc 0; vitest 161 archivos/2434 verdes; oracles 0 debiles; traceability 024: FALLA ajena (REQ-UXC24-011 y EDGE-024-039 aun sin tarea en tasks.md; lo cierra /architect).

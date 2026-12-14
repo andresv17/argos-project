@@ -61,7 +61,7 @@ describe('T3553 PetForm con foto primero y tres secciones [REQ-UXP23-002]', () =
     expect(at.every((i) => i > -1)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
-  it('el selector de foto va antes de «Nombre» y el tipi base dentro de «Hogar»', () => {
+  it('el selector de foto va antes de «Nombre» y la manada base dentro de «Hogar»', () => {
     expect(html.indexOf('new-pet-photo')).toBeLessThan(html.indexOf('new-pet-name'));
     expect(html.indexOf('new-pet-baseHouseholdId')).toBeGreaterThan(html.indexOf('>Hogar<'));
     expect(html.indexOf('new-pet-microchipId')).toBeGreaterThan(html.indexOf('>Salud y registro<'));
@@ -78,7 +78,7 @@ describe('T3555 estado vacío ilustrativo de Escena [REQ-UXP23-004]', () => {
   it('REQ-UXP23-004: ilustración accesible con el copy aprobado y sin «?» ni «Aún no hay imagen»', () => {
     const html = renderToStaticMarkup(h(SceneEmptyState));
     expect(html).toContain('Tu escena aparecerá aquí');
-    expect(html).toContain('Cuando la generes, verás a tu tipi en una sola imagen.');
+    expect(html).toContain('Cuando la generes, verás a tu manada en una sola imagen.');
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-hidden="true"');
     expect(html).not.toContain('Aún no hay imagen');

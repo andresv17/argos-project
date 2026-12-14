@@ -26,7 +26,7 @@ const FIELD_PHRASE: Readonly<Record<string, string>> = {
   biography: 'la biografía',
   sex: 'el sexo',
   avatarUrl: 'la URL del avatar',
-  baseHouseholdId: `el ${HP.s} base`,
+  baseHouseholdId: `la ${HP.s} base`,
   roleOnJoin: 'el rol al unirse',
   preferredLanguage: 'el idioma',
   timezone: 'la zona horaria',

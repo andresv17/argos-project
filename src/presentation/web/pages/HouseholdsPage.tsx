@@ -763,7 +763,7 @@ export function HouseholdsPage(): JSX.Element {
       }
       setSelectedPetIds([]);
       await load(true);
-      setNotice(`${HP.s} «${created.household.name}» creado. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.${assignedSuffix(sent)}`);
+      setNotice(`${HP.s} «${created.household.name}» creada. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.${assignedSuffix(sent)}`);
     },
   });
 
@@ -800,7 +800,7 @@ export function HouseholdsPage(): JSX.Element {
   return (
     <div className="grid min-w-0 gap-4">
       <BackLink to="/">Volver a Mascotas</BackLink>
-      <PortalHero heading={<h1 className={HERO_TITLE}>{HP.p}</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Los tipis son los espacios compartidos donde viven las mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
+      <PortalHero heading={<h1 className={HERO_TITLE}>{HP.p}</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Las manadas son los espacios compartidos donde viven las mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
       <FormError message={error} />
       {notice === null ? null : (
         <StatusBubble variant="success">

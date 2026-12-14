@@ -316,7 +316,6 @@ export function TermsAcceptanceField({ id, checked, onChange, errors }: { readon
 
 /** Casilla de Novedades del registro (023 R4, T3764; prototipo aprobado `registro-novedades.html`): texto exacto de REQ-INV23-021; separada de los Terminos y de la Politica; no condiciona el registro. */
 export const NEWSLETTER_CHECKBOX_LABEL = 'Quiero recibir las novedades de Tipi';
-export const NEWSLETTER_CHECKBOX_HINT = 'Opcional. Te escribiremos desde tipi.pet. Puedes darte de baja cuando quieras desde cualquier correo o en Mi cuenta.';
 
 /** Leyenda de campos obligatorios (Neo, 022): explica el asterisco «*» de las etiquetas. */
 export const REQUIRED_LEGEND = 'Los campos marcados con * son obligatorios.';
@@ -479,7 +478,7 @@ export function RegisterPage(): JSX.Element {
         <CheckboxField id="register-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => setAdult(checked)} errors={adultErrorsFor(form.errors, adult)} />
         <TermsAcceptanceField id="register-termsAccepted" checked={terms} onChange={setTerms} errors={form.errors} />
         <AiConsentField id="register-aiConsentAccepted" checked={ai} onChange={setAi} />
-        <CheckboxField id="register-newsletterOptIn" label={NEWSLETTER_CHECKBOX_LABEL} name="newsletterOptIn" checked={newsletter} onChange={(_name, checked) => setNewsletter(checked)} errors={{}} hint={NEWSLETTER_CHECKBOX_HINT} />
+        <CheckboxField id="register-newsletterOptIn" label={NEWSLETTER_CHECKBOX_LABEL} name="newsletterOptIn" checked={newsletter} onChange={(_name, checked) => setNewsletter(checked)} errors={{}} />
         <FormError errors={form.errors} message={form.message} />
         <button type="submit" disabled={form.busy} className="group mt-2 flex min-h-12 w-full items-center justify-center gap-3 rounded-[2rem] bg-midnight py-4 text-lg font-bold text-white shadow-xl shadow-midnight/20 transition-all hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
           Registrarme
