@@ -214,3 +214,10 @@
 
 ## 2026-12-14 T3916 verificado (EDGE-024-021=B)
 Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave). Sin cambio de produccion. Prueba nueva de sucesion en t3917 spec; gates tsc/oracles/traceability PASS. Commit 3fbc67c.
+
+## 2026-12-14 024 T3908 + Bloque B servidor (#179) — HEAD 9823993
+- T3908: `compile-contracts.sh` no conocia la 024; se agrego la rama 024 (reutiliza la fusion de catalogos 004..023, anade el catalogo 024 y compila SOLO los 5 OpenAPI APPROVED de 024 a `src/generated/v47`; en 024 los 4xx con descripcion no vacia son validos como en 023 /admin). Solo cambia `src/generated/v47/` (nuevo); api/v31..v46 intactos. Commit dfe0ffc.
+- Decisiones: `users.last_active_at` es TEXT (ISO UTC, convencion del esquema; data-model decia TIMESTAMPTZ); la condicion de dia civil Bogota se resuelve con el parametro `bogotaDayStart` (sin SQL de zonas horarias); la escritura va en `AuthenticateRequestUseCase` (best-effort, solo sesiones no pasivas). `dumpSqlite` ignora `users.last_active_at` (telemetria).
+- T3927/T3929/T3930/T3931/T3933/T3935/T3936: migraciones 0082/0083 (SQLite) y 0078/0079 (PG), repos PG/SQLite/memoria, historial en la misma tx del reinicio, anonimizacion en `eraseAccountInTransaction` (cubre baja admin y voluntaria), ruta `GET /api/admin/users/:userRef/quota-resets` (OPERATIONS), `lastActiveAt` en lista/detalle solo para SUPER_ADMIN y OPERATOR, purga a 36 meses en el barrido. Commit a1a9221.
+- T3940: politica (frase, «medir el uso agregado», cookie del estado de la solicitud), jurisdiccion Republica de Colombia, paquete legal 0.3.0 (terms y privacy). Commit 9823993.
+- NO hecho (bloqueado por T3920, /sati + Neo): T3923, T3924 (pila de cursores UI), T3926 (copy revocar), UI de historial (T3930) y columna «Ultima vez activo» (T3933), T3932 (auditado en codigo: cumple). Ver claude/evidencia-task-024-bloqueB-2026-12-14.md.
