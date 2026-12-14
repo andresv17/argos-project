@@ -38,8 +38,7 @@ describe('T4114 seccion «Proximamente» (REQ-NOV24-002)', () => {
   const entry = NOVEDADES.find((e) => e.version === '1.4.0')!;
   const next = entry.sections.find((s) => s.heading === 'Próximamente');
   it('REQ-NOV24-002: 1.4.0 trae «Proximamente» con items y se pinta en el detalle', () => {
-    expect(next).toBeDefined();
-    expect(next!.items.length).toBeGreaterThanOrEqual(1);
+    expect(next?.items.length ?? 0).toBeGreaterThanOrEqual(1);
     const html = view(NOVEDADES, 'v1-4-0');
     expect(html).toContain('Próximamente');
     expect(html).toContain(next!.items[0]!);
