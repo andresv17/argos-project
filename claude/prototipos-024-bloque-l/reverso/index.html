@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T4122 · Reverso del carné como la referencia (D24-17)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Tokens tomados de Carné/DESIGN_TOKENS.md. Medidas de la referencia (base 535 px) en cqw: 1u = 100cqw/535 */
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#ECEAE4;color:#0F172A;font:400 16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;margin:0 0 .25rem;color:#162B49}
+.lead{font-size:.875rem;color:#475569;margin:0 0 .75rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:.5rem 0}
+.chip{min-height:48px;min-width:44px;padding:0 16px;border-radius:999px;border:1px solid #64748B;background:#fff;color:#162B49;font:600 .875rem "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:#162B49;color:#fff;border-color:#162B49}
+.chip:focus-visible{outline:3px solid #9E3620;outline-offset:2px}
+.cardbox{container-type:inline-size;width:100%;max-width:640px;margin:16px auto 8px}
+.cardcap{text-align:center;font-size:.875rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#333633}
+.card{--u:calc(100cqw/535);aspect-ratio:85.6/54;background:#F9F9F7;border:1px solid #E5E7E4;border-radius:calc(18*var(--u));box-shadow:0 18px 40px -12px rgba(22,43,73,.16),0 4px 12px rgba(0,0,0,.05);overflow:hidden;display:flex;flex-direction:column}
+.hdr{height:calc(33*var(--u));background:linear-gradient(90deg,#25274D 0%,#1B5472 52%,#138B94 100%);padding:0 calc(20*var(--u));display:flex;align-items:center;gap:calc(8*var(--u));flex:none}
+.hdr svg{width:calc(18*var(--u));height:calc(18*var(--u));flex:none}
+.hdr span{font-size:calc(12.5*var(--u));font-weight:600;text-transform:uppercase;letter-spacing:.01em;color:#fff}
+.body{flex:1;padding:calc(14*var(--u)) calc(22*var(--u)) calc(20*var(--u));display:flex;flex-direction:column;gap:calc(20*var(--u));overflow:hidden;min-height:0}
+.t{font-size:calc(13.5*var(--u));font-weight:600;text-transform:uppercase;line-height:1.2;color:#0F172A;margin:0 0 calc(1*var(--u))}
+.ow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;font-size:calc(13*var(--u));line-height:1.2;color:#0F172A}
+.ow li{display:flex;align-items:center;gap:calc(7*var(--u));min-height:calc(15.7*var(--u));overflow-wrap:anywhere}
+.ow svg{width:calc(13*var(--u));height:calc(13*var(--u));flex:none;color:#64748B}
+.ow b,.ow i{font-weight:400;font-style:normal;color:#0F172A}
+.al{background:#F7EAE4;border:1px solid #E0A18B;border-radius:calc(12*var(--u));padding:calc(8*var(--u)) calc(11*var(--u)) calc(9*var(--u));box-shadow:0 2px 6px rgba(169,56,34,.06)}
+.al h3{display:flex;align-items:center;gap:calc(6*var(--u));margin:0 0 calc(2*var(--u));font-size:calc(13.5*var(--u));font-weight:600;line-height:1.2;text-transform:uppercase;color:#C0392B}
+.al svg{width:calc(15*var(--u));height:calc(15*var(--u));flex:none}
+.al ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;font-size:calc(12.8*var(--u));font-weight:400;line-height:1.2;color:#0F172A}
+.al li{display:flex;gap:calc(5*var(--u));min-height:calc(15.4*var(--u))}.al li::before{content:"•";font-weight:700}
+.bg{display:flex;flex-wrap:wrap;gap:calc(8*var(--u));margin-top:auto}
+.bg span{display:inline-flex;align-items:center;gap:calc(5*var(--u));background:#E5F4EF;border:1px solid #A7D8C9;border-radius:999px;padding:calc(3*var(--u)) calc(9*var(--u)) calc(3*var(--u)) calc(5*var(--u));font-size:calc(9.5*var(--u));font-weight:600;color:#0F172A}
+.bg svg{width:calc(12*var(--u));height:calc(12*var(--u))}
+.txt{background:#fff;border:1px solid #DFE4E8;border-radius:12px;padding:12px 16px;margin-top:16px}
+.txt h2{font-size:1rem;margin:0 0 .25rem;color:#162B49}
+.txt dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}.txt dt{font-weight:600;color:#475569}.txt dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+@media (max-width:600px){.txt dl{grid-template-columns:1fr}.txt dd{margin-bottom:6px}}
+</style></head>
+<body><main class="wrap">
+<h1>Reverso del carné (T4122, D24-17)</h1>
+<p class="lead">Prototipo de diseño. Datos de ejemplo; cada fila aparece solo si el dato existe. Dirección y condición no existen en el modelo y no se dibujan.</p>
+<div class="row" role="group" aria-label="Variantes de ejemplo" id="vars">
+<button class="chip" type="button" data-v="full" aria-pressed="true">Completo</button>
+<button class="chip" type="button" data-v="nophone" aria-pressed="false">Sin teléfono</button>
+<button class="chip" type="button" data-v="noallergy" aria-pressed="false">Sin alergias</button>
+<button class="chip" type="button" data-v="onlyowner" aria-pressed="false">Solo responsable</button>
+<button class="chip" type="button" data-v="nobadges" aria-pressed="false">Sin vacunas ni chip</button>
+</div>
+<div class="cardbox"><div class="card" id="card" role="img" aria-labelledby="alt"></div></div>
+<div class="cardcap">Reverso</div>
+<section class="txt" aria-labelledby="tx"><h2 id="tx">Datos del reverso en texto</h2><dl id="dl"></dl><p class="lead" id="alt" style="margin-top:.5rem"></p></section>
+</main>
+<script>
+const EX={
+full:{name:'Clara Méndez Torres',phone:'+34 612 849 301',mail:'clara.mendez@petcare.es',allergy:['Alergia a picaduras de pulga (DAP)'],diet:'Pienso hipoalergénico (sin pollo)',vac:true,chip:true},
+nophone:{name:'Clara Méndez Torres',phone:'',mail:'clara.mendez@petcare.es',allergy:['Alergia a picaduras de pulga (DAP)'],diet:'Pienso hipoalergénico (sin pollo)',vac:true,chip:true},
+noallergy:{name:'Clara Méndez Torres',phone:'+34 612 849 301',mail:'clara.mendez@petcare.es',allergy:[],diet:'Pienso hipoalergénico (sin pollo)',vac:true,chip:false},
+onlyowner:{name:'Clara Méndez Torres',phone:'',mail:'',allergy:[],diet:'',vac:false,chip:false},
+nobadges:{name:'Clara Méndez Torres',phone:'+34 612 849 301',mail:'clara.mendez@petcare.es',allergy:['Alergia a picaduras de pulga (DAP)'],diet:'',vac:false,chip:false}};
+const I={user:'<circle cx="8" cy="5" r="2.8"/><path d="M3 13.5C3 10.9 5.2 9.2 8 9.2C10.8 9.2 13 10.9 13 13.5C13 13.8 12.8 14 12.5 14H3.5C3.2 14 3 13.8 3 13.5Z"/>',
+phone:'<path d="M3.6 2.2C4.1 1.7 4.9 1.7 5.4 2.2L6.8 3.6C7.2 4 7.3 4.7 7 5.2L6.2 6.4C6.9 7.8 8.2 9.1 9.6 9.8L10.8 9C11.3 8.7 12 8.8 12.4 9.2L13.8 10.6C14.3 11.1 14.3 11.9 13.8 12.4L12.8 13.4C11.9 14.3 10.5 14.5 9.3 13.9C6.2 12.3 3.7 9.8 2.1 6.7C1.5 5.5 1.7 4.1 2.6 3.2L3.6 2.2Z"/>',
+mail:'<path d="M2.5 3.5C1.95 3.5 1.5 3.95 1.5 4.5V11.5C1.5 12.05 1.95 12.5 2.5 12.5H13.5C14.05 12.5 14.5 12.05 14.5 11.5V4.5C14.5 3.95 14.05 3.5 13.5 3.5H2.5ZM3 5L8 8.3L13 5V6.2L8 9.5L3 6.2V5Z"/>'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SIREN='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5V4.5M5.3 5.3L6.7 6.7M18.7 5.3L17.3 6.7M3 12H5M19 12H21" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/><path d="M8 17V12.5C8 10.3 9.8 8.5 12 8.5C14.2 8.5 16 10.3 16 12.5V17" fill="#FFFFFF" fill-opacity="0.2" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/><rect x="6" y="17" width="12" height="3" rx="1" fill="#FFFFFF"/></svg>';
+const TRI='<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8.85 3.1C9.36 2.2 10.64 2.2 11.15 3.1L18.1 15.4C18.6 16.3 17.95 17.4 16.95 17.4H3.05C2.05 17.4 1.4 16.3 1.9 15.4L8.85 3.1Z" fill="#9E3620"/><path d="M10 7.2V11.6" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="14.2" r="1" fill="#FFFFFF"/></svg>';
+const CK='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#1D9A78"/><path d="M4.8 8.2l2.2 2.2 4.2-4.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ic=p=>`<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${p}</svg>`;
+let v='full';
+function render(){const e=EX[v];
+const own=[['user','Propietaria',e.name],e.phone&&['phone','Teléfono',e.phone],e.mail&&['mail','Email',e.mail]].filter(Boolean);
+const al=[...e.allergy,...(e.diet?['Dieta: '+e.diet]:[])];
+const bd=[e.vac&&'Vacunas al día',e.chip&&'Microchip registrado'].filter(Boolean);
+document.getElementById('card').innerHTML=`<div class="hdr">${SIREN}<span>Información de contacto &amp; salud</span></div><div class="body">
+<div><h2 class="t">Responsable</h2><ul class="ow">${own.map(r=>`<li>${ic(I[r[0]])}<span><b>${r[1]}:</b> <i>${esc(r[2])}</i></span></li>`).join('')}</ul></div>
+${al.length?`<div class="al"><h3>${TRI}<span>Alertas médicas &amp; alergias</span></h3><ul>${al.map(a=>`<li><span>${esc(a)}</span></li>`).join('')}</ul></div>`:''}
+${bd.length?`<div class="bg">${bd.map(b=>`<span>${CK}${b}</span>`).join('')}</div>`:''}</div>`;
+document.getElementById('dl').innerHTML=own.map(r=>`<dt>${r[1]}</dt><dd>${esc(r[2])}</dd>`).join('')+(al.length?`<dt>Alertas médicas y alergias</dt><dd>${al.map(esc).join('; ')}</dd>`:'')+(bd.length?`<dt>Insignias</dt><dd>${bd.join(', ')}</dd>`:'');
+document.getElementById('alt').textContent='Texto alternativo del PNG: Reverso del carné. Responsable: '+own.map(r=>r[1].toLowerCase()+' '+r[2]).join(', ')+(al.length?'. Alertas médicas y alergias: '+al.join('; '):'')+(bd.length?'. '+bd.join(', '):'')+'.';}
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{v=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
+const h=location.hash.slice(3);if(EX[h]){v=h;document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v))}
+render();
+</script></body></html>
