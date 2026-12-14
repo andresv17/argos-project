@@ -30,6 +30,8 @@ const CASES: Array<[string, string, string | undefined]> = [
   ['secret_manager.tf', 'google_secret_manager_secret', 'gemini_api_key'],
   // Feature 012, Bloque D: 7.º secreto (ficha QR, PHONE_HMAC_KEY), con app y managed-by.
   ['secret_manager.tf', 'google_secret_manager_secret', 'phone_hmac_key'],
+  // 024 (T4172): clave maestra HKDF, solo contenedor.
+  ['secret_manager.tf', 'google_secret_manager_secret', 'master_key'],
   // 017 (AD-17-30): 9.º secreto (cuota de escenas por correo), solo contenedor.
   ['secret_manager.tf', 'google_secret_manager_secret', 'scene_quota_hmac_secret'],
   ['cloud_run.tf', 'google_cloud_run_v2_service', 'argos'],
@@ -47,7 +49,7 @@ describe('etiquetas app y managed-by (T484)', () => {
   it('todo secreto, repositorio y servicio declarado está cubierto por los casos', () => {
     const count = (f: string, t: string): number => resource(f, t).length;
     expect(count('artifact_registry.tf', 'google_artifact_registry_repository')).toBe(1);
-    expect(count('secret_manager.tf', 'google_secret_manager_secret')).toBe(15); // 023 (cierre): añade invite_email_enc_key (cifrado del correo de invitaciones).  023 T3774: email_webhook_secret, unsubscribe_hmac_secret, suppression_hmac_secret. 017 AD-17-30: scene_quota_hmac_secret
+    expect(count('secret_manager.tf', 'google_secret_manager_secret')).toBe(16); // 024 T4172: +master_key. 023 (cierre): añade invite_email_enc_key (cifrado del correo de invitaciones).  023 T3774: email_webhook_secret, unsubscribe_hmac_secret, suppression_hmac_secret. 017 AD-17-30: scene_quota_hmac_secret
     expect(count('cloud_run.tf', 'google_cloud_run_v2_service')).toBe(1);
   });
 

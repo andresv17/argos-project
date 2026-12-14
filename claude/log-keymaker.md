@@ -462,3 +462,10 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - master-key.ts: MIGRATION_WINDOW_OPEN (true; cerrarla = cambio de codigo aprobado por Neo), LEGACY_SECRET_ENVS (audit/ticket, unsubscribe, suppression, invite, PHONE_HMAC_KEY, INVITE_EMAIL_ENC_KEY), missingLegacySecrets y assertLegacySecretsPresent (solo NODE_ENV=production; registra el motivo con nombres, nunca valores, y lanza). server.ts la llama tras loadMasterKeyConfig.
 - Tests: t4174 (+3: lista, falta/vacia por variable con motivo registrado sin valor, fuera de produccion/ventana cerrada); audit-secret.security (produccion valida lleva PROD_MASTER + caso sin PHONE_HMAC_KEY que no arranca); build-server tolera el aviso `[secrets]` (fallo previo de T4173).
 - NO incluidas share-ip ni scene-quota (ya obligatorias por app-config). Gates: tsc 0; vitest config + build-server + audit-secret + t951/validate-secrets/t873 verdes; oracles CUMPLE; traceability 024 CUMPLE.
+
+## 2026-12-14 T4172 IaC de argos-master-key (orden de Neo, Nivel 2) -> REVIEW (codigo; sin aplicar)
+- secret_manager.tf: contenedor master_key (argos-master-key; auto replication, prevent_destroy, sin version ni valor en repo/state; carga manual por Neo con gcloud, comando en el comentario). iam.tf: run_master_key (secretAccessor argos-run) y deployer_secret_viewer_master_key (viewer). deploy-argos.yml: version numerica obligatoria (aborta), add-mask, ARGOS_MASTER_KEY=argos-master-key:<v> en EMAIL_SECRET_FLAG. cloud_run.tf: solo comentario del contrato.
+- Tests: nuevo t4172-master-key-iac-024.spec.ts (3); conteos 15->16 en terraform-iam, terraform-iam-secrets, terraform-secret-manager, terraform-labels.
+- terraform fmt -check OK; terraform validate OK (init -backend=false en copia del scratchpad; sin plan ni apply).
+- Gates etapa 1: tsc 0; vitest 12 archivos tocados/afines verdes; oracles CUMPLE; traceability 024 CUMPLE.
+- PENDIENTE (Neo): crear la version 1 de argos-master-key y el apply ANTES del despliegue; PHONE_HMAC_KEY es opcional en deploy-argos.yml pero MEDIA-1 la exige en produccion.

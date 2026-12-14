@@ -33,7 +33,7 @@ describe('terraform/iam.tf (T439)', () => {
 
   it('argos-run solo tiene secretmanager.secretAccessor, sobre los 8 secretos (D9-30 (8) / T1316; Feature 012 Bloque D añade phone_hmac_key; H-01 añade origin_verify_secret; no a nivel de proyecto); los permisos de medios (T562) los cubre terraform-media.spec.ts', () => {
     const run = forSa('run').filter((b) => b.type === 'google_secret_manager_secret_iam_member');
-    expect(run.length).toBe(15); // 023 (cierre): añade invite_email_enc_key (cifrado del correo de invitaciones).  023 T3774 añade email_webhook_secret, unsubscribe_hmac_secret y suppression_hmac_secret; 023 T3637 añade resend_api_key e invite_hmac_secret; 017 AD-17-30 añade scene_quota_hmac_secret
+    expect(run.length).toBe(16); // 024 T4172: +run_master_key. 023 (cierre): añade invite_email_enc_key (cifrado del correo de invitaciones).  023 T3774 añade email_webhook_secret, unsubscribe_hmac_secret y suppression_hmac_secret; 023 T3637 añade resend_api_key e invite_hmac_secret; 017 AD-17-30 añade scene_quota_hmac_secret
     for (const b of run) {
       expect(b.type).toBe('google_secret_manager_secret_iam_member');
       expect(roles(b)).toEqual(['roles/secretmanager.secretAccessor']);
@@ -48,6 +48,7 @@ describe('terraform/iam.tf (T439)', () => {
       'google_secret_manager_secret.google_oauth_client_secret.secret_id',
       'google_secret_manager_secret.invite_email_enc_key.secret_id',
       'google_secret_manager_secret.invite_hmac_secret.secret_id',
+      'google_secret_manager_secret.master_key.secret_id',
       'google_secret_manager_secret.origin_verify_secret.secret_id',
       'google_secret_manager_secret.phone_hmac_key.secret_id',
       'google_secret_manager_secret.resend_api_key.secret_id',
@@ -66,6 +67,7 @@ describe('terraform/iam.tf (T439)', () => {
       'roles/run.developer',
       'roles/secretmanager.viewer',
       'roles/secretmanager.viewer', // 023 cierre: +invite_email_enc_key
+      'roles/secretmanager.viewer', // 024 T4172: +master_key
       'roles/secretmanager.viewer',
       'roles/secretmanager.viewer',
       'roles/secretmanager.viewer',

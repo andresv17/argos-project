@@ -233,6 +233,15 @@ jobs:
           fi
           echo "::add-mask::${INVITE_EMAIL_ENC_KEY_VERSION}"
           EMAIL_SECRET_FLAG="${EMAIL_SECRET_FLAG},ARGOS_INVITE_EMAIL_ENC_KEY=argos-invite-email-enc-key:${INVITE_EMAIL_ENC_KEY_VERSION}"
+          # Clave maestra HKDF (024, T4172): OBLIGATORIA en producción (la app no arranca sin ARGOS_MASTER_KEY). Convive con las variables legadas (ventana de migración).
+          # ARGOS_MASTER_KEY_VERSION=1 es variable normal (no secreto) y es el valor por defecto del servicio. Nunca latest: solo la versión numérica más alta.
+          MASTER_KEY_VERSION="$(latest_version argos-master-key)"
+          if ! printf '%s' "$MASTER_KEY_VERSION" | grep -Eq '^[0-9]+$'; then
+            echo "Secreto argos-master-key sin versión numérica habilitada: ARGOS_MASTER_KEY es obligatorio en producción; se aborta el despliegue (cargue la versión antes de desplegar)." >&2
+            exit 1
+          fi
+          echo "::add-mask::${MASTER_KEY_VERSION}"
+          EMAIL_SECRET_FLAG="${EMAIL_SECRET_FLAG},ARGOS_MASTER_KEY=argos-master-key:${MASTER_KEY_VERSION}"
           # EMAIL_DRIVER=resend es opcional: solo con versión habilitada de la clave de Resend (y remitente fijo). Sin ella, el correo queda
           # desconectado (503 en invitaciones) y la app arranca con el HMAC ya inyectado. Nunca latest.
           RESEND_API_KEY_VERSION="$(optional_latest_version argos-resend-api-key)"

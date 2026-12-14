@@ -349,6 +349,32 @@ resource "google_secret_manager_secret" "invite_email_enc_key" {
   depends_on = [google_project_service.apis]
 }
 
+# Clave maestra HKDF (024, T4172; DEUDA-024-CONSOLIDAR-SECRETS-GCP; acta /trinity T4171 C1..C8). De ella el servicio DERIVA (HKDF-SHA256, enum cerrado de propósitos) las claves de auditoría,
+# baja, supresión, invitaciones, teléfono, cifrado del correo y ticket de registro. Solo el contenedor: NO hay google_secret_manager_secret_version, así que la clave no entra al repositorio ni al state.
+# Carga inicial (fuera de Terraform, por Neo; 32 bytes aleatorios en base64url SIN relleno = 43 caracteres, versión 1):
+#   printf '%s' "$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')" | gcloud secrets versions add argos-master-key --data-file=- --project=<project_id>
+# En el despliegue: argos-master-key es OBLIGATORIO (sin versión, deploy-argos.yml aborta; en producción la app no arranca sin ARGOS_MASTER_KEY). Nunca latest: solo la versión numérica más alta.
+# Mientras la ventana de migración esté abierta, las variables legadas (argos-*-hmac-secret, argos-phone-hmac-key, argos-invite-email-enc-key) siguen inyectadas y son obligatorias junto a la maestra.
+resource "google_secret_manager_secret" "master_key" {
+  project   = var.project_id
+  secret_id = "${var.project_prefix}-master-key"
+
+  labels = {
+    app        = "argos"
+    managed-by = "terraform"
+  }
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
 # Correo de listas y baja (023, R1..R6, T3774; contratos email-subscriptions y email-provider-webhooks). Solo los contenedores: NO hay
 # google_secret_manager_secret_version, así que ni el secreto de firma del webhook ni las claves HMAC entran al repositorio ni al state.
 # Carga inicial (fuera de Terraform, por Neo; ver claude/informe-link-T3774-2026-12-11.md §3.2):
