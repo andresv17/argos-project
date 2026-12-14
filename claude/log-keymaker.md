@@ -241,3 +241,7 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - Consumo: login con éxito borra la cookie; además el estado devuelve 404 si la cuenta tiene sesión con actividad >= emisión (sin tabla). GET idempotente, 404 text/plain idéntico + Set-Cookie de borrado, tope 60/min por IP.
 - Pruebas previas ajustadas (alta ya no es «sin Set-Cookie» sino «sin sesión»): fixture active-accounts, auth.api, t1244, t1245, t3514, web-client, credentials, t2536 (ruta pública cerrada).
 - NO hecho: T3950 (diseño /sati) sin aprobación de Neo: SPA con estilos existentes; T3956 solo verificado vía t3810 (T4010 pendiente).
+
+## 2026-12-14 024 Bloque C punto 8 (T3950): copy 409 «Olvidé mi contraseña»
+- El texto «restablece tu contraseña» solo existía en el prototipo de /sati (claude/prototipos-024-bloque-c/index.html:53); la SPA real ya usa «Olvidé mi contraseña» -> /restablecer-clave (EmailInUseLink, AuthPages.tsx:354-368; probado en t3803 y t3740, 11 pruebas OK). Sin cambio de código fuente.
+- tasks.md T3950: texto de estado «REVIEW (aprobado visualmente por Neo 2026-12-14)», sin [x]. Gates etapa 1: tsc, vitest dirigido, oracles, traceability 024 PASS.

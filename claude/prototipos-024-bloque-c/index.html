@@ -50,7 +50,7 @@ function registro(st,E,V){
  let h='<section class="card" aria-labelledby="t"><h1 id="t" class="t" tabindex="-1">Crear cuenta</h1><p class="lead">Comienza a seguir la salud de tus mascotas.</p>';
  if(st==='errores'){const n=Object.keys(E).length;h+='<div class="box box-err" role="alert" id="resumen" tabindex="-1">'+I.warn+'<div><h2>Revisa '+n+' campo'+(n>1?'s':'')+' antes de continuar</h2><ul>'+Object.entries(E).map(([k,v])=>'<li><a href="#'+k+'">'+v.res+'</a></li>').join('')+'</ul></div></div>';}
  if(st==='servidor')h+='<div class="box box-err" role="alert">'+I.warn+'<div><h2>No pudimos crear tu cuenta</h2><p>Algo falló de nuestro lado y no se guardó nada. Intenta de nuevo en un momento.</p></div></div>';
- if(st==='en-uso')h+='<div class="box box-err" role="alert">'+I.warn+'<div><h2>Ese correo ya tiene una cuenta</h2><p>Entra con tu usuario o <a href="#main">restablece tu contraseña</a>.</p></div></div>';
+ if(st==='en-uso')h+='<div class="box box-err" role="alert">'+I.warn+'<div><h2>Ese correo ya tiene una cuenta</h2><p>Entra con tu usuario o <a href="#main">Olvidé mi contraseña</a>.</p></div></div>';
  const v=V||(st==='vacio'?{}:{u:st==='errores'?'ma':'mara.v',n:'Mara Vélez',c:st==='errores'?'mara.v@':MAIL,p:st==='errores'?'corta':'Clave-segura-24',a:st!=='errores',t:true});
  h+='<form class="form" id="frm" novalidate aria-busy="'+(dis?'true':'false')+'"><p class="req"><span class="star" aria-hidden="true">*</span> Campo obligatorio</p>'
  +fld('u','Usuario (letras, números, . _ -)','text',{val:v.u,ac:'username',dis,err:E.u&&E.u.msg,max:32})
