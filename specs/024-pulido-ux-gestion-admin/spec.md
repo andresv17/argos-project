@@ -159,7 +159,7 @@ Neo respondió todas las decisiones pendientes; son **definitivas** y este paque
 - **REQ-ABO24-002**: en la pestaña «Acerca de» de la web, sin imagen, con imagen eliminada o ante `onError`, el contenedor de la imagen se oculta por completo y **no** se reutiliza el fallback de Escenas. Pruebas de los estados «sin imagen» y «error de carga».
 
 ### Bloque J — Logo como enlace y scroll de notificaciones [GH:#178]
-- **REQ-NAV24-001**: en toda página (internas, públicas y compartidas: enlace de veterinario, ficha pública del QR, enlace de cuidador, `/novedades`, páginas de estado) el logo de Tipi es un enlace a Tipi; en páginas con token no se filtra el token por `Referer` ni se rompe el aislamiento de la vista (`referrerPolicy: no-referrer`, destino `/` sin parámetros). Auditoría de todos los layouts.
+- **REQ-NAV24-001**: en toda página (internas, públicas y compartidas: enlace de veterinario, ficha pública del QR, enlace de cuidador, `/novedades`, páginas de estado) el logo de Tipi es un enlace a Tipi; en páginas con token no se filtra el token por `Referer` ni se rompe el aislamiento de la vista (`referrerPolicy: no-referrer`, destino `/` sin parámetros). Auditoría de todos los layouts. **Excepción explícita (enmienda [DECISION-NEO-2026-12-14] J-03):** quedan excluidas del requisito de logo como enlace las páginas de estado de solicitud (`AuthLayout`: login, registro y estado de solicitud), donde el logo permanece sin enlace a propósito por `t1249` y `NFR-009-001` (feature 009, que prohíben enlace a `/` en pantallas de estado); no se modifica `t1249` ni `NFR-009-001`.
 - **REQ-NAV24-002**: matriz de todos los tipos de notificación (portal web y `/admin`) que distingue las solo informativas de las que llevan dato o acción, con su pestaña, sección, subpestaña y ancla de destino.
 - **REQ-NAV24-003**: en el portal web cada notificación aplicable navega a la pestaña/sección/subpestaña y hace scroll exacto al **título de la sección**, sin que la barra fija en escritorio lo tape (`scroll-mt`); referencia: `QR_CONTACT_LEFT` → pestaña QR → «Contactos del QR».
 - **REQ-NAV24-004**: el mismo comportamiento en las notificaciones del portal `/admin` (alcance agregado por Neo el 2026-12-13). Pruebas del mapeo de rutas/anclas y del scroll destino en ambos portales.
@@ -280,7 +280,7 @@ Neo respondió todas las decisiones pendientes; son **definitivas** y este paque
 >
 > Desde la sección Mascotas puedes compartir la información de cada mascota de forma individual.
 >
-> Desde la sección Gestionar Manadas puedes compartir la información de varias mascotas agrupadas.
+> Desde la sección Gestionar Tipis puedes compartir la información de varias mascotas agrupadas.
 >
 > Quien abra el enlace también puede usar la IA de veterinario para hacer preguntas sobre la información que compartiste.
 
