@@ -227,3 +227,10 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - MEDIA-2/3 lock: `touch` PG en SAVEPOINT (`postgres-admin-users-024.ts`) y reordenado antes de `sessions.save` (`auth-use-cases.ts`). Commit 6b48a15.
 - Pruebas lock (t3940): fallo de touch, SAVEPOINT PG simulado, touch concurrente/día Bogotá, baja vs reset, purga 36 m, limit=050, cursor ajeno, SCENES EDGE-024-003. Commit d5f2401.
 - ALTA lock H-1 (baja admin forzada): NO implementada; requiere decisión de Neo (ver reporte a Morpheus). Gates etapa 1 PASS.
+
+## 2026-12-14 024 Bloque B: T3943 + T3942 + UI (T3923/T3924/T3926/T3930/T3933 UI), HEAD 3993f25
+- T3943: `eraseAccountInTransaction` gana `forceTransfer` (solo baja admin). Propiedad del hogar compartido -> sucesor (`chooseHouseholdSuccessor`: ACTIVE mas antiguo, ADMIN primero, desempate userId); mascotas sin sucesor asignadas a un hogar con ACTIVE -> `transferPetOnForcedAccountDeletion` (CAS de version, mantiene asignaciones donde el nuevo principal es miembro). Sin ACTIVE se borra como 023. Autobaja voluntaria intacta (409). Commit bf04898.
+- T3942: guarda en `DeactivateUserUseCase` (autobaja por correo de la identidad del actor / ultima persona SUPER_ADMIN, con `lockForGuard`) -> 409 ERR-USR24-LAST-SUPER-ADMIN. Catalogo 0.2.1 APPROVED: `compile-contracts.sh` lee 0.2.1 si existe; `v47` regenerado; `problem-details` acepta DomainErrorV47. Commit 4265931.
+- T3925 (lectura de codigo): `RevokeUserSessionsUseCase` revoca todas las sesiones y llama `passwordResets.invalidateForUser`; NO toca contrasena, bloqueo, enlaces de cuidador ni tokens de Google. El copy de Neo es exacto. Falta que /architect lo deje en research.md R-USR24-02 (no edito specs).
+- UI (3993f25): users-api (lastActiveAt, quota-resets), users-view (copy, countText «Mostrando N de TOTAL», mergeUnique), UsersPanel (tabla con columna «Última vez activo» solo SUPER_ADMIN/OPERATOR, historial con «Cargar más», copy revocar, sin mensajes de bloqueo).
+- Pruebas: t3936 (23), t3578 (8), t3943 unit (4), t3923 ui (10), t3580 (15), t3940, account-deletion, t3917, codegen-drift: verdes. Gates etapa 1 PASS.
