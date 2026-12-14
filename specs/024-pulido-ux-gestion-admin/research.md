@@ -45,11 +45,36 @@ Hecho conocido por 023: la traza `user_existence_trace` guarda `deletion_reason`
 **Conclusión**: la opción A (`302` directo) pierde la cookie `Strict` en Firefox y Safari en las dos entradas, y en Chromium cuando la persona llega por un clic; no cumple el criterio «conserva la sesión en Chrome, Safari y Firefox». La opción B (pantalla intermedia con `meta refresh`, navegación de primer nivel iniciada por el propio sitio) conserva la cookie en todos los casos medidos. **Decisión: D24-10 = B**. Limitaciones: Firefox móvil y Chrome/Safari en hardware real no se midieron; el resultado de B no depende de ellos para la decisión porque A ya falla en escritorio.
 
 ## R-COS24 — Costo mensual (#182, T4150)
-Rubros y fórmulas propuestas (por usuario y mes, al 100 % de cada tope): **escenas** = tope mensual de escenas × costo unitario por escena (tarifa de escena y región vigentes); **Asistente IA del dueño** = cupo mensual (`ai.owner.monthly_quota`) × (tokens de entrada medios × tarifa de entrada + `ai.max_output_tokens` × tarifa de salida) / 1 000 000; **Asistente del veterinario** = igual con `ai.vet.daily_quota` × 30 (o su tope mensual si existe); **correos** = topes de correo del usuario × `email.cost_micro_usd_per_email`. **Por confirmar en T4150**: nombres exactos de los topes de escenas y de correos y si «tokens de entrada medios» ya existe como parámetro o debe fijarse como constante documentada. Las tarifas se guardan en micro-USD y se muestran en USD (INV-024-007). El «tope de usuarios existentes» = costo por usuario × número de cuentas activas leídas de `/admin`.
+Rubros y fórmulas propuestas (por usuario y mes, al 100 % de cada tope): **escenas** = tope mensual de escenas × costo unitario por escena (tarifa de escena y región vigentes); **Asistente IA del dueño** = cupo mensual (`ai.owner.monthly_quota`) × (tokens de entrada medios × tarifa de entrada + `ai.max_output_tokens` × tarifa de salida) / 1 000 000; **Asistente del veterinario** = igual con `ai.vet.daily_quota` × 30 (o su tope mensual si existe); **correos** = topes de correo del usuario × `email.cost_micro_usd_per_email`. **Estado T4150: por confirmar** (no se fijan cifras; sin inventario cerrado de topes y tarifas). Pendientes con nombre: `<TOPE-ESCENAS-MES>` (tope mensual de escenas y su costo unitario por escena y región), `<TOPE-CORREOS-USUARIO>` (tope de correos por usuario y mes), `<TOKENS-ENTRADA-MEDIOS>` (parámetro o constante documentada), `<N-RANGO>` (rango de *N* para la proyección); `ai.owner.monthly_quota`, `ai.vet.daily_quota`, `ai.max_output_tokens` y `email.cost_micro_usd_per_email` existen o están definidos en T4152 y se confirman al leer los catálogos. `/keymaker` ya implementó la función pura con estas magnitudes como entradas explícitas (T4153). **Por confirmar en T4150**: nombres exactos de los topes de escenas y de correos y si «tokens de entrada medios» ya existe como parámetro o debe fijarse como constante documentada. Las tarifas se guardan en micro-USD y se muestran en USD (INV-024-007). El «tope de usuarios existentes» = costo por usuario × número de cuentas activas leídas de `/admin`.
 
 ## R-NAV24 — Logo y notificaciones (#178)
-- **R-NAV24-01 (T4090)**: tabla de layouts y si el logo es un enlace (por llenar).
-- **R-NAV24-02 (T4093)**: matriz de tipos de notificación. Punto de partida del Issue: `QR_CONTACT_LEFT` → pestaña QR → «Contactos del QR». Columnas: portal (web/admin), tipo, ¿informativa?, destino (pestaña, sección, subpestaña), ancla, estado. Por llenar con el catálogo de `notification-center-logic.ts` y el de `/admin`.
+- **R-NAV24-01 (T4090)** — layouts y logo (auditoría de `/keymaker`, Bloque J, transcrita desde `claude/log-keymaker.md`; commit 10323c4):
+
+| Layout | Antes | Ahora | Nota |
+|---|---|---|---|
+| `PublicHeader` (about, novedades, enlace del veterinario, ficha QR, cuidador, resumen compartido; ya SSR sin Router) | logo sin enlace | `<a href="/" referrerPolicy="no-referrer">` | navegación completa (sin estado de router con token) |
+| `AppShell` | `Link` a `/` | `Link` a `/` + `referrerPolicy="no-referrer"` | redundante en SPA, inofensivo (acta `/trinity` INFO-1) |
+| `AdminPortal` (cabecera) | logo sin enlace | `<a href="/admin">` | el portal no enlaza a la app |
+| `LegalLayout` | `Link` a `/` | sin cambio | fixture `legal-013` byte a byte |
+| `AuthLayout` (login, registro, estado de solicitud) | logo sin enlace | sin enlace, a propósito | `t1249` y NFR-009-001 prohíben enlace a `/` en pantallas de estado |
+| `/admin` login y forzar cambio de clave | logo sin enlace | sin enlace | es el destino mismo |
+
+- **R-NAV24-02 (T4093)** — matriz de destinos de notificaciones: dato puro en `src/presentation/web/notification-destinations.ts` (`WEB_NOTIFICATION_DESTINATIONS`, `ADMIN_NOTIFICATION_DESTINATIONS`); el mapeo real de rutas sigue en `notification-routes.ts`. «Título ancla» es el `id` del título al que se hace scroll (`scroll-mt` bajo la barra fija).
+
+| Portal | `target.kind` | Tipos de aviso | Informativa | Destino (ruta · pestaña) | Título ancla |
+|---|---|---|---|---|---|
+| web | `PET_QR` | `QR_CONTACT_LEFT`, `QR_SCANNED`, `QR_AUTO_DEACTIVATED` | no | `/?pet=<id>&tab=qr#contactos-qr` · pestaña QR → «Contactos del QR» | `finder-contacts-title` (`FinderContactsPanel.tsx`) |
+| web | `SOLICITUDES` | `OWNER_REQUEST_PENDING`, `OWNER_REQUEST_DECIDED`, `CHIP_CLAIM_RECEIVED`, `DISPUTE_OPENED`, `DISPUTE_RESOLVED`, `ABSENCE_DISPUTE_AGAINST_ME`, `CO_OWNER_INVITE_RECEIVED` | no | `/solicitudes#<grupo>` | `<grupo>-title` (`SolicitudesPage.tsx`) |
+| web | `ACCOUNT_NOTIFICATIONS` | (ninguno directo; preferencias de cuenta) | no | `/cuenta#notificaciones` | `notificaciones-title` (`NotificationPreferences.tsx`) |
+| web | `PET_ALBUM` | `ALBUM_PHOTO_ADDED` | sí (pantalla completa, sin ancla) | `/mascotas/<id>/album` | — |
+| web | `HOUSEHOLD` | `HOUSEHOLD_INVITE_RECEIVED`, `INVITE_ACCEPTED`, `MEMBER_LEFT`, `SCENE_CHANGED` | sí (sin ancla) | `/households` | — |
+| web | `PET` | `PROMOTED_TO_PRINCIPAL`, `RECORD_CREATED`, `VACCINE_DUE_SOON`, `DEWORMING_DUE_SOON` | sí (sin ancla) | `/?pet=<id>` | — |
+| web | `PET_CARE` | `CARE_DOSE_LOGGED`, `CARE_DOSE_REVERTED`, `CARE_ROUTINE_DONE`, `CARE_ROUTINE_OVERDUE`, `CARE_LINK_FIRST_USE`, `CARE_LINK_EXPIRING` | sí (sin ancla) | `/?pet=<id>` (ficha en la pestaña por defecto; no hay mapa de pestaña de cuidado definido y no se improvisó) | — |
+| web | `PET_RECORDS` | (ninguno directo) | sí (sin ancla) | `/?pet=<id>` (ficha en la pestaña por defecto, igual que `PET_CARE`) | — |
+| admin | `REGISTRATION` | solicitud de registro | no | sección `solicitudes` | contenedor de sección con `scroll-mt-28`; `scrollIntoView` tras activar el aviso (también si ya era la sección activa) |
+| admin | `DISPUTE` | disputa | no | sección `solicitudes` | ídem |
+
+Scroll (T4094..T4096): `lg:scroll-mt-24` en los títulos de Solicitudes, `NotificationPreferences`, `NotificationEmailPreferences` y `FinderContactsPanel` (el scroll llega al título, no a la sección). Pruebas: `t4096` (nuevo) y `t2058` ajustado (único enlace permitido = logo). Acta de seguridad: `claude/acta-trinity-bloqueJ-024-2026-12-14.md` (APTO).
 - **Seguridad**: el enlace del logo apunta a `/` sin parámetros y con `referrerPolicy: no-referrer`; en páginas con token en el fragmento (`/c/#<token>`) el fragmento nunca viaja por `Referer`, pero la ruta sí lo haría sin la política, de ahí la política explícita.
 
 ## R-UXS24 — Fondos crema (#191, T4060)
@@ -79,6 +104,29 @@ Verificado contra `src/domain/pet/co-ownership.ts` (`OwnerRequestAction`, `requi
 |---|---|---|---|
 | Emitidos por terceros o con rotación externa (7) | `database-url`, `google-oauth-client-secret`, `resend-api-key`, `email-webhook-secret`, `gemini-api-key`, `admin-emails`, `origin-verify-secret` | **No** | Los fija un proveedor o una configuración externa; derivarlos no tiene sentido. |
 | Propios del servicio, HMAC o cifrado (8) | `audit-hmac-secret`, `share-ip-hmac-secret`, `phone-hmac-key`, `scene-quota-hmac-secret`, `invite-hmac-secret`, `invite-email-enc-key`, `unsubscribe-hmac-secret`, `suppression-hmac-secret` | **Sí** | Son bytes aleatorios que el propio servicio genera y usa con un único propósito. |
+
+**Inventario por secreto, propósito HKDF y estado `_PREV`** (transcrito desde `claude/log-keymaker.md`, T4170, y contrastado con el acta `/trinity` T4171)
+
+| # | Secreto (Terraform) | Clasificación | Propósito del enum | `_PREV` hoy | `_PREV` requerido en T4174 |
+|---|---|---|---|---|---|
+| 1 | `audit-hmac-secret` | derivable | `audit` | no | **sí**, hasta la purga más larga (36 meses) |
+| 2 | `share-ip-hmac-secret` | derivable | `share-ip` | no | **sí**, hasta la purga del dato |
+| 3 | `phone-hmac-key` | derivable | `phone` | no | **sí**, hasta la purga del dato |
+| 4 | `scene-quota-hmac-secret` | derivable | `scene-quota` | no | sí, solo durante la ventana de la cuota; mantener la prueba de distinción con `audit` |
+| 5 | `invite-hmac-secret` | derivable | `invite` | no | **sí**, hasta la purga del dato |
+| 6 | `invite-email-enc-key` (AES-GCM, doble lectura por versión) | derivable | `invite-email-enc` | sí | conservar el mecanismo existente con el legado como `_PREV` |
+| 7 | `unsubscribe-hmac-secret` | derivable | `unsubscribe` | sí | conservar; el legado pasa a `_PREV` |
+| 8 | `suppression-hmac-secret` | derivable | `suppression` | sí | conservar; una dirección suprimida sigue suprimida (EDGE-024-018) |
+| 9 | (sin secreto propio; hoy `auditHmacSecret`, interino) | derivable | `registration-ticket` [ENMIENDA-TRINITY-HKDF-024] | no aplica | verificar con la derivada y luego con la clave legada durante 14 días; después retirar |
+| 10 | `database-url` | no derivable | — | — | — |
+| 11 | `google-oauth-client-secret` | no derivable | — | — | — |
+| 12 | `gemini-api-key` | no derivable | — | — | — |
+| 13 | `resend-api-key` | no derivable | — | — | — |
+| 14 | `email-webhook-secret` (lo emite Resend, `whsec_`) | no derivable | — | — | — |
+| 15 | `origin-verify-secret` (compartido con Cloudflare) | no derivable | — | — | — |
+| 16 | `admin-emails` (configuración y PII, no clave) | no derivable | — | — | — |
+
+Los secretos de Terraform son 15 (filas 1-8 y 10-16); la fila 9 es el noveno propósito, que no añade secreto. Hallazgo de seguridad asociado: `invite-email-enc-config.ts` declara «NUNCA derivado de otra clave» y `email-lists-config.ts` exige secretos distintos entre sí; T4174 debe pasar esas reglas a «derivados con propósitos distintos» (MEDIA-2 del acta).
 
 **Diseño A (recomendado)**: una clave maestra nueva `argos-master-key` (32 bytes aleatorios) y, para cada propósito, `clave = HKDF-SHA256(ikm = master, salt = constante del servicio, info = "argos/<propósito>/v<versión>", L = 32)`. Con `info` distinto por propósito las claves derivadas son computacionalmente independientes: conocer una no revela otra ni la maestra. **Qué se pierde**: el compromiso de la clave maestra expone todos los propósitos derivables a la vez (hoy el compromiso es por secreto). **Mitigaciones**: acceso a la maestra solo para la cuenta de servicio de Cloud Run, versión de la maestra en el `info`, rotación documentada y `*_PREV` durante la ventana de vida de cada hash.
 **Diseño B (descartado como recomendación)**: un solo secreto JSON agrupado con todos los valores. Reduce el número de secretos pero no la separación (el servicio ya lee todos) y cualquier cambio versiona todo el JSON.
