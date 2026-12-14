@@ -10,6 +10,8 @@
  */
 
 import { stateHash } from '../../domain/audit/state-hash.ts';
+import { toCanonicalView } from '../../domain/audit/canonical-view.ts';
+import { canonicalJson } from '../../domain/audit/canonical-json.ts';
 import type { AuditEntityType, AuditMutationType } from '../../generated/v31/index.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import type { RecordModule } from '../../domain/records/record-invariants.ts';
@@ -24,6 +26,8 @@ export interface AuditChange {
   readonly previous: unknown;
   /** Estado de la entidad después de la mutación; `null` en borrado. */
   readonly next: unknown;
+  /** 024 (T3944): huella con HMAC-SHA256 de clave del servidor (no SHA-256 sin clave) para estados de baja de baja entropia; nadie sin la clave puede verificar una identidad contra el hash. */
+  readonly keyedHash?: boolean;
 }
 
 /** Entidad de auditoría de cada módulo de registros clínicos. */
@@ -56,6 +60,9 @@ function withoutAccountBirthDate(entityType: AuditEntityType, state: unknown): u
   return rest;
 }
 
+const hashOf = (deps: ApplicationDeps, change: AuditChange, state: unknown): string =>
+  change.keyedHash === true ? deps.auditPseudonym.hmacUserId(canonicalJson(toCanonicalView(state)), deps.auditHmacSecret) : stateHash(state);
+
 /** Añade la fila de auditoría de una mutación exitosa dentro de la transacción en curso. */
 export async function recordAudit(deps: ApplicationDeps, repositories: RepositorySet, rawChange: AuditChange): Promise<void> {
   const change: AuditChange = { ...rawChange, previous: withoutAccountBirthDate(rawChange.entityType, rawChange.previous), next: withoutAccountBirthDate(rawChange.entityType, rawChange.next) };
@@ -66,8 +73,8 @@ export async function recordAudit(deps: ApplicationDeps, repositories: Repositor
     mutationType: change.mutationType,
     entityType: change.entityType,
     entityId: change.entityId,
-    previousStateHash: change.previous === null ? null : stateHash(change.previous),
-    newStateHash: change.next === null ? null : stateHash(change.next),
+    previousStateHash: change.previous === null ? null : hashOf(deps, change, change.previous),
+    newStateHash: change.next === null ? null : hashOf(deps, change, change.next),
   });
 }
 

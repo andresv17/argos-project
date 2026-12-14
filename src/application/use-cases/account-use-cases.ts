@@ -332,10 +332,11 @@ export async function eraseAccountInTransaction(
   // 024 (REQ-USR24-009): en la baja forzada las mascotas sin sucesor que estan asignadas a un hogar con otro miembro ACTIVE no se borran: pasan al sucesor de ese hogar.
   const forced = params.forceTransfer === true;
   const forcedPets: Array<{ readonly petId: string; readonly newOwnerUserId: string }> = [];
+  let candidateMemberships: LegacyHouseholdMember[] = [];
   if (forced) {
     const candidateAssignments = (await Promise.all(ownedPets.map((pet) => repositories.assignments.listByPet(pet.id)))).flat();
     const candidateHouseholdIds = [...new Set(candidateAssignments.map((a) => a.householdId))].sort();
-    const candidateMemberships = (await Promise.all(candidateHouseholdIds.map((id) => repositories.households.listMemberships(id)))).flat();
+    candidateMemberships = (await Promise.all(candidateHouseholdIds.map((id) => repositories.households.listMemberships(id)))).flat();
     for (const pet of [...ownedPets]) {
       const target = candidateAssignments
         .filter((a) => a.petId === pet.id)
@@ -372,11 +373,11 @@ export async function eraseAccountInTransaction(
       if (successor === null) continue;
       const out = transferHouseholdOwnership(memberships, householdId, userId, successor.userId, now);
       // Primero la fila de la persona (queda ADMIN sin propiedad; se borra mas abajo): el indice unico admite un solo propietario por hogar.
-      for (const row of out.memberships.filter((m) => m.householdId === householdId && (m.userId === userId || m.membershipId === successor.membershipId)).sort((a) => (a.userId === userId ? -1 : 1))) await repositories.households.saveMembership(row);
+      for (const row of out.memberships.filter((m) => m.householdId === householdId && (m.userId === userId || m.membershipId === successor.membershipId)).sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId))) await repositories.households.saveMembership(row);
       await repositories.households.updateOwner(householdId, successor.userId);
       await recordAudit(deps, repositories, { executorUserId: pseudonym, mutationType: 'OWNERSHIP_TRANSFER', entityType: 'HOUSEHOLD', entityId: householdId, previous: { householdId, owner: 'LEAVING' }, next: { householdId, owner: 'SUCCESSOR', kind: 'FORCED_ADMIN_DEACTIVATION' } });
     }
-    const memberHouseholdsOf = (newOwnerUserId: string): Set<string> => new Set([...memberships, ...assignedMemberships].filter((m) => m.userId === newOwnerUserId && m.status === 'ACTIVE').map((m) => m.householdId));
+    const memberHouseholdsOf = (newOwnerUserId: string): Set<string> => new Set([...memberships, ...assignedMemberships, ...candidateMemberships].filter((m) => m.userId === newOwnerUserId && m.status === 'ACTIVE').map((m) => m.householdId));
     for (const { petId, newOwnerUserId } of [...forcedPets].sort((a, b) => (a.petId < b.petId ? -1 : 1))) {
       await transferPetOnForcedAccountDeletion(deps, repositories, { petId, leavingUserId: userId, newOwnerUserId, memberHouseholdIds: memberHouseholdsOf(newOwnerUserId) });
     }
@@ -386,7 +387,7 @@ export async function eraseAccountInTransaction(
   // 006 (T865, REQ-ESC6-029, REQ-ESC6-032): ANTES de borrar nada, la escena encola sus objetos y la foto, arrastra la cuota y seudonimiza sus columnas sin FK; misma transacción.
   await deps.sceneHooks?.onAccountDeleting(repositories, { userId, pseudonym, householdIds: [...plan.cascadeHouseholdIds], now });
   // B7: una sola fila ACCOUNT_DELETE/USER con el HMAC en executorUserId y entityId (sin userId en claro).
-  await recordAudit(deps, repositories, { executorUserId: pseudonym, mutationType: 'ACCOUNT_DELETE', entityType: 'USER', entityId: pseudonym, previous: account, next: null });
+  await recordAudit(deps, repositories, { executorUserId: pseudonym, mutationType: 'ACCOUNT_DELETE', entityType: 'USER', entityId: pseudonym, previous: { accountStatus: account.accountStatus ?? 'ACTIVE', createdAt: account.createdAt, channel }, next: null, keyedHash: true }); // 024 T3944: campos minimos (sin id ni username) y HMAC con clave del servidor
   // B8: el historial previo del usuario (executorUserId y entityId de filas USER) pasa a su HMAC.
   await deps.auditLog.pseudonymizeUser(repositories, userId, pseudonym);
   // B9: de hoja a raíz.

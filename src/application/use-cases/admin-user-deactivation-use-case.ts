@@ -23,6 +23,10 @@ import { purgeObjects, reinforcePrefix, reinforceUserPrefix } from './media-use-
 import type { RepositorySet, UserAccount } from '../ports/repositories.port.ts';
 import type { ApplicationDeps } from './use-case-support.ts';
 
+const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+/** Piso del limite de lectura de delegados; la guarda lee `max(piso, total)` para no truncar (H-4). */
+const DELEGATE_LIST_FLOOR = 1000;
+
 const invalid = (field: string, detail: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field);
 
 /** Campos del cuerpo (sin `stepUpGrantId`, que ya consumió la capa HTTP). */
@@ -36,25 +40,54 @@ export class DeactivateUserUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
   /**
-   * La cuenta objetivo corresponde a una persona administradora cuando alguno de sus correos (local o de Google) es el de una identidad raiz o de un delegado SUPER_ADMIN ACTIVO.
-   * Autobaja = el correo de la identidad del actor es uno de los de la cuenta. Ultima = tras la baja no quedaria ninguna persona SUPER_ADMIN efectiva distinta de la objetivo.
+   * La cuenta objetivo corresponde a una persona administradora por IDENTIDAD, no solo por correo (H-2, H-3 del acta /lock Bloque B r2).
+   * - Autobaja = el `provider_subject` de Google del actor coincide con el de alguna identidad de la cuenta (aunque los correos difieran), o el correo de la identidad del actor es uno de los de la cuenta.
+   * - Los correos de la cuenta son: los de sus identidades de Google (verificados), el de la identidad de administrador que comparte `sub` con ellas y `users.email` SOLO si ninguna identidad de Google de OTRA cuenta
+   *   lo tiene (los indices unicos de `users.email` y `auth_identities.email` son independientes: un correo ajeno a la cuenta no la marca como SUPER_ADMIN).
+   * - Misma normalizacion que el resto del sistema (`trim().toLowerCase()`); no se introducen reglas de alias.
+   * Ultima = tras la baja no quedaria ninguna persona SUPER_ADMIN efectiva distinta de la objetivo.
    */
   private async assertNotSelfNorLastSuperAdmin(repositories: RepositorySet, actor: AdminActor, account: UserAccount): Promise<void> {
-    const emails = new Set<string>();
-    if (account.email !== null && account.email !== '') emails.add(account.email.trim().toLowerCase());
-    for (const identity of await repositories.authIdentities.listByUser(account.id)) if (identity.email !== undefined) emails.add(identity.email.trim().toLowerCase());
     const lastSuperAdmin = (): DomainErrorV47 => new DomainErrorV47('ERR-USR24-LAST-SUPER-ADMIN');
-    if (actor.adminId === account.id) throw lastSuperAdmin();
+    const emails = new Set<string>();
+    const subjects = new Set<string>();
+    const identities = await repositories.authIdentities.listByUser(account.id);
     const actorIdentity = await repositories.adminIdentities.findById(actor.adminId);
-    if (actorIdentity !== null && emails.has(actorIdentity.email.trim().toLowerCase())) throw lastSuperAdmin();
-    const rootEmails = this.deps.admin?.allowedEmails ?? [];
+    for (const identity of identities) {
+      subjects.add(identity.providerSubject);
+      if (identity.email !== undefined) emails.add(normalizeEmail(identity.email));
+      const admin = await repositories.adminIdentities.findBySubject(identity.provider, identity.providerSubject);
+      if (admin !== null) {
+        if (actorIdentity !== null && admin.adminId === actorIdentity.adminId) throw lastSuperAdmin(); // autobaja por identidad (mismo sub), con cualquier correo de cuenta
+        emails.add(normalizeEmail(admin.email));
+      }
+    }
+    if (account.email !== null && account.email !== '') {
+      const local = normalizeEmail(account.email);
+      const owner = await repositories.authIdentities.findByEmail(local);
+      if (owner === null || owner.userId === account.id) emails.add(local);
+    }
+    if (actorIdentity !== null && emails.has(normalizeEmail(actorIdentity.email))) throw lastSuperAdmin();
+    const rootEmails = (this.deps.admin?.allowedEmails ?? []).map(normalizeEmail);
     await repositories.adminDelegates.lockForGuard(); // serializa dos bajas simultaneas (H-2a): SELECT ... FOR UPDATE en PostgreSQL; el candado de escritura ya lo da SQLite
-    const delegates = (await repositories.adminDelegates.list(1000)).filter((d) => d.status === 'ACTIVE' && d.role === SUPER_ADMIN);
-    const superEmails = new Set<string>([...rootEmails.map((e) => e.toLowerCase()), ...delegates.map((d) => d.email.toLowerCase())]);
+    const delegates = (await repositories.adminDelegates.list(Math.max(DELEGATE_LIST_FLOOR, await repositories.adminDelegates.countRows()))).filter((d) => d.status === 'ACTIVE' && d.role === SUPER_ADMIN);
+    const superEmails = new Set<string>([...rootEmails, ...delegates.map((d) => normalizeEmail(d.email))]);
     const targetIsSuper = [...emails].some((e) => superEmails.has(e) || isRootEmail(e, rootEmails));
-    if (!targetIsSuper) return;
-    const remaining = [...superEmails].filter((e) => !emails.has(e));
-    if (remaining.length === 0) throw lastSuperAdmin();
+    if (targetIsSuper) {
+      const remaining = [...superEmails].filter((e) => !emails.has(e));
+      if (remaining.length === 0) throw lastSuperAdmin();
+    }
+    // H-1 = A (decision de Neo, 2026-12-14): la baja de la persona retira SU fila de delegado (ACTIVE/INVITED, por correo o `sub` de la identidad) en la MISMA transaccion, con sus sesiones de administracion.
+    // La guarda anterior ya garantiza que quede otro SUPER_ADMIN efectivo; la raiz (lista cerrada) no es fila de delegado y no se toca.
+    for (const delegate of await repositories.adminDelegates.list(Math.max(DELEGATE_LIST_FLOOR, await repositories.adminDelegates.countRows()))) {
+      if (delegate.status !== 'ACTIVE' && delegate.status !== 'INVITED') continue;
+      if (isRootEmail(normalizeEmail(delegate.email), rootEmails)) continue;
+      const mine = emails.has(normalizeEmail(delegate.email)) || (delegate.providerSubject !== null && subjects.has(delegate.providerSubject));
+      if (!mine) continue;
+      const now = this.deps.clock.nowIsoTimestamp();
+      if (!(await repositories.adminDelegates.replace({ ...delegate, status: 'DISABLED', disabledAt: now, invitedExpiresAt: null, updatedAt: now }, delegate))) throw lastSuperAdmin(); // otra escritura gano: fallo seguro
+      await repositories.adminSessions.deleteByAdminId(delegate.adminId);
+    }
   }
 
   async execute(actor: AdminActor, userRef: string, input: DeactivateUserInput): Promise<void> {

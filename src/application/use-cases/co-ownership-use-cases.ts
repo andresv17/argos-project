@@ -374,13 +374,15 @@ export async function transferPetOnForcedAccountDeletion(
   input: { readonly petId: string; readonly leavingUserId: string; readonly newOwnerUserId: string; readonly memberHouseholdIds: ReadonlySet<string> },
 ): Promise<void> {
   const { petId, leavingUserId, newOwnerUserId } = input;
+  let hooked = false; // BAJA-4: el hook de traspaso corre UNA vez aunque el CAS reintente
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const state = await repositories.pets.findOwnershipForUpdate(petId);
     if (state === null) throw notFound();
     if (state.ownerUserId !== leavingUserId) return; // ya no es suya (carrera): nada que transferir
     const now = deps.clock.nowIsoTimestamp();
     const rows = await materializeExpiredInvitations(repositories, await repositories.coOwners.listByPet(petId), now);
-    await deps.sceneHooks?.onPetOwnershipTransferred(repositories, { petId, previousOwnerUserId: leavingUserId, newOwnerUserId, now });
+    if (!hooked) await deps.sceneHooks?.onPetOwnershipTransferred(repositories, { petId, previousOwnerUserId: leavingUserId, newOwnerUserId, now });
+    hooked = true;
     if ((await repositories.pets.compareAndSetOwner(petId, leavingUserId, state.ownershipVersion, newOwnerUserId)) !== 1) continue;
     for (const row of rows.filter((r) => r.status === 'INVITED')) {
       await repositories.coOwners.transition(row.id, 'INVITED', { status: 'CANCELLED', leftAt: now });
@@ -392,6 +394,7 @@ export async function transferPetOnForcedAccountDeletion(
     await revokeLinksOfNonOwners(deps, repositories, petId, leavingUserId, now);
     await dropNoticesWithoutAccess(repositories, { recipientUserIds: [leavingUserId], petId });
     await onOwnerRemoved(deps, repositories, petId, leavingUserId);
+    await notifyPromoted(deps, repositories, { petId, userId: newOwnerUserId, sourceId: `forced:${petId}`, actorUserId: null, acknowledgeable: false }, now); // BAJA-4: aviso al sucesor (clave de deduplicacion por mascota: idempotente)
     return;
   }
   throw retryable();
