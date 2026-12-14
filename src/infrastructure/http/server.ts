@@ -55,6 +55,7 @@ import { loadEmailConfig } from '../config/email-config.ts';
 import { loadEmailListsConfig } from '../config/email-lists-config.ts';
 import { HmacUnsubscribeLinks, RepositoryEmailSuppression } from '../../application/use-cases/email-lists.ts';
 import { ResendWebhookVerifier } from '../adapters/resend-webhook-verifier.adapter.ts';
+import { loadMasterKeyConfig } from '../config/master-key.ts';
 import { loadInviteHmacConfig } from '../config/invite-hmac-config.ts';
 import { loadInviteEmailEncConfig } from '../config/invite-email-enc-config.ts';
 import { AesGcmInviteEmailCipher } from '../adapters/aes-gcm-invite-email-cipher.adapter.ts';
@@ -206,6 +207,9 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   // 023 (Bloque F, T3625): correo real por Resend (fetch directo). Sin `EMAIL_DRIVER` el correo queda DESCONECTADO y se avisa aqui, en voz alta (no hay adaptador nulo en runtime); `resend` sin clave o remitente no arranca.
   const emailConfig = loadEmailConfig();
   if (emailConfig === null) console.warn('[email] EMAIL_DRIVER no definido: el correo esta DESCONECTADO; las invitaciones por correo responden 503 hasta configurar EMAIL_DRIVER=resend, RESEND_API_KEY y EMAIL_FROM.');
+  // 024 (T4173, DEUDA-024-CONSOLIDAR-SECRETS-GCP): clave maestra HKDF; en produccion o con correo conectado, sin maestra valida la aplicacion NO arranca y no cae a secretos legados (INV-024-006).
+  const master = loadMasterKeyConfig({ emailConnected: emailConfig !== null });
+  if (master.source === 'development') console.warn('[secrets] ARGOS_MASTER_KEY no definida: rige la clave maestra CONSTANTE de desarrollo (nunca en produccion ni con correo conectado).');
   const auditHmacSecret = config.auditHmacSecret ?? DEVELOPMENT_AUDIT_HMAC_SECRET;
   // 023 F (C-4): clave dedicada del correo de invitaciones; obligatoria con Resend, distinta de la de auditoria.
   const inviteHmac = loadInviteHmacConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret });

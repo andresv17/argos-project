@@ -433,3 +433,9 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - (2) NEWSLETTER_CHECKBOX_HINT eliminado de AuthPages.tsx y su paso hint=; CheckboxField ya no emite aria-describedby sin hint (probado en t3764).
 - NO tocados: legal/**, privacy-content.ts, terms-content.ts (su salida cambia solo por HP en terms.ts: «6. Manadas compartidas», etc.; la fixture se regenero). e2e (Playwright) no ejecutados.
 - Gates: tsc 0; vitest 161 archivos/2434 verdes; oracles 0 debiles; traceability 024: FALLA ajena (REQ-UXC24-011 y EDGE-024-039 aun sin tarea en tasks.md; lo cierra /architect).
+
+## 2026-12-14 (C) T4173 modulo HKDF y clave maestra (#sin GH, DEUDA-024) -> REVIEW
+- src/infrastructure/config/master-key.ts: SECRET_PURPOSES (enum cerrado de 9, con registration-ticket; C1), deriveSecret/deriveSecretHex (hkdfSync, salt unico `argos|hkdf-salt|v1` C5, info `argos|v1|<proposito>|k<N>` con k 1..999 C3), decodeMasterKey (base64url de 32 bytes exactos, C2), taggedVersion(maestra, k)=maestra*1000+k en 1001..9999 (C4), loadMasterKeyConfig con falla cerrada en produccion o con EMAIL_DRIVER=resend (sin retorno a legados) y maestra constante de desarrollo rechazada en produccion (C7), derivedKeyring con ARGOS_MASTER_KEY_PREV para rotar la maestra.
+- server.ts: carga la maestra al arrancar (aborta sin ella en produccion/resend). Pruebas t4173 (10): RFC 5869 vector 1 + referencia manual, unicidad por pares, enum cerrado, formato, falla cerrada, desarrollo != produccion (C8).
+- Orden: Neo emitio la orden via /morpheus (dispatch). T4172 (crear el secreto) y T4175 (Terraform) NO se tocan.
+- Gates: tsc 0; vitest t4173 + 4 suites de composicion/produccion (52); oracles 0 debiles; traceability 024: FALLA ajena (REQ-UXC24-011/EDGE-024-039 sin tarea en tasks.md).
