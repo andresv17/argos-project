@@ -211,3 +211,6 @@
 - 2026-12-14 [keymaker] 024 Bloque A (#192): causa por lectura de código = botón `disabled={busy||token===null}` sin explicar qué falta ni avisar el vencimiento de 10 min; frase/contraseña no gobernaban el estado. Nuevo account-deletion-readiness.ts (puro) + DeleteAccountView exportada (aria-describedby, role=status, descarga con `downloading` liberado en finally, token descartado al vencer). Guardas del backend sin tocar.
   T3916: verificado en código: hogar propio con otro miembro ACTIVE => 409 OWNS-SHARED-HOUSEHOLD; mascota asignada a hogar compartido => 409 OWNS-SHARED-PETS; co-propietaria no principal => applyLeave y sigue. DISCREPANCIA a /architect: el principal con co-propietario ACTIVE en una mascota NO recibe 409, la hereda el sucesor (012 REQ-OWN12-008(c)); la decisión EDGE-024-021 dice 409. No cambié nada.
   T3913/T3917: t3913-eliminar-cuenta-habilitacion-024 (9) y t3917-autoeliminacion-copropiedad-024 (5) verdes; account-deletion (26), t1220 (21), t2371/aviso-008/t3836 (46) verdes; tsc y verify-oracles limpios.
+
+## 2026-12-14 T3916 verificado (EDGE-024-021=B)
+Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave). Sin cambio de produccion. Prueba nueva de sucesion en t3917 spec; gates tsc/oracles/traceability PASS. Commit 3fbc67c.

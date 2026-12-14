@@ -7,11 +7,11 @@ info:
     Enmienda PATCH DRAFT por DELTA sobre email-transactional 0.1.4 (Architect 2026-12-14). Sin paths. Anade dos tipos de la familia TRANSACTIONAL, modo CRITICAL, al catalogo cerrado (22 -> 24 tipos). Todo lo demas
     (enum existente, familias, modos, campos de los otros 22 tipos) es identico a 0.1.4/0.1.3, que no se editan. NOTA de implementacion: si /keymaker necesita el documento completo para compilar, lo materializa en T3908
     copiando 0.1.4 y aplicando este delta; esta enmienda declara solo lo que cambia. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.5
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14, T3971."
     supersedes: "0.1.4 (DRAFT/APPROVED segun 023; sin editar)"
     change_type: PATCH
     change_note: "0.1.5 DRAFT (Architect 2026-12-14, GH #180). +PASSWORD_CREATED [username, createdAt, via], +GOOGLE_UNLINKED [username, unlinkedAt]. Firma pendiente de Neo (T3971)."

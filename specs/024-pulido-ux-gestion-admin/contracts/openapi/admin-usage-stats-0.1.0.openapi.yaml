@@ -7,11 +7,11 @@ info:
     Contrato NUEVO, DRAFT (Architect 2026-12-14). Un solo endpoint de LECTURA para /admin con totales agregados por metrica y dia. NO hay endpoints de escritura: los contadores se incrementan desde los casos de
     uso por un puerto interno (best-effort, sin bloquear la operacion principal). Sin identificadores de persona en ninguna respuesta (INV-024-003). El alcance de metricas es el de D24-06 (pendiente de Neo).
     El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14, T4131."
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-12-14, GH #181). +GET /admin/stats/usage. Roles reales (SUPER_ADMIN y OPERATOR; SUPPORT 403), 429 y no-store en todas las respuestas. Firma pendiente de Neo (T4131)."

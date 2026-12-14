@@ -206,3 +206,4 @@ PASS. Solo SceneBlock.tsx cambiado; 0 hex sueltos; tokens forest/terracota/accen
 - 2026-12-13 [oracle] Rango 0743734..HEAD: PASS CON CONDICIONES (0 CRIT/ALTA, 2 MEDIA M-1,M-2 texto 36 meses, 2 BAJA, t2536 preexistente). Detalle en claude/veredicto-oracle-0743734-HEAD-2026-12-13.md.
 - 2026-12-13 Oracle: etapa 2 cierre 023 (T3793) rango 7dd3c0e..a62f371 PASS CON CONDICIONES; test:gate 14576 pass/0 fail/738 skip (16:16-16:31). Ver claude/veredicto-oracle-etapa2-cierre-023-2026-12-13.md
 - 2026-12-13 [oracle] Bloque G 21ec334: PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA; BAJA H-1 fila 'Borrarlo antes' eliminada, INFO H-2/H-3). tsc, 5 specs (169), oracles y trazabilidad 023 verdes; sin contratos/generated. Ver claude/veredicto-oracle-bloque-g-21ec334-2026-12-13.md
+- 2026-12-14 [oracle] T3915 Bloque A 024 (HEAD 3fbc67c): PASS (tsc, 41+67 tests, oracles, trazabilidad 024 verdes; 0 CRIT/ALTA/MEDIA). Ver claude/veredicto-oracle-bloqueA-024-2026-12-14.md

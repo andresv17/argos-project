@@ -8,11 +8,11 @@ info:
     (INV-024-002) y (2) `GET /admin/users/{userRef}/quota-resets`, historial de reinicios de cuota por usuario (D24-02 A, lugar: detalle del usuario). NO cambia la paginacion: sigue por cursor con `limit` 1..50, defecto 20
     (REQ-USR23-001); la pila de cursores es del cliente. NO cambia el motivo de baja (`deletionReason`, enum de 0.1.3). El comportamiento de login y de bloqueo de correo de un usuario dado de baja (D24-03, D24-04)
     se documenta en x-sdd-derived (g)(h) segun las decisiones de Neo (D24-03 = A, D24-04 = A: sin bloqueo de correo). El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.2.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14, T3921."
     supersedes: "0.1.3 (APPROVED, sin editar)"
     change_type: MINOR
     change_note: "0.2.0 DRAFT (Architect 2026-12-14, GH #179). +AdminUserSummary.lastActiveAt (nullable, solo /admin). +GET /admin/users/{userRef}/quota-resets (solo lectura, paginado por cursor). Sin cambio de rutas existentes ni de errores. listUserQuotaResets: 422, 429, no-store y origen de actorRef declarados. [DECISION-NEO-2026-12-14] lastActiveAt solo para SUPER_ADMIN y OPERATOR; historial anonimizado en la baja; sin bloqueo de correo. Firma pendiente de Neo (T3921)."

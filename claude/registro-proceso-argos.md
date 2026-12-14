@@ -5577,3 +5577,6 @@
 - 2026-12-14 [architect] [ENMIENDA-MOUSE-024] 024: T3917, T3962, T3963 añadidas; T3957/T3958 retiradas; 157 tareas; pendiente re-ejecutar mouse. Ver claude/log-architect.md
 - 2026-12-14 [keymaker] 024 T3901 + Bloque A (T3912/T3913/T3916/T3917) hechos en rama 024; 5 IDs huérfanos spec->tasks y discrepancia EDGE-024-021 vs 012 a /architect (ver log-keymaker).
 - 2026-12-14 architect: [DECISION-NEO-2026-12-14] EDGE-024-021 = B aplicada en spec.md/tasks.md; T3916 desbloqueada; traceability 024 CUMPLE.
+
+- 2026-12-14 keymaker: T3916 verificado, codigo cumple B, prueba de sucesion anadida (commit 3fbc67c), gates PASS.
+- 2026-12-14 [oracle] T3915 Bloque A 024 (HEAD 3fbc67c): PASS (tsc, 41+67 tests, oracles, trazabilidad 024 verdes; 0 CRIT/ALTA/MEDIA). Ver claude/veredicto-oracle-bloqueA-024-2026-12-14.md

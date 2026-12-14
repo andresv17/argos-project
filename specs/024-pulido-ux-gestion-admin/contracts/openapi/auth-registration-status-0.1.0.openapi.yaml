@@ -7,11 +7,11 @@ info:
     Contrato NUEVO, DRAFT (Architect 2026-12-14): vigente por la decision de Neo D24-09 = B (2026-12-14). El registro emite una cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth/registration-status`
     con un identificador aleatorio de 256 bits (solo se guarda su SHA-256, vigencia 14 dias). Este endpoint responde SOLO al portador de esa cookie; sin cookie, con cookie invalida, vencida o consumida responde un 404
     indistinto, de modo que no sirve para enumerar solicitudes (INV-024-004). Con APPROVED la SPA redirige a /login. [Trinity T24-07] El GET NO consume el ticket (es idempotente); `consumed_at` se marca al iniciar sesion con exito. No edita auth-registration. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.1.0
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14, T3951."
     supersedes: null
     change_type: MINOR
     change_note: "0.1.0 DRAFT (Architect 2026-12-14, 024-02). +GET /auth/registration-status. Vigente por D24-09 = B (decidida por Neo). El GET ya no consume el ticket (consumo al iniciar sesion); Set-Cookie de borrado, 404 identico byte a byte, no-store y Retry-After declarados. Firma pendiente de Neo (T3951). Revision de /trinity y /rama obligatoria (T3959, T3960)."
