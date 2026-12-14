@@ -26,6 +26,7 @@ import { UserAvatar } from '../components/UserAvatar.tsx';
 import { lightboxAlt, lightboxTriggerLabel } from '../image-lightbox.ts';
 import { AccountBirthDateSection } from '../components/AccountBirthDate.tsx';
 import { AccountEmailVerificationSection } from '../components/AccountEmailVerification.tsx';
+import { AccountCredentialsSection } from '../components/AccountCredentials.tsx';
 import { AccountPhoneSection } from '../components/AccountPhone.tsx';
 import { EmailInvitationsSection } from '../components/EmailInvitations.tsx';
 import { NotificationPreferences } from '../components/NotificationPreferences.tsx';
@@ -649,18 +650,6 @@ function GoogleLinkSection(): JSX.Element {
   return <GoogleLinkView values={values} errors={errors} message={message} busy={busy} onChange={(name, value) => setValues((v) => ({ ...v, [name]: value }))} onSubmit={onSubmit} />;
 }
 
-/** Estado derivado de `authMethods.google`: la cuenta ya tiene Google vinculado. Sin acciones (desvincular es DEUDA-008-DESVINCULAR). */
-function GoogleLinkedStatus(): JSX.Element {
-  return (
-    <section aria-labelledby="google-linked-title" data-google-link className={CARD}>
-      <h2 id="google-linked-title" className={H2}>
-        Google vinculado
-      </h2>
-      <p className="max-w-prose text-sm">Tu cuenta está vinculada con Google: puedes entrar con ella desde la pantalla de acceso.</p>
-    </section>
-  );
-}
-
 /** Ancla `#notificaciones` (016, Bloque E; acta §4.3): enfoca el `h2` de la sección y la lleva a la vista sin animación; sin listeners de foco/visibilidad (INV-AUTH2-002). */
 const NOTIFICATIONS_ANCHOR = '#notificaciones';
 function showNotificationsTitle(): void {
@@ -720,7 +709,8 @@ export function AccountPage(): JSX.Element {
     ),
     seguridad: (
       <>
-        {hasGoogle ? <GoogleLinkedStatus /> : hasPassword ? <GoogleLinkSection /> : null}
+        <AccountCredentialsSection hasPassword={hasPassword} hasGoogle={hasGoogle} />
+        {hasGoogle ? null : hasPassword ? <GoogleLinkSection /> : null}
         {hasPassword ? (
           <>
             <PasswordSection />

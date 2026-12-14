@@ -32,6 +32,8 @@ export const OAUTH_COOKIE_PATH = '/api/auth/google';
 export const CHOOSE_USERNAME_PATH = '/elige-usuario';
 /** 017 Bloque G (REQ-PRF17-003): la reautenticacion de borrado aterriza en el grupo Seguridad, donde vive DeleteGoogleSection. */
 export const ACCOUNT_SECURITY_PATH = '/cuenta?tab=seguridad';
+/** 024 (T3977): la re-autenticacion de «Crear contrasena» aterriza en Seguridad con la marca `reauth=password` (solo informa a la SPA que abra el paso 2; la prueba real vive en el servidor). */
+export const ACCOUNT_CREATE_PASSWORD_PATH = '/cuenta?tab=seguridad&reauth=password';
 /** Rutas de la SPA de las pantallas de estado de la solicitud (009, REQ-APR9-002; las construye T1249): el *callback* navega aquí cuando la cuenta del `sub` no está `ACTIVE`. */
 export const PENDING_PATH = '/solicitud-en-revision';
 export const REJECTED_PATH = '/solicitud-no-aprobada';
@@ -59,7 +61,8 @@ const oauthTokenOf = (request: FastifyRequest): string | null => request.cookies
 const bounded = (value: unknown, max: number): string | undefined => (typeof value === 'string' && value.length > 0 && value.length <= max ? value : undefined);
 
 /** Página mínima del callback: navega con `meta refresh` (sin script en línea, sin enlaces externos). */
-function landingPage(path: string): string {
+function landingPage(rawPath: string): string {
+  const path = rawPath.replaceAll('&', '&amp;');
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${path}"><meta name="referrer" content="no-referrer"><title>ARGOS</title></head><body><p>Continuando en ARGOS...</p><p><a href="${path}">Continuar</a></p></body></html>`;
 }
 
@@ -97,7 +100,7 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
       }
       clearOAuthCookie(reply, cookieSecure);
       // REQ-DEL9-001: la reautenticación de borrado tampoco emite `argos_session`: solo registra la prueba y devuelve a la persona al perfil con su sesión de origen.
-      if (result.kind === 'REAUTHENTICATED') return reply.status(200).send(landingPage(ACCOUNT_SECURITY_PATH));
+      if (result.kind === 'REAUTHENTICATED') return reply.status(200).send(landingPage(result.intent === 'CREATE_PASSWORD' ? ACCOUNT_CREATE_PASSWORD_PATH : ACCOUNT_SECURITY_PATH));
       // 009 (REQ-APR9-002, EDGE-009-005): una cuenta PENDING o REJECTED no recibe `argos_session`; la página lleva a la pantalla de estado (T1249 construye las pantallas).
       if (result.kind === 'ACCOUNT_STATUS') return reply.status(200).send(landingPage(result.accountStatus === 'REJECTED' ? REJECTED_PATH : PENDING_PATH));
       // REQ-VIN8-004: la vinculación NO emite `argos_session`: la cookie `Strict` de la sesión de origen sigue vigente al navegar a `/` (H-A21-2b).

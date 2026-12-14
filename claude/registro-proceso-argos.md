@@ -5598,3 +5598,4 @@
 - 2026-12-14 /architect: [ENMIENDA-BLOQUE-D-024] DRAFT account-credentials-0.1.1 + error-catalog-0.2.2 (+ERR-CRD24-GOOGLE-NOT-LINKED); spec/tasks T3974/75/77/81 citados; pendiente firma de Neo.
 2026-12-14 sati: T3970 prototipo Bloque D en claude/prototipos-024-bloque-d/ (435 combos axe 0 violaciones; pendiente aprobación Neo)
 - 2026-12-14 architect: Bloque D alineado a [DECISION-NEO-2026-12-14-D] (EDGE-024-032, T3975/T3978/T3981, firmas 0.1.1/0.2.2 APPROVED); traceability CUMPLE.
+- 2026-12-14 [keymaker] 024 Bloque D remediacion (H2/H5/googleNotLinked 0.2.2) + T3977 UI Mi cuenta (REVIEW, sin [x]); detalle en log-keymaker.md

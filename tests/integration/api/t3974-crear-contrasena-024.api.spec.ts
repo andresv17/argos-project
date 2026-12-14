@@ -53,12 +53,13 @@ async function bornWithGoogle(a: Api, username = 'gina.google'): Promise<{ sessi
 const startReauth = (a: Api, session: string | null, path = '/api/account/password/create/reauth') => a.call('POST', path, { ...(session === null ? {} : { cookie: session }), contract: false });
 const createPassword = (a: Api, session: string | null, body: unknown = { newPassword: PASSWORD }) => a.call('POST', '/api/account/password/create', { ...(session === null ? {} : { cookie: session }), body, contract: false });
 
-async function reauthenticate(a: Api, oidc: FakeGoogleOidc, session: string, path = '/api/account/password/create/reauth'): Promise<void> {
+async function reauthenticate(a: Api, oidc: FakeGoogleOidc, session: string, path = '/api/account/password/create/reauth'): Promise<string> {
   const started = await startReauth(a, session, path);
   expect(started.status).toBe(200);
   oidc.authTimeSeconds = nowSeconds(a) - 3;
   const done = await callback(a, `argos_oauth=${valueOf(cookieNamed(started, 'argos_oauth'))}`, `code=${GOOGLE_CODE}&state=${stateOfUrl((started.json as { authorizationUrl: string }).authorizationUrl)}`);
   expect(done.status).toBe(200);
+  return done.text;
 }
 
 describe('T3974 crear contrasena en cuenta solo-Google (REQ-CRD24-002, T24-01)', () => {
@@ -85,6 +86,16 @@ describe('T3974 crear contrasena en cuenta solo-Google (REQ-CRD24-002, T24-01)',
     const { session, userId } = await bornWithGoogle(a);
     expect(problem(await createPassword(a, session))).toEqual({ status: 403, code: 'ERR-CRD24-REAUTH-REQUIRED' });
     expect(a.db.prepare('SELECT password_hash FROM users WHERE id = ?').pluck().get(userId)).toBe('!no-password!');
+  });
+
+  it('T3977: el retorno de la re-autenticacion de CREATE_PASSWORD aterriza en Seguridad con la marca reauth=password (paso 2 de la SPA); el de DELETE sigue sin ella', async () => {
+    const { a, oidc } = await boot();
+    const { session } = await bornWithGoogle(a);
+    const created = await reauthenticate(a, oidc, session);
+    expect(created).toContain('url=/cuenta?tab=seguridad&amp;reauth=password"');
+    const deleted = await reauthenticate(a, oidc, session, '/api/account/deletion/reauth');
+    expect(deleted).toContain('url=/cuenta?tab=seguridad"');
+    expect(deleted).not.toContain('reauth=password');
   });
 
   it('una prueba de DELETE no sirve para crear contrasena (intencion no intercambiable) y no se consume', async () => {

@@ -35,6 +35,10 @@ interface FieldProps {
   readonly errorIcon?: boolean;
   /** 023 (T3518): con `type="date"`, usa el selector NATIVO del navegador (con `min`/`max`) en lugar del calendario propio `DateField`. */
   readonly nativeDate?: { readonly min: string; readonly max: string };
+  /** 024 (T3977, prototipo aprobado): `false` = sin boton «Mostrar contrasena» (la contrasena nunca se muestra); por defecto `true`. */
+  readonly revealable?: boolean;
+  /** 024 (T3977): deshabilita el campo (formulario enviandose). */
+  readonly disabled?: boolean;
 }
 
 const AUTH_LABEL = 'ml-1 text-[11px] font-semibold tracking-wider text-midnight/60';
@@ -160,10 +164,12 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
  *
  * @implements REQ-UI-005, REQ-UI-004
  */
-export function PasswordField({ id, label, name, value, onChange, errors, required = false, autoComplete, auth, icon, placeholder }: Omit<FieldProps, 'type' | 'step' | 'inputMode'>): JSX.Element {
+export function PasswordField({ id, label, name, value, onChange, errors, required = false, autoComplete, auth, icon, placeholder, revealable = true, disabled = false, hint }: Omit<FieldProps, 'type' | 'step' | 'inputMode'>): JSX.Element {
   const [visible, setVisible] = useState(false);
   const error = errors[name];
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy = [hint === undefined ? null : hintId, error === undefined ? null : errorId].filter((x): x is string => x !== null).join(' ');
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
@@ -176,17 +182,19 @@ export function PasswordField({ id, label, name, value, onChange, errors, requir
         <input
           id={id}
           name={name}
-          type={visible ? 'text' : 'password'}
+          type={revealable && visible ? 'text' : 'password'}
+          disabled={disabled}
           value={value}
           required={required}
           {...(autoComplete === undefined ? {} : { autoComplete })}
           {...(placeholder === undefined ? {} : { placeholder })}
           aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={error === undefined ? undefined : errorId}
+          aria-describedby={describedBy === '' ? undefined : describedBy}
           onChange={(e) => onChange(name, e.target.value)}
           className={auth === undefined ? 'min-h-12 w-full min-w-0 rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
         />
         </div>
+        {revealable ? (
         <button
           type="button"
           aria-pressed={visible}
@@ -196,7 +204,13 @@ export function PasswordField({ id, label, name, value, onChange, errors, requir
         >
           Mostrar contraseña
         </button>
+        ) : null}
       </div>
+      {hint === undefined ? null : (
+        <p id={hintId} className="text-sm text-text-muted">
+          {hint}
+        </p>
+      )}
       {error === undefined ? null : (
         <p id={errorId} className="text-sm text-red-800">
           {error}

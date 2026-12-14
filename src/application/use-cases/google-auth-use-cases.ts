@@ -65,7 +65,7 @@ export type GoogleCallbackResult =
   | ({ readonly kind: 'SESSION' } & AuthenticatedSession)
   | { readonly kind: 'ACCOUNT_STATUS'; readonly accountStatus: Exclude<AccountStatus, 'ACTIVE'> }
   | { readonly kind: 'LINKED' }
-  | { readonly kind: 'REAUTHENTICATED' }
+  | { readonly kind: 'REAUTHENTICATED'; readonly intent?: 'CREATE_PASSWORD' }
   | { readonly kind: 'CHOOSE_USERNAME'; readonly oauthToken: string };
 
 export interface GoogleCallbackInput {
@@ -274,7 +274,7 @@ export class CompleteGoogleLoginUseCase {
     if (!isRecentAuthentication(authTime, now, ACCOUNT_DELETE_REAUTH_MAX_AGE_SECONDS)) throw googleFailed();
     // 024 (T3974): la misma acreditacion sirve a CREATE_PASSWORD (cuenta sin contrasena local, `sub` vinculado, autenticacion reciente); la marca lleva SU intencion y no sirve a la otra.
     if (!(await repositories.oauthFlows.markDeletionProof(flow.tokenHash, sub, intent))) throw googleFailed();
-    return { kind: 'REAUTHENTICATED' };
+    return intent === 'CREATE_PASSWORD' ? { kind: 'REAUTHENTICATED', intent } : { kind: 'REAUTHENTICATED' }; // 024: la SPA sabe que debe abrir el paso 2 de «Crear contrasena»
   }
 
   private async login(google: GoogleServices, repositories: RepositorySet, sub: string, email: string, now: string, invitationId: string | null): Promise<GoogleCallbackResult> {
