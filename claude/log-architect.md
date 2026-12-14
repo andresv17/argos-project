@@ -252,3 +252,8 @@
 ## 2026-12-14 — [ENMIENDA-BLOQUE-C-024] D24-09 = B sin tabla (Architect)
 - data-model: retirada registration_tickets (tabla, migracion, purga); cookie firmada v1.<userId>.<exp>.<HMAC> + regla de sesion; registration_summary_state se conserva (no existe en src), pasa a 0081/0085.
 - tasks T3950 (pendiente aprobacion visual de Neo), T3952, T3960, T4171, T4172; spec EDGE-024-038 (riesgo aceptado purga de sesiones). Clave HKDF interina desde auditHmacSecret. Sin [x] ni APPROVED. verify-traceability 024: CUMPLE.
+
+## 2026-12-14 — [ENMIENDA-BLOQUE-D-024] Contratos DRAFT del Bloque D (024)
+- Creados `account-credentials-0.1.1.openapi.yaml` (+`POST /account/password/create/reauth`, intención `CREATE_PASSWORD`, 409 GOOGLE-NOT-LINKED documentado) y `error-catalog-0.2.2.json` (+`ERR-CRD24-GOOGLE-NOT-LINKED` 409). Ambos DRAFT, `approval: null`; 0.1.0 y 0.2.1 intactos.
+- 413 de cuerpo >1024 B: se confirma el genérico `ERR-SCHEMA-VALIDATION-FAILED` con status 413 (precedente emergency/email-lists); sin código nuevo.
+- spec.md (EDGE-024-031) y tasks.md (T3974, T3975, T3977, T3981) citan 0.1.1/0.2.2 con `[PENDIENTE-FIRMA-NEO]`. Gates: ruby yaml/json OK; `verify-traceability --feature 024` CUMPLE.

@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental024",
+  "x-sdd-metadata": {
+    "version": "0.2.2",
+    "status": "DRAFT",
+    "approval": null,
+    "previous_approval": "0.2.1 APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14, T3941 (no se edita).",
+    "supersedes": null,
+    "amends": "errors/error-catalog-0.2.1.json (APPROVED; no se edita)",
+    "change_type": "PATCH",
+    "extends": "catalogos de 001..023 (sin editar)",
+    "change_note": "[ENMIENDA-BLOQUE-D-024] 0.2.2 DRAFT (Architect 2026-12-14): +ERR-CRD24-GOOGLE-NOT-LINKED (409) para la segunda desvinculacion de Google (EDGE-024-031). El 413 del cuerpo sobre 1024 bytes de account-credentials usa el generico ERR-SCHEMA-VALIDATION-FAILED con status 413 (precedente emergency/email-lists); no se crea codigo. Las 6 entradas de 0.2.1 se copian sin cambios. [PENDIENTE-FIRMA-NEO] No es APPROVED.",
+    "traceability": [
+      "REQ-CRD24-002",
+      "REQ-CRD24-003",
+      "REQ-EST24-004",
+      "INV-024-005",
+      "REQ-USR24-010",
+      "EDGE-024-026",
+      "EDGE-024-031"
+    ]
+  },
+  "errors": [
+    {
+      "code": "ERR-CRD24-PASSWORD-ALREADY-SET",
+      "http_status": 409,
+      "title": "La cuenta ya tiene contrasena",
+      "detailTemplate": "Tu cuenta ya tiene una contraseña. Para cambiarla usa «Cambiar contraseña».",
+      "surface": "HTTP",
+      "retryable": false,
+      "traceability": [
+        "REQ-CRD24-002",
+        "EDGE-024-008"
+      ]
+    },
+    {
+      "code": "ERR-CRD24-REAUTH-REQUIRED",
+      "http_status": 403,
+      "title": "Falta reautenticar con Google",
+      "detailTemplate": "Confirma tu identidad con Google para continuar.",
+      "surface": "HTTP",
+      "retryable": true,
+      "traceability": [
+        "REQ-CRD24-002"
+      ]
+    },
+    {
+      "code": "ERR-CRD24-LAST-ACCESS-METHOD",
+      "http_status": 409,
+      "title": "Es tu unico metodo de acceso",
+      "detailTemplate": "Crea primero una contraseña para poder desvincular Google.",
+      "surface": "HTTP",
+      "retryable": false,
+      "traceability": [
+        "REQ-CRD24-003",
+        "INV-024-005"
+      ]
+    },
+    {
+      "code": "ERR-CRD24-NO-LOCAL-EMAIL",
+      "http_status": 409,
+      "title": "Falta un correo local verificado",
+      "detailTemplate": "Agrega y verifica primero un correo local en tu cuenta.",
+      "surface": "HTTP",
+      "retryable": false,
+      "traceability": [
+        "REQ-CRD24-003",
+        "INV-024-005"
+      ]
+    },
+    {
+      "code": "ERR-EST24-RANGE-INVALID",
+      "http_status": 422,
+      "title": "Rango de fechas invalido",
+      "detailTemplate": "El rango debe ir de menor a mayor y no superar 366 dias.",
+      "surface": "HTTP",
+      "retryable": false,
+      "traceability": [
+        "REQ-EST24-004"
+      ]
+    },
+    {
+      "code": "ERR-USR24-LAST-SUPER-ADMIN",
+      "http_status": 409,
+      "title": "No se puede dar de baja la ultima cuenta SUPER_ADMIN ni a uno mismo",
+      "detailTemplate": "No puedes dar de baja tu propia cuenta ni la última cuenta SUPER_ADMIN. Debe quedar al menos un administrador.",
+      "surface": "HTTP",
+      "retryable": false,
+      "note": "[PENDIENTE-FIRMA-NEO] [ENMIENDA-NEO-2026-12-14] EDGE-024-026: la baja administrativa se rechaza si el objetivo es el propio actor o la ultima cuenta SUPER_ADMIN efectiva. No sustituye a ERR-ADM11-LAST-SUPER-ADMIN (delegados de 011).",
+      "traceability": [
+        "REQ-USR24-010",
+        "EDGE-024-026"
+      ]
+    },
+    {
+      "code": "ERR-CRD24-GOOGLE-NOT-LINKED",
+      "http_status": 409,
+      "title": "Google no esta vinculado a la cuenta",
+      "detailTemplate": "Tu cuenta ya no tiene Google vinculado.",
+      "surface": "HTTP",
+      "retryable": false,
+      "note": "[PENDIENTE-FIRMA-NEO] [ENMIENDA-BLOQUE-D-024] EDGE-024-031: segundo intento de desvincular Google (la identidad ya no existe); sin efectos ni aviso. Sustituye el uso provisional de ERR-AUTH-GOOGLE-LINK-CONFLICT en googleNotLinked().",
+      "traceability": [
+        "REQ-CRD24-003",
+        "EDGE-024-031"
+      ]
+    }
+  ]
+}
