@@ -51,6 +51,7 @@ import { Icon } from '../components/icons.tsx';
 import { GLASS_CARD, HERO_BUBBLE, HERO_TITLE, PortalHero } from '../components/PortalHero.tsx';
 import { StatusBubble } from '../components/StatusBubble.tsx';
 import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
+import { browserRenewal } from '../browser-scheduler.ts';
 
 const LANGUAGES = [
   { value: 'es', label: 'Español' },
@@ -355,8 +356,7 @@ function DangerZone(): JSX.Element {
   useEffect(() => {
     const expiresAt = backupExpiresAt(issuedAt);
     if (expiresAt === null) return undefined;
-    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, expiresAt - Date.now()));
-    return () => clearTimeout(timer);
+    return browserRenewal.scheduler.after(() => setNow(browserRenewal.now()), Math.max(0, expiresAt - browserRenewal.now()));
   }, [issuedAt]);
   const readiness = deletionReadiness({ phrase: form.values.confirmationPhrase ?? '', password: form.values.password ?? '', backupIssuedAtMs: token === null ? null : issuedAt, now });
   const expired = readiness.missing.includes('backup-expired');

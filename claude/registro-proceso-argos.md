@@ -5593,3 +5593,4 @@
 2026-12-14 architect: 024 [ENMIENDA-BLOQUE-C-024] D24-09=B sin tabla alineado en data-model/tasks(T3950,T3952,T3960,T4171,T4172)/spec EDGE-024-038; sin [x]
 2026-12-14 sati: T3950 prototipo Bloque C en claude/prototipos-024-bloque-c/ (0 violaciones axe 320/1024/1280); pendiente aprobación visual de Neo
 2026-12-14 [keymaker] 024 T3950: copy 409 prototipo -> «Olvidé mi contraseña» (SPA ya lo tenía); T3950 en REVIEW (texto), sin [x]; gates etapa 1 PASS.
+2026-12-14 [oracle] 024 T3961 Bloque C: PASS CON CONDICIONES (gates etapa 1 verdes; fallos preexistentes ui-invitation-logs y t3014 ajenos al bloque).
