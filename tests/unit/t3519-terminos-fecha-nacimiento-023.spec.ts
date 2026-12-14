@@ -54,14 +54,14 @@ describe('T3519 Terminos: mencion de la fecha de nacimiento [REQ-AUT23-004]', ()
 });
 
 describe('T3519 version y re-aceptacion [D23-06 A, REQ-REG21-003]', () => {
-  it('terminos y privacidad comparten la version del paquete (0.3.0 desde 024 T3940; 0.2.0 en 023) y el registro la toma de ahi', () => {
-    expect([LEGAL_DOCUMENTS.terms.version, LEGAL_DOCUMENTS.privacy.version]).toEqual(['0.3.0', '0.3.0']);
-    expect([TERMS_VERSION, ADULT_NOTICE_VERSION]).toEqual(['0.3.0', '0.3.0']);
+  it('terminos y privacidad comparten la version nueva 0.2.0 y el registro la toma de ahi', () => {
+    expect([LEGAL_DOCUMENTS.terms.version, LEGAL_DOCUMENTS.privacy.version]).toEqual(['0.2.0', '0.2.0']);
+    expect([TERMS_VERSION, ADULT_NOTICE_VERSION]).toEqual(['0.2.0', '0.2.0']);
   });
 });
 
 describe('T3518 la Politica de Datos alineada con birth_date y correo obligatorio [H-A1]', () => {
   it('la huella del contenido de la Politica es la nueva (cualquier edicion del texto rompe esta prueba)', () => {
-    expect(sha256(PRIVACY_CONTENT)).toBe('86549ef2f3f7d9b75092ce9eb491e41acfaa6484de9427c3c5b9fcc9d80d0476'); // 024 B (T3940, D24-15): frase generica de finalidad (datos tecnicos y medicion agregada) en «Tecnicos» y «Para que», cookie tecnica del estado de la solicitud de registro en §8; antes: R7 (orden de Neo 2026-12-11): «Manada» -> «Tipi» en terms.ts (hogar), solo cambia el termino y su concordancia; R5 (directiva 273, C-1): §12 la queja o el rebote duro tambien bloquean los avisos de mascotas por correo, sin afectar clave ni verificacion; R4 (directiva 270): §9 lista opcional de Novedades en lugar de «no enviamos boletines» y §12 punto «Lista de Novedades» (aviso: seis puntos); BORRADOR C1 (directiva 258) + C1/C2 de rama R3 (directiva 264): §13 correo opt-in y §12 correo de notificaciones; aviso con retiro en T3808 antes de T3624 (BAJA-1). revalidacion rama R3 (hallazgos 1, 2 y 4): sin 'solo si lo activas', tema activo y registro al preparar. 023 F (C-6): +correo (Resend), retencion y supresion en el bloque 12; version 0.2.0 sin cambio
+    expect(sha256(PRIVACY_CONTENT)).toBe('d5bc0b7c1ba73b66bf60182ec581d6fb5051b0c802e5c7d548a546a329bb92ce'); // R7 (orden de Neo 2026-12-11): «Manada» -> «Tipi» en terms.ts (hogar), solo cambia el termino y su concordancia; R5 (directiva 273, C-1): §12 la queja o el rebote duro tambien bloquean los avisos de mascotas por correo, sin afectar clave ni verificacion; R4 (directiva 270): §9 lista opcional de Novedades en lugar de «no enviamos boletines» y §12 punto «Lista de Novedades» (aviso: seis puntos); BORRADOR C1 (directiva 258) + C1/C2 de rama R3 (directiva 264): §13 correo opt-in y §12 correo de notificaciones; aviso con retiro en T3808 antes de T3624 (BAJA-1). revalidacion rama R3 (hallazgos 1, 2 y 4): sin 'solo si lo activas', tema activo y registro al preparar. 023 F (C-6): +correo (Resend), retencion y supresion en el bloque 12; version 0.2.0 sin cambio
   });
 });

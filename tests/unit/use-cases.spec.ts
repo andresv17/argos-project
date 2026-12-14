@@ -80,7 +80,7 @@ describe('autenticación (src/application/use-cases/auth-use-cases.ts)', () => {
     const sofia = { id: generatedId(1), username: 'sofia.m', displayName: 'Sofía', createdAt: NOW };
     expect(result).toEqual({ accountStatus: 'PENDING' });
     const state = uow.snapshot();
-    expect(state.users.find((u) => u.id === sofia.id)).toEqual({ ...sofia, email: 'u1@ejemplo.test', preferredLanguage: 'es', timezone: 'America/Bogota', passwordHash: `${FAKE_HASH_PREFIX}Clave2026x!`, accountStatus: 'PENDING', adultDeclaredAt: NOW, adultNoticeVersion: '0.3.0', termsAcceptedAt: NOW, termsVersion: '0.3.0' });
+    expect(state.users.find((u) => u.id === sofia.id)).toEqual({ ...sofia, email: 'u1@ejemplo.test', preferredLanguage: 'es', timezone: 'America/Bogota', passwordHash: `${FAKE_HASH_PREFIX}Clave2026x!`, accountStatus: 'PENDING', adultDeclaredAt: NOW, adultNoticeVersion: '0.2.0', termsAcceptedAt: NOW, termsVersion: '0.2.0' });
     expect(state.sessions).toEqual(canonicalState().sessions);
     expect(hasher.calls).toEqual([{ method: 'hash', plain: 'Clave2026x!', hash: null }]);
   });

@@ -60,7 +60,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
             ],
             [
               { strong: 'Técnicos' },
-              ': cookies de sesión y de inicio de sesión (ver sección 8) y datos mínimos de funcionamiento y seguridad del servicio, como la dirección IP para limitar abusos. Datos técnicos de funcionamiento y seguridad de tu cuenta: los usamos para proteger el servicio y para medir su uso con cifras agregadas que no identifican a nadie. Base: ejecutar el servicio y la seguridad de tu cuenta.',
+              ': cookies de sesión y de inicio de sesión (ver sección 8) y datos mínimos de funcionamiento y seguridad del servicio, como la dirección IP para limitar abusos.',
             ],
           ],
         },
@@ -72,7 +72,7 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
         {
           kind: 'p',
           segments: [
-            'Para crear y mantener tu cuenta, mostrarte tus mascotas y registros, permitir compartir información cuando tú lo decides, mantener el servicio seguro y medir el uso agregado del servicio. No vendemos tus datos, no hacemos publicidad ni usamos analítica de terceros.',
+            'Para crear y mantener tu cuenta, mostrarte tus mascotas y registros, permitir compartir información cuando tú lo decides y mantener el servicio seguro. No vendemos tus datos, no hacemos publicidad ni usamos analítica de terceros.',
           ],
         },
       ],
@@ -206,7 +206,6 @@ export const PRIVACY_CONTENT: LegalDocumentContent = {
           items: [
             [{ code: 'argos_session' }, ': mantiene tu sesión abierta.'],
             [{ code: 'argos_oauth' }, ': acompaña el flujo de inicio de sesión con Google.'],
-            [{ strong: 'Estado de tu solicitud de registro' }, ': una cookie técnica de un solo propósito, con un identificador aleatorio que no contiene tus datos, que solo te deja consultar el estado de tu solicitud de registro; dura hasta 14 días, se borra al iniciar sesión y solo la envía tu navegador a esa consulta.'],
             [{ code: 'argos_admin_session' }, ': mantiene la sesión de la administración del servicio. Solo la usa la administración.'],
             [
               { code: 'argos_admin_oauth' },
