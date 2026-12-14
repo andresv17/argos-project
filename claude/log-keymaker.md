@@ -420,3 +420,9 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - monthly-cost-estimate.ts: TOKENS_ENTRADA_MEDIOS = ceil((AI_SUMMARY_MAX_CHARS 12 000 + AI_QUESTION_MAX_CHARS 500) / 4) = 3125, constante documentada (no parametro); VET_DAYS_PER_MONTH 30 + vetMonthlyQueries; N: PROJECTED_USERS_RANGE 1..100000, defecto 100, parseProjectedUsers; emailsPerMonth documentado como entrada explicita.
 - PENDIENTE para Neo/architect: 3125 es una estimacion prudente derivada de los topes de contexto (no medida); si Neo prefiere otra cifra, es una sola constante. Se declara en la vista (T4154).
 - Gates: tsc 0; vitest t4153 + t4155 (9); oracles 0 debiles; traceability 024 CUMPLE.
+
+## 2026-12-14 (B) T4154 vista de costo mensual (#182) -> REVIEW
+- cost-estimate-view.ts (entradas puras desde parametros vigentes + borradores) y CostEstimateCard.tsx: 7a tarjeta de /admin → Parametros (prototipo T4151, defectos: tarjeta propia al final, N=100 visible, «Sin tarifa», vista previa sin guardar + «Cancelar cambios», sin boton de guardado propio: cada tope se guarda en su tarjeta (g)).
+- Fuentes: tarifa de escena = scene.cost_micro_usd.<modelo vigente>; tarifas IA de los parametros ai.cost_*; correo = email.cost_micro_usd_per_email (0 = sin tarifa); cuentas activas = total de GET /admin/users?status=ACTIVE; maxOutputTokens = AI_ANSWER_MAX_OUTPUT_TOKENS (512, ai.max_output_tokens esta fuera del panel).
+- Tests: t4154-vista-costo-mensual-024.spec.ts (6); t3618 seis tarjetas -> siete. Gates: tsc 0; vitest 7 specs tocados verdes; oracles 0 debiles; traceability 024 CUMPLE.
+- PENDIENTE: tope de correos por usuario sin clave de catalogo: campo del cliente (defecto 0).

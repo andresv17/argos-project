@@ -21,6 +21,7 @@ import { isVetKey } from './vet-parameters-view.ts';
 import { isPromptKey } from './prompt-parameters-view.ts';
 import { isEmailOpsKey } from './email-parameters-view.ts';
 import { EmailParametersCard } from './EmailParametersPanel.tsx';
+import { CostEstimateCard } from './CostEstimateCard.tsx';
 import { NovedadesNoticeBlock } from './NovedadesNoticeBlock.tsx';
 import { VetParametersCard } from './VetParametersPanel.tsx';
 import { SceneLimitRow, useSceneLimits } from './SceneLimitsPanel.tsx';
@@ -195,7 +196,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
   const driver = editable('scene.provider_driver');
   const blocks = editable('scene.prompt.blocks');
 
-  const cards = ['scene-card-heading', 'ai-heading', 'suggestions-heading', 'vet-heading', 'accounts-card-heading', 'general-card-heading'];
+  const cards = ['scene-card-heading', 'ai-heading', 'suggestions-heading', 'vet-heading', 'accounts-card-heading', 'general-card-heading', 'cost-heading'];
   const layout = {
     isOpen: (id: string): boolean => openCards.has(id),
     toggle: (id: string): void =>
@@ -363,6 +364,9 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
                 </div>
               ))}
             </AdminCard>
+
+            {/* 024 (T4154, Bloque N, #182): costo mensual estimado por usuario, en USD, con vista previa sin guardar. */}
+            <CostEstimateCard params={params} limits={limits.loaded?.list.items ?? []} />
           </div>
         </CardLayoutContext.Provider>
       ) : null}

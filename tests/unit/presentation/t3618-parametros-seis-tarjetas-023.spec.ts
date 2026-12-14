@@ -29,10 +29,10 @@ describe('T3618 seis tarjetas contraíbles en pares [REQ-ADM23-009]', () => {
     expect(panel).toContain('Contraer todas');
   });
 
-  it('B.2: al abrir la pantalla las seis tarjetas nacen contraídas (aria-expanded=false) y «Expandir todas» es la única vía a abrirlas', async () => {
+  it('B.2: al abrir la pantalla las siete tarjetas nacen contraídas (024 N: + costo mensual) (aria-expanded=false) y «Expandir todas» es la única vía a abrirlas', async () => {
     const { ParametersPanel } = await import('../../../src/presentation/admin/ParametersPanel.tsx');
     const html = renderToStaticMarkup(h(ParametersPanel, { viewerId: null, onSessionLost: noop, self: { delegateId: 'd1', role: 'SUPER_ADMIN', isRoot: true }, preload: { params: PARAMETER_KEYS.map((key) => ({ key, valueType: 'INTEGER', value: '5', default: '5', source: 'DEFAULT', constraints: { min: 0, max: 100000 }, writable: true, lastEditedAt: null, lastEditedBy: null, etag: '"e"' }) as never), imagesFit: [], limits: undefined as never } }));
-    expect((html.match(/aria-expanded="false"[^>]*aria-controls="[a-z-]+-heading-panel"/g) ?? []).length).toBe(6);
+    expect((html.match(/aria-expanded="false"[^>]*aria-controls="[a-z-]+-heading-panel"/g) ?? []).length).toBe(7);
     expect(html).not.toMatch(/aria-expanded="true"[^>]*aria-controls="[a-z-]+-heading-panel"/);
   });
 
