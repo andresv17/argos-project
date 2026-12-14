@@ -205,6 +205,12 @@ jobs:
             echo "::add-mask::${PHONE_HMAC_KEY_VERSION}"
             PHONE_SECRET_FLAG=",PHONE_HMAC_KEY=argos-phone-hmac-key:${PHONE_HMAC_KEY_VERSION}"
           else
+            # MEDIA-1 (024): mientras la ventana de migración HKDF siga abierta, master-key.ts (LEGACY_SECRET_ENVS) exige PHONE_HMAC_KEY en producción;
+            # sin su versión la app no arrancaría. Se aborta aquí con mensaje claro. Cerrada la ventana, vuelve a ser opcional (ficha QR desconectada).
+            if grep -Eq '^export const MIGRATION_WINDOW_OPEN = true;' src/infrastructure/config/master-key.ts; then
+              echo "Secreto argos-phone-hmac-key sin versión numérica habilitada: PHONE_HMAC_KEY es obligatoria en producción mientras MIGRATION_WINDOW_OPEN esté activa; se aborta el despliegue. Cargue la versión antes de desplegar: gcloud secrets versions add argos-phone-hmac-key --project <proyecto> --data-file=-" >&2
+              exit 1
+            fi
             echo "Secreto argos-phone-hmac-key sin versión habilitada: PHONE_HMAC_KEY no se inyecta; la ficha QR queda desconectada." >&2
           fi
           # Verificación de origen Cloudflare (018, R3, T2516): OBLIGATORIA en production y staging. Sin versión numérica habilitada se aborta
