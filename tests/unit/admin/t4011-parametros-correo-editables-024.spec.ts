@@ -88,6 +88,6 @@ describe('T4011 descripciones claras [REQ-PAR24-003]', () => {
     }
     const html = card(KEYS.map((k) => view(k)));
     for (const key of KEYS) expect(html, key).toContain(`data-testid="param-help-${key}"`);
-    expect(html).toContain('Cuántos días sirve el enlace de una invitación por correo');
+    expect(html).toContain('Días que sirve el enlace de una invitación por correo');
   });
 });

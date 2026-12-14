@@ -79,7 +79,7 @@ describe('T2465 (a)(d)(e) orden y reglas de la ficha (lectura de código)', () =
 
   it('[C3][H-17-J9][T2818] la finalidad de la ficha lleva las notas de límites y sin recordatorios (sin la línea «Hora de Bogotá · fecha») y «Pendientes de hoy» ya no las repite', () => {
     const purpose = /<CarePurpose[\s\S]*?<\/CarePurpose>/.exec(panel)?.[0] ?? '';
-    for (const token of ['CARE_LIMITS_NOTICE', 'CARE_NO_REMINDERS_NOTICE']) expect(purpose, token).toContain(token);
+    expect(purpose).toContain('CARE_LIMITS_NOTICE'); // el aviso de recordatorios ya va en el texto unico (Anexo 1)
     expect(purpose).not.toContain('TIMEZONE_LABEL');
     const today = /function TodaySection[\s\S]*?\n}\n/.exec(panel)?.[0] ?? '';
     for (const token of ['CARE_LIMITS_NOTICE', 'CARE_NO_REMINDERS_NOTICE', 'TIMEZONE_LABEL']) expect(today, token).not.toContain(token);

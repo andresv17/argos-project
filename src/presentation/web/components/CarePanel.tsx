@@ -28,7 +28,6 @@ import {
   CARE_LEVEL_LINES,
   CARE_LIMITS_NOTICE,
   HCARE_NO_NEXT,
-  CARE_NO_REMINDERS_NOTICE,
   HCARE_BLOCK_TODAY_TITLE,
   careBlockRoutinesLine,
   careBlockTodayLine,
@@ -608,9 +607,8 @@ export function CarePanel({ petId, petName, photoApi: photoApiProp }: { readonly
         <p className="text-sm text-slate-800">No tienes acceso al Modo cuidador de esta mascota. Pídele al propietario que revise tu acceso.</p>
       ) : (
         <>
-          <CarePurpose audience={access.canManageRoutines ? 'OWNER' : 'CAREGIVER'} idPrefix={`care-${petId}`}>
+          <CarePurpose idPrefix={`care-${petId}`}>
             <p>{`${CARE_LIMITS_NOTICE}.`}</p>
-            <p>{CARE_NO_REMINDERS_NOTICE}</p>
           </CarePurpose>
           <TodaySection api={api} photoApi={photoApi} petId={petId} petName={petName} access={access} refreshKey={refreshKey} onDate={setTodayDate} />
           <RoutineHistoryBlock idPrefix={`care-history-${petId}`} groups={[{ petId, petName }]} history={routineHistory.history} onToggleHistory={routineHistory.onToggleHistory} onToggleSeries={routineHistory.onToggleSeries} onRetryHistory={routineHistory.onRetryHistory} onMoreHistory={routineHistory.onMoreHistory} photoApi={photoApi} />

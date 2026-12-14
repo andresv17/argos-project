@@ -18,11 +18,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from './Field.tsx';
-import { SectionPurpose } from './SectionPurpose.tsx';
+import { HelpCard } from './HelpCard.tsx';
+import { HELP_SHARE } from '../help-copy.ts';
 import { PetSubsetSelector, type SubsetPet } from './PetSubsetSelector.tsx';
 import { HOUSEHOLD_LINK_NOTICE } from '../role-help.ts';
 import { createShareApi, NEUTRAL_SCOPE_LABEL, ShareApiError, type PetsShareLinkList, type PetsShareLinkView, type ShareApi, type ShareLinkList, type ShareLinkView, type ShareScopeName } from '../share-api.ts';
-import { expiryText, formatCalendarDate, SHARE_INTRO, SHARE_INTRO_HOUSEHOLD, SHARE_PURPOSE_TITLE, shareProblemMessage, STATUS_LABEL } from '../share-view.ts';
+import { expiryText, formatCalendarDate, shareProblemMessage, STATUS_LABEL } from '../share-view.ts';
 import { StatusBubble } from './StatusBubble.tsx';
 import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
@@ -265,7 +266,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
   const noneSelected = subset && props.allPets !== true && (props.selectedPetIds ?? []).length === 0;
   return (
     <div className="grid min-w-0 gap-4">
-    <SectionPurpose idPrefix="share" title={SHARE_PURPOSE_TITLE} body={scope === 'HOUSEHOLD' && household !== null ? SHARE_INTRO_HOUSEHOLD : SHARE_INTRO(petName)} />
+    <HelpCard idPrefix="share" {...HELP_SHARE} />
     <section aria-labelledby="share-links-title" className={CARD}>
       <h3 id="share-links-title" className="text-base font-semibold text-slate-900">
         Compartir con veterinario

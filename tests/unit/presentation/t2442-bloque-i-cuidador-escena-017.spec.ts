@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { HELP_CARE } from '../../../src/presentation/web/help-copy.ts';
 import * as careView from '../../../src/presentation/web/care-view.ts';
 import { HouseholdCareView, type HouseholdCareViewProps } from '../../../src/presentation/web/components/HouseholdCarePanel.tsx';
 import { SceneAllowancesPanel } from '../../../src/presentation/web/components/SceneAllowancesPanel.tsx';
@@ -29,7 +30,7 @@ const careMod = careView as unknown as Record<string, unknown>;
 // ---------------------------------------------------------------------------
 // Modo cuidador
 // ---------------------------------------------------------------------------
-const BODY = 'El Modo cuidador sirve para cuidar juntos a una mascota. Aquí ves qué hay que hacer hoy (medicinas, comidas, paseos y otras tareas), marcas lo que ya se hizo y revisas lo que pasó antes. Así, cuando varias personas cuidan a la misma mascota, todas saben qué falta y qué ya está hecho.';
+const BODY = HELP_CARE.paragraphs[0] as string;
 const PETS = [
   { petId: '11111111-1111-4111-8111-1111111111a1', petName: 'Luna' },
   { petId: '11111111-1111-4111-8111-1111111111a2', petName: 'Max' },
@@ -46,19 +47,17 @@ const tipi = (pets = 2): string => renderToStaticMarkup(h(HouseholdCareView, vie
 const h3s = (html: string): string[] => [...html.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map((m) => m[1] ?? '');
 
 describe('T2442 (4) Modo cuidador: finalidad y bloques (REQ-CUI17-003, -004, -005, SC-017-026)', () => {
-  it('[4] constantes de copy del acta §4.1: titulo, parrafo central y las tres frases finales', () => {
-    expect(careMod['CARE_PURPOSE_TITLE']).toBe('Para qué sirve el Modo cuidador');
-    expect(careMod['CARE_PURPOSE_BODY']).toBe(BODY);
-    expect(careMod['CARE_PURPOSE_TIPI']).toBe('Aquí ves las mascotas de este Tipi. Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.');
-    expect(careMod['CARE_PURPOSE_OWNER']).toBe('Como propietario, creas las rutinas, decides qué puede hacer cada cuidador y puedes dar un enlace temporal a alguien sin cuenta.');
-    expect(careMod['CARE_PURPOSE_CAREGIVER']).toBe('Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.');
+  it('[4] 024 Anexo 1: titulo y tres parrafos literales de HELP_CARE', () => {
+    expect(HELP_CARE.title).toBe('Para qué sirve el Modo cuidador');
+    expect(HELP_CARE.paragraphs).toHaveLength(3);
+    expect(HELP_CARE.paragraphs[2]).toBe('Tipi no envía recordatorios ni notificaciones: revisa esta pantalla a la hora de cada tarea.');
   });
 
   it('[REQ-CUI17-004] [4] Tipis: la finalidad esta visible al montar (h3 + parrafo central), no en tooltip ni <details>, y no dice «solo lectura»', () => {
     const html = tipi();
     expect(h3s(html)).toContain('Para qué sirve el Modo cuidador');
     expect(html).toContain(BODY);
-    expect(html).toContain(String(careMod['CARE_PURPOSE_TIPI']));
+    for (const text of HELP_CARE.paragraphs) expect(html).toContain(text);
     expect(html).not.toMatch(/title="[^"]*Para qué sirve|<details/);
     expect(html).not.toMatch(/[Ss]olo lectura/);
   });
@@ -88,10 +87,10 @@ describe('T2442 (4) Modo cuidador: finalidad y bloques (REQ-CUI17-003, -004, -00
 
   it('[4] Tipis: las notas (hora de Bogota, limites, sin recordatorios) viven dentro del bloque de finalidad', () => {
     const html = tipi();
-    const block = /<section[^>]*aria-labelledby="hcare-purpose-title"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
+    const block = /<aside[^>]*aria-labelledby="hcare-help-title"[\s\S]*?<\/aside>/.exec(html)?.[0] ?? '';
     expect(block).not.toContain('Hora de Bogotá · '); // T2818
     expect(block).toContain(String(careMod['CARE_LIMITS_NOTICE']));
-    expect(block).toContain(String(careMod['CARE_NO_REMINDERS_NOTICE']));
+    expect(block).toContain(HELP_CARE.paragraphs[2] as string);
   });
 
   it('[REQ-CUI17-005] [5] sin regresion: historial colapsado, filtro, sin valores de URL nuevos (?tab, sub, mascotas) ni acordeones nuevos', () => {
@@ -101,27 +100,17 @@ describe('T2442 (4) Modo cuidador: finalidad y bloques (REQ-CUI17-003, -004, -00
     expect(html).not.toMatch(/role="tablist"|aria-expanded="(true|false)"[^>]*lim-block/);
   });
 
-  it('[4] CarePurpose: parrafo central IDENTICO en las tres audiencias y frase final distinta por rol', async () => {
+  it('[4] CarePurpose: el mismo texto unico (Anexo 1) para propietario, cuidador y Tipi', async () => {
     const { CarePurpose } = (await import(/* @vite-ignore */ PURPOSE_PATH)) as { CarePurpose: (p: Record<string, unknown>) => JSX.Element };
-    const render = (audience: string): string => renderToStaticMarkup(h(CarePurpose as never, { audience, idPrefix: 'x' }));
-    const [t, o, c] = [render('TIPI'), render('OWNER'), render('CAREGIVER')];
-    for (const html of [t, o, c]) {
-      expect(html).toContain(BODY);
-      expect(html).toMatch(/<h3[^>]*>Para qué sirve el Modo cuidador<\/h3>/);
-      expect(html).not.toMatch(/[Ss]olo lectura/);
-    }
-    expect(o).toContain(String(careMod['CARE_PURPOSE_OWNER']));
-    expect(c).toContain(String(careMod['CARE_PURPOSE_CAREGIVER']));
-    expect(c).toMatch(/«Ver».*«Registrar»/);
-    expect(o).not.toContain(String(careMod['CARE_PURPOSE_CAREGIVER']));
-    expect(c).not.toContain(String(careMod['CARE_PURPOSE_OWNER']));
+    const html = renderToStaticMarkup(h(CarePurpose as never, { idPrefix: 'x' }));
+    for (const text of HELP_CARE.paragraphs) expect(html).toContain(text);
+    expect(html).toMatch(/<h3[^>]*>Para qué sirve el Modo cuidador<\/h3>/);
+    expect(html).not.toMatch(/[Ss]olo lectura/);
   });
 
   it('[4] ficha: CarePanel usa CarePurpose para propietario y cuidador; cuidadores y permisos va ANTES de enlaces temporales (cableado)', () => {
     const src = readFileSync('src/presentation/web/components/CarePanel.tsx', 'utf8');
     expect(src).toContain('CarePurpose');
-    expect(src).toMatch(/audience=\{?[^>]*OWNER/);
-    expect(src).toMatch(/audience=\{?[^>]*CAREGIVER/);
     expect(src.indexOf('<AccessSection api')).toBeGreaterThan(-1);
     expect(src.indexOf('<AccessSection api')).toBeLessThan(src.indexOf('<CareLinksSection'));
   });

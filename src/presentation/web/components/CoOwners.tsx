@@ -5,6 +5,8 @@
  * acciones críticas (eliminar la mascota o cambiar de principal) y reconocer el aviso «Ahora eres propietario principal». El aviso `OwnershipInbox` solo enlaza a `/solicitudes` por mascota con pendientes.
  * La decisión la toma la API (404 uniforme a terceros); la UI solo ofrece lo que la API permite y traduce sus códigos a texto.
  */
+import { HelpCard } from './HelpCard.tsx';
+import { HELP_OWNERS } from '../help-copy.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -172,6 +174,7 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
 
   return (
     <div className="grid min-w-0 gap-3">
+      <HelpCard idPrefix="owners" {...HELP_OWNERS} />
       <section aria-labelledby="owners-title" className={CARD}>
         <h3 id="owners-title" ref={headingRef} tabIndex={-1} className={CARD_TITLE}>
           Propietarios de {petName}

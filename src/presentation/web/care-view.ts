@@ -134,14 +134,7 @@ export function groupByTime(items: readonly CareOccurrenceView[]): ReadonlyArray
 export const parseTimes = (text: string): string[] => text.split(/[\s,;]+/).filter((t) => t !== '').map((t) => (/^\d:\d{2}$/.test(t) ? `0${t}` : t));
 
 /* ---- Modo cuidador en el Tipi (014, Bloque C, `[GH:#93]`; copy final de /sati: neutral, sin criterio clínico) ---- */
-/* ---- Finalidad del Modo cuidador (017, Bloque I, T2443; acta `/sati` T2440 §4.1): parrafo central IDENTICO en Tipis y ficha; frase final segun el rol ---- */
-export const CARE_PURPOSE_TITLE = 'Para qué sirve el Modo cuidador';
-export const CARE_PURPOSE_BODY =
-  'El Modo cuidador sirve para cuidar juntos a una mascota. Aquí ves qué hay que hacer hoy (medicinas, comidas, paseos y otras tareas), marcas lo que ya se hizo y revisas lo que pasó antes. Así, cuando varias personas cuidan a la misma mascota, todas saben qué falta y qué ya está hecho.';
-export const CARE_PURPOSE_TIPI =
-  `Aquí ves las mascotas de ${HP.esta}. Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.`;
-export const CARE_PURPOSE_OWNER = 'Como propietario, creas las rutinas, decides qué puede hacer cada cuidador y puedes dar un enlace temporal a alguien sin cuenta.';
-export const CARE_PURPOSE_CAREGIVER = 'Lo que puedes registrar depende del acceso que te dio su propietario: con «Ver» solo consultas y con «Registrar» también marcas lo que hiciste.';
+/* Finalidad del Modo cuidador: texto unico del Anexo 1 en `help-copy.ts` (024, T4036). */
 export const HCARE_BLOCK_FILTER_LINE = 'Elige de qué mascotas quieres ver los pendientes y el historial.';
 export const HCARE_BLOCK_TODAY_TITLE = 'Pendientes de hoy';
 export const HCARE_BLOCK_TODAY_LINE = 'Lo que toca hoy, por mascota.';

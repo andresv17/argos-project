@@ -9,7 +9,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PetDashboard } from '../../../src/presentation/web/components/PetDashboard.tsx';
-import { QR_PUBLIC_PHOTO_NOTICE, QrPublicPhotoNotice } from '../../../src/presentation/web/components/PetQrNotices.tsx';
+import { QrPublicPhotoNotice } from '../../../src/presentation/web/components/PetQrNotices.tsx';
 import { activeTabToUrl, resolveActive, tabButtonId, urlToActiveTab, visibleSections, type SectionFlags } from '../../../src/presentation/web/pet-sections.ts';
 import { parseTabState, petAllowance } from '../../../src/presentation/web/use-url-tab-state.ts';
 import { dashboard } from './presentation-fixtures.ts';
@@ -57,11 +57,10 @@ describe('T2751 pestana QR [REQ-QRF20-001]', () => {
     expect(resolveActive('share', FLAGS).section).toBe('share');
     expect(render('share')).toContain('RANURA-SHARE');
   });
-  it('[REQ-QRF20-002] aviso de privacidad visible de la foto principal en la ficha publica (Q20-07 = 2)', () => {
+  it('[REQ-QRF20-002] [REQ-UXC24-010] la ayuda del QR (Anexo 5, que reemplaza el aviso de la foto) es visible: foto y alergias criticas, y la lista numerada', () => {
     const markup = renderToStaticMarkup(h(QrPublicPhotoNotice));
-    expect(markup).toContain('foto principal');
-    expect(markup).toContain(QR_PUBLIC_PHOTO_NOTICE.replace(/,/g, ','));
-    expect(markup).not.toMatch(/\bhidden\b|sr-only/);
+    expect(markup).toContain('foto y alergias críticas');
+    expect(markup).not.toMatch(/(?<!aria-)\bhidden\b|sr-only/);
   });
   it('[REQ-QRF20-001] PetsPage monta EmergencyCardPanel en qrSlot y no en shareSlot', () => {
     const src = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');

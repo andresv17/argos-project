@@ -4,12 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { CarePurpose } from '../../../src/presentation/web/components/CarePurpose.tsx';
 import { ClinicalFilesPanelView, type ClinicalFilesPanelViewProps } from '../../../src/presentation/web/components/ClinicalFilesPanel.tsx';
 import { SceneBlockView, type SceneBlockViewProps } from '../../../src/presentation/web/components/SceneBlock.tsx';
-import { SectionPurpose } from '../../../src/presentation/web/components/SectionPurpose.tsx';
 import { ShareLinksView, type ShareLinksViewProps } from '../../../src/presentation/web/components/ShareLinks.tsx';
-import { CARE_PURPOSE_BODY, CARE_PURPOSE_OWNER, CARE_PURPOSE_TITLE } from '../../../src/presentation/web/care-view.ts';
+import { HELP_CARE, HELP_SHARE } from '../../../src/presentation/web/help-copy.ts';
+import { HelpCard } from '../../../src/presentation/web/components/HelpCard.tsx';
 import { MEDIA_EMPTY, MEDIA_PURPOSE_BODY, MEDIA_PURPOSE_FORMATS, MEDIA_PURPOSE_READER, MEDIA_PURPOSE_TITLE } from '../../../src/presentation/web/media-view.ts';
 import { SCENE_INTRO, SCENE_INTRO_NO_QUOTA, SCENE_PURPOSE_TITLE, SCENE_THIRD_PARTY_SENTENCE } from '../../../src/presentation/web/scene-view.ts';
-import { SHARE_INTRO, SHARE_INTRO_HOUSEHOLD, SHARE_PURPOSE_TITLE } from '../../../src/presentation/web/share-view.ts';
 import { HOUSEHOLD_ID, sceneView } from './escena-fixtures.ts';
 
 /**
@@ -34,40 +33,37 @@ const filesView = (over: Partial<ClinicalFilesPanelViewProps> = {}): string =>
   renderToStaticMarkup(
     h(ClinicalFilesPanelView, { petName: 'Luna', items: [FILE], total: 1, page: 1, canUpload: true, canDelete: true, uploading: false, chosenName: null, error: null, viewer: null, confirmDeleteId: null, onChoose: noop, onUpload: noop, onView: noop, onCloseViewer: noop, onAskDelete: noop, onConfirmDelete: noop, onCancelDelete: noop, onPage: noop, ...over } as ClinicalFilesPanelViewProps),
   );
-const purposeOf = (html: string): string => /<section aria-labelledby="[^"]*-purpose-title"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
-const beforeCard = (html: string, cardMarker: string): boolean => html.indexOf('-purpose-title') > -1 && html.indexOf('-purpose-title') < html.indexOf(cardMarker);
+const purposeOf = (html: string): string => /<(section|aside) aria-labelledby="[^"]*-(?:purpose|help)-title"[\s\S]*?<\/\1>/.exec(html)?.[0] ?? '';
+const beforeCard = (html: string, cardMarker: string): boolean => /-(?:purpose|help)-title/.test(html) && html.search(/-(?:purpose|help)-title/) < html.indexOf(cardMarker);
 
-describe('T2463 (a) SectionPurpose = CarePurpose generalizado (REQ-UXC17-005)', () => {
-  it('[REQ-UXC17-005] [D1] CarePurpose es un envoltorio: mismo marcado exacto que SectionPurpose con las constantes del Modo cuidador (sin cambio visual)', () => {
-    const wrapped = renderToStaticMarkup(h(CarePurpose, { audience: 'OWNER', idPrefix: 'care' }, h('p', null, 'Nota')));
-    const direct = renderToStaticMarkup(h(SectionPurpose, { idPrefix: 'care', title: CARE_PURPOSE_TITLE, body: CARE_PURPOSE_BODY, sentence: CARE_PURPOSE_OWNER }, h('p', null, 'Nota')));
+describe('T2463 (a) CarePurpose = HelpCard con el Anexo 1 (REQ-UXC17-005, 024 REQ-UXC24-005)', () => {
+  it('[REQ-UXC17-005] [D1] CarePurpose es un envoltorio: mismo marcado exacto que HelpCard con HELP_CARE', () => {
+    const wrapped = renderToStaticMarkup(h(CarePurpose, { idPrefix: 'care' }, h('p', null, 'Nota')));
+    const direct = renderToStaticMarkup(h(HelpCard, { idPrefix: 'care', ...HELP_CARE }, h('p', null, 'Nota')));
     expect(wrapped).toBe(direct);
-    expect(wrapped).toMatch(/^<section aria-labelledby="care-purpose-title" class="grid min-w-0 gap-2 rounded-2xl border border-forest\/20 bg-lime\/30 p-4 md:p-5"><h3 id="care-purpose-title" class="text-lg font-semibold text-forest">/);
+    expect(wrapped).toContain('<h3 id="care-help-title"');
   });
 });
 
-describe('T2463 (b) Compartir: arriba, copy sin «Argos» ni frase absoluta (REQ-UXC17-005)', () => {
-  it('[D1][D2] ficha: SectionPurpose antes de la tarjeta de trabajo, h3 «Para qué sirve compartir con tu veterinario», visible sin <details> ni title', () => {
+describe('T2463 (b) Compartir: arriba, Anexo 2 (REQ-UXC17-005, REQ-UXC24-007)', () => {
+  it('[D1][D2] ficha: HelpCard antes de la tarjeta de trabajo, h3 «Para qué sirve compartir con tu veterinario», visible sin <details> ni title', () => {
     const html = renderToStaticMarkup(h(ShareLinksView, shareProps({})));
-    expect(purposeOf(html)).toContain(`<h3 id="share-purpose-title" class="text-lg font-semibold text-forest">${SHARE_PURPOSE_TITLE}</h3>`);
-    expect(SHARE_PURPOSE_TITLE).toBe('Para qué sirve compartir con tu veterinario');
+    expect(purposeOf(html)).toContain(`>${HELP_SHARE.title}</h3>`);
+    expect(HELP_SHARE.title).toBe('Para qué sirve compartir con tu veterinario');
     expect(beforeCard(html, 'id="share-links-title"')).toBe(true);
-    expect(purposeOf(html)).toContain(SHARE_INTRO('Luna'));
-    expect(html.split(SHARE_INTRO('Luna')).length - 1).toBe(1); // una sola vez: no se repite dentro de la tarjeta
+    for (const text of HELP_SHARE.paragraphs) expect(html.split(text).length - 1).toBe(1);
     expect(html).not.toMatch(/<details|title="Para qué sirve/);
   });
 
-  it('[D4] SHARE_INTRO y SHARE_INTRO_HOUSEHOLD sin «Argos», con el copy del acta y sin la frase «Quien reciba el enlace solo ve lo que elijas aquí»', () => {
-    expect(SHARE_INTRO('Luna')).toBe('Compartir sirve para que tu veterinario consulte la información de Luna sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.');
-    expect(SHARE_INTRO_HOUSEHOLD).toBe('Compartir sirve para que tu veterinario consulte las mascotas de este Tipi que elijas, sin necesitar cuenta. Creas un enlace, decides qué incluye y cuándo deja de funcionar, y puedes revocarlo cuando quieras.');
-    for (const text of [SHARE_INTRO('Luna'), SHARE_INTRO_HOUSEHOLD, SHARE_PURPOSE_TITLE]) expect(text).not.toContain('Argos');
+  it('[D4] el texto de Compartir no lleva «Argos» ni la frase «Quien reciba el enlace solo ve lo que elijas aquí»', () => {
+    for (const text of [HELP_SHARE.title, ...HELP_SHARE.paragraphs]) expect(text).not.toContain('Argos');
     const html = renderToStaticMarkup(h(ShareLinksView, shareProps({})));
     expect(html).not.toContain('solo ve lo que elijas aquí');
   });
 
-  it('[D1] Tipi (alcance hogar): misma descripción de hogar arriba', () => {
+  it('[D1] Tipi (alcance hogar): el mismo texto único arriba', () => {
     const html = renderToStaticMarkup(h(ShareLinksView, shareProps({ scope: 'HOUSEHOLD', household: { petCount: 2 }, hideScopeChoice: true, petName: 'Casa Vallejo' })));
-    expect(purposeOf(html)).toContain(SHARE_INTRO_HOUSEHOLD);
+    expect(purposeOf(html)).toContain(HELP_SHARE.paragraphs[0]);
     expect(beforeCard(html, 'id="share-links-title"')).toBe(true);
   });
 });
@@ -127,7 +123,7 @@ describe('T2463 (b)(c) Historial/Archivos (REQ-UXC17-006)', () => {
 describe('T2463 (d) sin cambio visual del Modo cuidador y descripciones sin tooltips', () => {
   it('[D6] ninguna de las tres superficies pinta la descripción dentro de la tarjeta de trabajo (ni duplicada al final)', () => {
     for (const html of [renderToStaticMarkup(h(ShareLinksView, shareProps({}))), renderToStaticMarkup(h(SceneBlockView, sceneProps(sceneView()))), filesView()]) {
-      expect((html.match(/-purpose-title"/g) ?? []).length).toBe(2); // aria-labelledby + id del h3
+      expect((html.match(/-(?:purpose|help)-title"/g) ?? []).length).toBe(2); // aria-labelledby + id del h3
     }
   });
 });

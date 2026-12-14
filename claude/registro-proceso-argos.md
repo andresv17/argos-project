@@ -5607,3 +5607,10 @@
 - 2026-12-14 [keymaker] 024 Bloque E fix e) role=status fuera de <main> (REVIEW, sin [x]); fallo c/d bloqueado por contrato OpenAPI del callback (400 problem+json); gates verdes
 - 2026-12-14 [keymaker] 024 Bloque F parte 1 (T4010-T4014: parámetros de correo editables, cooldown, descripciones; REVIEW sin [x]); T4015/T4016 siguen
 - 2026-12-14 [keymaker] 024 Bloque F parte 2 (T4015/T4016 resumen de solicitudes, migraciones 0085 SQLite/0081 PG; REVIEW sin [x]); desviación reserva por CAS a architect
+- 2026-12-14 [architect] 024 dictamen: callback fallo HTML rompe contrato 004 v3.6.0 (recom. delta MINOR 400 negociado por Accept, firma Neo); T4015 reserva por UPDATE condicional APROBADA (erratum data-model:42/plan ADR-09). Borrador: claude/borrador-enmienda-callback-024.md
+- 2026-12-14 [oracle] 024 Bloques E fix e + F (T4010-T4016) PASS CON CONDICIONES: tsc 0, vitest 257/257 (2 skip PG), oraculos 0 debiles, trazabilidad CUMPLE; 0 CRIT/ALTA, 1 MEDIA (erratum data-model:42/plan ADR-09). Acta: claude/veredicto-oracle-bloqueEF-024-2026-12-14.md
+2026-12-14 [keymaker] 024 Bloque G parte 1 (T4030/T4031/T4032 copy hogar, fecha nacimiento, sin micro-USD; REVIEW sin [x]); T4033..T4037 siguen
+2026-12-14 [keymaker] 024 Bloque G parte 2: T4033 lista de acciones criticas en research.md/spec Anexo 3 (REVIEW sin [x]); T4035/T4036 esperan T4034 (sati+Neo)
+- 2026-12-14 /oracle: veredicto Bloque G parcial (T4030-T4033) PASS CON CONDICIONES; 1 MEDIA (Anexo 3 spec.md requiere confirmacion /architect), 3 BAJA, 1 INFO. Gates: tsc 0, vitest 12 archivos/97 tests OK, oraculos debiles 0, trazabilidad CUMPLE. Acta: claude/veredicto-oracle-bloqueG-parcial-024-2026-12-14.md
+2026-12-14 [architect] 024 delta DRAFT google-callback-failure-0.1.0 (400 negociado por Accept, firma Neo pendiente) + README contratos; spec Anexo 5 «tú recibirás»; ayudas PARAMETER_HELP propuestas en claude/ayudas-parameter-help-024.md
+2026-12-14 [keymaker] 024 Bloque G parte 3: HelpCard + Anexos 1..5 (T4035/T4036/T4037) y PARAMETER_HELP 18 textos (T4014); REVIEW sin [x]; t3618 rojo preexistente
