@@ -17,6 +17,8 @@ const FIELDS: Record<TransactionalTemplateType, Record<string, string | number>>
   PASSWORD_RESET_GOOGLE_ONLY: {},
   PASSWORD_CHANGED: { changedAt: '2026-12-11T15:42:00.000Z', scope: 'ALL' },
   GOOGLE_LINKED: { linkedAt: '2026-12-11T15:42:00.000Z' },
+  PASSWORD_CREATED: { username: 'ana.ruiz', createdAt: '2026-12-11T15:42:00.000Z', via: 'ACCOUNT_PAGE' },
+  GOOGLE_UNLINKED: { username: 'ana.ruiz', unlinkedAt: '2026-12-11T15:42:00.000Z' },
   ACCOUNT_DELETED: { deletedAt: '2026-12-11T15:42:00.000Z' },
   ACCOUNT_APPROVED: { username: 'ana.ruiz' },
   ACCOUNT_REJECTED: {},
