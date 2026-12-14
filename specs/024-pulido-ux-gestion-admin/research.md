@@ -32,11 +32,17 @@ Hecho conocido por 023: la traza `user_existence_trace` guarda `deletion_reason`
 ## R-OAU24 — Callback de Google (#190, T3992)
 **Hecho de código (según el Issue)**: `landingPage(path)` responde HTML con `<meta http-equiv="refresh" content="0;url=${path}">` y texto «Continuando en ARGOS…»; razón original: no filtrar `code`/`state` por `Referer` y forzar una navegación de primer nivel hacia `/` para la cookie `SameSite=Strict` tras volver de `accounts.google.com`. **Hipótesis a falsar**: un `302` directo hace que el navegador trate la cadena como iniciada desde un sitio distinto y no envíe la cookie `Strict` en la petición final.
 **Plan del spike (T3992)**, sin tocar producción: en una rama local descartable, cambiar el callback a `302`, iniciar sesión con Google (modo `fake` del proveedor o credenciales de desarrollo) y registrar si la petición final a `/` lleva la cookie.
-| Navegador | Escritorio | Móvil | Cookie enviada en la petición final |
+**Resultado del spike (T3992, 2026-12-14, ejecutado; arnés y salida en `claude/evidencia-024-bloque-e/spike-t3992.mjs` y `spike-t3992-salida.txt`)**. Método: dos orígenes locales de sitios distintos (`localhost` hace de Google y `127.0.0.1` de ARGOS); el callback fija `argos_session` con `SameSite=Strict`, `Cache-Control: no-store` y `Referrer-Policy: no-referrer` y navega a `/final`, que registra si la cookie llegó. Dos entradas: clic en un enlace del sitio ajeno y `302` del sitio ajeno. Navegadores de Playwright: Chromium 1254, Firefox 1572 (build 1572), WebKit 2388 (motor de Safari); «móvil» = emulación de dispositivo (Pixel 7 sobre Chromium, iPhone 14 sobre WebKit), **no** hardware real.
+
+| Navegador | A `302` (clic ajeno) | A `302` (redirección ajena) | B `meta refresh` (ambas entradas) |
 |---|---|---|---|
-| Chrome | por medir | por medir | por medir |
-| Safari | por medir | por medir | por medir |
-| Firefox | por medir | por medir | por medir |
+| Chromium escritorio | NO | SI | SI |
+| Chromium móvil (Pixel 7, emulado) | NO | SI | SI |
+| Firefox escritorio | NO | NO | SI |
+| WebKit/Safari escritorio | NO | NO | SI |
+| WebKit/Safari móvil (iPhone 14, emulado) | NO | NO | SI |
+
+**Conclusión**: la opción A (`302` directo) pierde la cookie `Strict` en Firefox y Safari en las dos entradas, y en Chromium cuando la persona llega por un clic; no cumple el criterio «conserva la sesión en Chrome, Safari y Firefox». La opción B (pantalla intermedia con `meta refresh`, navegación de primer nivel iniciada por el propio sitio) conserva la cookie en todos los casos medidos. **Decisión: D24-10 = B**. Limitaciones: Firefox móvil y Chrome/Safari en hardware real no se midieron; el resultado de B no depende de ellos para la decisión porque A ya falla en escritorio.
 
 ## R-COS24 — Costo mensual (#182, T4150)
 Rubros y fórmulas propuestas (por usuario y mes, al 100 % de cada tope): **escenas** = tope mensual de escenas × costo unitario por escena (tarifa de escena y región vigentes); **Asistente IA del dueño** = cupo mensual (`ai.owner.monthly_quota`) × (tokens de entrada medios × tarifa de entrada + `ai.max_output_tokens` × tarifa de salida) / 1 000 000; **Asistente del veterinario** = igual con `ai.vet.daily_quota` × 30 (o su tope mensual si existe); **correos** = topes de correo del usuario × `email.cost_micro_usd_per_email`. **Por confirmar en T4150**: nombres exactos de los topes de escenas y de correos y si «tokens de entrada medios» ya existe como parámetro o debe fijarse como constante documentada. Las tarifas se guardan en micro-USD y se muestran en USD (INV-024-007). El «tope de usuarios existentes» = costo por usuario × número de cuentas activas leídas de `/admin`.
