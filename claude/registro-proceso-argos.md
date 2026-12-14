@@ -5594,3 +5594,4 @@
 2026-12-14 sati: T3950 prototipo Bloque C en claude/prototipos-024-bloque-c/ (0 violaciones axe 320/1024/1280); pendiente aprobación visual de Neo
 2026-12-14 [keymaker] 024 T3950: copy 409 prototipo -> «Olvidé mi contraseña» (SPA ya lo tenía); T3950 en REVIEW (texto), sin [x]; gates etapa 1 PASS.
 2026-12-14 [oracle] 024 T3961 Bloque C: PASS CON CONDICIONES (gates etapa 1 verdes; fallos preexistentes ui-invitation-logs y t3014 ajenos al bloque).
+2026-12-14 [keymaker] 024 PASO 1 (INV-AUTH2-002, t3014) + Bloque D T3972..T3976/T3978 (sin T3977, bloqueada por T3970); gaps de contrato reportados a Morpheus; gates etapa 1 ver informe.
