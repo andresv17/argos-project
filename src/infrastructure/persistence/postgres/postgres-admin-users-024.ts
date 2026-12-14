@@ -37,19 +37,37 @@ export function postgresAdminQuotaResetLogRepository(client: PoolClientLike): Ad
   };
 }
 
+async function touchInner(client: PoolClientLike, userId: string, window: Parameters<UserActivityRepository['touch']>[1]): Promise<{ written: boolean; previous: string | null }> {
+  // Una sola sentencia atomica: el CTE lee el valor anterior (la instantanea de la sentencia no ve su propia escritura) y el WHERE aplica la regla condicional; solo bloquea la fila cuando la escritura procede.
+  const { rows } = await client.query(
+    'WITH prev AS (SELECT last_active_at FROM users WHERE id = $1) UPDATE users SET last_active_at = $2 WHERE id = $1 AND (last_active_at IS NULL OR last_active_at < $3 OR last_active_at < $4) RETURNING (SELECT last_active_at FROM prev) AS previous',
+    [userId, window.now, window.hourCutoff, window.bogotaDayStart],
+  );
+  const row = rows[0];
+  if (row !== undefined) return { written: true, previous: row['previous'] === null || row['previous'] === undefined ? null : String(row['previous']) };
+  const { rows: current } = await client.query('SELECT last_active_at FROM users WHERE id = $1', [userId]);
+  const value = current[0]?.['last_active_at'];
+  return { written: false, previous: value === null || value === undefined ? null : String(value) };
+}
+
 export function postgresUserActivityRepository(client: PoolClientLike): UserActivityRepository {
   return {
     async touch(userId, window) {
-      // Una sola sentencia atomica: el CTE lee el valor anterior (la instantanea de la sentencia no ve su propia escritura) y el WHERE aplica la regla condicional; solo bloquea la fila cuando la escritura procede.
-      const { rows } = await client.query(
-        'WITH prev AS (SELECT last_active_at FROM users WHERE id = $1) UPDATE users SET last_active_at = $2 WHERE id = $1 AND (last_active_at IS NULL OR last_active_at < $3 OR last_active_at < $4) RETURNING (SELECT last_active_at FROM prev) AS previous',
-        [userId, window.now, window.hourCutoff, window.bogotaDayStart],
-      );
-      const row = rows[0];
-      if (row !== undefined) return { written: true, previous: row['previous'] === null || row['previous'] === undefined ? null : String(row['previous']) };
-      const { rows: current } = await client.query('SELECT last_active_at FROM users WHERE id = $1', [userId]);
-      const value = current[0]?.['last_active_at'];
-      return { written: false, previous: value === null || value === undefined ? null : String(value) };
+      // SAVEPOINT (lock MEDIA-2): un error SQL de la escritura (timeout, deadlock) no deja abortada la transaccion de autenticacion; se revierte al punto y se propaga para que el llamador lo absorba.
+      await client.query('SAVEPOINT user_activity_touch');
+      try {
+        const result = await touchInner(client, userId, window);
+        await client.query('RELEASE SAVEPOINT user_activity_touch');
+        return result;
+      } catch (error) {
+        try {
+          await client.query('ROLLBACK TO SAVEPOINT user_activity_touch');
+          await client.query('RELEASE SAVEPOINT user_activity_touch');
+        } catch {
+          // Si ni el rollback al punto procede, el error original manda.
+        }
+        throw error;
+      }
     },
     async lastActiveOf(userIds) {
       const out = new Map<string, string | null>();

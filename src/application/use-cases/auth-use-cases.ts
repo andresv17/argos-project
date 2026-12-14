@@ -283,9 +283,10 @@ export class AuthenticateRequestUseCase {
       if (restriction !== null && isTemporaryPasswordExpired(restriction.issuedAt, now)) throw new DomainError('ERR-AUTH-UNAUTHENTICATED');
       if ((restriction !== null) !== (options.restriction === 'REQUIRE')) throw new DomainError('ERR-ACC-FORBIDDEN');
       if (!passive) {
-        await repositories.sessions.save(sessionToken!, renewed);
         // 024 (Bloque B, T3933, D24-16, REQ-USR24-007): ultima actividad de la cuenta, escritura condicional y atomica (a lo sumo una por hora UTC y una al cambiar el dia civil de Bogota), best-effort: un fallo nunca rompe la peticion. Solo la lee /admin (INV-024-002).
+        // Orden unico usuario -> sesion (lock MEDIA-3): igual que la baja (`users` y luego `sessions`), sin inversion; en PostgreSQL la escritura va en SAVEPOINT (lock MEDIA-2), asi un fallo no aborta la renovacion.
         await recordUserActivity(repositories, renewed.userId, now);
+        await repositories.sessions.save(sessionToken!, renewed);
       }
       return renewed.userId;
     });
