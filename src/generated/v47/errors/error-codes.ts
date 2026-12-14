@@ -608,6 +608,14 @@ export const ERROR_CATALOG = {
     "requirementRef": "REQ-CHP12-001, REQ-CHP12-004, EDGE-012-044, EDGE-012-068, REQ-CHP12-006, INV-CHP12-009, SC-012-097, SC-012-112, SC-012-117",
     "note": "Cuerpo y cabeceras idénticos siempre (sin nombre, dueño, hogar, fecha, número de co-propietarios ni estado de la mascota, fallecida incluida) y mismas llamadas al repositorio, tanto para chip ocupado como para chip reservado por una disputa CHIP_APPROPRIATION UNDER_REVIEW (con o sin mascota). Nunca indica cuál chip chocó en importaciones. Oráculo 201/409 residual aceptado por Neo (N2-R4). T1630/T1631: es la respuesta de TODA ruta que escribe pets.microchip_id (alta, edicion, importacion de respaldo, restauracion, /admin, semilla) con chip ocupado por OTRA cuenta o reservado (con o sin mascota); el mismo dueno recibe ERR-PET-MICROCHIP-DUPLICATE (004). Componente OpenAPI: chip-claim.openapi.yaml#/components/responses/MicrochipRegistered. Detalle: microchip-error-split-annex.md."
   },
+  "ERR-CRD24-GOOGLE-NOT-LINKED": {
+    "type": "urn:argos:error:ERR-CRD24-GOOGLE-NOT-LINKED",
+    "status": 409,
+    "title": "Google no esta vinculado a la cuenta",
+    "invariantRef": "REQ-CRD24-003",
+    "detailTemplate": "Tu cuenta ya no tiene Google vinculado.",
+    "requirementRef": "REQ-CRD24-003, EDGE-024-031"
+  },
   "ERR-CRD24-LAST-ACCESS-METHOD": {
     "type": "urn:argos:error:ERR-CRD24-LAST-ACCESS-METHOD",
     "status": 409,

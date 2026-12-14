@@ -92,11 +92,8 @@ export class CreateLocalPasswordUseCase {
 
 export const lastAccessMethod = (): DomainErrorV47 => new DomainErrorV47('ERR-CRD24-LAST-ACCESS-METHOD');
 export const noLocalEmail = (): DomainErrorV47 => new DomainErrorV47('ERR-CRD24-NO-LOCAL-EMAIL');
-/**
- * EDGE-024-031: segundo intento (la cuenta ya no tiene Google). El contrato pide un 409 «con codigo propio» que el catalogo 0.1.0 NO trae; hasta que /architect lo defina se usa el 409 de Google ya existente
- * (`ERR-AUTH-GOOGLE-LINK-CONFLICT`). Un unico punto de cambio.
- */
-export const googleNotLinked = (): DomainError => new DomainError('ERR-AUTH-GOOGLE-LINK-CONFLICT');
+/** EDGE-024-031: segundo intento (la cuenta ya no tiene Google): 409 con codigo propio ERR-CRD24-GOOGLE-NOT-LINKED (error-catalog 0.2.2, no reintentable). Un unico punto de cambio. */
+export const googleNotLinked = (): DomainErrorV47 => new DomainErrorV47('ERR-CRD24-GOOGLE-NOT-LINKED');
 
 function parseUnlinkInput(input: unknown): string {
   const fail = (field: string): never => {
@@ -133,9 +130,10 @@ export class UnlinkGoogleUseCase {
       // D24-13 / EDGE-024-030: tras desvincular el unico correo es el local; debe existir y estar verificado.
       const localEmail = account.email === null || account.email === undefined ? '' : account.email.trim().toLowerCase();
       if (localEmail === '' || account.emailVerifiedAt === undefined) throw noLocalEmail();
-      // EDGE-024-009 / EDGE-024-032: el destinatario se resuelve ANTES de quitar la identidad. Con correo conectado y sin destinatario, falla cerrado (nada cambia); sin correo conectado no hay aviso que enviar.
+      // EDGE-024-009 / EDGE-024-032 [DECISION-NEO-2026-12-14-D]: aviso unico, best-effort, post-commit, SOLO al correo local (nunca a Google); sin reintento ni outbox. El destinatario es el correo local ya validado arriba, asi que no hay «fallo de resolucion» posible.
       const pending: PendingTransactional | null = this.deps.email === undefined ? null : { to: localEmail, type: 'GOOGLE_UNLINKED', fields: { username: account.username, unlinkedAt: now } };
-      await repositories.authIdentities.deleteByUserAndProvider(userId, 'GOOGLE');
+      // H5 / BAJA-1: si una desvinculacion simultanea ya quito la identidad, borra 0 filas: 409 sin aviso ni auditoria duplicados (la transaccion se revierte).
+      if ((await repositories.authIdentities.deleteByUserAndProvider(userId, 'GOOGLE')) === 0) throw googleNotLinked();
       await repositories.oauthFlows.deleteProofsByUser(userId); // EDGE-024-031: las pruebas de Google emitidas para la cuenta dejan de servir
       if ((account.primaryEmailSource ?? 'LOCAL') === 'GOOGLE') await repositories.users.setPrimaryEmailSource(userId, 'LOCAL'); // REQ-AUT23-012: el principal vuelve al local
       const { primaryEmailSource: _google, ...local } = account;

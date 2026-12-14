@@ -7,7 +7,7 @@ import { GOOGLE_CODE, GOOGLE_EMAIL, GOOGLE_SUB, SequentialEntropy, fakeGoogleOid
 import { createApi, type Api, type ApiResponse } from './api-harness.ts';
 
 /**
- * T3975 (024, Bloque D, GH #180; `account-credentials` 0.1.0 APPROVED): `DELETE /api/account/google` por HTTP sobre SQLite (Google SIMULADO). REQ-CRD24-003, REQ-CRD24-005, INV-024-005, EDGE-024-009, EDGE-024-030, EDGE-024-031,
+ * T3975 (024, Bloque D, GH #180; `account-credentials` 0.1.1 APPROVED): `DELETE /api/account/google` por HTTP sobre SQLite (Google SIMULADO). REQ-CRD24-003, REQ-CRD24-005, INV-024-005, EDGE-024-009, EDGE-024-030, EDGE-024-031,
  * EDGE-024-032, T24-05. Cuenta de prueba: nacida con Google, con contrasena local (creada por CREATE_PASSWORD) y correo local verificado.
  */
 let api: Api | null = null;
@@ -101,9 +101,26 @@ describe('T3975 desvincular Google (REQ-CRD24-003, REQ-CRD24-005, INV-024-005)',
     expect((await unlink(a, session)).status).toBe(204);
     await flush();
     const before = sender.sent.length;
-    expect(problem(await unlink(a, session)).status).toBe(409);
+    const auditBefore = a.db.prepare('SELECT count(*) FROM audit_log').pluck().get();
+    expect(problem(await unlink(a, session))).toEqual({ status: 409, code: 'ERR-CRD24-GOOGLE-NOT-LINKED' });
     await flush();
     expect(sender.sent).toHaveLength(before);
+    expect(a.db.prepare('SELECT count(*) FROM audit_log').pluck().get()).toBe(auditBefore);
+  });
+
+  it('H5 / BAJA-1: si una desvinculacion simultanea ya quito la identidad (borra 0 filas), responde 409 ERR-CRD24-GOOGLE-NOT-LINKED, sin aviso, sin auditoria nueva y sin revertir nada mas', async () => {
+    const { a, oidc, sender } = await boot();
+    const { session, userId } = await readyAccount(a, oidc);
+    await flush();
+    const sentBefore = sender.sent.length;
+    const auditBefore = a.db.prepare('SELECT count(*) FROM audit_log').pluck().get();
+    // Simula la carrera (READ COMMITTED): la identidad se ve en la lectura pero el DELETE no afecta ninguna fila.
+    a.db.exec('CREATE TRIGGER t_h5_noop BEFORE DELETE ON auth_identities BEGIN SELECT RAISE(IGNORE); END');
+    expect(problem(await unlink(a, session))).toEqual({ status: 409, code: 'ERR-CRD24-GOOGLE-NOT-LINKED' });
+    await flush();
+    expect(sender.sent).toHaveLength(sentBefore);
+    expect(a.db.prepare('SELECT count(*) FROM audit_log').pluck().get()).toBe(auditBefore);
+    expect(identities(a, userId)).toBe(1);
   });
 
   it('sin contrasena local: 409 ERR-CRD24-LAST-ACCESS-METHOD y la identidad sigue', async () => {

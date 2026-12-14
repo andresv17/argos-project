@@ -7,7 +7,7 @@ import { createApi, type Api, type ApiResponse } from './api-harness.ts';
 
 /**
  * T3978 (024, Bloque D, GH #180): propiedades transversales de las credenciales por HTTP sobre SQLite (Google SIMULADO): intencion CREATE_PASSWORD no intercambiable con DELETE, atomicidad de crear contrasena (T24-01, EDGE-024-029)
- * y de desvincular (EDGE-024-032: nada queda a medias si un paso falla). Las demas suites del bloque: t3972, t3974 y t3975 (api), t3976 (plantillas) y el contrato de repositorios.
+ * y de desvincular (EDGE-024-032: nada queda a medias si un paso falla). Nota H2 (lock): esta suite cubre SOLO el fallo de auditoria y el del proveedor de correo; el «fallo de resolucion del destinatario» no es alcanzable (el destinatario es el correo local ya validado) y no se declara. El aviso GOOGLE_UNLINKED es envio unico best-effort post-commit solo al correo local, sin reintento ni outbox [DECISION-NEO-2026-12-14-D]. Las demas suites del bloque: t3972, t3974 y t3975 (api), t3976 (plantillas) y el contrato de repositorios.
  */
 let api: Api | null = null;
 afterEach(async () => {

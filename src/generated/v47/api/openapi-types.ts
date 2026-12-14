@@ -65,6 +65,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/password/create/reauth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * [ENMIENDA-BLOQUE-D-024] Inicia la re-autenticacion reciente con Google para crear la contrasena local
+         * @description [ENMIENDA-BLOQUE-D-024] [PENDIENTE-FIRMA-NEO] Autenticada (sesion NORMAL y CSRF `X-Argos-Request: 1`); NO admite cuerpo (un cuerpo no vacio es 422). Devuelve la URL de autorizacion de Google y fija la cookie OAuth de un solo uso. La prueba resultante es de intencion `CREATE_PASSWORD` (distinta de `DELETE`: no es intercambiable en ningun sentido), esta ligada al resumen de la sesion de origen, al `sub` de Google vinculado y al usuario, es de un solo uso y vale 900 s; vive en el servidor y nunca viaja en cuerpo ni cabecera. La consume `POST /account/password/create` en la misma transaccion del `UPDATE` del hash. Comparte con las demas rutas de vinculacion el cubo de limite por usuario (429 `ERR-RATE-LIMITED`). Todas las respuestas llevan `Cache-Control: no-store`.
+         */
+        post: operations["startCreatePasswordReauth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/google": {
         parameters: {
             query?: never;
@@ -77,7 +97,7 @@ export interface paths {
         post?: never;
         /**
          * Desvincula Google (solo con contrasena local y correo local)
-         * @description Exige confirmar con la contrasena actual. Si no hay contrasena local responde 409 `ERR-CRD24-LAST-ACCESS-METHOD`; si no hay correo local VERIFICADO responde 409 `ERR-CRD24-NO-LOCAL-EMAIL` con "Agrega y verifica primero un correo local en tu cuenta" (D24-13, EDGE-024-030). El servidor resuelve el destinatario del aviso ANTES de quitar la identidad (falla cerrada en la resolucion: si no puede resolverse no se desvincula; EDGE-024-032); tras desvincular, el correo principal vuelve al local (REQ-AUT23-012). Envia `GOOGLE_UNLINKED` post-commit con el patron transaccional existente y registra auditoria sin datos personales. Las sesiones vigentes se conservan. Desvincular invalida las pruebas de re-autenticacion con Google emitidas para esa cuenta y un segundo intento responde 409 con codigo propio (EDGE-024-031). Todas las respuestas llevan `Cache-Control: no-store`.
+         * @description Exige confirmar con la contrasena actual. Si no hay contrasena local responde 409 `ERR-CRD24-LAST-ACCESS-METHOD`; si no hay correo local VERIFICADO responde 409 `ERR-CRD24-NO-LOCAL-EMAIL` con "Agrega y verifica primero un correo local en tu cuenta" (D24-13, EDGE-024-030). El servidor resuelve el destinatario del aviso ANTES de quitar la identidad (falla cerrada en la resolucion: si no puede resolverse no se desvincula; EDGE-024-032); tras desvincular, el correo principal vuelve al local (REQ-AUT23-012). Envia `GOOGLE_UNLINKED` post-commit con el patron transaccional existente y registra auditoria sin datos personales. Las sesiones vigentes se conservan. Desvincular invalida las pruebas de re-autenticacion con Google emitidas para esa cuenta y un segundo intento responde 409 `ERR-CRD24-GOOGLE-NOT-LINKED` [ENMIENDA-BLOQUE-D-024] (EDGE-024-031). Todas las respuestas llevan `Cache-Control: no-store`.
          */
         delete: operations["unlinkGoogle"];
         options?: never;
@@ -339,7 +359,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description ERR-CRD24-REAUTH-REQUIRED (prueba de re-autenticacion ausente, vencida, ya usada o de otra intencion, sesion o sub) o sesion restringida o CSRF ausente */
+            /** @description ERR-CRD24-REAUTH-REQUIRED (prueba de intencion CREATE_PASSWORD, iniciada en /account/password/create/reauth: de re-autenticacion ausente, vencida, ya usada o de otra intencion, sesion o sub) o sesion restringida o CSRF ausente */
             403: {
                 headers: {
                     /** @description no-store */
@@ -357,7 +377,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Cuerpo mayor que el bodyLimit */
+            /** @description [ENMIENDA-BLOQUE-D-024] Cuerpo mayor que el bodyLimit: ERR-SCHEMA-VALIDATION-FAILED con status 413 (generico existente) */
             413: {
                 headers: {
                     /** @description no-store */
@@ -367,6 +387,79 @@ export interface operations {
                 content?: never;
             };
             /** @description ERR-SCHEMA-VALIDATION-FAILED (politica de contrasena incumplida) */
+            422: {
+                headers: {
+                    /** @description no-store */
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ERR-RATE-LIMITED */
+            429: {
+                headers: {
+                    /** @description no-store */
+                    "Cache-Control"?: "no-store";
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startCreatePasswordReauth: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Argos-Request": "1";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description URL de autorizacion de Google; fija la cookie OAuth de un solo uso */
+            200: {
+                headers: {
+                    /** @description no-store */
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        authorizationUrl: string;
+                    };
+                };
+            };
+            /** @description Sin sesion */
+            401: {
+                headers: {
+                    /** @description no-store */
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sesion restringida o CSRF ausente */
+            403: {
+                headers: {
+                    /** @description no-store */
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cuerpo mayor que el bodyLimit (ERR-SCHEMA-VALIDATION-FAILED con status 413) */
+            413: {
+                headers: {
+                    /** @description no-store */
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ERR-SCHEMA-VALIDATION-FAILED (la peticion no admite cuerpo) */
             422: {
                 headers: {
                     /** @description no-store */
@@ -431,7 +524,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description ERR-CRD24-LAST-ACCESS-METHOD o ERR-CRD24-NO-LOCAL-EMAIL */
+            /** @description ERR-CRD24-LAST-ACCESS-METHOD, ERR-CRD24-NO-LOCAL-EMAIL o [ENMIENDA-BLOQUE-D-024] ERR-CRD24-GOOGLE-NOT-LINKED (la cuenta ya no tiene Google vinculado: segundo intento de desvincular, EDGE-024-031) */
             409: {
                 headers: {
                     /** @description no-store */
