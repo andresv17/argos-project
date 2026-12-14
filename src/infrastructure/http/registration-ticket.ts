@@ -18,15 +18,20 @@ const INFO = Buffer.from('argos|v1|registration-ticket', 'utf8');
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 export class RegistrationTicketCodec {
+  /** Clave LEGADA (HKDF de `ARGOS_AUDIT_HMAC_SECRET`): verifica los tickets emitidos antes de la maestra; tras 14 dias se retira. */
   private readonly key: Buffer;
+  /** 024 (T4174): clave del proposito `registration-ticket` derivada de la maestra; si existe, firma los tickets nuevos y se prueba primero al verificar. */
+  private readonly derived: Buffer | null;
 
-  constructor(auditSecretHex: string) {
+  constructor(auditSecretHex: string, derivedKey: Buffer | null = null) {
     this.key = Buffer.from(hkdfSync('sha256', Buffer.from(auditSecretHex, 'hex'), SALT, INFO, 32));
+    this.derived = derivedKey;
     Object.defineProperty(this, 'key', { enumerable: false });
+    Object.defineProperty(this, 'derived', { enumerable: false });
   }
 
-  private sign(body: string): string {
-    return createHmac('sha256', this.key).update(body, 'utf8').digest('base64url');
+  private sign(body: string, key: Buffer = this.derived ?? this.key): string {
+    return createHmac('sha256', key).update(body, 'utf8').digest('base64url');
   }
 
   /** Valor de la cookie para la solicitud `userId` emitida en `nowMs`. */
@@ -40,9 +45,15 @@ export class RegistrationTicketCodec {
     const parts = (value ?? '').split('.');
     // Se calcula siempre la firma (también con valor ausente) para no distinguir caminos por latencia.
     const [version = '', userId = '', expires = '', signature = ''] = parts;
-    const expected = Buffer.from(this.sign(`${version}.${userId}.${expires}`));
     const given = Buffer.from(signature);
-    const matches = given.length === expected.length && timingSafeEqual(given, expected);
+    const equal = (key: Buffer): boolean => {
+      const expected = Buffer.from(this.sign(`${version}.${userId}.${expires}`, key));
+      return given.length === expected.length && timingSafeEqual(given, expected);
+    };
+    // Primero la derivada de la maestra y luego la legada (14 dias de transicion); se calculan ambas siempre para no distinguir caminos por latencia.
+    const withDerived = this.derived === null ? false : equal(this.derived);
+    const withLegacy = equal(this.key);
+    const matches = withDerived || withLegacy;
     const exp = Number(expires);
     if (parts.length !== 4 || !matches || version !== VERSION || !ID_PATTERN.test(userId) || !Number.isInteger(exp) || exp * 1000 <= nowMs) return null;
     return { userId, issuedAtMs: (exp - REGISTRATION_TICKET_TTL_SECONDS) * 1000 };

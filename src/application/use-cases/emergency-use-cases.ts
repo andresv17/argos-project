@@ -423,7 +423,11 @@ export class RotatePhoneHmacKeyUseCase {
           continue;
         }
         const next = phoneHmac(config.phoneHmacKey, phone);
-        if (next !== row.phoneHmac) {
+        // 024 (T4174): un hash calculado con la clave legada coincide con el telefono vigente: se reescribe con la derivada (migracion gradual) sin contarlo como cambio de telefono.
+        const legacyMatches = config.phoneHmacKeyPrevious != null && phoneHmac(config.phoneHmacKeyPrevious, phone) === row.phoneHmac;
+        if (next !== row.phoneHmac && legacyMatches) {
+          await repositories.emergencyConsents.upsert({ ...row, phoneHmac: next });
+        } else if (next !== row.phoneHmac) {
           await repositories.emergencyConsents.upsert({ ...row, phoneHmac: next });
           recalculated += 1;
         }

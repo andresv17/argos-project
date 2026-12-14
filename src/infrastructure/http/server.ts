@@ -55,7 +55,7 @@ import { loadEmailConfig } from '../config/email-config.ts';
 import { loadEmailListsConfig } from '../config/email-lists-config.ts';
 import { HmacUnsubscribeLinks, RepositoryEmailSuppression } from '../../application/use-cases/email-lists.ts';
 import { ResendWebhookVerifier } from '../adapters/resend-webhook-verifier.adapter.ts';
-import { loadMasterKeyConfig } from '../config/master-key.ts';
+import { derivedKeyring, loadMasterKeyConfig } from '../config/master-key.ts';
 import { loadInviteHmacConfig } from '../config/invite-hmac-config.ts';
 import { loadInviteEmailEncConfig } from '../config/invite-email-enc-config.ts';
 import { AesGcmInviteEmailCipher } from '../adapters/aes-gcm-invite-email-cipher.adapter.ts';
@@ -201,7 +201,6 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   const runScene = (job: { sceneId: string; attemptId: string }, signal: AbortSignal) => sceneRunner.current!.execute(job, signal);
   const shareSecret = options.shareIpHmacSecret ?? (config.host === '0.0.0.0' ? null : DEVELOPMENT_SHARE_IP_HMAC_SECRET);
   // 012 (Bloque D, #32): sin `PHONE_HMAC_KEY` la ficha no se compone (null); con ella se validan la clave y `ARGOS_PUBLIC_BASE_URL` y un valor inválido detiene el arranque (EmergencyConfigError).
-  const emergency = loadEmergencyServicesFromProcess(config.publicBaseUrl);
   // 022/006 (orden de Neo 2026-12-09): respaldo de DESARROLLO del token de Vertex, universal (Asistente y Escenas); `null` con NODE_ENV=production o sin variable (entonces rige el metadata server).
   const localAccessToken = loadLocalAiAccessToken();
   // 023 (Bloque F, T3625): correo real por Resend (fetch directo). Sin `EMAIL_DRIVER` el correo queda DESCONECTADO y se avisa aqui, en voz alta (no hay adaptador nulo en runtime); `resend` sin clave o remitente no arranca.
@@ -209,15 +208,17 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   if (emailConfig === null) console.warn('[email] EMAIL_DRIVER no definido: el correo esta DESCONECTADO; las invitaciones por correo responden 503 hasta configurar EMAIL_DRIVER=resend, RESEND_API_KEY y EMAIL_FROM.');
   // 024 (T4173, DEUDA-024-CONSOLIDAR-SECRETS-GCP): clave maestra HKDF; en produccion o con correo conectado, sin maestra valida la aplicacion NO arranca y no cae a secretos legados (INV-024-006).
   const master = loadMasterKeyConfig({ emailConnected: emailConfig !== null });
+  const emergency = loadEmergencyServicesFromProcess(config.publicBaseUrl, master);
   if (master.source === 'development') console.warn('[secrets] ARGOS_MASTER_KEY no definida: rige la clave maestra CONSTANTE de desarrollo (nunca en produccion ni con correo conectado).');
   const auditHmacSecret = config.auditHmacSecret ?? DEVELOPMENT_AUDIT_HMAC_SECRET;
   // 023 F (C-4): clave dedicada del correo de invitaciones; obligatoria con Resend, distinta de la de auditoria.
-  const inviteHmac = loadInviteHmacConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret });
+  const inviteHmac = loadInviteHmacConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret, master });
   // 023 F R4 (T3761/T3763): claves PROPIAS de la baja en un clic y de la supresion (distintas entre si, de invitaciones y de auditoria) y secreto del webhook de Resend; solo por entorno.
-  const emailLists = loadEmailListsConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret, inviteSecret: inviteHmac.secret });
+  const emailLists = loadEmailListsConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret, inviteSecret: inviteHmac.secret, master });
   // 023 F (email-invitations 0.2.0, D23-27): clave de CIFRADO del correo de las invitaciones pendientes; secreto NUEVO, distinto de todas las claves HMAC. Obligatoria con Resend y en produccion (arranque cerrado); sin ella en desarrollo la creacion falla cerrado.
   const inviteEmailEnc = loadInviteEmailEncConfig({
     emailConnected: emailConfig !== null,
+    master,
     forbiddenSecrets: [auditHmacSecret, inviteHmac.secret, emailLists.unsubscribeKey.secret, emailLists.suppressionKey.secret, emailLists.previousUnsubscribeKey?.secret ?? '', emailLists.previousSuppressionKey?.secret ?? ''],
   });
   if (inviteEmailEnc === null) console.warn('[email] ARGOS_INVITE_EMAIL_ENC_KEY no definida: crear invitaciones por correo falla y la lista de pendientes no se muestra hasta definirla (openssl rand -hex 32).');
@@ -238,6 +239,7 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     auditPseudonym: new HmacAuditPseudonymAdapter(),
     auditHmacSecret,
     inviteHmac,
+    registrationTicketKey: derivedKeyring(master, 'registration-ticket').current.bytes,
     ...(inviteEmailEnc === null ? {} : { inviteEmailCipher: new AesGcmInviteEmailCipher(inviteEmailEnc.current, inviteEmailEnc.previous) }),
     emailLists: { unsubscribeKey: emailLists.unsubscribeKey, suppressionKey: emailLists.suppressionKey, previousUnsubscribeKey: emailLists.previousUnsubscribeKey, previousSuppressionKey: emailLists.previousSuppressionKey, webhook: new ResendWebhookVerifier(emailLists.webhookSecret) },
     // 017 (AD-17-30): clave de la cuota por correo con el secreto DEDICADO (arranque cerrado fuera de test; solo con NODE_ENV=test cae a la clave fija de pruebas).

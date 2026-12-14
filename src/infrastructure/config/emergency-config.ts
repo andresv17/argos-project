@@ -13,6 +13,7 @@ import { PHONE_HMAC_KEY_MIN_LENGTH } from '../../domain/emergency/phone-hmac.ts'
 import { normalizePublicBaseUrl } from '../../domain/emergency/emergency-url.ts';
 import { EMERGENCY_NOTICE_EFFECTIVE_AT, EMERGENCY_NOTICE_VERSION, QR_URL_MAX_BYTES } from '../../domain/platform/feature-012-limits.ts';
 import { CryptoEmergencyEntropyAdapter } from '../adapters/crypto-emergency-entropy.adapter.ts';
+import { derivedKeyring, type MasterKeyConfig } from './master-key.ts';
 
 export const PHONE_HMAC_KEY_ENV = 'PHONE_HMAC_KEY';
 export const PUBLIC_BASE_URL_ENV = 'ARGOS_PUBLIC_BASE_URL';
@@ -38,7 +39,7 @@ export function isValidQrPublicBaseUrl(base: string | null): boolean {
  * Construye los servicios de la ficha o `null` si no está habilitada (`PHONE_HMAC_KEY` ausente). `publicBaseUrl` es `AppConfig.publicBaseUrl` (única fuente de `ARGOS_PUBLIC_BASE_URL`).
  * @throws EmergencyConfigError con la clave presente pero inválida o con una base pública que no sirve para el QR.
  */
-export function loadEmergencyServices(env: Readonly<Record<string, string | undefined>>, publicBaseUrl: string | null): EmergencyServices | null {
+export function loadEmergencyServices(env: Readonly<Record<string, string | undefined>>, publicBaseUrl: string | null, master?: MasterKeyConfig): EmergencyServices | null {
   const key = env[PHONE_HMAC_KEY_ENV];
   if (key === undefined || key === '') return null;
   const invalid: string[] = [];
@@ -46,7 +47,9 @@ export function loadEmergencyServices(env: Readonly<Record<string, string | unde
   if (!isValidQrPublicBaseUrl(publicBaseUrl)) invalid.push(PUBLIC_BASE_URL_ENV);
   if (invalid.length > 0) throw new EmergencyConfigError(invalid);
   return {
-    phoneHmacKey: key,
+    // 024 (T4174): con maestra la clave vigente es la derivada (proposito `phone`) y `PHONE_HMAC_KEY` pasa a `_PREV`; la ficha sigue conectandose solo con la variable legada presente.
+    phoneHmacKey: master === undefined ? key : derivedKeyring(master, 'phone').current.hex,
+    ...(master === undefined ? {} : { phoneHmacKeyPrevious: key }),
     publicBaseUrl: normalizePublicBaseUrl(publicBaseUrl!)!,
     noticeVersion: EMERGENCY_NOTICE_VERSION,
     noticeEffectiveAt: EMERGENCY_NOTICE_EFFECTIVE_AT,
@@ -58,6 +61,6 @@ export function loadEmergencyServices(env: Readonly<Record<string, string | unde
  * Composición de producción: lee `process.env` AQUÍ (INV-ARCH-006: ningún otro módulo fuera de `src/infrastructure/config/` lee el entorno) y delega en `loadEmergencyServices`.
  * Sin `PHONE_HMAC_KEY` devuelve `null` (las rutas de la ficha no se registran); con ella, una clave o una URL pública inválidas lanzan `EmergencyConfigError` y detienen el arranque.
  */
-export function loadEmergencyServicesFromProcess(publicBaseUrl: string | null): EmergencyServices | null {
-  return loadEmergencyServices(process.env, publicBaseUrl);
+export function loadEmergencyServicesFromProcess(publicBaseUrl: string | null, master?: MasterKeyConfig): EmergencyServices | null {
+  return loadEmergencyServices(process.env, publicBaseUrl, master);
 }

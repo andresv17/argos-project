@@ -51,8 +51,8 @@ export function memoryEmailInvitationRepository(state: EmailInvitationMemoryStat
       });
       return touched;
     },
-    async retireOtherKeyVersions(currentVersion) {
-      const hit = rows().filter((r) => r.status === 'PENDING' && r.emailHashVersion !== currentVersion).map((r) => r.id);
+    async retireOtherKeyVersions(currentVersion, keepVersion = currentVersion) {
+      const hit = rows().filter((r) => r.status === 'PENDING' && r.emailHashVersion !== currentVersion && r.emailHashVersion !== keepVersion).map((r) => r.id);
       dropSeals(hit);
       state.emailInvitations = rows().map((r) => (hit.includes(r.id) ? { ...r, status: 'REVOKED' as const } : r));
       return hit.length;

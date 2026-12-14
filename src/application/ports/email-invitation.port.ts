@@ -76,7 +76,8 @@ export interface EmailInvitationRepositoryPort {
    */
   anonymizeForUser(userId: string, pseudonym: string): Promise<number>;
   /** Rotacion de la clave (C-4): las PENDING firmadas con otra version pasan a REVOKED (no se pueden recalcular: el correo no se guarda). Devuelve cuantas. */
-  retireOtherKeyVersions(currentVersion: number): Promise<number>;
+  /** 024 (T4174): con `keepVersion` (la `_PREV` de la clave de invitaciones) tambien se conservan las PENDING firmadas con esa version durante la transicion. */
+  retireOtherKeyVersions(currentVersion: number, keepVersion?: number): Promise<number>;
   /** Retención (H-03): borra, como mucho `limit`, las filas con `expiresAt <= cutoff` (terminales o vencidas; el plazo corre desde el vencimiento, no desde la creación) salvo la invitación consumida por una cuenta aún PENDING (se conserva «Invitado por X» hasta decidir la solicitud); devuelve cuántas. */
   purgeBefore(cutoff: string, limit: number): Promise<number>;
 }

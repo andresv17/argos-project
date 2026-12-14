@@ -3,12 +3,16 @@
  * - `ARGOS_UNSUBSCRIBE_HMAC_SECRET` / `_VERSION`: firma del token de baja. `ARGOS_SUPPRESSION_HMAC_SECRET` / `_VERSION`: hash de las direcciones suprimidas. Cada una >= 32 ASCII visibles, DISTINTAS entre si, de la de invitaciones y de la de
  *   auditoria. Obligatorias con `EMAIL_DRIVER=resend` y con `NODE_ENV=production`; sin correo conectado rigen claves fijas de DESARROLLO. Versiones: entero 1..9999 (defecto 1); rotar = cambiar clave Y subir la version (los enlaces y
  *   supresiones previos dejan de coincidir: runbook).
+ * - 024 (T4174, MEDIA-2 del acta /trinity): con clave maestra (`options.master`) la clave VIGENTE de baja y de supresion se DERIVA por HKDF con propositos distintos (`unsubscribe`, `suppression`); la independencia ya no se
+ *   exige entre secretos de entorno sino entre propositos derivados (claves distintas por construccion). El secreto legado, si existe (o la constante de desarrollo fuera de produccion), pasa a ser `_PREV` para que los enlaces,
+ *   los hashes de supresion y las direcciones ya suprimidas sigan valiendo (EDGE-024-018); en produccion el legado puede faltar. Sin `master` rige el comportamiento anterior.
  * - `EMAIL_WEBHOOK_SECRET`: secreto de firma del webhook de Resend (`whsec_...`). Ausente: el endpoint responde el 401 uniforme (falla cerrado), la app arranca.
  * Los mensajes de error nombran solo la variable, nunca su valor.
  *
  * @implements REQ-INV23-023, REQ-INV23-024, INV-023-013
  */
 import { DEVELOPMENT_SUPPRESSION_HMAC_SECRET, DEVELOPMENT_UNSUBSCRIBE_HMAC_SECRET, type HmacKey } from '../../domain/email/unsubscribe-token.ts';
+import { derivedKeyring, type MasterKeyConfig } from './master-key.ts';
 
 export const UNSUBSCRIBE_HMAC_SECRET_ENV = 'ARGOS_UNSUBSCRIBE_HMAC_SECRET';
 export const UNSUBSCRIBE_HMAC_VERSION_ENV = 'ARGOS_UNSUBSCRIBE_HMAC_VERSION';
@@ -38,8 +42,9 @@ const versionOf = (name: string, raw: string | undefined): number => {
   return version;
 };
 
-export function loadEmailListsConfig(options: { readonly emailConnected: boolean; readonly auditSecret: string; readonly inviteSecret: string }, env: Readonly<Record<string, string | undefined>> = process.env): EmailListsConfig {
+export function loadEmailListsConfig(options: { readonly emailConnected: boolean; readonly auditSecret: string; readonly inviteSecret: string; readonly master?: MasterKeyConfig }, env: Readonly<Record<string, string | undefined>> = process.env): EmailListsConfig {
   const strict = options.emailConnected || env['NODE_ENV'] === 'production';
+  if (options.master !== undefined) return loadDerived(options.master, strict, options.auditSecret, options.inviteSecret, env);
   const read = (secretEnv: string, versionEnv: string, fallback: string, forbidden: readonly string[]): HmacKey => {
     const version = versionOf(versionEnv, env[versionEnv]);
     const secret = env[secretEnv];
@@ -71,4 +76,38 @@ export function loadEmailListsConfig(options: { readonly emailConnected: boolean
   const webhook = env[EMAIL_WEBHOOK_SECRET_ENV];
   if (webhook !== undefined && webhook !== '' && (webhook.length > 512 || !/^[\x21-\x7e]+$/.test(webhook))) throw new Error(`${EMAIL_WEBHOOK_SECRET_ENV} inválida.`);
   return { unsubscribeKey, suppressionKey, previousUnsubscribeKey, previousSuppressionKey, webhookSecret: webhook === undefined || webhook === '' ? null : webhook };
+}
+
+/**
+ * 024 (T4174): claves derivadas por HKDF. La vigente es la derivada (version etiquetada `(maestra, k)`); la `_PREV` es el secreto legado de entorno (o, fuera de produccion, la constante de desarrollo anterior) para que lo
+ * firmado o hasheado antes siga valiendo. Las claves legadas se validan igual que antes (formato y distincion entre ellas: siguen siendo secretos de entorno mientras existan).
+ */
+function loadDerived(master: MasterKeyConfig, strict: boolean, auditSecret: string, inviteSecret: string, env: Readonly<Record<string, string | undefined>>): EmailListsConfig {
+  const legacy = (secretEnv: string, versionEnv: string, fallback: string, forbidden: readonly string[]): HmacKey | null => {
+    const version = versionOf(versionEnv, env[versionEnv]);
+    const secret = env[secretEnv];
+    if (secret === undefined || secret === '') return strict ? null : { secret: fallback, version };
+    if (secret.length < EMAIL_LIST_HMAC_SECRET_MIN_LENGTH || !/^[\x21-\x7e]+$/.test(secret) || forbidden.includes(secret)) throw new Error(`${secretEnv} inválida: mínimo 32 caracteres ASCII visibles, distinta de las demás claves HMAC.`);
+    return { secret, version };
+  };
+  const legacyUnsubscribe = legacy(UNSUBSCRIBE_HMAC_SECRET_ENV, UNSUBSCRIBE_HMAC_VERSION_ENV, DEVELOPMENT_UNSUBSCRIBE_HMAC_SECRET, [auditSecret, inviteSecret, env[SUPPRESSION_HMAC_SECRET_ENV] ?? '\u0000']);
+  const legacySuppression = legacy(SUPPRESSION_HMAC_SECRET_ENV, SUPPRESSION_HMAC_VERSION_ENV, DEVELOPMENT_SUPPRESSION_HMAC_SECRET, [auditSecret, inviteSecret, legacyUnsubscribe?.secret ?? '\u0000']);
+  const keyOf = (purpose: 'unsubscribe' | 'suppression'): HmacKey => {
+    const ring = derivedKeyring(master, purpose);
+    return { secret: ring.current.hex, version: ring.current.version };
+  };
+  const previousOf = (purpose: 'unsubscribe' | 'suppression', old: HmacKey | null): HmacKey | null => {
+    if (old !== null) return old;
+    const ring = derivedKeyring(master, purpose);
+    return ring.previous === null ? null : { secret: ring.previous.hex, version: ring.previous.version };
+  };
+  const webhook = env[EMAIL_WEBHOOK_SECRET_ENV];
+  if (webhook !== undefined && webhook !== '' && (webhook.length > 512 || !/^[\x21-\x7e]+$/.test(webhook))) throw new Error(`${EMAIL_WEBHOOK_SECRET_ENV} inválida.`);
+  return {
+    unsubscribeKey: keyOf('unsubscribe'),
+    suppressionKey: keyOf('suppression'),
+    previousUnsubscribeKey: previousOf('unsubscribe', legacyUnsubscribe),
+    previousSuppressionKey: previousOf('suppression', legacySuppression),
+    webhookSecret: webhook === undefined || webhook === '' ? null : webhook,
+  };
 }

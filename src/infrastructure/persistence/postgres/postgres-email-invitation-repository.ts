@@ -103,8 +103,8 @@ export function postgresEmailInvitationRepository(client: PoolClientLike): Email
       );
       return result.rowCount ?? 0;
     },
-    async retireOtherKeyVersions(currentVersion) {
-      const result = await client.query("UPDATE email_invitations SET status = 'REVOKED', email_ciphertext = NULL, email_key_version = NULL WHERE status = 'PENDING' AND email_hash_version <> $1", [currentVersion]);
+    async retireOtherKeyVersions(currentVersion, keepVersion = currentVersion) {
+      const result = await client.query("UPDATE email_invitations SET status = 'REVOKED', email_ciphertext = NULL, email_key_version = NULL WHERE status = 'PENDING' AND email_hash_version <> $1 AND email_hash_version <> $2", [currentVersion, keepVersion]);
       return result.rowCount ?? 0;
     },
     async listInvitersOfConsumers(userIds) {

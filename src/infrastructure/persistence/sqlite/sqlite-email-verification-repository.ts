@@ -41,8 +41,8 @@ export function sqliteEmailVerificationRepository(db: SqliteDatabase): EmailVeri
     async consume(id, now) {
       return Number(consume.run(now, id, now).changes) === 1;
     },
-    async retireOtherKeyVersions(currentVersion, now) {
-      return Number(db.prepare('UPDATE email_verification_tokens SET consumed_at = ? WHERE consumed_at IS NULL AND email_hash_version <> ?').run(now, currentVersion).changes);
+    async retireOtherKeyVersions(currentVersion, now, keepVersion = currentVersion) {
+      return Number(db.prepare('UPDATE email_verification_tokens SET consumed_at = ? WHERE consumed_at IS NULL AND email_hash_version <> ? AND email_hash_version <> ?').run(now, currentVersion, keepVersion).changes);
     },
     async hasAny(userId) {
       return Number(any.get(userId)?.n ?? 0) > 0;
