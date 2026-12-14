@@ -206,3 +206,7 @@
 2026-12-11 sati: prototipo vacunacion-a (tarjeta Estado de vacunacion blanca, familia STAT_CARD) en rehechos-2026-12-11; pendiente Neo
 
 ### 2026-12-12 — Sati: revisión paleta commit 0f15c23 (023) -> APROBADO; crema/Bosque 9,67:1; obs. BAJA slate-500+crema 3,9:1. Acta: claude/revision-sati-paleta-023-2026-12-12.md
+
+## 2026-12-14 sati — T3920 prototipo Bloque B (#179) /admin Gestión de usuarios
+- Creado claude/prototipos-024-bloque-b/{index.html,style.css} + capturas 320/1024/1280 (lista, cargando, vacía, error, error-mas, hist-cargando/vacío/error, revocar, soporte). Paginador «Cargar más» acumulativo (20 por tanda, «Mostrando N de M», foco a la primera fila nueva), columna «Última vez activo» (SUPER y OPERATOR; «Sin dato»; oculta con Soporte), subsección «Historial de reinicios de cuota» (carga más, vacío, error, anonimizado en baja), «Revocar sesiones» con el efecto real (cierra todas las sesiones y anula enlaces de restablecimiento; no cambia contraseña ni bloquea).
+- Paleta Tipi/ADN: fondo slate-50, cabecera midnight, tarjetas blancas, foco terracota; cero crema/clay. Sin src/tests/specs/legal; sin commit ni push.
