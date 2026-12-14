@@ -15,7 +15,7 @@ Feature de pulido y cierre de deuda sobre el stack vigente (Node 22, TypeScript,
 
 ## Topología y decisiones de arquitectura (ADR)
 
-**ADR-024-01 — Paginación de `/admin → Gestión de usuarios` sin ruta nueva.** El contrato 0.1.3 ya pagina por cursor (`limit` 1..50, defecto 20). Se conserva el cursor (estable ante altas y bajas concurrentes) y el cliente mantiene una **pila de cursores** para Anterior/Siguiente. Alternativa descartada: `offset`/`page` (salta o repite filas con cambios concurrentes) y precarga de páginas (rompe «solo al cambiar de página»).
+**ADR-024-01 — Paginación de `/admin → Gestión de usuarios` sin ruta nueva.** El contrato 0.1.3 ya pagina por cursor (`limit` 1..50, defecto 20). Se conserva el cursor (estable ante altas y bajas concurrentes) y el cliente usa un **«Cargar más» acumulativo** (20 por pulsación; solo guarda el último cursor; sin pila de cursores ni Anterior/Siguiente) [ENMIENDA-NEO-2026-12-14]. Alternativa descartada: `offset`/`page` (salta o repite filas con cambios concurrentes), pila de cursores con Anterior/Siguiente (sustituida por decisión de Neo según el prototipo aprobado) y precarga de páginas (rompe «solo bajo demanda»).
 
 **ADR-024-02 — Historial de reinicios de cuota.** Tabla `admin_quota_reset_log` escrita en la **misma unidad de trabajo** que el reinicio (EDGE-024-003). Sin texto libre ni correos: solo referencias opacas, función, instante y valores. Lectura por `GET /admin/users/{userRef}/quota-resets` (D24-02 A). Alternativa descartada: registrar en la tabla de auditoría genérica (mezcla retenciones y no se consulta por usuario con índice).
 

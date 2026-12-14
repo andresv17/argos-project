@@ -233,3 +233,8 @@
 - spec.md: nota PENDIENTE sustituida por «EDGE-024-021 = B»; líneas 78, 99 (REQ-CTA24-004) y 229-ss (EDGE-024-021) reescritas a la regla B. Tabla D24 sin fila sobre este tema (nada que corregir).
 - tasks.md: T3916 desbloqueada (regla B + prueba); T3917 alineada. Sin [x], sin APPROVED.
 - Gate verify-traceability --feature 024: CUMPLE (136/136).
+
+## 2026-12-14 — [ENMIENDA-NEO-2026-12-14] 024 Bloque B: EDGE-024-026, Cargar más, baja admin con transferencia (Architect)
+- EDGE-024-026 = ARCHITECT: verificado que 023 no lo cubre. Código `ERR-USR24-LAST-SUPER-ADMIN` (409) en `contracts/errors/error-catalog-0.2.1.json` (DRAFT, approval null, [PENDIENTE-FIRMA-NEO]); 0.1.0 APPROVED intacto. Nuevas: REQ-USR24-010, T3941 (Neo firma), T3942 (guarda + prueba local).
+- T3923/T3924: «Cargar más» acumulativo (sin pila de cursores ni Anterior/Siguiente); T3926: copy de revocar sesiones; T3930: historial con «Cargar más». spec REQ-USR24-001/002/004, EDGE-024-002, plan ADR-024-01 alineados.
+- Baja admin forzada con transferencia sin 409 (Neo): REQ-USR24-009, EDGE-024-004, T3931(d), T3936 (ya no aserta 409), T3937 y nueva T3943. Sin [x], sin APPROVED. verify-traceability 024: CUMPLE.

@@ -5583,3 +5583,4 @@
 - 2026-12-14 [keymaker] 024 T3908 (v47) + Bloque B servidor #179 (T3927/29/30/31/33/35/36 server, T3940): commits dfe0ffc, a1a9221, 9823993; gates tsc/oracles/traza PASS; UI de B bloqueada por T3920 (sati+Neo). Ver log-keymaker y evidencia-task-024-bloqueB.
 2026-12-14 sati: T3920 prototipo Bloque B en claude/prototipos-024-bloque-b/ (320/1024/1280); pendiente aprobación de Neo
 - 2026-12-14 [keymaker] 024 remediación Bloque B: 91504b9 (429 quota-resets), 6b48a15 (touch SAVEPOINT/orden), d5f2401 (pruebas lock); H-1 baja admin forzada NO implementada (decisión Neo); gates etapa 1 PASS
+- 2026-12-14 [architect] 024 ENMIENDA-NEO: catalogo 0.2.1 DRAFT (ERR-USR24-LAST-SUPER-ADMIN, T3941/T3942), Cargar mas T3923/24/26/30, baja admin con transferencia T3943/T3936/T3937; traza 024 CUMPLE
