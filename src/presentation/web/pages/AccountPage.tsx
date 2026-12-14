@@ -321,7 +321,7 @@ export function DeleteAccountView(props: DeleteAccountViewProps): JSX.Element {
           <PasswordField id="deletion-password" label="Contraseña actual" name="password" autoComplete="current-password" required value={values.password ?? ''} onChange={onChange} errors={errors} />
         </div>
         <FormError errors={errors} message={message} />
-        <p id="deletion-submit-help" data-deletion-hint role="status" aria-live="polite" className="max-w-prose text-sm">
+        <p id="deletion-submit-help" data-deletion-hint aria-live="polite" className="max-w-prose text-sm">
           {readiness.hint}
         </p>
         <div>

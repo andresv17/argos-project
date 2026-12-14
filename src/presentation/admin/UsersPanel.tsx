@@ -715,7 +715,7 @@ export function QuotaHistory({ userRef, status, username, refreshKey, onSessionL
       {status === 'INACTIVE' ? (
         <p className="mt-3 rounded-xl border border-dashed border-slate-400 p-3 text-sm text-text-muted">{HISTORY_INACTIVE}</p>
       ) : state === 'loading' ? (
-        <p role="status" className="mt-3 text-base text-text-primary">
+        <p aria-live="polite" className="mt-3 text-base text-text-primary">
           Cargando historial…
         </p>
       ) : state === 'error' ? (
