@@ -439,7 +439,7 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           />
         </section>
       ) : activeSection === 'registro' ? (
-        <section id="section-panel-registro" role="tabpanel" aria-labelledby="section-tab-registro" tabIndex={0} className={`grid min-w-0 gap-3 rounded-2xl ${RING}`}>
+        <section id="section-panel-registro" role="tabpanel" aria-labelledby="section-tab-registro" tabIndex={0} className={`grid min-w-0 scroll-mt-6 gap-3 rounded-2xl lg:scroll-mt-24 ${RING}`}>
           <HelpCard idPrefix="registro" {...HELP_RECORD} />
           <RegistroPanel
             dashboard={dashboard}

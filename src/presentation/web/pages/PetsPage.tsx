@@ -470,6 +470,16 @@ export function PetsPage(): JSX.Element {
     document.getElementById(next.tab === 'registro' && prev.tab !== 'registro' ? 'section-tab-registro' : tabButtonId(next.tab, next.sub))?.focus();
   });
   const activeTab: ActiveTab = urlToActiveTab(urlTab.tab, urlTab.sub);
+  // 024 (Resolución 6, REQ-NAV24-003): `#cuidados` y `#registros` (avisos de cuidado y de registros) hacen scroll exacto al título de su pestaña una vez cargada la ficha de ESA mascota; el scroll se repite solo si llega un aviso nuevo (location.key).
+  const fichaAnchorDone = useRef<string | null>(null);
+  useEffect(() => {
+    const anchor = location.hash === '#cuidados' ? 'care' : location.hash === '#registros' ? 'registros' : null;
+    if (anchor === null || dashboard === null || fichaAnchorDone.current === location.key) return;
+    const target = document.getElementById(anchor === 'care' ? `care-title-${dashboard.profile.id}` : 'section-panel-registro');
+    if (target === null) return;
+    fichaAnchorDone.current = location.key;
+    target.scrollIntoView?.({ block: 'start' });
+  }, [dashboard, location.hash, location.key, urlTab.tab]);
   const onTabChange = (next: ActiveTab): void => {
     const target = activeTabToUrl(next);
     if (target.tab !== urlTab.tab || target.sub !== urlTab.sub) setNotice(null); // T2712 (REQ-UXM20-002): el aviso se limpia al cambiar de pestaña

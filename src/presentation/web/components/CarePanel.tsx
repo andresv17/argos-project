@@ -599,7 +599,7 @@ export function CarePanel({ petId, petName, photoApi: photoApiProp }: { readonly
 
   return (
     <section aria-labelledby={`care-title-${petId}`} className={`grid min-w-0 ${CARE_BLOCKS_GAP}`}>
-      <h2 id={`care-title-${petId}`} className="text-lg font-semibold text-slate-900">{`Modo cuidador de ${petName}`}</h2>
+      <h2 id={`care-title-${petId}`} className="scroll-mt-6 text-lg font-semibold text-slate-900 lg:scroll-mt-24">{`Modo cuidador de ${petName}`}</h2>
       {error === null ? null : <StatusBubble variant="error">{error}</StatusBubble>}
       {access === null ? (
         error === null ? <p className="text-sm text-slate-700">Cargando…</p> : null

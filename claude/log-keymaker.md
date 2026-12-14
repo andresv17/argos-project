@@ -373,3 +373,9 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 
 ## 2026-12-14 (A) H-X-01 Anexo 2 «Gestionar Tipis»
 - help-copy.ts HELP_SHARE: «Gestionar Manadas» -> «Gestionar Tipis» (spec.md 38ee5ea). t4037 compara con spec (ya verde) + asercion explicita; t3241 verde sin cambios.
+
+## 2026-12-14 (B) Resolucion 6: PET_CARE/PET_RECORDS a su pestana con ancla (REQ-NAV24-003)
+- notification-routes.ts: PET_CARE -> `/?pet=<id>&tab=cuidador#cuidados`; PET_RECORDS -> `/?pet=<id>&tab=registro#registros`. notification-destinations.ts: ambas filas con pestana/titulo; RECORD_CREATED, VACCINE_DUE_SOON, DEWORMING_DUE_SOON movidas de PET a PET_RECORDS (es el target real que emiten activity-notifications y notification-sweep).
+- Scroll: PetsPage (efecto tras urlTab) hace scrollIntoView al titulo `care-title-<petId>` (CarePanel, scroll-mt-6 lg:scroll-mt-24) o a `section-panel-registro` (PetDashboard, mismo scroll-mt). t4096 ajustado (5 titulos) + 2 pruebas nuevas.
+- PENDIENTE para /architect: la fila PET_CARE/PET_RECORDS de R-NAV24-02 en research.md (spec dir, no tocado) debe actualizarse con estas rutas/pestanas/anclas.
+- Gates: tsc 0; vitest 13 archivos/211 + t4096/center/policy 133; oracles 0 debiles; traceability 024 CUMPLE.

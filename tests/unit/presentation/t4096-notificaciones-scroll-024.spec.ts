@@ -37,7 +37,7 @@ describe('t4096 destinos de notificación y scroll exacto (REQ-NAV24-002..004)',
   });
   /** Etiqueta de apertura del elemento cuyo `id` es el título destino (no cualquier `scroll-mt` del archivo). */
   const titleTag = (src: string, titleId: string): string | null => {
-    const needle = titleId === '<grupo>-title' ? 'id={`${id}-title`}' : `id="${titleId}"`;
+    const needle = titleId === '<grupo>-title' ? 'id={`${id}-title`}' : titleId === 'care-title-<petId>' ? 'id={`care-title-${petId}`}' : `id="${titleId}"`;
     const at = src.indexOf(needle);
     if (at < 0) return null;
     const start = src.lastIndexOf('<', at);
@@ -54,7 +54,25 @@ describe('t4096 destinos de notificación y scroll exacto (REQ-NAV24-002..004)',
       expect(tag, dest.kind).toMatch(/\blg:scroll-mt-24\b/);
       checked += 1;
     }
-    expect(checked).toBe(3);
+    expect(checked).toBe(5);
+  });
+  it('[REQ-NAV24-003] PET_CARE abre la pestaña Modo cuidador y PET_RECORDS la de Registro, con ancla (Resolución 6)', () => {
+    expect(resolveNotificationTarget({ kind: 'PET_CARE', ref: UUID })).toEqual({ kind: 'ROUTE', path: `/?pet=${UUID}&tab=cuidador#cuidados` });
+    expect(resolveNotificationTarget({ kind: 'PET_RECORDS', ref: UUID })).toEqual({ kind: 'ROUTE', path: `/?pet=${UUID}&tab=registro#registros` });
+    expect(resolveNotificationTarget({ kind: 'PET', ref: UUID })).toEqual({ kind: 'ROUTE', path: `/?pet=${UUID}` });
+    expect(resolveNotificationTarget({ kind: 'PET_CARE', ref: 'no-es-uuid' })).toEqual({ kind: 'NEUTRAL' });
+    for (const kind of ['PET_CARE', 'PET_RECORDS']) {
+      const d = WEB_NOTIFICATION_DESTINATIONS.find((x) => x.kind === kind);
+      expect(d?.tab, kind).toBe(kind === 'PET_CARE' ? 'cuidador' : 'registro');
+      expect(d?.route, kind).toContain(`tab=${d?.tab}`);
+    }
+    expect(WEB_NOTIFICATION_DESTINATIONS.find((d) => d.kind === 'PET_RECORDS')?.types).toEqual(['RECORD_CREATED', 'VACCINE_DUE_SOON', 'DEWORMING_DUE_SOON']);
+  });
+  it('[REQ-NAV24-003] la ficha hace scroll al ancla de cuidados y registros una vez cargada', () => {
+    const src = read('src/presentation/web/pages/PetsPage.tsx');
+    expect(src).toContain("location.hash === '#cuidados'");
+    expect(src).toContain("location.hash === '#registros'");
+    expect(src).toContain('target.scrollIntoView?.({ block:');
   });
   it('la matriz web cubre EXACTAMENTE el catálogo real de tipos de aviso y de destinos del contrato', () => {
     const matrixTypes = WEB_NOTIFICATION_DESTINATIONS.flatMap((d) => d.types);

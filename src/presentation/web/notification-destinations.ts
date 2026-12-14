@@ -23,7 +23,7 @@ export const WEB_NOTIFICATION_DESTINATIONS: readonly WebNotificationDestination[
   { kind: 'ACCOUNT_NOTIFICATIONS', types: [], route: '/cuenta#notificaciones', tab: null, titleId: 'notificaciones-title', source: 'src/presentation/web/components/NotificationPreferences.tsx' },
   { kind: 'PET_ALBUM', types: ['ALBUM_PHOTO_ADDED'], route: '/mascotas/<id>/album', tab: null, titleId: null, source: null },
   { kind: 'HOUSEHOLD', types: ['HOUSEHOLD_INVITE_RECEIVED', 'INVITE_ACCEPTED', 'MEMBER_LEFT', 'SCENE_CHANGED'], route: '/households', tab: null, titleId: null, source: null },
-  { kind: 'PET', types: ['PROMOTED_TO_PRINCIPAL', 'RECORD_CREATED', 'VACCINE_DUE_SOON', 'DEWORMING_DUE_SOON'], route: '/?pet=<id>', tab: null, titleId: null, source: null },
-  { kind: 'PET_CARE', types: ['CARE_DOSE_LOGGED', 'CARE_DOSE_REVERTED', 'CARE_ROUTINE_DONE', 'CARE_ROUTINE_OVERDUE', 'CARE_LINK_FIRST_USE', 'CARE_LINK_EXPIRING'], route: '/?pet=<id>', tab: null, titleId: null, source: null },
-  { kind: 'PET_RECORDS', types: [], route: '/?pet=<id>', tab: null, titleId: null, source: null },
+  { kind: 'PET', types: ['PROMOTED_TO_PRINCIPAL'], route: '/?pet=<id>', tab: null, titleId: null, source: null },
+  { kind: 'PET_CARE', types: ['CARE_DOSE_LOGGED', 'CARE_DOSE_REVERTED', 'CARE_ROUTINE_DONE', 'CARE_ROUTINE_OVERDUE', 'CARE_LINK_FIRST_USE', 'CARE_LINK_EXPIRING'], route: '/?pet=<id>&tab=cuidador#cuidados', tab: 'cuidador', titleId: 'care-title-<petId>', source: 'src/presentation/web/components/CarePanel.tsx' },
+  { kind: 'PET_RECORDS', types: ['RECORD_CREATED', 'VACCINE_DUE_SOON', 'DEWORMING_DUE_SOON'], route: '/?pet=<id>&tab=registro#registros', tab: 'registro', titleId: 'section-panel-registro', source: 'src/presentation/web/components/PetDashboard.tsx' },
 ];
