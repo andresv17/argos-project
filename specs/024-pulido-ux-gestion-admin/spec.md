@@ -286,7 +286,9 @@ Neo respondió todas las decisiones pendientes; son **definitivas** y este paque
 **Anexo 3 — Propietarios** (D24-05: lista de acciones críticas a verificar en T4033)
 > Sabemos que tu mascota puede pertenecer a más de una persona, por eso Tipi te permite agregar hasta 3 propietarios para cada una, para que cada uno pueda gestionarla.
 >
-> Solo ten en cuenta que para cada acción crítica (*verificar en T4033*: lista validada por `/keymaker` contra `co-ownership.ts` y el spec 021) necesitarás la aprobación de todos.
+> Solo ten en cuenta que para cada acción crítica necesitarás la aprobación de todos los demás propietarios. Son acciones críticas: eliminar la mascota, transferirla a otra persona, cambiar quién es el propietario principal, invitar a un nuevo propietario y aceptar a quien reclama la mascota con su microchip.
+
+(T4033, `/keymaker`, 2026-12-14: lista verificada contra `co-ownership.ts`, `owner-request-use-cases.ts` y la spec 012; detalle en `research.md` R-UXC24. La primera frase es literal de Neo; la segunda concreta la marca «verificar en T4033».)
 
 **Anexo 4 — Registro**
 > Lleva aquí el control de los datos de tu mascota.

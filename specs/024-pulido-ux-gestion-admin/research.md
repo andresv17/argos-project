@@ -55,6 +55,18 @@ Rubros y fórmulas propuestas (por usuario y mes, al 100 % de cada tope): **esce
 ## R-UXS24 — Fondos crema (#191, T4060)
 Inventario inicial del Issue: `UsersPanel.tsx` (380, 490, 530), `RegistrationsPanel.tsx` (235), `PromptParameterEditor.tsx` (49), `GroupDeleteButton.tsx` (50), `SuggestionsPanel.tsx` (180), `SceneLimitsPanel.tsx` (79), `SoloArbitrationPanel.tsx` (175), `LegalLayout.tsx` (15), `ShareLinks.tsx` (117). Tokens vigentes en `tailwind.config.ts`: `cream` (`#EFE8D8`), `admin-cream` (`#FAF9F6`), `pastel.cream` (`#fbf5dc`). El fondo de página crema `clay` (`styles.css:82`) es identidad de marca y queda fuera del barrido salvo que `/sati` indique lo contrario. Por llenar: búsqueda completa con `bash -c 'rg ...'` (en zsh los globs sin comillas fallan, `claude/entorno-y-lecciones.md`).
 
+## R-UXC24 — Acciones críticas de Propietarios (#176, T4033, D24-05)
+Verificado contra `src/domain/pet/co-ownership.ts` (`OwnerRequestAction`, `requiresJointApproval`, `sealApproverSet`), `owner-request-use-cases.ts` (`CreateOwnerRequestUseCase`, `executeCritical`), `chip-claim-use-cases.ts`, `co-ownership-use-cases.ts` (invitación) y `REQ-OWN12-004/006` de la spec 012 (la 021 no redefine la regla). Con **2 o 3 propietarios `ACTIVE`** la solicitud nace `PENDING`, sella `approver_set` = todos los propietarios salvo el solicitante y se ejecuta solo cuando todos aprueban; con **1** propietario no hay aprobación.
+| Acción (`OwnerRequestAction`) | ¿Exige aprobación de todos los demás propietarios? | Qué ve la persona |
+|---|---|---|
+| `DELETE_PET` | Sí | Eliminar la mascota |
+| `TRANSFER_PRINCIPAL` | Sí (solo la inicia el principal; el destino aún no es propietario) | Transferir la mascota a otra persona |
+| `CHANGE_PRINCIPAL` | Sí (el destino es un co-propietario activo) | Cambiar quién es el propietario principal |
+| `INVITE_CO_OWNER` | Sí (con 2+ propietarios la invitación pasa por solicitud) | Invitar a un nuevo propietario |
+| `CLAIM_CO_OWNERSHIP` | Sí (`approver_set` = todos los propietarios `ACTIVE`) | Aceptar a quien reclama la mascota con su microchip |
+| `CHIP_DISPUTE` | **No** es aprobación entre propietarios: la resuelve `/admin` (REQ-OWN12-009) | No se lista |
+**Sin aprobación (no son acciones críticas):** salir de la co-propiedad (`LEAVE`, también el principal si queda un co-propietario `ACTIVE`, REQ-OWN12-006), eliminar la cuenta propia, y el uso diario (editar datos, registros, archivos). **No existe expulsión** de un propietario por otro (D12-04). Lista usada en el Anexo 3 de `spec.md`: eliminar la mascota, transferirla, cambiar el propietario principal, invitar a un nuevo propietario y aceptar a quien la reclama con su microchip.
+
 ## R-SEC24 — Consolidación de secretos en Secret Manager (`DEUDA-024-CONSOLIDAR-SECRETS-GCP`)
 **Inventario (15 secretos en `terraform/secret_manager.tf`)**
 | Grupo | Secretos | ¿Derivable? | Por qué |

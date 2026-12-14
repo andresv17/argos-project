@@ -286,3 +286,8 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - T4031: etiqueta «Fecha de nacimiento» y ayuda «No se muestra a nadie. Debes tener 18 años o más.» (birth-date.ts); `EMAIL_HINT` eliminado de registro y Mi cuenta. privacy-content.ts (legal, no tocar) aun dice «Fecha de nacimiento (opcional)»: avisar a Neo.
 - T4032: unicos rotulos visibles con micro-USD: ai-parameters-view.ts (tarifas de entrada/salida) -> «USD por millón de tokens». La descripcion del catalogo de dominio (admin-parameter-catalog.ts:199-200) dice micro-USD pero la UI no la pinta; no se toca (contrato/catalogo).
 - Pruebas: t4031 (2), t4032 (3), t879/t3815 ajustadas. Gates etapa 1 PASS.
+
+## 2026-12-14 024 Bloque G parte 2 (#176): T4033 lista de acciones criticas
+- Verificado en co-ownership.ts / owner-request-use-cases.ts / chip-claim-use-cases.ts y spec 012 (REQ-OWN12-004/006). Con 2+ propietarios exigen aprobacion de todos los demas: DELETE_PET, TRANSFER_PRINCIPAL, CHANGE_PRINCIPAL, INVITE_CO_OWNER, CLAIM_CO_OWNERSHIP. CHIP_DISPUTE la resuelve /admin; LEAVE, borrar cuenta y uso diario sin aprobacion; no hay expulsion.
+- Escrito en research.md (R-UXC24) y Anexo 3 de spec.md (marca «verificar en T4033» resuelta).
+- BLOQUEADAS: T4035/T4036/T4037(resto) dependen de T4034 (prototipo /sati + aprobacion de Neo, NFR-024-004); no existe claude/prototipos-024-bloque-g. No se implementa UI sin diseno aprobado.
