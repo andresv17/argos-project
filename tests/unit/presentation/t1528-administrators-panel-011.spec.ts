@@ -261,7 +261,8 @@ describe('T1528 correcciones WCAG de Sati (OBS-1..4)', () => {
     const fields = [...html.matchAll(/<(?:input|select)\b[^>]*class="([^"]+)"/g)].map((m) => m[1] as string);
     expect(fields.length).toBeGreaterThanOrEqual(4);
     for (const cls of fields) {
-      expect(cls).toContain('border-slate-500');
+      // 024 (T4062): la clase única `field` fija el borde `border-strong` #64748B (slate-500, >= 3:1) en tailwind.config.ts.
+      expect(cls).toContain('field');
       expect(cls).not.toContain('border-slate-400');
     }
   });

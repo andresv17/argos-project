@@ -76,7 +76,7 @@ export function CapConfirmation({ valueMicro, busy, groupRef, onConfirm, onCance
       role="group"
       tabIndex={-1}
       aria-labelledby="lim-cap-confirm-title"
-      className={`grid gap-2 rounded-lg border border-slate-400 bg-cream p-3 ${FOCUS_RING}`}
+      className={`grid gap-2 inset-box p-3 ${FOCUS_RING}`}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault();

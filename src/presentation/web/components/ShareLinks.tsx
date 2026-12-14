@@ -115,7 +115,7 @@ const INPUT = 'h-5 w-5 accent-primary focus-visible:outline-none focus-visible:r
 const BADGE: Readonly<Record<ShareLinkView['status'], string>> = {
   ACTIVE: 'bg-pastel-mint text-primary',
   REVOKED: 'bg-slate-100 text-slate-700',
-  EXPIRED: 'bg-pastel-cream text-amber-800',
+  EXPIRED: 'bg-surface-sunken text-text-primary',
 };
 const BADGE_ICON: Readonly<Record<ShareLinkView['status'], string>> = { ACTIVE: '●', REVOKED: '■', EXPIRED: '○' };
 

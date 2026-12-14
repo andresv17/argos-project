@@ -184,7 +184,7 @@ describe('T1413 ajuste de marca: logo horizontal y fondo Crema (orden de Neo)', 
     const legal = read('src/presentation/web/components/LegalLayout.tsx');
     // 019 (D-A de Neo): el logo es la imagen horizontal h-12 con alt de marca (ya no símbolo + texto «tipi»).
     expect(legal).toMatch(/<Link to="\/"[^>]*>\s*<img src="\/brand\/tipi-logo-horizontal\.svg" alt=\{BRAND_NAME\}[^>]*h-12[^>]*\/>/);
-    expect(legal).toMatch(/min-h-screen bg-cream/);
+    expect(legal).toMatch(/min-h-screen bg-clay/); // 024 (T4063): fondo de página `clay`; la clase de superficie `bg-cream` quedó retirada
     expect(legal).not.toMatch(/bg-meadow/);
     expect(read('src/presentation/web/pages/AuthPages.tsx')).toMatch(/min-h-screen[^"]*bg-clay/); // 019 (T2627, draft 2): el marco de acceso es `flex min-h-screen flex-col bg-clay` (token clay #F4EFE8)
   });

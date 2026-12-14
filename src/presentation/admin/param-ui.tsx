@@ -15,7 +15,7 @@ export const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:b
 export const DANGER_OUTLINE = `${BUTTON} border-danger bg-white text-danger hover:border-red-800 hover:text-red-800`;
 export const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
 /** Campo del ADN: 48 px, borde slate-500, rounded-xl, texto base. */
-export const FIELD = `min-h-12 w-full rounded-xl border border-slate-500 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
+export const FIELD = 'field text-base';
 export const SELECT_FIELD = `${FIELD} h-12`;
 /** Fila plana: separada por línea slate-200 (la primera de la tarjeta no lleva línea). */
 export const ROW = 'grid min-w-0 gap-3 border-t border-slate-200 py-5 first:border-t-0 first:pt-0 [overflow-wrap:anywhere]';

@@ -121,7 +121,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps): JSX.Element {
         </div>
       ) : null}
       {autoOff === null ? null : (
-        <div role="status" className="rounded-2xl border border-amber-700 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div role="status" className="aviso px-4 py-3 text-sm">
           <p className="font-semibold">{EMERGENCY_UI.qrAutoOffTitle}</p>
           <p>{autoOff}</p>
         </div>
@@ -146,7 +146,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps): JSX.Element {
         </ul>
       ) : null}
       {status !== null && status.myPhoneReconfirmRequired ? (
-        <div role="status" className="grid gap-2 rounded-2xl border border-amber-700 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div role="status" className="grid gap-2 aviso px-4 py-3 text-sm">
           <p>{EMERGENCY_UI.qrReconfirm}</p>
           <div>
             <Button variant="secondary" disabled={p.busy} onClick={p.onReconfirmPhone}>

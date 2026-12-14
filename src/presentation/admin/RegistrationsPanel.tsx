@@ -232,7 +232,7 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp, onApprove
                       ))}
                     </div>
                   ) : (
-                    <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby={`confirm-${index}`} className="mt-3 rounded-2xl border border-slate-300 bg-cream p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+                    <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby={`confirm-${index}`} className="mt-3 confirm-box p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
                       <p id={`confirm-${index}`} className="break-words text-base font-semibold text-text-primary">
                         {confirmQuestion(active.action, item.username)}
                       </p>

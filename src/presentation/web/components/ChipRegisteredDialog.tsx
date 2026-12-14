@@ -42,7 +42,7 @@ export function ChipRegisteredDialog({ chip, api, onCorrect, onClose }: {
   };
 
   return (
-    <div role="alertdialog" aria-modal="false" aria-labelledby="chip-registered-title" aria-describedby="chip-registered-desc" className="rounded-2xl border-2 border-amber-700 bg-amber-50 p-4">
+    <div role="alertdialog" aria-modal="false" aria-labelledby="chip-registered-title" aria-describedby="chip-registered-desc" className="aviso p-4">
       <h3 id="chip-registered-title" ref={heading} tabIndex={-1} className="font-semibold text-amber-950">
         {step === 'SENT' ? 'Recibimos tu solicitud' : 'Este microchip ya está registrado'}
       </h3>

@@ -92,7 +92,7 @@ export function TextField({ id, label, name, value, onChange, errors, type = 'te
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={describedBy === '' ? undefined : describedBy}
         onChange={(e) => onChange(name, e.target.value)}
-        className={tone === 'dark' ? 'min-h-12 w-full rounded-2xl border-none bg-white/10 px-5 py-4 text-white ring-1 ring-white/20 placeholder:text-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime' : auth === undefined ? 'min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
+        className={tone === 'dark' ? 'min-h-12 w-full rounded-2xl border-none bg-white/10 px-5 py-4 text-white ring-1 ring-white/20 placeholder:text-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime' : auth === undefined ? 'field' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
       />
       </div>
       {error === undefined ? null : (
@@ -191,7 +191,7 @@ export function PasswordField({ id, label, name, value, onChange, errors, requir
           aria-invalid={error === undefined ? undefined : true}
           aria-describedby={describedBy === '' ? undefined : describedBy}
           onChange={(e) => onChange(name, e.target.value)}
-          className={auth === undefined ? 'min-h-12 w-full min-w-0 rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
+          className={auth === undefined ? 'field min-w-0' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
         />
         </div>
         {revealable ? (
@@ -251,7 +251,7 @@ export function SelectField({ id, label, name, value, options, onChange, errors,
         aria-invalid={error === undefined ? undefined : true}
         {...(describedBy === '' ? {} : { 'aria-describedby': describedBy })}
         onChange={(e) => onChange(name, e.target.value)}
-        className="min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60"
+        className="field"
       >
         {placeholder !== undefined && value === '' ? (
           <option value="" disabled>

@@ -115,7 +115,7 @@ export interface PasswordAdminCreateViewProps {
 export function PasswordAdminCreateView(props: PasswordAdminCreateViewProps): JSX.Element {
   const { roles, username, role, busy, fieldErrors, failure, created, closedUsername } = props;
   return (
-    <section aria-labelledby="al-title" className="mt-6 grid gap-4 rounded-2xl border border-hairline bg-admin-cream p-5">
+    <section aria-labelledby="al-title" className="mt-6 grid gap-4 panel-box p-5">
       <h3 id="al-title" className="text-base font-semibold text-text-primary">
         Nuevo administrador con contraseña
       </h3>

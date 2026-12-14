@@ -213,7 +213,7 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
               {item.chipLast4 === undefined ? null : <p className="mt-1 text-xs text-text-muted">{`microchip terminado en ${item.chipLast4}`}</p>}
             </div>
             <div>
-              <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${item.decisionPhase === 'NONE' ? 'border-amber-100 bg-amber-50 text-amber-800' : 'border-blue-100 bg-blue-50 text-blue-800'}`}>{PHASE_LABEL[item.decisionPhase]}</span>
+              <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${item.decisionPhase === 'NONE' ? 'border-border-strong bg-surface-sunken text-text-primary' : 'border-blue-100 bg-blue-50 text-blue-800'}`}>{PHASE_LABEL[item.decisionPhase]}</span>
             </div>
             <div>
               <p className={item.slaOverdue ? 'font-semibold text-danger' : 'text-midnight'}>{`plazo ${readableDate(item.slaDueAt, false)}`}</p>

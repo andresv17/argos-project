@@ -47,7 +47,7 @@ export function GroupDeleteButton({ groupId, onSessionLost, onDone }: { readonly
           </button>
         </div>
       ) : (
-        <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby={`group-delete-${groupId}`} onKeyDown={(e) => e.key === 'Escape' && !busy && setConfirming(false)} className={`grid gap-2 rounded-lg border border-slate-300 bg-cream p-3 ${RING}`}>
+        <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby={`group-delete-${groupId}`} onKeyDown={(e) => e.key === 'Escape' && !busy && setConfirming(false)} className={`grid gap-2 confirm-box p-3 ${RING}`}>
           <p id={`group-delete-${groupId}`} className="break-words text-base font-semibold text-text-primary">
             {GROUP_DELETE_QUESTION}
           </p>

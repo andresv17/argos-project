@@ -20,7 +20,7 @@ import { StatusBubble } from './StatusBubble.tsx';
 
 const INPUT_CLASS = 'min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 py-3 text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
-const WARNING_BOX = 'grid gap-2 rounded-xl border border-amber-700 bg-amber-50 p-3 text-sm text-amber-900';
+const WARNING_BOX = 'grid gap-2 aviso p-3 text-sm';
 export const OPTIN_FIELDSET_ID = 'care-optin-fieldset';
 const optInBoxId = (routineId: string): string => `care-optin-${routineId}`;
 
@@ -495,7 +495,7 @@ export function CareLinksSection({ api, careApi, petId, petName, optIns, onOptIn
 
   return (
     <CareBlock titleId={`care-links-${petId}`} title={t.CARE_LINKS_TITLE} line={t.careLinksIntro(petName)} headingRef={headingRef}>
-      <div id={`care-links-count-${petId}`} role="status" aria-live="polite"><p className={`text-sm ${full ? 'rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 font-semibold text-amber-900' : 'text-slate-800'}`}>{links === null ? '' : t.careLinkCounter(active)}</p></div>
+      <div id={`care-links-count-${petId}`} role="status" aria-live="polite"><p className={`text-sm ${full ? 'aviso px-3 py-2 font-semibold' : 'text-slate-800'}`}>{links === null ? '' : t.careLinkCounter(active)}</p></div>
       <LiveRegions error={error} notice={notice} />
       <div>
         <Button id="care-link-create-btn" disabled={busy || links === null || full} {...(full ? { describedBy: `care-links-count-${petId}` } : {})} onClick={openForm}>{t.CARE_LINK_CREATE_BUTTON}</Button>

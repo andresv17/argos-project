@@ -78,7 +78,7 @@ const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hove
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
 const DANGER_OUTLINE = `${BUTTON} border-danger bg-white text-danger hover:bg-slate-50`;
-const FIELD = `mt-1 min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base ${FOCUS_RING}`;
+const FIELD = 'field mt-1 text-base';
 
 type ListState = 'loading' | 'ready' | 'error';
 type Panel = null | `q-${QuotaFeature}` | 'pw' | 'rev' | 'unl' | 'baja';
@@ -416,7 +416,7 @@ export function UserDetail({ item, canAct, canSeeActivity = false, onSessionLost
   };
 
   const confirmBox = (id: string, title: string, body: string, okLabel: string, onOk: () => Promise<void>): JSX.Element => (
-    <div role="group" aria-labelledby={`${id}-t`} className="mt-3 min-w-0 rounded-2xl border border-slate-300 bg-cream p-4">
+    <div role="group" aria-labelledby={`${id}-t`} className="mt-3 min-w-0 confirm-box p-4">
       <p id={`${id}-t`} className="break-words text-base font-semibold text-text-primary">
         {title}
       </p>
@@ -536,7 +536,7 @@ export function UserDetail({ item, canAct, canSeeActivity = false, onSessionLost
             {temporaryPassword !== null ? (
               <div ref={keyRef} tabIndex={-1} aria-labelledby="user-key-title" className="mt-3 min-w-0 rounded-2xl border-2 border-midnight bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
                 <p id="user-key-title" className="text-base font-semibold text-text-primary">Clave temporal de {item.username} (se muestra una sola vez)</p>
-                <p className="mt-2 break-all rounded-xl bg-cream p-3 font-mono text-lg font-semibold text-text-primary" data-testid="temporary-password">
+                <p className="mt-2 break-all inset-box p-3 font-mono text-lg font-semibold text-text-primary" data-testid="temporary-password">
                   {temporaryPassword}
                 </p>
                 <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
@@ -576,7 +576,7 @@ export function UserDetail({ item, canAct, canSeeActivity = false, onSessionLost
                   </div>
                 ) : null}
                 {grantId === null ? (
-                  <div className="mt-3 rounded-xl bg-cream p-3">
+                  <div className="inset-box mt-3 p-3">
                     <p className="text-base font-semibold text-text-primary">Paso 1 de 2: reverifica tu identidad</p>
                     <p className="mt-1 text-sm text-text-muted">Solo el superadministrador puede dar de baja. La verificación vale 5 minutos y una sola baja.</p>
                     <div className="mt-3 grid gap-2 sm:flex">

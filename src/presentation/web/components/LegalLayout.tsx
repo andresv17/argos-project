@@ -12,7 +12,7 @@ import { BetaBadge } from './BetaBadge.tsx';
 
 export function LegalLayout({ title, updated, children }: { readonly title: string; readonly updated: string; readonly children: ReactNode }): JSX.Element {
   return (
-    <div lang="es" className="min-h-screen bg-cream px-4 py-8 sm:px-6 sm:py-10">
+    <div lang="es" className="min-h-screen bg-clay px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-3xl rounded-[2.5rem] border border-white/40 bg-white/90 p-6 shadow-glass sm:p-10 sm:bg-white/70 sm:supports-[backdrop-filter]:backdrop-blur-md">
         <div className="mb-4">
           <BackLink to="/">Volver a Tipi</BackLink>

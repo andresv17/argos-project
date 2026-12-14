@@ -49,7 +49,7 @@ const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin
 const DANGER_OUTLINE = `${BUTTON} border-danger bg-white text-danger hover:bg-red-50`;
 const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
 const ROLE_INITIALS: Readonly<Record<PlatformRole, string>> = { SUPER_ADMIN: 'SA', OPERATOR: 'OP', SUPPORT: 'SO' };
-const FIELD = `min-h-12 w-full rounded-xl border border-slate-500 bg-slate-50 px-3 text-base text-text-primary ${FOCUS_RING}`;
+const FIELD = 'field text-base';
 
 export interface InviteForm {
   readonly email: string;
@@ -128,7 +128,7 @@ export function AdministratorsView(props: AdministratorsViewProps): JSX.Element 
         {self.isRoot ? 'Eres el administrador raíz: puedes conceder y retirar el rol de super-administrador.' : 'Puedes gestionar a operadores y a personal de soporte.'}
       </p>
       {/* Draft 12: caja de cupos con barra de uso (valores reales de la API). */}
-      <div className="mt-5 rounded-2xl bg-admin-cream p-4">
+      <div className="mt-5 inset-box p-4">
         <p data-testid="active-count" className="text-sm font-semibold text-midnight">
           Cupos en uso: {activeCount} de {activeLimit}
         </p>
@@ -139,7 +139,7 @@ export function AdministratorsView(props: AdministratorsViewProps): JSX.Element 
 
       <form
         aria-labelledby="invite-heading"
-        className="mt-6 grid gap-4 rounded-2xl border border-hairline bg-admin-cream p-5"
+        className="mt-6 grid gap-4 panel-box p-5"
         onSubmit={(event) => {
           event.preventDefault();
           props.onInvite();
@@ -235,7 +235,7 @@ export function AdministratorsView(props: AdministratorsViewProps): JSX.Element 
                   </div>
                   </div>
                   {active !== null ? (
-                    <div ref={props.confirmRef} role="group" tabIndex={-1} aria-labelledby={`adm-confirm-${row.delegateId}`} className={`mt-3 rounded-2xl border border-slate-300 bg-admin-cream p-4 ${FOCUS_RING}`}>
+                    <div ref={props.confirmRef} role="group" tabIndex={-1} aria-labelledby={`adm-confirm-${row.delegateId}`} className={`mt-3 confirm-box p-4 ${FOCUS_RING}`}>
                       <p id={`adm-confirm-${row.delegateId}`} className="text-base font-semibold text-text-primary">
                         {CONFIRM_QUESTION[active.action]}
                       </p>

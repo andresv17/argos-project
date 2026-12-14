@@ -46,7 +46,7 @@ export function PromptEditorView(props: PromptViewProps): JSX.Element {
         <label htmlFor={`${id}-input`} className={FIELD_LABEL}>
           {text.heading}
         </label>
-        <p id={`${id}-warning`} className="rounded-lg border border-slate-300 bg-cream p-2 text-sm text-text-primary">
+        <p id={`${id}-warning`} className="inset-box p-2 text-sm text-text-primary">
           {PROMPT_WARNING}
         </p>
         <textarea
@@ -59,7 +59,7 @@ export function PromptEditorView(props: PromptViewProps): JSX.Element {
           aria-invalid={fieldError !== null ? 'true' : undefined}
           aria-describedby={fieldError !== null ? `${id}-warning ${id}-error ${id}-counter` : `${id}-warning ${id}-counter`}
           onChange={(event) => props.onDraft(event.target.value)}
-          className={`min-h-36 w-full rounded-xl border border-slate-500 bg-white px-3 py-2 text-base text-text-primary ${FOCUS_RING}`}
+          className="field min-h-36 text-base"
         />
         <p id={`${id}-counter`} className="text-sm text-text-muted" aria-live="polite">
           {promptCounter(draft.length, max)}

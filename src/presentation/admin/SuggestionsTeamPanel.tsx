@@ -50,7 +50,7 @@ const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-
 const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const DANGER = `${BUTTON} border-red-800 bg-white text-red-900 hover:underline`;
-const FIELD = `min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
+const FIELD = 'field text-base';
 const LABEL = "text-sm font-semibold text-text-primary";
 
 type Message = {

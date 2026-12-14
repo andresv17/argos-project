@@ -57,7 +57,7 @@ const SPECS: Readonly<Record<StatusVariant, VariantSpec>> = {
   warning: {
     label: 'Advertencia',
     role: 'status',
-    box: 'border-amber-700 bg-amber-50 text-[#713F12]',
+    box: 'aviso',
     icon: (
       <>
         <path d="M12 3l10 18H2z" {...stroke} />

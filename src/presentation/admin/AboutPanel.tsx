@@ -12,7 +12,7 @@ const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-t
 const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
 const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
-const FIELD = `w-full rounded-xl border border-slate-400 bg-slate-50 px-3 py-2 text-base text-text-primary ${FOCUS_RING}`;
+const FIELD = 'field text-base';
 
 /** 020 (T2777, REQ-MED20-005): el mismo texto es el pie visible y el texto alternativo de la foto. */
 export const ALT_FIELD_LABEL = 'Texto debajo de la foto (también es el texto alternativo)';
@@ -269,7 +269,7 @@ export function AboutPanel({ onSessionLost }: { readonly onSessionLost: () => vo
                 aria-label="Vista previa del texto"
                 role="region"
                 data-about-preview
-                className={`grid min-h-40 min-w-0 gap-3 rounded-xl border border-slate-300 bg-admin-cream p-4 text-base leading-relaxed [overflow-wrap:anywhere] [&>*]:min-w-0 ${LINK_RING} [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6`}
+                className={`grid min-h-40 min-w-0 gap-3 inset-box p-4 text-base leading-relaxed [overflow-wrap:anywhere] [&>*]:min-w-0 ${LINK_RING} [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6`}
               >
                 <AboutMarkdownView source={body} headingOffset={1} />
               </div>

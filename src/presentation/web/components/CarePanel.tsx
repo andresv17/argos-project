@@ -90,8 +90,8 @@ export function RoutineLimits({ routines, id }: { readonly routines: readonly Ca
   const warn = quota.active >= 18 || quota.historyWarning !== null;
   return (
     <div id={id} role="status" className="grid min-w-0 gap-1">
-      <p className={`text-sm ${warn ? 'rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 font-semibold text-amber-900' : 'text-slate-800'}`}>{quota.text}</p>
-      {quota.historyWarning === null ? null : <p className="rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">{quota.historyWarning}</p>}
+      <p className={`text-sm ${warn ? 'aviso px-3 py-2 font-semibold' : 'text-slate-800'}`}>{quota.text}</p>
+      {quota.historyWarning === null ? null : <p className="aviso px-3 py-2 text-sm font-semibold">{quota.historyWarning}</p>}
       {quota.historyNote === null ? null : <p className="text-sm text-slate-700">{quota.historyNote}</p>}
     </div>
   );

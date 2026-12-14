@@ -133,7 +133,7 @@ export function canImportBackup({ file, busy, preview, mediaConfirmed, lifeConfi
 export function LifeRevivalConfirm({ count, checked, onChange }: { readonly count: number; readonly checked: boolean; readonly onChange: (checked: boolean) => void }): JSX.Element | null {
   if (count <= 0) return null;
   return (
-    <label className="flex min-h-12 items-start gap-3 rounded-2xl border border-amber-700 bg-amber-50 p-4 text-sm font-semibold text-amber-950">
+    <label className="flex min-h-12 items-start gap-3 aviso p-4 text-sm font-semibold">
       <input type="checkbox" checked={checked} onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.checked)} className="mt-1 h-5 w-5" />
       {`Confirmo que ${plural(count, 'mascota fallecida', 'mascotas fallecidas')} ${count === 1 ? 'volverá' : 'volverán'} a Vivo. Al volver a Vivo se reactivarán las alertas.`}
     </label>

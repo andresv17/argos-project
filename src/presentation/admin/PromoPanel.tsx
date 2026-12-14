@@ -51,7 +51,7 @@ const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-
 const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const CARD = 'min-w-0 max-w-full rounded-2xl border border-slate-200 bg-slate-50 p-5 [overflow-wrap:anywhere] sm:p-6';
-const FIELD = `min-h-12 w-full rounded-lg border border-slate-500 bg-white px-3 text-base text-text-primary sm:max-w-xs ${FOCUS_RING}`;
+const FIELD = 'field text-base sm:max-w-xs';
 
 type LoadState = 'loading' | 'ready' | 'error' | 'forbidden';
 

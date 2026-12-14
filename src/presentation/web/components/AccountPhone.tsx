@@ -30,7 +30,7 @@ export interface AccountPhoneViewProps {
   readonly unavailable?: boolean;
 }
 
-const CONTROL = 'min-h-12 rounded-2xl border border-slate-400 bg-white px-3 text-base';
+const CONTROL = 'field w-auto text-base';
 
 export function AccountPhoneSectionView({ value, country, busy, error, fieldError = null, saved, onValue, onCountry, onSave, unavailable = false }: AccountPhoneViewProps): JSX.Element {
   const other = country === OTHER_COUNTRY_ID;
