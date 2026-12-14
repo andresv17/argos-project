@@ -43,10 +43,9 @@ interface FieldProps {
 
 const AUTH_LABEL = 'ml-1 text-[11px] font-semibold tracking-wider text-midnight/60';
 const AUTH_INPUT = {
-  login: 'w-full min-h-12 rounded-2xl border border-midnight/5 bg-clay/30 py-4 pl-12 pr-5 font-medium text-text-primary shadow-sm transition placeholder:text-slate-500 focus:border-forest/30 focus:bg-white focus:ring-4 focus:ring-forest/5',
-  register: 'w-full min-h-12 rounded-xl border border-midnight/5 bg-clay/30 px-5 py-3 text-sm font-medium text-text-primary shadow-sm transition placeholder:text-slate-500 focus:border-forest/30 focus:bg-white',
+  login: 'field rounded-2xl py-4 pl-12 pr-5 font-medium',
+  register: 'field px-5 py-3 text-sm font-medium',
 } as const;
-const AUTH_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60';
 const AUTH_ICON = 'pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-midnight/20 transition-colors group-focus-within:text-forest';
 
 export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder, auth, icon, tone, labelAddon, hint, errorIcon = false, nativeDate }: FieldProps): JSX.Element {
@@ -92,7 +91,7 @@ export function TextField({ id, label, name, value, onChange, errors, type = 'te
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={describedBy === '' ? undefined : describedBy}
         onChange={(e) => onChange(name, e.target.value)}
-        className={tone === 'dark' ? 'min-h-12 w-full rounded-2xl border-none bg-white/10 px-5 py-4 text-white ring-1 ring-white/20 placeholder:text-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime' : auth === undefined ? 'field' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
+        className={tone === 'dark' ? 'min-h-12 w-full rounded-2xl border-none bg-white/10 px-5 py-4 text-white ring-1 ring-white/20 placeholder:text-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime' : auth === undefined ? 'field' : AUTH_INPUT[auth]}
       />
       </div>
       {error === undefined ? null : (
@@ -191,7 +190,7 @@ export function PasswordField({ id, label, name, value, onChange, errors, requir
           aria-invalid={error === undefined ? undefined : true}
           aria-describedby={describedBy === '' ? undefined : describedBy}
           onChange={(e) => onChange(name, e.target.value)}
-          className={auth === undefined ? 'field min-w-0' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
+          className={auth === undefined ? 'field min-w-0' : AUTH_INPUT[auth]}
         />
         </div>
         {revealable ? (

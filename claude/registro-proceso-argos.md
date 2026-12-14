@@ -5624,3 +5624,5 @@
 - 2026-12-14 sati: T4061 prototipo Bloque H en claude/prototipos-024-bloque-h/ (pendiente aprobacion Neo a..n)
 2026-12-14 [keymaker] 024 Bloque L carne digital T4122/T4123 en REVIEW (CR80 2022x1276, frente+reverso, paleta Tipi). Gates etapa 1 PASS.
 2026-12-14 [keymaker] 024 Bloque H color: T4062..T4065 en REVIEW (tokens/plugin unico, 36 del inventario migrados, avisos a clase aviso, prueba estatica T4065). Gates etapa 1 PASS.
+2026-12-14 [oracle] 024 Bloques L y H (1738604, 6f0cdb6): PASS CON CONDICIONES ambos. Gates etapa 1 PASS (tsc 0; 204 tests/16 archivos; oracles 0 debiles; traceability CUMPLE). Desv. 11 y 12 aceptadas. Acta: claude/veredicto-oracle-bloqueLH-024-2026-12-14.md
+2026-12-14 [keymaker] 024 Bloque H: MEDIA-H1 corregida (auth inputs a `field`, tintes residuales a inset/confirm-box, t4065 ampliada) y BAJA-H2 (log). Gates etapa 1 pendientes de cierre en commit.

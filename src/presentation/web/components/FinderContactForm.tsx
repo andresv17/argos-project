@@ -126,7 +126,7 @@ export function FinderContactForm({ token, petName, onUnavailable, sender }: { r
           </p>
           <FieldError id="finder-note-error" message={errors.note} />
         </div>
-        <aside id="finder-notice" aria-labelledby="finder-notice-title" className="grid gap-2 rounded-2xl border border-slate-200 bg-accent-soft p-4">
+        <aside id="finder-notice" aria-labelledby="finder-notice-title" className="grid gap-2 inset-box p-4">
           <h3 id="finder-notice-title" className="font-display text-base text-forest">
             {FINDER_NOTICE.title}
           </h3>

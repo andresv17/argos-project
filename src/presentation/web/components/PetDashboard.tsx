@@ -49,7 +49,7 @@ export function DeletePetDialog({ petName, onConfirm, onCancel }: {
       </p>
       <label className="mt-2 flex flex-col gap-1 text-sm font-semibold text-slate-900">
         Nombre de la mascota
-        <input value={typed} onChange={(e) => setTyped(e.target.value)} className="min-h-12 rounded-xl border border-border-strong bg-white px-3 py-3" />
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} className="field" />
       </label>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="danger" disabled={!isDeleteConfirmed(typed, petName)} onClick={onConfirm}>

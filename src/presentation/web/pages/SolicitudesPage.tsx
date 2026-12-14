@@ -143,7 +143,7 @@ function Group<T>({ id, state, actionError, onRetry, children }: {
         </>
       ) : null}
       {state.kind === 'ready' && state.items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-black/10 bg-clay/50 px-6 py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 inset-box border-dashed px-6 py-8 text-center">
           <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-emerald-700">
             <Icon name="check-circle" className="h-6 w-6" />
           </span>

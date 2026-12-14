@@ -324,4 +324,13 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 ## 2026-12-14 Bloque H color (#191) T4062..T4065 (REQ-UXS24-001..003)
 - Prototipo/tokens aprobados por Neo. tailwind.config.ts: tokens surface-sunken, border-panel, border-disabled, aviso.{bg,border,text}; plugin con UNA fuente de clases panel-box, inset-box, confirm-box, field, aviso; retirado pastel.cream. `cream` se CONSERVA solo como color de texto (text-cream sobre botones primarios: t1407 exige no usar text-white en bg-primary); ninguna superficie lo usa.
 - Migrados los 36 del inventario: cuadros a inset-box/confirm-box/panel-box, avisos ambar a `aviso` (StatusBubble web+admin incluidos), chips EXPIRED/NONE neutros, LegalLayout bg-clay (fixtures legal-013: solo el atributo class del div exterior), campos (Field.tsx + FIELD admin/web) a `field`. Fondos de pagina sin cambio. Calendario T4066/T4067 no tocado.
-- Tests: t4065-superficies-sin-crema-024.spec.ts (nuevo, 5) y ajustes de t1131, t1528, t3012, t1411, t2361/t2794 (min-h-12 explicito). Gates: tsc 0; vitest --changed 219 archivos/2642 tests 0 fallos; oracles CUMPLE; traceability 024 CUMPLE; vite build ok.
+- Tests: t4065-superficies-sin-crema-024.spec.ts (nuevo, 5) y ajustes de t1131, t1528, t3012, t1411, (t2361 y t2794 NO se tocaron; la mencion previa era erronea, corregida en BAJA-H2). Gates: tsc 0; vitest --changed 219 archivos/2642 tests 0 fallos; oracles CUMPLE; traceability 024 CUMPLE; vite build ok.
+
+## 2026-12-14 — 024 Bloque H, correccion MEDIA-H1 / BAJA-H2 (acta veredicto-oracle-bloqueLH)
+- Field.tsx: AUTH_INPUT login/registro ahora usa la clase `field` (48 px, foco terracota 3 px); retirados bg-clay/30, focus:ring-4 y AUTH_FOCUS.
+- Cuadros a inset-box/confirm-box: HouseholdPhoto, NotificationCenter, NotificationBell, SolicitudCards x2, SolicitudesPage, AiConsentBanner, FinderContactsPanel, FinderContactForm, SceneBlock (estado vacio). DateField: bg-clay/50 -> bg-surface-solid.
+- Controles a `field`: PetDashboard, ChipRegisteredDialog (textarea), CareLinksPanel, ShareLinks:295.
+- Sin migrar (estados/marcadores, listados en t4065): hover:bg-*, opciones activas de combobox/listas, conmutador activo, insignias rounded-full, marcos/placeholder de imagen.
+- t4065 ampliada (+2 tests, 7): detecta bg-clay/xx, bg-meadow, bg-accent-soft y campos con fondo propio, con lista blanca explicita; fondos de pagina (min-h-screen) intactos.
+- BAJA-H2: corregida la frase sobre t2361/t2794 en la entrada anterior (no se tocaron).
+- PetCards:95 NO migrado: t3055 (REQ-PRF21-001) exige borde forest 2 px y fondo accent-soft en el estado vacio destacado; queda como excepcion explicita en t4065. Fallos previos ajenos (presentation-architecture x2, t3014 x2 por AccountPage/AccountEmailVerification/registration-status-api) no tocados.

@@ -51,7 +51,7 @@ const TONE: Readonly<Record<AdminNotification['kind'], string>> = { REGISTRATION
 function ItemRow({ item, unread, nowMs, onOpen }: { readonly item: AdminNotification; readonly unread: boolean; readonly nowMs: number | undefined; readonly onOpen: (item: AdminNotification) => void }): JSX.Element {
   return (
     <li className="mt-2 first:mt-0">
-      <button type="button" onClick={() => onOpen(item)} className={`flex min-h-12 w-full items-center gap-3 rounded-2xl border border-black/[0.03] bg-clay/50 p-3 text-left text-sm text-text-primary hover:bg-accent-soft hover:underline ${FOCUS_RING}`}>
+      <button type="button" onClick={() => onOpen(item)} className={`flex min-h-12 w-full items-center gap-3 inset-box p-3 text-left text-sm text-text-primary hover:bg-accent-soft hover:underline ${FOCUS_RING}`}>
         <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${TONE[item.kind]}`}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
             {item.kind === 'REGISTRATION' ? <path d="M4 6h16v12H4zM4 7l8 6 8-6" /> : <path d="M12 3l10 18H2zM12 10v5M12 17.5v.5" />}

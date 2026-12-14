@@ -292,7 +292,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
           <label htmlFor="share-created-url" className="sr-only">
             Enlace para tu veterinario
           </label>
-          <input id="share-created-url" type="text" readOnly autoComplete="off" value={created.url} onFocus={(e) => e.currentTarget.select()} className="min-h-12 w-full min-w-0 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota" />
+          <input id="share-created-url" type="text" readOnly autoComplete="off" value={created.url} onFocus={(e) => e.currentTarget.select()} className="field min-w-0 text-sm" />
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={props.onCopy}>Copiar enlace</Button>
             <p role="status" className="text-sm text-slate-900">

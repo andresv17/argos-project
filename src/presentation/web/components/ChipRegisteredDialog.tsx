@@ -72,7 +72,7 @@ export function ChipRegisteredDialog({ chip, api, onCorrect, onClose }: {
           </p>
           <label className="flex flex-col gap-1 text-sm font-semibold text-slate-900">
             Mensaje para los propietarios (opcional, hasta 280 caracteres)
-            <textarea value={message} maxLength={280} onChange={(e) => setMessage(e.target.value)} className="min-h-20 rounded-xl border border-border-strong bg-white px-3 py-2" />
+            <textarea value={message} maxLength={280} onChange={(e) => setMessage(e.target.value)} className="field min-h-20" />
           </label>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={() => void run(() => api.claim(chip, message))}>

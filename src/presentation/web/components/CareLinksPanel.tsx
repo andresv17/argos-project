@@ -177,7 +177,7 @@ export function CreatedLink(p: CreatedLinkProps): JSX.Element {
       <p className="text-sm text-slate-800">{t.CARE_LINK_ONCE_NOTICE}</p>
       <div className="flex flex-col gap-1">
         <label htmlFor="care-link-url" className="text-sm font-medium text-slate-800">{t.CARE_LINK_URL_LABEL}</label>
-        <textarea id="care-link-url" readOnly rows={3} value={p.url} onFocus={(e) => e.currentTarget.select()} className="w-full break-all rounded-xl border border-border-strong bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota" />
+        <textarea id="care-link-url" readOnly rows={3} value={p.url} onFocus={(e) => e.currentTarget.select()} className="field break-all font-mono text-sm" />
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button id="care-link-copy" onClick={p.onCopy}>{t.CARE_LINK_COPY}</Button>

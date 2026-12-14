@@ -265,7 +265,7 @@ export function HouseholdPhoto({ householdId, idPrefix, canUpload, reload, headi
 /** Nota bajo el editor del avatar: la foto de referencia de la mascota en la escena es su avatar (D6-07 = A); sin avatar se dibuja por especie, raza y sexo (REQ-ESC6-009). */
 export function PetReferenceNote({ hasAvatar }: { readonly hasAvatar: boolean }): JSX.Element {
   return (
-    <p className="rounded-xl border border-slate-300 bg-meadow px-3 py-2 text-sm text-slate-900">
+    <p className="inset-box px-3 py-2 text-sm text-text-primary">
       {hasAvatar
         ? 'Este avatar es la foto de referencia de tu mascota en la escena, solo si consientes el envío de fotos. Cámbialo o quítalo aquí arriba.'
         : 'Esta mascota no tiene avatar: en la escena se dibuja por especie, raza y sexo. Si añades un avatar, será su foto de referencia.'}

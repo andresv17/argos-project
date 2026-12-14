@@ -109,7 +109,7 @@ function ItemRow({ item, nowMs, onActivate }: { readonly item: NotificationItem;
         id={`${ITEM_ID_PREFIX}${item.id}`}
         href={resolution.kind === 'ROUTE' ? resolution.path : '/'}
         onClick={onClick}
-        className={`flex min-h-12 w-full items-center gap-3 rounded-2xl border border-black/[0.03] bg-clay/50 p-3 text-sm text-text-primary hover:bg-accent-soft hover:underline ${FOCUS_RING}`}
+        className={`flex min-h-12 w-full items-center gap-3 inset-box p-3 text-sm text-text-primary hover:bg-accent-soft hover:underline ${FOCUS_RING}`}
       >
         <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${itemTone(item.target).tone}`}>
           <Icon name={itemTone(item.target).icon} className="h-5 w-5" />

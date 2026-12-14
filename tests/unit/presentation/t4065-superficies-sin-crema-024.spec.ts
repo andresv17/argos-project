@@ -22,6 +22,20 @@ const lines = SOURCES.flatMap((file) => readFileSync(file, 'utf8').split('\n').m
 /** Lista blanca: fondos de página (`min-h-screen` o contenedor de carga de la página). */
 const isPageBackground = (text: string): boolean => /min-h-screen/.test(text);
 
+/**
+ * Excepciones explícitas (estados y marcadores, no cuadros ni campos): `bg-meadow`/`bg-accent-soft` solo es válido como (a) hover/foco (prefijo `hover:`/`focus:`),
+ * (b) opción activa o conmutador activo, (c) insignia `rounded-full`, (d) marco o placeholder de imagen.
+ */
+const STATE_OR_MARKER: readonly RegExp[] = [
+  /index === (?:state\.activeIndex|active)/,
+  /on \? 'flex-row-reverse/,
+  /rounded-full.*bg-(?:meadow|accent-soft)/,
+  /<img /,
+  /aspect-square w-full bg-meadow/,
+  /border-2 border-forest bg-accent-soft/, // estado vacío destacado exigido por REQ-PRF21-001 (t3055)
+];
+const TINTED = /(?<![:\w-])bg-(?:clay\/\d+|meadow|accent-soft)\b/;
+
 const luminance = (hex: string): number => {
   const channel = (i: number): number => {
     const v = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
@@ -40,6 +54,14 @@ describe('T4065 superficies sin crema (REQ-UXS24-001, REQ-UXS24-002)', () => {
   it('[REQ-UXS24-002, SC-024-008] ningún cuadro interior usa bg-cream, bg-pastel-cream ni bg-admin-cream fuera de los fondos de página', () => {
     const bad = lines.filter(({ text }) => /\bbg-(cream|pastel-cream|admin-cream)\b/.test(text) && !isPageBackground(text));
     expect(bad.map((l) => l.at)).toEqual([]);
+  });
+  it('[REQ-UXS24-002] ningún cuadro interior ni campo usa bg-clay/xx, bg-meadow ni bg-accent-soft (salvo hover/foco y estados o marcadores listados)', () => {
+    const bad = lines.filter(({ text }) => TINTED.test(text) && !isPageBackground(text) && !STATE_OR_MARKER.some((re) => re.test(text)));
+    expect(bad.map((l) => `${l.at} ${l.text.trim().slice(0, 90)}`)).toEqual([]);
+  });
+  it('[REQ-UXS24-003] ningún campo de texto (input/textarea/select) declara fondo propio: usa la clase `field`', () => {
+    const bad = lines.filter(({ text }) => /<(?:input|textarea|select)\b/.test(text) && /\bclassName=/.test(text) && /\bbg-(?:white|clay\/\d+|cream)\b/.test(text) && !/\bfield\b/.test(text) && !/type="(?:checkbox|radio|file)"/.test(text) && !/bg-white\/10/.test(text));
+    expect(bad.map((l) => `${l.at} ${l.text.trim().slice(0, 90)}`)).toEqual([]);
   });
   it('[REQ-UXS24-001] bg-amber-50 no existe en componentes: los avisos ámbar usan la clase única `aviso`', () => {
     expect(lines.filter(({ text }) => /\bbg-amber-50\b/.test(text)).map((l) => l.at)).toEqual([]);

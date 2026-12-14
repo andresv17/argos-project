@@ -169,7 +169,7 @@ export function FinderContactsPanel({ petId, petName, api, scrollSignal = null }
       ) : null}
       {load.kind === 'READY' && items.length > 0 ? (
         <>
-          <div aria-live="polite" className="rounded-2xl border border-slate-200 bg-accent-soft p-3">
+          <div aria-live="polite" className="inset-box p-3">
             {unread > 0 ? <h4 className="font-display text-base text-forest">{T.newCount(unread)}</h4> : null}
             <p className="text-sm text-slate-800">{T.intro(petName)}</p>
           </div>
