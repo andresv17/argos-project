@@ -80,6 +80,8 @@ Neo respondió todas las decisiones pendientes; son **definitivas** y este paque
 - **Bypass `ABUSE` por Google** (EDGE-024-024): no aplica (D24-04 = A).
 - **Aviso al desvincular Google** (EDGE-024-032) [DECISION-NEO-2026-12-14-D]: aviso único best-effort post-commit al correo local, sin reintento ni outbox; el destinatario es siempre el correo local verificado (precondición EDGE-024-030), por lo que no hay fallo de resolución.
 - **Copy de Compartir (#176)**: frase sobre la IA de veterinario aprobada.
+- **Término del grupo/hogar en la UI = «Manada / Manadas»** ([ORDEN-NEO-2026-12-14], Nivel 2; orden directa, **no** enmienda técnica de `/architect`): «Tipi» queda **solo como marca de la plataforma** (`BRAND_NAME`, logo, «cuenta de Tipi», «Tipi no envía recordatorios…»). **Revierte** el cambio de `38ee5ea`/`f5c6d50` que había puesto «Gestionar Tipis» en el Anexo 2, que vuelve a **«Gestionar Manadas»**. Coherente con REQ-MAN22-002/003 y D22-04 de la spec 022 (sin modificarla). Todo texto nuevo de 024 que nombre al hogar usa «Manada».
+- **Registro sin ayuda bajo el checkbox de novedades** ([ORDEN-NEO-2026-12-14], Nivel 2): ver REQ-UXC24-011 y EDGE-024-039.
 - **Carné (#183, Bloque L)**: desbloqueado; ADN de Superdesign y paleta Tipi vigente; `/sati` prototipa en HTML para la validación visual posterior de Neo.
 - **Issues 024-01..04**: creados (`#192..#195`).
 - **[ENMIENDA-TRINITY-HKDF-024] (2026-12-14, `/architect`, a raíz de MEDIA-1 del acta `claude/acta-trinity-hkdf-024-2026-12-14.md`)**: el enum cerrado de propósitos de REQ-SEC24-001 pasa de 8 a **9** al añadir `registration-ticket` (ticket de registro `argos|v1|registration-ticket`, T3952, hoy firmado con `auditHmacSecret` interino). Cambios: REQ-SEC24-001, fila D24-14, ADR-024-11 de `plan.md` y `research.md` §R-SEC24. INV-024-006 no cambia de texto: «propósitos de enum cerrado» ya incluye el noveno. Regla añadida: `registration-ticket` **no reutiliza** `audit`; al migrar se verifica con la derivada y luego con la clave legada (la derivada de `audit`) durante 14 días y se retira. Los 8 secretos derivables y los 15 secretos de Terraform no cambian. Es una enmienda de especificación, no una decisión de Nivel 2 nueva (D24-14 = A sigue ratificada por Neo).
@@ -148,6 +150,7 @@ Neo respondió todas las decisiones pendientes; son **definitivas** y este paque
 - **REQ-UXC24-008** (D24-05): texto de Propietarios con las acciones críticas que `/keymaker` verifica en T4033 contra `co-ownership.ts` y la spec 012 (Anexo 3).
 - **REQ-UXC24-009**: texto de Registro (Anexo 4).
 - **REQ-UXC24-010**: texto de QR que reemplaza al actual, con la lista numerada 1..3 (Anexo 5). Pruebas unitarias de copy actualizadas.
+- **REQ-UXC24-011** ([ORDEN-NEO-2026-12-14]): el registro **no muestra texto de ayuda** bajo el checkbox «Quiero recibir las novedades de Tipi» (se elimina `NEWSLETTER_CHECKBOX_HINT`, `AuthPages.tsx:319`, y su paso `hint=` en `AuthPages.tsx:482`). La etiqueta del checkbox no cambia y el checkbox sigue sin marcar por defecto (consentimiento explícito). Sin `hint`, el campo no emite `aria-describedby` hacia un párrafo inexistente (EDGE-024-039). Las pruebas que fijan el texto de ayuda se actualizan.
 
 ### Bloque H — Fondos crema (Superdesign) y calendario [GH:#191] (alias `[SIN-GH:024-05]`), [GH:#195] (024-04)
 - **REQ-UXS24-001**: auditoría completa de `src/presentation/web/` y `src/presentation/admin/` de cuadros, paneles, modales y cajas de confirmación con `bg-cream`, `bg-pastel-cream`, `bg-admin-cream` o `bg-amber-50` usados como tarjeta interior; inventario inicial del Issue: `UsersPanel.tsx` (380, 490, 530), `RegistrationsPanel.tsx` (235), `PromptParameterEditor.tsx` (49), `GroupDeleteButton.tsx` (50), `SuggestionsPanel.tsx` (180), `SceneLimitsPanel.tsx` (79), `SoloArbitrationPanel.tsx` (175), `LegalLayout.tsx` (15), `ShareLinks.tsx` (117, `bg-pastel-cream`). El fondo de página crema `clay` de `styles.css` es la identidad de la página y **no** entra en el barrido (se confirma con `/sati`).
@@ -252,6 +255,7 @@ Neo respondió todas las decisiones pendientes; son **definitivas** y este paque
 - **EDGE-024-036** ([DECISION-NEO-2026-12-14]): conteo de usuarios activos con dos instancias o con falla: solo una escritura condicional gana el cambio de día y por tanto solo ella incrementa el contador; si el incremento falla, el conteo de esa persona ese día se pierde (best-effort, EDGE-024-017) y el día sin ningún conteo se muestra como «sin dato», no como `0`. Prueba: T4138.
 - **EDGE-024-037** ([DECISION-NEO-2026-12-14], D24-14): producción sin `argos-master-key` o con una maestra inválida (no son 32 bytes decodificados): la aplicación aborta el arranque y **no cae** a los secretos legados; en desarrollo se usa la maestra constante. Prueba: T4173, T4176.
 - **EDGE-024-038** ([ENMIENDA-BLOQUE-C-024], D24-09 = B sin tabla): la purga de sesiones borra la sesión del usuario aprobado antes de que venza la cookie del ticket (hasta 14 días): el ticket puede volver a validar y mostrar «aprobada» una vez más. **Riesgo aceptado**: solo revela el estado de la propia solicitud al portador de la cookie; se borra en el siguiente 404 o inicio de sesión.
+- **EDGE-024-039** ([ORDEN-NEO-2026-12-14], REQ-UXC24-011): checkbox de novedades del registro sin ayuda. Con `hint` ausente, `CheckboxField` no debe renderizar el párrafo de ayuda ni dejar `aria-describedby` apuntando a un id inexistente (referencia rota que lectores de pantalla ignoran pero que `/sati` y los axe rechazan); si hay otros ids en `aria-describedby` (p. ej. error), se conservan solo esos. Prueba: con `errors={{}}` y sin `hint`, el input no tiene atributo `aria-describedby`.
 
 ## Criterios de éxito
 - **SC-024-001**: reproducida y corregida la causa del botón «Eliminar mi cuenta»; con los tres requisitos cumplidos el flujo completa; falta uno, queda deshabilitado y se explica cuál.
@@ -285,7 +289,7 @@ Neo respondió todas las decisiones pendientes; son **definitivas** y este paque
 >
 > Desde la sección Mascotas puedes compartir la información de cada mascota de forma individual.
 >
-> Desde la sección Gestionar Tipis puedes compartir la información de varias mascotas agrupadas.
+> Desde la sección Gestionar Manadas puedes compartir la información de varias mascotas agrupadas.
 >
 > Quien abra el enlace también puede usar la IA de veterinario para hacer preguntas sobre la información que compartiste.
 
