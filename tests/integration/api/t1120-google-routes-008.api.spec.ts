@@ -89,7 +89,8 @@ describe('T1120 GET /api/auth/google/callback (SC-008-001..006, EDGE-008-006, AD
     expect(r.text).toMatch(/content="0;\s*url=\/"/);
     expect(r.text).not.toMatch(/<script/i);
     expect(String(r.headers['content-security-policy'])).not.toMatch(/unsafe-inline|unsafe-eval/);
-    expect(String(r.headers['content-security-policy'])).toContain("default-src 'self'");
+    // 024 (INV-024-008): la pantalla «Continuando en Tipi» lleva su CSP exacta (la hoja de marca es del mismo origen).
+    expect(String(r.headers['content-security-policy'])).toContain("default-src 'none'");
     const session = cookieNamed(r, 'argos_session')!;
     expect(session).toContain('HttpOnly');
     expect(session).toContain('SameSite=Strict');
