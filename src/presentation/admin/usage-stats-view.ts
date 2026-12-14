@@ -1,6 +1,6 @@
 /**
  * Textos y reglas puras de «Estadísticas» en /admin (024, Bloque M, T4136 parte web; prototipo APROBADO `claude/prototipos-024-bloque-m/`, puntos a..i con los valores por defecto).
- * Defecto a: entrada propia «Estadísticas» en la barra (oculta a SUPPORT; si llega por URL se muestra el aviso 403). b: rango inicial = últimos 30 días. c: «por mes» se agrupa en el cliente (suma; el mensual usa el máximo).
+ * Defecto a: entrada propia «Estadísticas» en la barra (oculta a SUPPORT; si llega por URL se redirige a una sección visible; el aviso 403 solo si el servidor lo devolviera). b: rango inicial = últimos 30 días. c: «por mes» se agrupa en el cliente (suma; el mensual usa el máximo).
  * d: «usuarios activos (día)» = suma diaria y «(mes)» = máximo del rango, con el texto que lo aclara. e: «Vínculos por QR» se muestra. f: detalle en tabla con barra decorativa. g: detalle limitado a las últimas 31 filas.
  * h: el 403 de SUPPORT usa el mensaje del prototipo. i: sin exportación ni comparación (backlog). El día civil es el de Bogotá; el reloj llega inyectado. Sin datos personales ni dinero.
  *

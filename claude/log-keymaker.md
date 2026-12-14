@@ -447,3 +447,9 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - Limitacion: con maestra anterior (rotacion) Y legado presente solo cabe un slot `previous`; gana el legado (la derivada de la maestra anterior se usa solo si no hay legado).
 - NO tocados: T4175, Terraform, T4172. Produccion exige ARGOS_MASTER_KEY (T4175/orden de Neo antes del despliegue).
 - Gates: tsc 0; vitest 35 archivos/346 (+32 skipped PG); oracles 0 debiles; traceability 024 FALLA ajena (REQ-UXC24-011/EDGE-024-039 sin tarea).
+
+## 2026-12-14 — Correcciones del veredicto MNO (ALTA-1, BAJA-1, BAJA-4)
+- ALTA-1: t1846 sube a 81 operaciones (GET /api/admin/stats/usage, OPERATIONS: SUPER_ADMIN y OPERATOR; SUPPORT 403, cubierto por la matriz por registro) + aserción explícita y prefijo /api/admin/stats.
+- BAJA-1: comentarios de admin-sections.ts y usage-stats-view.ts corregidos (SUPPORT por URL se redirige; el aviso 403 solo si el servidor lo devolviera). Sin cambio de código.
+- BAJA-4: email-lists loadDerived rechaza versión legada == etiquetada vigente (baja y supresión); prueba nueva en t4174; t4173 'errores sin valor' ahora niega el valor crudo y citado.
+- Gates etapa 1: tsc 0; vitest 6 archivos/81 verdes; oracles CUMPLE; traceability 024 CUMPLE. No tocados: MEDIA-1, BAJA-5.

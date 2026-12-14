@@ -94,7 +94,10 @@ describe('T4173 maestra: formato y falla cerrada [C2, C7]', () => {
         return '';
       })();
       expect(error).toContain('ARGOS_MASTER_KEY');
-      expect(error).not.toContain(raw === 'corto' ? 'corto ' : DEVELOPMENT_MASTER_KEY);
+      // El mensaje nombra la variable pero nunca el valor recibido (ni el valor entero ni como texto citado).
+      expect(error).not.toContain(raw);
+      expect(error).not.toContain(`"${raw}"`);
+      expect(error).not.toContain(`'${raw}'`);
     }
   });
   it('con maestra valida: version, previa opcional con su version distinta', () => {

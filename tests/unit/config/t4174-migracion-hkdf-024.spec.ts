@@ -61,6 +61,13 @@ describe('T4174 baja y supresión: vigente derivada, legado en _PREV [MEDIA-2, E
     const dev = loadEmailListsConfig({ emailConnected: false, auditSecret: AUDIT, inviteSecret: 'x'.repeat(40), master: MASTER }, { NODE_ENV: 'development' });
     expect(dev.previousUnsubscribeKey?.secret).toContain('development-only-unsubscribe');
   });
+  it('una version legada igual a la etiquetada vigente (1001) se rechaza para baja y supresion (BAJA-4)', () => {
+    const base = { ...PROD, ARGOS_UNSUBSCRIBE_HMAC_SECRET: LEGACY_UNSUB, ARGOS_SUPPRESSION_HMAC_SECRET: LEGACY_SUPP };
+    const opts = { emailConnected: true, auditSecret: AUDIT, inviteSecret: 'x'.repeat(40), master: MASTER } as const;
+    expect(() => loadEmailListsConfig(opts, { ...base, ARGOS_UNSUBSCRIBE_HMAC_VERSION: '1001' })).toThrow(/ARGOS_UNSUBSCRIBE_HMAC_VERSION inválida: distinta de la versión derivada vigente/);
+    expect(() => loadEmailListsConfig(opts, { ...base, ARGOS_SUPPRESSION_HMAC_VERSION: '1001' })).toThrow(/ARGOS_SUPPRESSION_HMAC_VERSION inválida: distinta de la versión derivada vigente/);
+    expect(loadEmailListsConfig(opts, { ...base, ARGOS_UNSUBSCRIBE_HMAC_VERSION: '1002' }).previousUnsubscribeKey?.version).toBe(1002);
+  });
   it('sin maestra rigen las reglas anteriores (secretos de entorno obligatorios y distintos)', () => {
     expect(() => loadEmailListsConfig({ emailConnected: true, auditSecret: AUDIT, inviteSecret: 'x'.repeat(40) }, PROD)).toThrow(/ausente/);
   });

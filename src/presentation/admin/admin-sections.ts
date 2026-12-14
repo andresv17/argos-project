@@ -26,7 +26,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { id: 'usuarios', label: 'Gestión de usuarios', visible: canSeeParameters },
   { id: 'parametros', label: 'Parámetros', visible: canSeeParameters },
   { id: 'promocion', label: 'Visitas y QR', visible: ALWAYS },
-  // 024 (Bloque M, #181, punto h del prototipo): totales de uso solo para SUPER_ADMIN y OPERATOR (el servidor devuelve 403 a SUPPORT); por URL, SUPPORT ve el aviso 403.
+  // 024 (Bloque M, #181, punto h del prototipo): totales de uso solo para SUPER_ADMIN y OPERATOR (el servidor devuelve 403 a SUPPORT); por URL, SUPPORT es redirigido a una sección visible (el aviso 403 solo aparece si el servidor lo devolviera).
   { id: 'estadisticas', label: 'Estadísticas', visible: canSeeParameters },
   { id: 'perfiles', label: 'Perfiles y roles', visible: canSeeAdministrators },
   // suggestions 0.2.0 (D1): la gestión de sugerencias es solo PLATFORM_ADMIN (= SUPER_ADMIN); sin rol conocido se oculta (falla cerrada); el servidor responde 403 ERR-SUG-ADMIN-FORBIDDEN al resto.

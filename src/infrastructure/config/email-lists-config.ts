@@ -103,11 +103,18 @@ function loadDerived(master: MasterKeyConfig, strict: boolean, auditSecret: stri
   };
   const webhook = env[EMAIL_WEBHOOK_SECRET_ENV];
   if (webhook !== undefined && webhook !== '' && (webhook.length > 512 || !/^[\x21-\x7e]+$/.test(webhook))) throw new Error(`${EMAIL_WEBHOOK_SECRET_ENV} inválida.`);
+  const unsubscribeKey = keyOf('unsubscribe');
+  const suppressionKey = keyOf('suppression');
+  const previousUnsubscribeKey = previousOf('unsubscribe', legacyUnsubscribe);
+  const previousSuppressionKey = previousOf('suppression', legacySuppression);
+  // Una version legada igual a la etiquetada vigente haria ambiguo el anillo (la misma version con dos claves).
+  if (previousUnsubscribeKey !== null && previousUnsubscribeKey.version === unsubscribeKey.version) throw new Error(`${UNSUBSCRIBE_HMAC_VERSION_ENV} inválida: distinta de la versión derivada vigente.`);
+  if (previousSuppressionKey !== null && previousSuppressionKey.version === suppressionKey.version) throw new Error(`${SUPPRESSION_HMAC_VERSION_ENV} inválida: distinta de la versión derivada vigente.`);
   return {
-    unsubscribeKey: keyOf('unsubscribe'),
-    suppressionKey: keyOf('suppression'),
-    previousUnsubscribeKey: previousOf('unsubscribe', legacyUnsubscribe),
-    previousSuppressionKey: previousOf('suppression', legacySuppression),
+    unsubscribeKey,
+    suppressionKey,
+    previousUnsubscribeKey,
+    previousSuppressionKey,
     webhookSecret: webhook === undefined || webhook === '' ? null : webhook,
   };
 }
