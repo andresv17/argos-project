@@ -91,7 +91,7 @@ describe('T3674 pet-card-view: QR de emergencia (REQ-CAR23-003, QR-1)', () => {
     expect(m.qr?.modules.length).toBe(parseQrModules(SVG)?.modules.length);
     expect(m.qr?.modules.length).toBeGreaterThan(100);
     expect(m.backTitle).toBe('Información de contacto y salud');
-    expect(m.back).toMatchObject({ ownerRows: [], alerts: [], emptyText: PET_CARD_TEXTS.backEmpty });
+    expect(m.back.ownerRows.every((r) => r.value === '') && m.back.alertRows.every((r) => r.value === '')).toBe(true);
     expect(m.altText).not.toContain('QR');
     expect(JSON.stringify(m.qr)).not.toMatch(/phone|dueñ|owner/i); // INV-024-010: ningun dato del responsable entra en el QR
   });
@@ -113,37 +113,45 @@ describe('T3674 pet-card-view: QR de emergencia (REQ-CAR23-003, QR-1)', () => {
   });
 });
 
-describe('T4122 pet-card-view: reverso como la referencia (REQ-CAR24-003..005, INV-024-010, D24-17)', () => {
+describe('T4122 pet-card-view: reverso como la referencia (REQ-CAR24-003..005, INV-024-010, orden de Neo 2026-12-14)', () => {
   const owner = { name: 'Clara Méndez Torres', phone: '+34 612 849 301', email: 'clara@petcare.es' };
   const alerts = { allergies: ['Alergia a picaduras de pulga'], diet: 'Pienso hipoalergénico' };
   const full = { ...base, owner, medicalAlerts: alerts, includeOwner: true, includeMedicalAlerts: true };
-  it('interruptores apagados por defecto: ni responsable ni alertas aunque el DTO los traiga', () => {
-    const m = buildPetCardModel({ ...base, owner, medicalAlerts: alerts });
-    expect(m.back).toMatchObject({ ownerRows: [], alerts: [], emptyText: PET_CARD_TEXTS.backEmpty });
-    expect(JSON.stringify(m)).not.toContain('Clara');
+  const labels = (rows: ReadonlyArray<{ readonly label: string }>): string[] => rows.map((r) => r.label);
+  it('secciones y filas SIEMPRE presentes, con valor vacio cuando no hay dato o el interruptor esta apagado', () => {
+    for (const m of [buildPetCardModel(base), buildPetCardModel({ ...base, owner, medicalAlerts: alerts })]) {
+      expect(labels(m.back.ownerRows)).toEqual(['Nombre', 'Teléfono', 'Correo', 'Dirección']);
+      expect(labels(m.back.alertRows)).toEqual(['Alergias', 'Dieta', 'Condición']);
+      expect(m.back.ownerRows.concat(m.back.alertRows as never).every((r) => r.value === '')).toBe(true);
+      expect(JSON.stringify(m)).not.toContain('Clara');
+    }
   });
-  it('encendidos: nombre, telefono y correo; alergias y dieta; sin direccion ni condicion ni insignias', () => {
+  it('encendidos: valores reales; direccion y condicion siguen vacias (no existen en el modelo); sin insignias ni texto neutro', () => {
     const m = buildPetCardModel(full);
     expect(m.back.ownerRows).toEqual([
       { icon: 'user', label: 'Nombre', value: 'Clara Méndez Torres' },
       { icon: 'phone', label: 'Teléfono', value: '+34 612 849 301' },
       { icon: 'mail', label: 'Correo', value: 'clara@petcare.es' },
+      { icon: 'home', label: 'Dirección', value: '' },
     ]);
-    expect(m.back.alerts).toEqual(['Alergia a picaduras de pulga', 'Dieta: Pienso hipoalergénico']);
-    expect(m.back.emptyText).toBeNull();
-    expect(JSON.stringify(m.back)).not.toMatch(/direcci|condici|vacuna|microchip registrado|insignia/i);
+    expect(m.back.alertRows).toEqual([
+      { label: 'Alergias', value: 'Alergia a picaduras de pulga' },
+      { label: 'Dieta', value: 'Pienso hipoalergénico' },
+      { label: 'Condición', value: '' },
+    ]);
+    expect(JSON.stringify(m.back)).not.toMatch(/vacuna|microchip registrado|insignia|Sin datos/i);
     expect(m.altText).toContain('Reverso');
   });
-  it('cada fila solo si hay dato: sin telefono, sin correo, sin dieta; maximo 3 alergias', () => {
+  it('datos parciales: fila presente con valor vacio; maximo 3 alergias', () => {
     const m = buildPetCardModel({ ...full, owner: { name: 'Clara', phone: '  ', email: null }, medicalAlerts: { allergies: ['a', 'b', 'c', 'd'], diet: ' ' } });
-    expect(m.back.ownerRows.map((r) => r.icon)).toEqual(['user']);
-    expect(m.back.alerts).toEqual(['a', 'b', 'c']);
-    expect(buildPetCardModel({ ...full, owner: null, medicalAlerts: null }).back).toMatchObject({ ownerRows: [], alerts: [] });
-    expect(buildPetCardModel({ ...full, medicalAlerts: { allergies: [], diet: 'Sin pollo' } }).back.alerts).toEqual(['Dieta: Sin pollo']);
+    expect(m.back.ownerRows.map((r) => r.value)).toEqual(['Clara', '', '', '']);
+    expect(m.back.alertRows.map((r) => r.value)).toEqual(['a, b, c', '', '']);
+    expect(buildPetCardModel({ ...full, owner: null, medicalAlerts: null }).back.ownerRows.every((r) => r.value === '')).toBe(true);
+    expect(buildPetCardModel({ ...full, medicalAlerts: { allergies: [], diet: 'Sin pollo' } }).back.alertRows.map((r) => r.value)).toEqual(['', 'Sin pollo', '']);
   });
-  it('solo con responsable o solo con alertas: el otro bloque no existe', () => {
-    expect(buildPetCardModel({ ...full, includeMedicalAlerts: false }).back.alerts).toEqual([]);
-    expect(buildPetCardModel({ ...full, includeOwner: false }).back.ownerRows).toEqual([]);
+  it('interruptor apagado de un bloque: sus valores quedan vacios, la seccion sigue', () => {
+    expect(buildPetCardModel({ ...full, includeMedicalAlerts: false }).back.alertRows.every((r) => r.value === '')).toBe(true);
+    expect(buildPetCardModel({ ...full, includeOwner: false }).back.ownerRows.every((r) => r.value === '')).toBe(true);
   });
   it('medicalAlertsFromRecords: criticas primero; sin ellas, el ultimo ALLERGY; dieta = ultimo DIET_CHANGE; sin datos null', () => {
     const recs = [

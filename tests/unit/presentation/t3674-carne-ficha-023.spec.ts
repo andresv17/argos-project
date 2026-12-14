@@ -26,12 +26,12 @@ describe('T4122 PetCardDownload: interruptores del reverso (REQ-CAR24-004, REQ-C
     expect(html).not.toContain(PET_CARD_UI.includeOwner);
     expect(html).not.toContain(PET_CARD_UI.includeMedicalAlerts);
   });
-  it('con datos: los interruptores existen, apagados por defecto, y no hay aviso de privacidad hasta encender uno', () => {
+  it('con datos: los interruptores existen y estan ENCENDIDOS por defecto (orden de Neo), con aviso de privacidad', () => {
     const html = withData({ owner: { name: 'Clara', phone: null, email: 'c@x.es' }, customParameters: [{ category: 'DIET_CHANGE', title: 'Sin pollo', recordedAt: '2026-05-01' }] });
     expect(html).toContain(PET_CARD_UI.includeOwner);
     expect(html).toContain(PET_CARD_UI.includeMedicalAlerts);
-    expect(html).not.toContain(PET_CARD_UI.privacyNote);
-    expect((html.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? []).filter((b) => b.includes('checked=""')).length).toBe(1); // solo la fecha de nacimiento
+    expect(html).toContain(PET_CARD_UI.privacyNote);
+    expect((html.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? []).filter((b) => b.includes('checked=""')).length).toBe(3); // fecha de nacimiento, responsable y alertas
   });
   it('PetsPage arma el responsable solo para la titular (principal) y pasa los registros ya leidos', () => {
     const page = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');

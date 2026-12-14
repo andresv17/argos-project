@@ -36,28 +36,34 @@ afterEach(() => {
 });
 
 describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', () => {
-  it('REQ-CAR24-003, SC-023-008: el reverso no dibuja QR ni insignias aunque llegue el SVG (orden de Neo), y no usa Image ni drawImage', () => {
+  it('orden de Neo: el QR va en el FRENTE (fillRect por modulo, sin Image ni drawImage); el reverso no lleva QR ni insignias', () => {
     vi.stubGlobal('Image', () => { throw new Error('new Image() prohibido (leccion 2026-11-28)'); });
     const model = buildPetCardModel({ ...input, qrSvg: SVG });
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, model);
-    expect(calls.filter((c) => c.fn === 'fillRect' && c.fill === '#000000')).toHaveLength(0);
+    expect(calls.filter((c) => c.fn === 'fillRect' && c.fill === '#000000')).toHaveLength(model.qr?.modules.length ?? -1);
+    expect(model.qr?.modules.length).toBeGreaterThan(100);
     expect(calls.some((c) => c.fn === 'drawImage')).toBe(false);
     const all = texts(calls).join(' ');
     expect(all).toContain('INFORMACIÓN DE CONTACTO Y SALUD');
     expect(all).not.toMatch(/FICHA DE EMERGENCIA|Si encuentras|Vacunas al día|Microchip registrado/);
+    // sin QR no se dibuja ningun modulo
+    const none = fakeCtx();
+    drawPetCard(none.ctx, buildPetCardModel(input));
+    expect(none.calls.some((c) => c.fn === 'fillRect' && c.fill === '#000000')).toBe(false);
   });
-  it('REQ-CAR24-003: reverso con interruptores apagados: solo cabecera y texto neutro, sin filas fantasma', () => {
+  it('REQ-CAR24-003: reverso con datos ausentes: secciones y todas las filas visibles con valor vacio; sin texto neutro', () => {
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, buildPetCardModel(input));
     const all = texts(calls);
     expect(all).toContain('INFORMACIÓN DE CONTACTO Y SALUD');
-    expect(all).toContain('Sin datos de contacto ni de salud en este carné.');
-    expect(all).not.toContain('RESPONSABLE');
-    expect(all).not.toContain('ALERTAS MÉDICAS Y ALERGIAS');
-    expect(all).toEqual(expect.arrayContaining(['Luna', 'Perro · Criollo', 'EDAD', '3 años y 4 meses', 'MICROCHIP', '985 112 004 558 213', 'tipi.pet', 'Carné digital']));
+    expect(all).toContain('RESPONSABLE');
+    expect(all).toContain('ALERTAS MÉDICAS Y ALERGIAS');
+    expect(all).toEqual(expect.arrayContaining(['Nombre: ', 'Teléfono: ', 'Correo: ', 'Dirección: ', 'Alergias:', 'Dieta:', 'Condición:']));
+    expect(all.join(' ')).not.toContain('Sin datos de contacto');
+    expect(all).toEqual(expect.arrayContaining(['Luna', 'Perro · Criollo', 'EDAD', '3 años y 4 meses', 'MICROCHIP', '985 112 004 558 213']));
   });
-  it('REQ-CAR24-003..005, INV-024-010: reverso completo: RESPONSABLE con filas y caja de ALERTAS con vinetas, sin direccion, condicion ni insignias', () => {
+  it('REQ-CAR24-003..005, INV-024-010: reverso completo con datos: valores y vinetas; sin insignias', () => {
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, buildPetCardModel({
       ...input,
@@ -67,9 +73,9 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
       includeMedicalAlerts: true,
     }));
     const all = texts(calls);
-    expect(all).toEqual(expect.arrayContaining(['RESPONSABLE', 'Nombre: ', 'Clara Méndez Torres', 'Teléfono: ', '+34 612 849 301', 'Correo: ', 'clara@petcare.es', 'ALERTAS MÉDICAS Y ALERGIAS', 'Alergia a pulgas', 'Dieta: Sin pollo']));
-    expect(all.filter((t) => t === '•')).toHaveLength(2);
-    expect(all.join(' ')).not.toMatch(/direcci|condici|Vacunas|Microchip registrado|FICHA DE EMERGENCIA/i);
+    expect(all).toEqual(expect.arrayContaining(['RESPONSABLE', 'Nombre: ', 'Clara Méndez Torres', 'Teléfono: ', '+34 612 849 301', 'Correo: ', 'clara@petcare.es', 'Dirección: ', 'ALERTAS MÉDICAS Y ALERGIAS', 'Alergias: Alergia a pulgas', 'Dieta: Sin pollo', 'Condición:']));
+    expect(all.filter((t) => t === '•')).toHaveLength(3);
+    expect(all.join(' ')).not.toMatch(/Vacunas|Microchip registrado|FICHA DE EMERGENCIA/i);
   });
   it('[REQ-CAR24-001] fondo opaco, dos caras CR80 horizontales de 2022x1276 apiladas y cabecera con la marca', () => {
     expect(PET_CARD_FACE_WIDTH / PET_CARD_FACE_HEIGHT).toBeCloseTo(85.6 / 54, 2);
@@ -79,8 +85,8 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     expect(calls[0]).toMatchObject({ fn: 'fillRect', args: [0, 0, PET_CARD_WIDTH, PET_CARD_HEIGHT] });
     expect(calls.filter((c) => c.fn === 'translate').map((c) => c.args)).toEqual([[61, 61], [61, 61 + 61 + PET_CARD_FACE_HEIGHT]]);
     expect(texts(calls)).toEqual(expect.arrayContaining(['CARNÉ DE MASCOTA', 'REGISTRO EN TIPI']));
-    // Sin datos del dueño ni insignias ni alertas médicas.
-    expect(texts(calls).join(' ')).not.toMatch(/propietario|correo|dirección|vacun|esteriliz|alergi/i);
+    // Sin insignias; el reverso lleva sus secciones siempre (orden de Neo) pero ningún valor sin interruptor ni dato.
+    expect(texts(calls).join(' ')).not.toMatch(/propietario|vacun|esteriliz/i);
   });
   it('[EDGE-023-010] nombre largo: varias lineas que reunen el nombre completo, sin puntos suspensivos', () => {
     const name = 'Sir Bartholomew Fernández de la Vega';

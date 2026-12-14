@@ -390,3 +390,9 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - Permisos verificados: nombre/correo/telefono vienen de la sesion propia (solo la titular/principal; co-propietario, ADMIN y cuidador no ven la fila). Alergias criticas y customParameters llegan en GetPetDashboard para todo rol no READER (card excluye READER). Sin lecturas faltantes: nada que escalar a /architect.
 - PENDIENTE a Neo/Morpheus: el QR ya no se dibuja en ninguna cara (orden de Neo); la nota UI «El código QR se incluye al activar…» y qrSvg/qrCardOff quedan huerfanos (no tocados).
 - Gates: tsc 0; vitest t3674 (3 specs) + lote-13dic-item9 + t1407 + t2618 + res10 verdes; oracles 0 debiles; traceability 024 CUMPLE.
+
+## 2026-12-14 T4122 correcciones de Neo sobre 53f2f30 (REVIEW)
+- Reverso: secciones RESPONSABLE (Nombre, Teléfono, Correo, Dirección) y ALERTAS MÉDICAS Y ALERGIAS (Alergias, Dieta, Condición) siempre visibles; fila sin dato = valor vacío; sin texto neutro ni insignias. Dirección/Condición siempre vacías (no existen en el modelo).
+- QR restaurado en el FRENTE (columna derecha 22U; nombre/píldora/celdas ceden ancho; píldora baja de letra hasta 2 líneas; NAME_MIN_PX 40->36 por el caso extremo de 170 caracteres). Reverso sin QR. Notas de UI del QR sin tocar.
+- Interruptores del reverso ENCENDIDOS por defecto (visibles para apagarlos). Roles sin lectura (co-propietario/ADMIN/cuidador no reciben `owner`): filas del responsable vacías.
+- Gates: tsc 0; vitest 7 archivos/81; oracles 0 débiles; traceability 024 CUMPLE.

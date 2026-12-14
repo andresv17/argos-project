@@ -53,9 +53,9 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false,
   const hasChip = typeof profile.microchipId === 'string' && profile.microchipId.trim() !== '';
   const [includeChip, setIncludeChip] = useState(false);
   const [includeBirth, setIncludeBirth] = useState(true);
-  // REQ-CAR24-005: apagados por defecto; solo en memoria de la sesión (INV-024-009).
-  const [includeOwner, setIncludeOwner] = useState(false);
-  const [includeAlerts, setIncludeAlerts] = useState(false);
+  // REQ-CAR24-005 (orden de Neo 2026-12-14: encendidos por defecto, el titular puede apagarlos); solo en memoria de la sesión (INV-024-009).
+  const [includeOwner, setIncludeOwner] = useState(true);
+  const [includeAlerts, setIncludeAlerts] = useState(true);
   const [photo, setPhoto] = useState<{ readonly key: string; readonly asset: PetCardPhoto | null; readonly failed: boolean } | null>(null);
   const [rendered, setRendered] = useState<{ readonly model: PetCardModel; readonly asset: PetCardPhoto | null; readonly result: PetCardPng } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -68,8 +68,8 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false,
     setForPet(profile.id);
     setIncludeChip(false);
     setIncludeBirth(true);
-    setIncludeOwner(false);
-    setIncludeAlerts(false);
+    setIncludeOwner(true);
+    setIncludeAlerts(true);
     setNotice(null);
   }
   const [sharing, setSharing] = useState(false);

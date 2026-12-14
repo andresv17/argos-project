@@ -1,8 +1,8 @@
 /**
  * Render del carné digital a PNG (Feature 023, Bloque H, `[GH:#103]`; T3672; REQ-CAR23-001, REQ-CAR23-003, EDGE-023-010; rediseño Feature 024, Bloque L, `[GH:#183]`, T4122; REQ-CAR24-001, REQ-CAR24-002).
  * Efecto en el navegador: pinta el `PetCardModel` (de `pet-card-view.ts`) en un canvas 2D y lo entrega como `Blob` PNG por el mismo camino que el QR (`toDataURL` + `atob`; lección 2026-11-28: sin `new Image()` del SVG ni `canvas.toBlob`).
- * Diseño aprobado por Neo (prototipo `claude/prototipos-024-bloque-l/`): tarjeta CR80 horizontal (2022 x 1276 px por cara, 600 ppp), frente y reverso apilados; paleta Tipi (midnight, forest, mint y terracota solo en acentos y avisos); sin datos del dueño en el frente.
- * T4122 (orden de Neo, D24-17): el reverso sigue la referencia de `Carné/` (responsable y alertas médicas, sin QR ni insignias); el módulo QR del modelo ya no se dibuja. La foto llega ya decodificada (`ImageBitmap`) y se recorta como `object-fit: cover` + `object-position`; sin foto o si falla, se pinta la inicial.
+ * Diseño aprobado por Neo (prototipo `claude/prototipos-024-bloque-l/`; el QR va en el frente por orden de Neo): tarjeta CR80 horizontal (2022 x 1276 px por cara, 600 ppp), frente y reverso apilados; paleta Tipi (midnight, forest, mint y terracota solo en acentos y avisos); sin datos del dueño en el frente.
+ * T4122 (orden de Neo, D24-17): el reverso sigue la referencia de `Carné/` (responsable y alertas médicas, siempre visibles; sin QR ni insignias); el QR se dibuja en el frente. La foto llega ya decodificada (`ImageBitmap`) y se recorta como `object-fit: cover` + `object-position`; sin foto o si falla, se pinta la inicial.
  * Descarga con `downloadBlobAs` y compartir con Web Share (con descarga de respaldo desde la UI).
  *
  * @implements REQ-CAR23-001, REQ-CAR23-003, EDGE-023-010, REQ-CAR24-001, REQ-CAR24-002
@@ -35,7 +35,7 @@ const MONO = 'ui-monospace, Menlo, Consolas, monospace';
 /** 1 % del ancho de la cara (equivale a 1 cqw del prototipo). */
 const U = PET_CARD_FACE_WIDTH / 100;
 /** Letra mínima del nombre en el PNG (px). */
-const NAME_MIN_PX = 40;
+const NAME_MIN_PX = 36;
 /** Geometría vertical de la cara (en U): cabecera, línea y pie del prototipo. */
 const HEAD_H = 11;
 const LINE_H = 0.9;
@@ -203,10 +203,33 @@ function drawFront(ctx: CanvasRenderingContext2D, model: PetCardModel, assets: P
 
   // Columna de identidad: nombre por tramos, píldora de especie y raza, celdas de datos.
   const textX = frameX + frameW + 3.6 * U;
-  const textW = 96 * U - textX;
-  const subPx = 2.5 * U;
+  // QR de la ficha de emergencia en el FRENTE (orden de Neo 2026-12-14; el reverso no lleva QR): columna derecha con caja blanca; la columna de identidad cede su ancho.
+  const qrBox = model.qr === null ? 0 : 22 * U;
+  const textW = 96 * U - textX - (qrBox === 0 ? 0 : qrBox + 2.4 * U);
+  if (model.qr !== null) {
+    const bx = 96 * U - qrBox;
+    roundedRect(ctx, bx, y0, qrBox, qrBox, 2.4 * U);
+    ctx.fillStyle = WHITE;
+    ctx.fill();
+    ctx.strokeStyle = HAIRLINE;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Zona de silencio de 4 módulos a cada lado; módulos enteros (nítidos).
+    const inner = qrBox - 2 * U;
+    const scale = Math.max(1, Math.floor(inner / (model.qr.dim + 8)));
+    const drawn = scale * model.qr.dim;
+    ctx.fillStyle = '#000000'; // QR: negro sobre blanco
+    for (const [mx, my] of model.qr.modules) ctx.fillRect(bx + (qrBox - drawn) / 2 + mx * scale, y0 + (qrBox - drawn) / 2 + my * scale, scale, scale);
+  }
+  // La píldora de especie y raza baja de letra (mínimo 1,4 U) hasta caber en 2 líneas: con el QR la columna es más angosta.
+  let subPx = 2.5 * U;
   ctx.font = `700 ${subPx}px ${BODY}`;
-  const subLines = model.subtitle === '' ? [] : wrapText(ctx, model.subtitle, textW - 4.8 * U);
+  let subLines = model.subtitle === '' ? [] : wrapText(ctx, model.subtitle, textW - 4.8 * U);
+  while (subLines.length > 2 && subPx > 1.4 * U) {
+    subPx -= 0.2 * U;
+    ctx.font = `700 ${subPx}px ${BODY}`;
+    subLines = wrapText(ctx, model.subtitle, textW - 4.8 * U);
+  }
   const subLead = subPx * 1.2;
   const pillH = subLines.length === 0 ? 0 : subLines.length * subLead + 1.4 * U;
   const rowCount = Math.ceil(model.rows.length / 2);
@@ -276,6 +299,7 @@ const BACK_ALERT_ICON = '#9E3620';
 const BACK_INK = '#0F172A';
 /** Pictogramas del reverso (viewBox 16): usuario, teléfono y correo; `Path2D` interpreta el trazado SVG. */
 const BACK_ICON_PATHS: Readonly<Record<PetCardOwnerRow['icon'], string>> = {
+  home: 'M8 1.8L1.5 7.6H3.2V13.5H6.6V9.6H9.4V13.5H12.8V7.6H14.5L8 1.8Z',
   user: 'M8 2.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0 -5.6Z M3 13.5C3 10.9 5.2 9.2 8 9.2C10.8 9.2 13 10.9 13 13.5C13 13.8 12.8 14 12.5 14H3.5C3.2 14 3 13.8 3 13.5Z',
   phone: 'M3.6 2.2C4.1 1.7 4.9 1.7 5.4 2.2L6.8 3.6C7.2 4 7.3 4.7 7 5.2L6.2 6.4C6.9 7.8 8.2 9.1 9.6 9.8L10.8 9C11.3 8.7 12 8.8 12.4 9.2L13.8 10.6C14.3 11.1 14.3 11.9 13.8 12.4L12.8 13.4C11.9 14.3 10.5 14.5 9.3 13.9C6.2 12.3 3.7 9.8 2.1 6.7C1.5 5.5 1.7 4.1 2.6 3.2L3.6 2.2Z',
   mail: 'M2.5 3.5C1.95 3.5 1.5 3.95 1.5 4.5V11.5C1.5 12.05 1.95 12.5 2.5 12.5H13.5C14.05 12.5 14.5 12.05 14.5 11.5V4.5C14.5 3.95 14.05 3.5 13.5 3.5H2.5ZM3 5L8 8.3L13 5V6.2L8 9.5L3 6.2V5Z',
@@ -329,7 +353,7 @@ function drawBack(ctx: CanvasRenderingContext2D, model: PetCardModel): void {
   const x0 = 22 * Q;
   const width = PET_CARD_FACE_WIDTH - 2 * x0;
   let y = headH + 14 * Q;
-  if (back.ownerRows.length > 0) {
+  {
     ctx.fillStyle = BACK_INK;
     ctx.font = `600 ${13.5 * Q}px ${BODY}`;
     y += 13.5 * Q * 1.2;
@@ -341,7 +365,7 @@ function drawBack(ctx: CanvasRenderingContext2D, model: PetCardModel): void {
       const prefixW = ctx.measureText(prefix).width;
       ctx.font = `400 ${rowPx}px ${BODY}`;
       const textX = x0 + 20 * Q;
-      const lines = wrapText(ctx, row.value, width - 20 * Q - prefixW);
+      const lines = wrapText(ctx, row.value, width - 20 * Q - prefixW); // valor vacío: una sola línea con la etiqueta
       lines.forEach((line, i) => {
         y += Math.max(rowPx * 1.2, 15.7 * Q);
         if (i === 0) {
@@ -359,12 +383,12 @@ function drawBack(ctx: CanvasRenderingContext2D, model: PetCardModel): void {
     }
     y += 20 * Q;
   }
-  if (back.alerts.length > 0) {
+  {
     const padX = 11 * Q;
     const itemPx = 12.8 * Q;
     const lead = Math.max(itemPx * 1.2, 15.4 * Q);
     ctx.font = `400 ${itemPx}px ${BODY}`;
-    const itemLines = back.alerts.map((text) => wrapText(ctx, text, width - 2 * padX - 8 * Q));
+    const itemLines = back.alertRows.map((r) => wrapText(ctx, r.value === '' ? `${r.label}:` : `${r.label}: ${r.value}`, width - 2 * padX - 8 * Q));
     const count = itemLines.reduce((n, l) => n + l.length, 0);
     const titlePx = 13.5 * Q;
     const boxH = 8 * Q + titlePx * 1.2 + 2 * Q + count * lead + 9 * Q;
@@ -389,13 +413,6 @@ function drawBack(ctx: CanvasRenderingContext2D, model: PetCardModel): void {
         ctx.fillText(line, x0 + padX + 8 * Q, by - itemPx * 0.25);
       });
     }
-  }
-  if (back.emptyText !== null) {
-    ctx.fillStyle = MUTED;
-    ctx.font = `600 ${13 * Q}px ${BODY}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(back.emptyText, PET_CARD_FACE_WIDTH / 2, headH + (PET_CARD_FACE_HEIGHT - headH) / 2);
-    ctx.textAlign = 'left';
   }
 }
 

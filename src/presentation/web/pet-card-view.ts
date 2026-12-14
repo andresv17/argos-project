@@ -60,9 +60,14 @@ export interface PetCardMedicalAlertsInput {
   readonly diet?: string | null | undefined;
 }
 
+export interface PetCardAlertRow {
+  readonly label: string;
+  readonly value: string;
+}
+
 /** Fila del bloque RESPONSABLE del reverso; `icon` elige el pictograma (usuario, teléfono, correo). */
 export interface PetCardOwnerRow {
-  readonly icon: 'user' | 'phone' | 'mail';
+  readonly icon: 'user' | 'phone' | 'mail' | 'home';
   readonly label: string;
   readonly value: string;
 }
@@ -91,15 +96,15 @@ export interface PetCardModel {
   /** Cabecera del reverso (siempre «Información de contacto y salud»). */
   readonly backTitle: string;
   /**
-   * Reverso (T4122, D24-17): bloque RESPONSABLE y caja de alertas médicas; cada fila solo con dato, sin dirección ni condición (no existen en el modelo),
-   * sin insignias y sin QR. Un bloque sin filas no se dibuja; `emptyText` solo si no hay ningún bloque.
+   * Reverso (T4122, orden de Neo 2026-12-14 sobre D24-17): bloque RESPONSABLE (nombre, teléfono, correo, dirección) y caja de alertas (alergias, dieta, condición) SIEMPRE con todas sus filas;
+   * sin dato o sin permiso, el valor queda vacío. Dirección y condición no existen en el modelo (siempre vacías). Sin insignias y sin QR.
    */
   readonly back: {
     readonly ownerHeading: string;
     readonly ownerRows: readonly PetCardOwnerRow[];
     readonly alertsHeading: string;
-    readonly alerts: readonly string[];
-    readonly emptyText: string | null;
+    /** Filas siempre presentes (Alergias, Dieta, Condición); `value` vacío si no hay dato. */
+    readonly alertRows: readonly PetCardAlertRow[];
   };
   readonly footLeft: string;
   readonly footRight: string;
@@ -119,7 +124,10 @@ export const PET_CARD_TEXTS = {
   ownerEmailLabel: 'Correo',
   alertsHeading: 'Alertas médicas y alergias',
   dietPrefix: 'Dieta: ',
-  backEmpty: 'Sin datos de contacto ni de salud en este carné.',
+  ownerAddressLabel: 'Dirección',
+  alertAllergiesLabel: 'Alergias',
+  alertDietLabel: 'Dieta',
+  alertConditionLabel: 'Condición',
   brandLine: 'Registro en Tipi',
   footLeft: 'tipi.pet',
   footRight: 'Carné digital',
@@ -181,28 +189,21 @@ const clean = (value: string | null | undefined): string => (typeof value === 's
 
 /** Reverso (T4122, D24-17, REQ-CAR24-003..005): filas solo con dato; el responsable y las alertas solo con su interruptor encendido. Máx. 3 alergias (R-CAR24-DATOS). */
 function buildBack(input: PetCardInput): PetCardModel['back'] {
-  const ownerRows: PetCardOwnerRow[] = [];
-  if (input.includeOwner === true && input.owner !== null && input.owner !== undefined) {
-    const name = clean(input.owner.name);
-    const phone = clean(input.owner.phone);
-    const email = clean(input.owner.email);
-    if (name !== '') ownerRows.push({ icon: 'user', label: PET_CARD_TEXTS.ownerNameLabel, value: name });
-    if (phone !== '') ownerRows.push({ icon: 'phone', label: PET_CARD_TEXTS.ownerPhoneLabel, value: phone });
-    if (email !== '') ownerRows.push({ icon: 'mail', label: PET_CARD_TEXTS.ownerEmailLabel, value: email });
-  }
-  const alerts: string[] = [];
-  if (input.includeMedicalAlerts === true && input.medicalAlerts !== null && input.medicalAlerts !== undefined) {
-    for (const allergy of (input.medicalAlerts.allergies ?? []).map(clean).filter((a) => a !== '').slice(0, 3)) alerts.push(allergy);
-    const diet = clean(input.medicalAlerts.diet);
-    if (diet !== '') alerts.push(`${PET_CARD_TEXTS.dietPrefix}${diet}`);
-  }
-  return {
-    ownerHeading: PET_CARD_TEXTS.ownerHeading,
-    ownerRows,
-    alertsHeading: PET_CARD_TEXTS.alertsHeading,
-    alerts,
-    emptyText: ownerRows.length === 0 && alerts.length === 0 ? PET_CARD_TEXTS.backEmpty : null,
-  };
+  const owner = input.includeOwner === true ? input.owner : null;
+  const alerts = input.includeMedicalAlerts === true ? input.medicalAlerts : null;
+  const ownerRows: PetCardOwnerRow[] = [
+    { icon: 'user', label: PET_CARD_TEXTS.ownerNameLabel, value: clean(owner?.name) },
+    { icon: 'phone', label: PET_CARD_TEXTS.ownerPhoneLabel, value: clean(owner?.phone) },
+    { icon: 'mail', label: PET_CARD_TEXTS.ownerEmailLabel, value: clean(owner?.email) },
+    { icon: 'home', label: PET_CARD_TEXTS.ownerAddressLabel, value: '' }, // no existe en el modelo (D24-17-a)
+  ];
+  const allergies = (alerts?.allergies ?? []).map(clean).filter((a) => a !== '').slice(0, 3).join(', ');
+  const alertRows: PetCardAlertRow[] = [
+    { label: PET_CARD_TEXTS.alertAllergiesLabel, value: allergies },
+    { label: PET_CARD_TEXTS.alertDietLabel, value: clean(alerts?.diet) },
+    { label: PET_CARD_TEXTS.alertConditionLabel, value: '' }, // no existe en el modelo (D24-17-a)
+  ];
+  return { ownerHeading: PET_CARD_TEXTS.ownerHeading, ownerRows, alertsHeading: PET_CARD_TEXTS.alertsHeading, alertRows };
 }
 
 /** Alergias y dieta del reverso desde lecturas ya existentes (REQ-CAR24-004): primero las críticas; sin ellas, el último registro ALLERGY; dieta = último DIET_CHANGE. Sin dato, `null`. */
@@ -243,10 +244,10 @@ export function buildPetCardModel(input: PetCardInput): PetCardModel {
 
   const spoken = [`Carné de ${name}`, clean(input.speciesLabel), breed, ...rows.map((r) => `${r.label.toLowerCase()} ${r.value}`)].filter((p) => p !== '');
   const backSpoken = [
-    ...back.ownerRows.map((r) => `${r.label.toLowerCase()} ${r.value}`),
-    ...(back.alerts.length === 0 ? [] : [`${PET_CARD_TEXTS.alertsHeading.toLowerCase()}: ${back.alerts.join('; ')}`]),
+    ...back.ownerRows.filter((r) => r.value !== '').map((r) => `${r.label.toLowerCase()} ${r.value}`),
+    ...back.alertRows.filter((r) => r.value !== '').map((r) => `${r.label.toLowerCase()} ${r.value}`),
   ];
-  const altText = `${spoken.join(', ')}${memorial ? '. En memoria' : ''}. Reverso${backSpoken.length === 0 ? ': sin datos de contacto ni de salud.' : `. ${back.ownerRows.length === 0 ? '' : `${PET_CARD_TEXTS.ownerHeading}: `}${backSpoken.join('. ')}.`}`;
+  const altText = `${spoken.join(', ')}${memorial ? '. En memoria' : ''}. Reverso${backSpoken.length === 0 ? ': sin datos de contacto ni de salud incluidos.' : `. ${backSpoken.join('. ')}.`}`;
 
   return {
     name,

@@ -5708,3 +5708,4 @@
 - 2026-12-14 morpheus: architect fe9aec6/b1ff820 (D24-17, REQ-CAR24-003..005, R-CAR24-DATOS). Defaults aplicados sin esperar a Neo: omitir direccion y condicion; interruptores apagados; solo la titular incluye datos del responsable. Extension de DEUDA-LEGAL anotada en entorno-y-lecciones. Lanzo sati (prototipo reverso) y luego keymaker T4122.
 - 2026-12-14 morpheus: sati reverso 07e7490 listo (referencia: coincide cabecera, responsable y caja roja; no coincide: direccion/condicion omitidas, insignias anadidas). Por orden de Neo (imagen) las insignias NO van en el reverso. Keymaker T4122 en repositorio principal.
 - 2026-12-14 keymaker: T4122 reverso del carne como la referencia (REQ-CAR24-003..005) en REVIEW; QR ya no se dibuja en el PNG (orden de Neo); gates etapa 1 verdes.
+- 2026-12-14 keymaker: T4122 correcciones de Neo (filas siempre visibles, QR en el frente, interruptores encendidos) en REVIEW; gates etapa 1 verdes.
