@@ -59,6 +59,17 @@ describe('autoeliminación con hogar o mascotas compartidos (REQ-CTA24-004, EDGE
     expect(t.uow.snapshot()).toEqual(before);
   });
 
+  it('[T3916][EDGE-024-021][DECISION-NEO-2026-12-14] la principal con mascota en co-propiedad ACTIVE y sin hogar compartido elimina su cuenta sin 409 y la mascota pasa al co-propietario', async () => {
+    const t = setup([coOwner(DIEGO, ELENA_PET.id)]);
+    await t.session(ELENA, 'ses-elena');
+    const token = await t.issue(ELENA);
+    expect(await t.useCase.execute(ELENA, 'ses-elena', t.request('elena.solo', token))).toBe(204);
+    const after = t.uow.snapshot();
+    expect(after.users.some((u) => u.id === ELENA)).toBe(false);
+    expect(after.users.some((u) => u.id === DIEGO)).toBe(true);
+    expect(after.pets.filter((p) => p.id === ELENA_PET.id).map((p) => p.ownerUserId)).toEqual([DIEGO]);
+  });
+
   it('[REQ-CTA24-004][EDGE-024-021] la co-propietaria NO principal retira su vínculo y elimina su cuenta; la mascota y su principal siguen intactos', async () => {
     const t = setup([coOwner(DIEGO, ELENA_PET.id)]);
     await t.session(DIEGO, 'ses-diego');
