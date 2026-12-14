@@ -308,3 +308,10 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 ## 2026-12-14 Bloque K Novedades (T4110, T4111 borrador, T4112 parcial, T4113, T4114; #189)
 - NOVEDADES_TEXT.all = «Volver a Novedades» (detalle y not-found). «Próximamente» de 1.4.0 en content/novedades.json (5 ítems, sin fechas). Checklist nuevo claude/checklist-novedades.md con la regla REQ-NOV24-003. Borrador claude/borrador-proximamente-024-2026-12-14.md (1.4.0 y propuesta 1.5.0).
 - Entrada 1.5.0 NO publicada: rompe alineación con package.json hasta T4203 (bump) y requiere texto/fecha aprobados por Neo. Test nuevo t4114 (6). Tareas en REVIEW, no [x].
+
+## 2026-12-14 Bloque H parcial (T4060 inventario, T4066, T4067; #191/#195)
+- T4066 (#195): causa raiz del recorte: desde 640 px la tarjeta `sm:w-[21rem]` (336 px, interior 312) era menor que 7 celdas de 48 px (336) + relleno; `overflow-y-auto` recortaba a la derecha. Fix: `sm:w-[23.5rem] sm:max-w-full` (CalendarDialog.tsx); medidas puras en `calendar-layout.ts`. t2462 ajustada (21rem -> 23.5rem). Verificacion visual 320/1024/1280 pendiente de Neo (sin navegador).
+- T4067: t4067-calendario-posicion-024.spec.ts (14).
+- T4060: inventario en claude/inventario-crema-024-2026-12-14.md (specs/** vedado; /architect debe volcarlo a research.md R-UXS24).
+- BLOQUEADAS: T4061 (/sati + aprobacion de Neo; no existe claude/prototipos-024-bloque-h) y por dependencia T4062..T4065 (T4068 es de /oracle).
+- Gates etapa 1: tsc 0; vitest 4 archivos/82 tests; oracles 0 debiles (1297); traceability 024 CUMPLE.
