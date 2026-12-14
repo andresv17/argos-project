@@ -315,3 +315,8 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - T4060: inventario en claude/inventario-crema-024-2026-12-14.md (specs/** vedado; /architect debe volcarlo a research.md R-UXS24).
 - BLOQUEADAS: T4061 (/sati + aprobacion de Neo; no existe claude/prototipos-024-bloque-h) y por dependencia T4062..T4065 (T4068 es de /oracle).
 - Gates etapa 1: tsc 0; vitest 4 archivos/82 tests; oracles 0 debiles (1297); traceability 024 CUMPLE.
+
+## 2026-12-14 Bloque L carne digital (#183) T4121-T4123 (REQ-CAR24-001/002)
+- Prototipo APROBADO por Neo (claude/prototipos-024-bloque-l/). pet-card-view.ts: caras CR80 2022x1276 (600 ppp), lienzo 2144x2735 con frente y reverso apilados; modelo con back (qr|noQr|memorial), brandLine, backTitle; nombre 174/133/101 px por tramos.
+- pet-card-render.ts: drawFront/drawBack/drawFace; paleta Tipi (terracota solo en linea de cabecera y aviso), sin LIME; QR negro con zona de silencio de 4 modulos; foto con recorte cover de caja vertical; aviso M-02 literal; sin datos de dueno ni insignias. PetCardDownload.tsx: dims y proporcion de la vista previa.
+- Tests t3674-carne-render/vista actualizados. Carne/ NO se sube. Gates: tsc 0; vitest 7 archivos/76; oracles 0 debiles; traceability 024 CUMPLE. T4122/T4123 en REVIEW.

@@ -11,8 +11,13 @@
 import { parseQrModules } from './emergency-view.ts';
 import { SEX_LABEL, SPECIES_LABEL, type ComputedAge, type PetProfile } from './view-model.ts';
 
-export const PET_CARD_WIDTH = 1080;
-export const PET_CARD_HEIGHT = 1440;
+/** Feature 024 (Bloque L, T4122; prototipo aprobado por Neo): carné CR80 horizontal (85,6 x 54 mm) a 600 ppp = 2022 x 1276 px por cara. El PNG apila frente y reverso con un margen. */
+export const PET_CARD_FACE_WIDTH = 2022;
+export const PET_CARD_FACE_HEIGHT = 1276;
+/** Margen del lienzo alrededor de las caras y entre ellas (3 % del ancho de la cara). */
+export const PET_CARD_MARGIN = 61;
+export const PET_CARD_WIDTH = PET_CARD_FACE_WIDTH + 2 * PET_CARD_MARGIN;
+export const PET_CARD_HEIGHT = 2 * PET_CARD_FACE_HEIGHT + 3 * PET_CARD_MARGIN;
 /** Mayúsculas del PNG del carné (rótulos e inicial); única conversión a mayúsculas del carné (t2618). */
 export const cardCaps = (text: string): string => text.toLocaleUpperCase('es');
 
@@ -45,7 +50,7 @@ export interface PetCardRow {
 
 export interface PetCardModel {
   readonly name: string;
-  /** Tamaño de letra del nombre en px del PNG según el tramo de longitud (14 / 28 / más caracteres). */
+  /** Tamaño de letra del nombre en px del PNG según el tramo de longitud (14 / 28 / más caracteres): 8,6 / 6,6 / 5 % del ancho de la cara. */
   readonly nameFontPx: number;
   /** Especie y raza («Perro · Criollo»). */
   readonly subtitle: string;
@@ -54,7 +59,22 @@ export interface PetCardModel {
   /** Mascota fallecida: marca «En memoria» y sin QR. */
   readonly memorial: boolean;
   readonly kindLabel: string;
-  readonly qr: { readonly dim: number; readonly modules: ReadonlyArray<readonly [number, number]>; readonly title: string; readonly text: string } | null;
+  /** Segunda línea de la cabecera («Registro en Tipi»). */
+  readonly brandLine: string;
+  /** QR real (módulos); `null` sin QR, y siempre en memoria. */
+  readonly qr: { readonly dim: number; readonly modules: ReadonlyArray<readonly [number, number]> } | null;
+  /** Cabecera del reverso (siempre «Ficha de emergencia»). */
+  readonly backTitle: string;
+  /** Reverso: con QR, sin QR (aviso M-02) o en memoria. */
+  readonly back: {
+    readonly kind: 'qr' | 'noQr' | 'memorial';
+    /** Texto de la caja del QR cuando no hay QR; `null` con QR. */
+    readonly boxText: string | null;
+    readonly heading: string;
+    readonly text: string;
+    /** Aviso literal M-02 (solo sin QR). */
+    readonly alert: string | null;
+  };
   readonly footLeft: string;
   readonly footRight: string;
   readonly fileName: string;
@@ -67,6 +87,12 @@ export const PET_CARD_TEXTS = {
   kind: 'Carné de mascota',
   memorial: 'En memoria',
   qrTitle: 'Ficha de emergencia',
+  brandLine: 'Registro en Tipi',
+  qrBody: 'Escanea el código con la cámara de tu teléfono para ver cómo ayudarle.',
+  noQrBox: 'Sin código QR en este carné.',
+  noQrHeading: 'Carné sin código QR',
+  memorialBox: 'Este carné es un recuerdo: no lleva código QR.',
+  memorialHeading: 'Siempre en nuestro recuerdo',
   footLeft: 'tipi.pet',
   footRight: 'Carné digital',
   /** Nota de la ficha cuando el carné sale sin QR (QR-1). */
@@ -107,7 +133,7 @@ function formatChip(chip: string): string {
 /** Tramos del nombre (prototipo): hasta 14 caracteres grande, hasta 28 mediano, más largo pequeño; nunca se trunca. */
 function nameFontPx(name: string): number {
   const length = [...name].length;
-  return length > 28 ? 53 : length > 14 ? 67 : 89;
+  return length > 28 ? 101 : length > 14 ? 133 : 174;
 }
 
 /** `carne-{nombre}.png`: minúsculas, sin tildes ni símbolos, máximo 40 caracteres del nombre. */
@@ -144,7 +170,13 @@ export function buildPetCardModel(input: PetCardInput): PetCardModel {
 
   const parsedQr = !memorial && typeof input.qrSvg === 'string' ? parseQrModules(input.qrSvg) : null;
   const caption = [...name].length > 20 ? 'esta mascota' : name;
-  const qr = parsedQr === null ? null : { dim: parsedQr.dim, modules: parsedQr.modules, title: PET_CARD_TEXTS.qrTitle, text: `Si encuentras a ${caption}, escanea el código` };
+  const qr = parsedQr === null ? null : { dim: parsedQr.dim, modules: parsedQr.modules };
+  const lived = rows.find((r) => r.label === 'Vivió')?.value;
+  const back: PetCardModel['back'] = memorial
+    ? { kind: 'memorial', boxText: PET_CARD_TEXTS.memorialBox, heading: PET_CARD_TEXTS.memorialHeading, text: lived === undefined ? '' : `${name} vivió ${lived}.`, alert: null }
+    : qr === null
+      ? { kind: 'noQr', boxText: PET_CARD_TEXTS.noQrBox, heading: PET_CARD_TEXTS.noQrHeading, text: '', alert: PET_CARD_TEXTS.noQrNote }
+      : { kind: 'qr', boxText: null, heading: `Si encuentras a ${caption}`, text: PET_CARD_TEXTS.qrBody, alert: null };
 
   const spoken = [`Carné de ${name}`, clean(input.speciesLabel), breed, ...rows.map((r) => `${r.label.toLowerCase()} ${r.value}`)].filter((p) => p !== '');
   const altText = `${spoken.join(', ')}${memorial ? '. En memoria' : ''}${qr === null ? '.' : '. Incluye QR de la ficha de emergencia.'}`;
@@ -157,7 +189,10 @@ export function buildPetCardModel(input: PetCardInput): PetCardModel {
     rows,
     memorial,
     kindLabel: memorial ? PET_CARD_TEXTS.memorial : PET_CARD_TEXTS.kind,
+    brandLine: PET_CARD_TEXTS.brandLine,
     qr,
+    backTitle: PET_CARD_TEXTS.qrTitle,
+    back,
     footLeft: PET_CARD_TEXTS.footLeft,
     footRight: PET_CARD_TEXTS.footRight,
     fileName: cardFileName(name),

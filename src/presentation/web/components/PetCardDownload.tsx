@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { avatarFocusOf, avatarVersionOf, isDeceased, type ComputedAge, type PetProfile } from '../view-model.ts';
 import { downloadBlobAs } from '../emergency-view.ts';
-import { buildPetCardModel, PET_CARD_TEXTS, petCardInputFromProfile, type PetCardModel } from '../pet-card-view.ts';
+import { buildPetCardModel, PET_CARD_HEIGHT, PET_CARD_TEXTS, PET_CARD_WIDTH, petCardInputFromProfile, type PetCardModel } from '../pet-card-view.ts';
 import { canSharePng, loadPetCardPhoto, renderPetCardPng, sharePetCard, type PetCardPhoto, type PetCardPng } from '../pet-card-render.ts';
 import { Button } from './Field.tsx';
 import { StatusBubble, type StatusVariant } from './StatusBubble.tsx';
@@ -132,13 +132,13 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false 
         {PET_CARD_UI.title}
       </h3>
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
-        <div className="mx-auto w-full max-w-sm min-w-0">
+        <div className="mx-auto w-full max-w-md min-w-0">
           {png === null ? (
-            <div role="img" aria-label={model.altText} className="grid aspect-[3/4] w-full place-items-center rounded-block border border-hairline bg-slate-50 p-4 text-center text-sm text-text-muted">
+            <div role="img" aria-label={model.altText} className="grid aspect-[2144/2735] w-full place-items-center rounded-block border border-hairline bg-slate-50 p-4 text-center text-sm text-text-muted">
               {failed ? null : PET_CARD_UI.preparing}
             </div>
           ) : (
-            <img src={png.dataUrl} alt={model.altText} width={1080} height={1440} data-testid="pet-card-preview" className="aspect-[3/4] w-full rounded-block border border-hairline bg-slate-50 object-contain shadow-admin" />
+            <img src={png.dataUrl} alt={model.altText} width={PET_CARD_WIDTH} height={PET_CARD_HEIGHT} data-testid="pet-card-preview" className="w-full rounded-block border border-hairline bg-slate-50 object-contain shadow-admin" />
           )}
         </div>
         <div className="grid min-w-0 gap-3">

@@ -90,13 +90,13 @@ describe('T3674 pet-card-view: QR de emergencia (REQ-CAR23-003, QR-1)', () => {
     const m = buildPetCardModel({ ...base, qrSvg: SVG });
     expect(m.qr?.modules.length).toBe(parseQrModules(SVG)?.modules.length);
     expect(m.qr?.modules.length).toBeGreaterThan(100);
-    expect(m.qr?.title).toBe('Ficha de emergencia');
-    expect(m.qr?.text).toBe('Si encuentras a Luna, escanea el código');
+    expect(m.backTitle).toBe('Ficha de emergencia');
+    expect(m.back).toEqual({ kind: 'qr', boxText: null, heading: 'Si encuentras a Luna', text: 'Escanea el código con la cámara de tu teléfono para ver cómo ayudarle.', alert: null });
     expect(m.altText).toContain('Incluye QR de la ficha de emergencia');
-    expect(JSON.stringify(m)).not.toMatch(/tel|phone|dueñ|owner/i);
+    expect(JSON.stringify(m)).not.toMatch(/phone|dueñ|owner|tel[eé]fono (del|de contacto)/i);
   });
   it('nombre largo en el QR usa «esta mascota» (prototipo)', () => {
-    expect(buildPetCardModel({ ...base, name: 'Sir Bartholomew Fernández de la Vega', qrSvg: SVG }).qr?.text).toBe('Si encuentras a esta mascota, escanea el código');
+    expect(buildPetCardModel({ ...base, name: 'Sir Bartholomew Fernández de la Vega', qrSvg: SVG }).back.heading).toBe('Si encuentras a esta mascota');
   });
   it('sin SVG, con SVG inseguro o sin modulos: sin QR', () => {
     expect(buildPetCardModel(base).qr).toBeNull();
@@ -104,6 +104,8 @@ describe('T3674 pet-card-view: QR de emergencia (REQ-CAR23-003, QR-1)', () => {
     expect(buildPetCardModel({ ...base, qrSvg: '<svg><script>alert(1)</script></svg>' }).qr).toBeNull();
     expect(buildPetCardModel({ ...base, qrSvg: '<svg viewBox="0 0 5 5"></svg>' }).qr).toBeNull();
     expect(buildPetCardModel(base).altText).not.toContain('QR');
+    // 024 (T4123): sin QR el reverso lleva el aviso literal M-02 de 023, sin QR dibujado.
+    expect(buildPetCardModel(base).back).toMatchObject({ kind: 'noQr', alert: 'El código QR se incluye al activar o regenerar la tarjeta de emergencia.', boxText: 'Sin código QR en este carné.' });
   });
   it('[decision Neo] mascota fallecida: marca «En memoria», «Vivio» y SIN QR aunque llegue el SVG', () => {
     const m = buildPetCardModel({ ...base, deceased: true, qrSvg: SVG });
@@ -112,6 +114,7 @@ describe('T3674 pet-card-view: QR de emergencia (REQ-CAR23-003, QR-1)', () => {
     expect(m.qr).toBeNull();
     expect(m.rows[0]).toEqual({ label: 'Vivió', value: '3 años y 4 meses' });
     expect(m.altText).toContain('En memoria');
+    expect(m.back).toMatchObject({ kind: 'memorial', heading: 'Siempre en nuestro recuerdo', text: 'Luna vivió 3 años y 4 meses.', alert: null });
     expect(buildPetCardModel(base).kindLabel).toBe('Carné de mascota');
   });
 });

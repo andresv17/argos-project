@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { encodeQr, qrToSvg } from '../../../src/domain/emergency/qr-encoder.ts';
 import { drawPetCard, canSharePng, loadPetCardPhoto, PET_CARD_FONT_TIMEOUT_MS, PET_CARD_PHOTO_TIMEOUT_MS, renderPetCardPng, sharePetCard, wrapText } from '../../../src/presentation/web/pet-card-render.ts';
-import { buildPetCardModel, PET_CARD_HEIGHT, PET_CARD_WIDTH } from '../../../src/presentation/web/pet-card-view.ts';
+import { buildPetCardModel, PET_CARD_FACE_HEIGHT, PET_CARD_FACE_WIDTH, PET_CARD_HEIGHT, PET_CARD_WIDTH } from '../../../src/presentation/web/pet-card-view.ts';
 
 const SVG = qrToSvg(encodeQr('https://argos.example/e/token-de-prueba'));
 const input = { name: 'Luna', speciesLabel: 'Perro', breed: 'Criollo', sexLabel: 'Hembra', birthDate: '2023-08-12', age: { years: 3, months: 4 }, microchipId: '985112004558213', includeMicrochip: true, includeBirthDate: true } as const;
@@ -41,52 +41,57 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     const model = buildPetCardModel({ ...input, qrSvg: SVG });
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, model);
-    const dark = calls.filter((c) => c.fn === 'fillRect' && c.fill === '#121623');
+    const dark = calls.filter((c) => c.fn === 'fillRect' && c.fill === '#000000');
     expect(dark.length).toBe(model.qr?.modules.length);
     expect(calls.some((c) => c.fn === 'drawImage')).toBe(false);
-    expect(texts(calls)).toContain('Ficha de emergencia');
+    expect(texts(calls)).toContain('FICHA DE EMERGENCIA');
     expect(texts(calls).some((t) => t.startsWith('Si encuentras a Luna'))).toBe(true);
+    expect(texts(calls)).not.toContain('El código QR se incluye al activar o regenerar la tarjeta de emergencia.');
   });
   it('sin QR no hay modulos ni texto del QR; microchip y datos si se dibujan', () => {
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, buildPetCardModel(input));
-    expect(calls.some((c) => c.fn === 'fillRect' && c.fill === '#121623')).toBe(false);
+    expect(calls.some((c) => c.fn === 'fillRect' && c.fill === '#000000')).toBe(false);
     const all = texts(calls);
-    expect(all).not.toContain('Ficha de emergencia');
+    // T4122: el reverso siempre lleva la cabecera; sin QR no hay módulos y sale el aviso literal M-02.
+    expect(all).toContain('FICHA DE EMERGENCIA');
+    expect(all.join(' ')).toContain('El código QR se incluye al activar o regenerar la tarjeta de emergencia.'); // el aviso se parte en líneas según el ancho
     expect(all).toEqual(expect.arrayContaining(['Luna', 'Perro · Criollo', 'EDAD', '3 años y 4 meses', 'MICROCHIP', '985 112 004 558 213', 'tipi.pet', 'Carné digital']));
   });
-  it('fondo opaco 1080x1440 y banda con la marca', () => {
+  it('[REQ-CAR24-001] fondo opaco, dos caras CR80 horizontales de 2022x1276 apiladas y cabecera con la marca', () => {
+    expect(PET_CARD_FACE_WIDTH / PET_CARD_FACE_HEIGHT).toBeCloseTo(85.6 / 54, 2);
+    expect(PET_CARD_HEIGHT).toBe(2 * PET_CARD_FACE_HEIGHT + 3 * (PET_CARD_WIDTH - PET_CARD_FACE_WIDTH) / 2);
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, buildPetCardModel(input));
     expect(calls[0]).toMatchObject({ fn: 'fillRect', args: [0, 0, PET_CARD_WIDTH, PET_CARD_HEIGHT] });
-    expect(texts(calls)).toContain('Tipi');
-    expect(texts(calls)).toContain('CARNÉ DE MASCOTA');
+    expect(calls.filter((c) => c.fn === 'translate').map((c) => c.args)).toEqual([[61, 61], [61, 61 + 61 + PET_CARD_FACE_HEIGHT]]);
+    expect(texts(calls)).toEqual(expect.arrayContaining(['CARNÉ DE MASCOTA', 'REGISTRO EN TIPI']));
+    // Sin datos del dueño ni insignias ni alertas médicas.
+    expect(texts(calls).join(' ')).not.toMatch(/propietario|correo|dirección|vacun|esteriliz|alergi/i);
   });
   it('[EDGE-023-010] nombre largo: varias lineas que reunen el nombre completo, sin puntos suspensivos', () => {
     const name = 'Sir Bartholomew Fernández de la Vega';
-    const { ctx, calls } = fakeCtx();
+    const { ctx, calls } = fakeCtx(fontAware);
     drawPetCard(ctx, buildPetCardModel({ ...input, name }));
     const lines = texts(calls).filter((t) => name.includes(t) && t.length > 1); // la inicial «S» del avatar no es una linea del nombre
     expect(lines.length).toBeGreaterThan(1);
     expect(lines.join(' ')).toBe(name);
     expect(texts(calls).join('')).not.toContain('…');
   });
-  it('[M-03] nombre en el limite del contrato (50) y mucho mas largo (170): el heroe no pasa de la foto y las filas no tocan el QR', () => {
-    const U = PET_CARD_WIDTH / 100;
-    // Tema B: cabecera 4U + 14U, tarjeta a 3U, relleno 3U; la foto mide 27U. El QR (22U + 2 x 3U) se ancla sobre el pie (3.6U + 3.3U + 2.4U).
-    const photoBottom = 4 * U + 14 * U + 3 * U + 3 * U + 27 * U;
-    const qrTop = PET_CARD_HEIGHT - 3.6 * U - 3.3 * U - 2.4 * U - (22 * U + 6 * U);
+  it('[M-03] nombre en el limite del contrato (50) y mucho mas largo (170): el nombre no pasa del marco de la foto y las celdas no se salen de la cara', () => {
+    const U = PET_CARD_FACE_WIDTH / 100;
+    // Coordenadas locales de la cara frontal: el cuerpo termina en 4,64U sobre el pie y el marco 2U antes.
+    const frameBottom = PET_CARD_FACE_HEIGHT - 4.64 * U - 2 * U;
+    const textX = 4 * U + 27 * U + 3.6 * U;
     for (const name of ['W'.repeat(50), `${'Wolfgang '.repeat(6)}Wolfgang`.slice(0, 50), 'Wolfgang Amadeus '.repeat(10).trim().slice(0, 170), 'W'.repeat(170)]) {
-      const model = buildPetCardModel({ ...input, name, breed: 'Perro de agua portugues de pelo largo y rizado muy muy largo', qrSvg: SVG });
+      const model = buildPetCardModel({ ...input, name, breed: 'Perro de agua portugues de pelo largo y rizado muy muy largo', includeMicrochip: true, qrSvg: SVG });
       const { ctx, calls } = fakeCtx(fontAware);
       drawPetCard(ctx, model);
-      const yOf = (text: string): number[] => calls.filter((c) => c.fn === 'fillText' && c.args[0] === text).map((c) => Number(c.args[2]));
-      const nameLines = calls.filter((c) => c.fn === 'fillText' && c.args[1] === 4 * U + 3 * U + 27 * U + 3.5 * U && String(c.args[0]).trim() !== '' && name.includes(String(c.args[0])));
+      const nameLines = calls.filter((c) => c.fn === 'fillText' && c.args[1] === textX && String(c.args[0]).trim() !== '' && name.includes(String(c.args[0])));
       expect(nameLines.map((c) => String(c.args[0])).join('').replace(/\s/g, '')).toBe(name.replace(/\s/g, ''));
-      expect(Math.max(...nameLines.map((c) => Number(c.args[2])))).toBeLessThanOrEqual(photoBottom);
+      expect(Math.max(...nameLines.map((c) => Number(c.args[2])))).toBeLessThanOrEqual(frameBottom);
       const rowTexts = model.rows.flatMap((r) => [r.label.toUpperCase(), r.value]);
-      const lowest = Math.max(...rowTexts.flatMap((t) => yOf(t)));
-      expect(lowest).toBeLessThan(qrTop);
+      for (const text of rowTexts) for (const c of calls.filter((k) => k.fn === 'fillText' && k.args[0] === text)) expect(Number(c.args[2])).toBeLessThanOrEqual(frameBottom);
     }
   });
   it('[M-03] nombre corto conserva su tamano de tramo (sin encogerse de mas)', () => {
@@ -112,14 +117,17 @@ describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', 
     drawPetCard(b.ctx, buildPetCardModel(input), { photo: { bitmap: {} as CanvasImageSource, width: 800, height: 600, focus: { x: 0, y: 50 } } });
     const draw = b.calls.find((c) => c.fn === 'drawImage');
     expect(draw?.args.length).toBe(9);
-    expect(draw?.args.slice(1, 5)).toEqual([0, 0, 600, 600]);
+    // Marco vertical (cover): se recorta el ancho y se respeta el foco horizontal 0 (x = 0) y el alto completo.
+    expect(draw?.args.slice(1, 5)).toEqual([0, 0, expect.any(Number), 600]);
+    expect(Number(draw?.args[3])).toBeLessThan(600);
     expect(texts(b.calls)).not.toContain('L');
   });
-  it('fallecida: banda «EN MEMORIA» y ninguna fila fantasma', () => {
+  it('fallecida: cabecera «EN MEMORIA», reverso de recuerdo y ninguna fila fantasma', () => {
     const { ctx, calls } = fakeCtx();
     drawPetCard(ctx, buildPetCardModel({ ...input, deceased: true, qrSvg: SVG }));
     expect(texts(calls)).toContain('EN MEMORIA');
-    expect(calls.some((c) => c.fn === 'fillRect' && c.fill === '#121623')).toBe(false);
+    expect(texts(calls)).toContain('Siempre en nuestro recuerdo');
+    expect(calls.some((c) => c.fn === 'fillRect' && c.fill === '#000000')).toBe(false);
   });
 });
 
@@ -134,8 +142,8 @@ describe('T3674 renderPetCardPng, foto y compartir', () => {
     const canvas = { width: 0, height: 0, getContext: () => ctx, toDataURL: () => `data:image/png;base64,${PNG_B64}`, toBlob: () => { throw new Error('toBlob prohibido'); } };
     stubDocument(canvas);
     const result = await renderPetCardPng(buildPetCardModel(input));
-    expect(canvas.width).toBe(1080);
-    expect(canvas.height).toBe(1440);
+    expect(canvas.width).toBe(PET_CARD_WIDTH);
+    expect(canvas.height).toBe(PET_CARD_HEIGHT);
     expect(result?.blob.type).toBe('image/png');
     expect(result?.blob.size).toBe(8);
     expect(result?.dataUrl.startsWith('data:image/png;base64,')).toBe(true);
