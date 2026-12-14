@@ -5626,3 +5626,6 @@
 2026-12-14 [keymaker] 024 Bloque H color: T4062..T4065 en REVIEW (tokens/plugin unico, 36 del inventario migrados, avisos a clase aviso, prueba estatica T4065). Gates etapa 1 PASS.
 2026-12-14 [oracle] 024 Bloques L y H (1738604, 6f0cdb6): PASS CON CONDICIONES ambos. Gates etapa 1 PASS (tsc 0; 204 tests/16 archivos; oracles 0 debiles; traceability CUMPLE). Desv. 11 y 12 aceptadas. Acta: claude/veredicto-oracle-bloqueLH-024-2026-12-14.md
 2026-12-14 [keymaker] 024 Bloque H: MEDIA-H1 corregida (auth inputs a `field`, tintes residuales a inset/confirm-box, t4065 ampliada) y BAJA-H2 (log). Gates etapa 1 pendientes de cierre en commit.
+- 2026-12-14 keymaker: c36a073 fix presentation-architecture y t3014 en 024 (REVIEW)
+- 2026-12-14 oracle: revalidacion corta fcfacba+c36a073 PASS (28 archivos/301 tests, gates OK, allowlist v47 aceptable, ratificacion Neo recomendada no bloqueante) -> claude/veredicto-oracle-revalidacion-fcfacba-c36a073-2026-12-14.md
+- 2026-12-14 keymaker: Bloque I (#177) T4080-T4082 REVIEW; gates etapa 1 OK.

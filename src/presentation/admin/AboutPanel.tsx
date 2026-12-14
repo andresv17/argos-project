@@ -116,6 +116,7 @@ export function AboutPanel({ onSessionLost }: { readonly onSessionLost: () => vo
   const [notice, setNotice] = useState<Notice>(null);
   const conflictRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
 
   const reload = useCallback(async (): Promise<void> => {
     setLoad('loading');
@@ -207,8 +208,8 @@ export function AboutPanel({ onSessionLost }: { readonly onSessionLost: () => vo
 
           <div className="grid gap-2">
             <h3 className="font-display text-lg text-midnight">Foto</h3>
-            {saved.photoUrl !== null ? (
-              <img src={`${saved.photoUrl}`} alt={saved.photoAlt === '' ? 'Foto actual de Acerca de' : saved.photoAlt} className="h-auto max-h-64 w-full max-w-md rounded-xl object-cover" />
+            {saved.photoUrl !== null && brokenUrl !== saved.photoUrl ? (
+              <img src={`${saved.photoUrl}`} alt={saved.photoAlt === '' ? 'Foto actual de Acerca de' : saved.photoAlt} onError={() => setBrokenUrl(saved.photoUrl)} className="h-auto max-h-64 w-full max-w-md rounded-xl object-cover" />
             ) : (
               <p className="text-sm text-text-muted">Aún no hay foto.</p>
             )}

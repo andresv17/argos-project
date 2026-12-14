@@ -334,3 +334,11 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - t4065 ampliada (+2 tests, 7): detecta bg-clay/xx, bg-meadow, bg-accent-soft y campos con fondo propio, con lista blanca explicita; fondos de pagina (min-h-screen) intactos.
 - BAJA-H2: corregida la frase sobre t2361/t2794 en la entrada anterior (no se tocaron).
 - PetCards:95 NO migrado: t3055 (REQ-PRF21-001) exige borde forest 2 px y fondo accent-soft en el estado vacio destacado; queda como excepcion explicita en t4065. Fallos previos ajenos (presentation-architecture x2, t3014 x2 por AccountPage/AccountEmailVerification/registration-status-api) no tocados.
+
+## 2026-12-14 keymaker — fix 4 fallos previos ()
+- presentation-architecture: reloj AccountPage -> browserRenewal.now(); allowlist +generated/v47/api/client.ts (precedente v45/v46).
+- t3014: AccountEmailVerification max 1 (WHY.A, region sr-only de cuenta atras 024). Gates etapa 1 OK, 215 tests.
+
+## 2026-12-14 Bloque I «Acerca de» sin imagen (#177) T4080..T4082 (REQ-ABO24-001/002)
+- AboutPage: nuevo AboutPhoto (key por URL, onError oculta figura y pie; sin fallback de Escenas). AboutPanel: onError oculta la img y queda el texto neutro «Aún no hay foto.», sin cuadro/«?».
+- Test t4082 (3). Gates: tsc 0; vitest 4 archivos/43; oracles 0 debiles; traceability 024 CUMPLE. T4080..T4082 en REVIEW (T4083 es de /oracle).
