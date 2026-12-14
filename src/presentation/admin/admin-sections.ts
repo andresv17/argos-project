@@ -9,7 +9,7 @@ import { useCallback, useRef } from 'react';
 import { useUrlTabState, type TabAllowance } from './admin-url-tab-state.ts';
 import { canSeeAdministrators, canSeeParameters, type SelfView } from './administrators-view.ts';
 
-export type AdminSectionId = 'solicitudes' | 'usuarios' | 'parametros' | 'promocion' | 'perfiles' | 'sugerencias' | 'legal' | 'acerca-de' | 'mi-perfil';
+export type AdminSectionId = 'solicitudes' | 'usuarios' | 'parametros' | 'promocion' | 'estadisticas' | 'perfiles' | 'sugerencias' | 'legal' | 'acerca-de' | 'mi-perfil';
 
 export interface AdminSection {
   readonly id: AdminSectionId;
@@ -26,6 +26,8 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { id: 'usuarios', label: 'Gestión de usuarios', visible: canSeeParameters },
   { id: 'parametros', label: 'Parámetros', visible: canSeeParameters },
   { id: 'promocion', label: 'Visitas y QR', visible: ALWAYS },
+  // 024 (Bloque M, #181, punto h del prototipo): totales de uso solo para SUPER_ADMIN y OPERATOR (el servidor devuelve 403 a SUPPORT); por URL, SUPPORT ve el aviso 403.
+  { id: 'estadisticas', label: 'Estadísticas', visible: canSeeParameters },
   { id: 'perfiles', label: 'Perfiles y roles', visible: canSeeAdministrators },
   // suggestions 0.2.0 (D1): la gestión de sugerencias es solo PLATFORM_ADMIN (= SUPER_ADMIN); sin rol conocido se oculta (falla cerrada); el servidor responde 403 ERR-SUG-ADMIN-FORBIDDEN al resto.
   { id: 'sugerencias', label: 'Sugerencias', visible: canSeeAdministrators },

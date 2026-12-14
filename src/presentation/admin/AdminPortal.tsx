@@ -24,6 +24,7 @@ import { BRAND_NAME } from './brand.ts';
 import { BetaBadge } from './BetaBadge.tsx';
 import { ParametersPanel } from './ParametersPanel.tsx';
 import { PromoPanel } from './PromoPanel.tsx';
+import { UsageStatsPanel } from './UsageStatsPanel.tsx';
 import { RegistrationsPanel } from './RegistrationsPanel.tsx';
 import { UsersPanel } from './UsersPanel.tsx';
 import { AcceptedHistory } from './AcceptedHistory.tsx';
@@ -162,6 +163,8 @@ export function ActiveSection(props: { readonly active: AdminSectionId; readonly
       return canSeeParameters(self) ? <ParametersPanel viewerId={viewerId} onSessionLost={onSessionLost} self={self} /> : null;
     case 'promocion':
       return <PromoPanel self={self} onSessionLost={onSessionLost} />;
+    case 'estadisticas':
+      return canSeeParameters(self) ? <UsageStatsPanel onSessionLost={onSessionLost} /> : null;
     case 'perfiles':
       return <AdministratorsPanel self={self} onSessionLost={onSessionLost} />;
     case 'sugerencias':

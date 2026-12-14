@@ -403,3 +403,9 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - Textos como la referencia de Neo: «Propietaria:», «Email:», «INFORMACIÓN DE CONTACTO & SALUD», «ALERTAS MÉDICAS & ALERGIAS»; icono de direccion 'pin' (evenodd). Filas y secciones siempre visibles, valor vacio.
 - BAJA-1: t3674-render acota el QR al frente (y dentro de la caja, >= 75 %, margen de 4 modulos) + prueba nueva de microchip/edad.
 - Gates: tsc 0; vitest 7 archivos/82 verdes; oracles 0 debiles; traceability 024 CUMPLE.
+
+## 2026-12-14 (A) Bloque M web, T4136 parte web (#181) -> REVIEW
+- Parche guardado aplicado (solo src/*; el hunk de claude/log-oracle.md se omite, es de otro rol) + copias usage-stats-api.ts, usage-stats-view.ts, UsageStatsPanel.tsx. AdminPortal: caso `estadisticas`; admin-sections: entrada «Estadisticas» tras «Visitas y QR», visible solo con canSeeParameters (SUPPORT no la ve; por URL cae al primero).
+- Prototipo con defectos a..i: rango 30 dias, Bogota, <=366, mes agrupado en cliente, detalle 31 filas, 403/429/422/vacio. Ajuste: sin role=alert/status manuales (StatusBubble los trae; t3014).
+- Pruebas: nueva tests/unit/presentation/t4136-estadisticas-web-024.spec.ts; ajustados t1841, t2078, t2667 (10 secciones).
+- Gates: tsc 0; vitest 8 archivos/108; oracles 0 debiles; traceability 024 CUMPLE. PENDIENTE ajeno: t1846 (conteo de operaciones) depende del backend M, no tocado.
