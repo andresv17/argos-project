@@ -370,3 +370,6 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - J-04: t4096 reescrita (scroll-mt acotado a la etiqueta del título, sin tautología, matriz contrastada con NOTIFICATION_TYPE_CATEGORY y NOTIFICATION_TARGET_KINDS, EDGE-024-016 vía resolveNotificationTarget, avisos admin derivados reales).
 - I-01: t4082 prueba el onError real de AboutPhoto (useState mockeado, sin DOM en el entorno).
 - H-X-01: NO corregido: conflicto de specs (t4037/spec 024 Anexo 2 exige «Gestionar Manadas» literal; t3241/022 lo prohíbe). Se deja el texto y se escala.
+
+## 2026-12-14 (A) H-X-01 Anexo 2 «Gestionar Tipis»
+- help-copy.ts HELP_SHARE: «Gestionar Manadas» -> «Gestionar Tipis» (spec.md 38ee5ea). t4037 compara con spec (ya verde) + asercion explicita; t3241 verde sin cambios.
