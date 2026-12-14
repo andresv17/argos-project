@@ -5589,3 +5589,4 @@
 2026-12-14 keymaker: 024 remediacion H-1(A)/H-2/H-3/H-4 + T3943 BAJA-3/4 + T3944 en 9dd5d73; tsc/vitest dirigido/oracles/traza PASS; spec EDGE-024-026 contradice H-1=A (architect)
 2026-12-14 architect: 024 [ENMIENDA-H1-R3-024] H-1=A en EDGE-024-026, T3942/T3943 renombre, T3944 se firma en 024; sin [x]
 - 2026-12-14 [oracle] T3939 Bloque B 024 HEAD 0119781: PASS, 0 CRIT/ALTA/MEDIA/BAJA. Acta claude/veredicto-oracle-bloqueB-024-2026-12-14.md
+- 2026-12-14 [keymaker] 024 Bloque C implementado (T3952..T3956, T3962, T3963; commits 2ed100d..7b2c78a); pendiente /trinity /rama /oracle; T3950 sin aprobar.
