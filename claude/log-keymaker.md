@@ -262,3 +262,8 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - T3992 (77fd1d0): spike con Playwright (Chromium, Firefox, WebKit; moviles emulados) en dos sitios locales. 302 directo (A) pierde la cookie Strict en Firefox y WebKit en ambas entradas y en Chromium por clic; meta refresh (B) la conserva siempre. Decision: B. Evidencia: claude/evidencia-024-bloque-e/, research.md §R-OAU24. Sin hardware real ni Firefox movil.
 - T3991/T3994: `oauth-landing.ts` (CSP exacta INV-024-008, destinos cerrados, cabeceras, logo con referrerpolicy) + `public/oauth-continuando.css`; ambos callbacks lo usan. T3990 (prototipo sati) y T3993 (confirmacion de Neo) NO existen: diseno sobrio provisional con tokens del ADN, pendiente de sati/Neo.
 - T3995: t3995-callback-continuando-tipi-024 (6) + ajuste CSP en t1120. Gates etapa 1 PASS.
+
+## 2026-12-14 024 Bloque E fix e) (T3993 e): role="status" fuera de <main>
+- oauth-landing.ts: `role="status" aria-live="polite"` pasa de `<main>` a un `<div>` interno; t3995 gana aserción (sin role en main). Sin barra animada (b), sin 'ARGOS' (a), T3993 = B.
+- Estado de fallo (c/d) NO aplicado: /architect dijo A (sin contrato), pero el contrato OpenAPI de GET /auth/google/callback (specs 002/004) fija el 400 como problem+json y t1120 valida contra él (4 fallos al probar). Revertido; requiere enmienda de contrato (Neo/architect). Vista de fallo queda solo en el prototipo.
+- Gates etapa 1: tsc limpio; t3995+t1120 24/24; oracles 0 débiles CUMPLE; traceability 024 CUMPLE.

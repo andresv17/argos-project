@@ -52,10 +52,10 @@ export function oauthLandingPage(destination: OauthLandingDestination): string {
     `<meta http-equiv="refresh" content="0;url=${target}">` +
     '<meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     `<title>Tipi</title><link rel="stylesheet" href="${OAUTH_LANDING_STYLESHEET_PATH}"></head>` +
-    '<body><main class="landing" role="status" aria-live="polite">' +
+    '<body><main class="landing"><div role="status" aria-live="polite">' +
     `<img class="landing-logo" src="${OAUTH_LANDING_LOGO_PATH}" alt="Tipi" referrerpolicy="no-referrer" width="160" height="160">` +
     '<h1>Continuando en Tipi...</h1>' +
     `<p>Si no avanza solo, <a href="${target}" referrerpolicy="no-referrer">continúa aquí</a>.</p>` +
-    '</main></body></html>'
+    '</div></main></body></html>'
   );
 }

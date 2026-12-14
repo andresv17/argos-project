@@ -37,6 +37,9 @@ function expectTipiLanding(r: ApiResponse, destination: string): void {
   expect(r.text).not.toMatch(/argos/i);
   expect(r.text).toContain('<title>Tipi</title>');
   expect(r.text).toContain('Continuando en Tipi');
+  // Accesibilidad (T3993 e): `role="status"` va en un div interno, nunca en el landmark <main> (axe aria-allowed-role).
+  expect(r.text).not.toMatch(/<main[^>]*role=/i);
+  expect(r.text).toContain('<main class="landing"><div role="status" aria-live="polite">');
   expect(r.text).not.toMatch(/<script|\son[a-z]+\s*=|javascript:|<style|style=/i);
   expect(r.text).not.toMatch(/(?:src|href)="(?:https?:)?\/\//i);
   expect(r.text).toContain(`content="0;url=${destination.replaceAll('&', '&amp;')}"`);
