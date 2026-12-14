@@ -257,3 +257,8 @@
 - Creados `account-credentials-0.1.1.openapi.yaml` (+`POST /account/password/create/reauth`, intención `CREATE_PASSWORD`, 409 GOOGLE-NOT-LINKED documentado) y `error-catalog-0.2.2.json` (+`ERR-CRD24-GOOGLE-NOT-LINKED` 409). Ambos DRAFT, `approval: null`; 0.1.0 y 0.2.1 intactos.
 - 413 de cuerpo >1024 B: se confirma el genérico `ERR-SCHEMA-VALIDATION-FAILED` con status 413 (precedente emergency/email-lists); sin código nuevo.
 - spec.md (EDGE-024-031) y tasks.md (T3974, T3975, T3977, T3981) citan 0.1.1/0.2.2 con `[PENDIENTE-FIRMA-NEO]`. Gates: ruby yaml/json OK; `verify-traceability --feature 024` CUMPLE.
+
+## 2026-12-14 — Bloque D: alineación [DECISION-NEO-2026-12-14-D]
+- H1=(a) aviso GOOGLE_UNLINKED único best-effort post-commit sin reintento/outbox; H3=(a) solo correo local. Firmas account-credentials-0.1.1 y error-catalog-0.2.2 APPROVED.
+- spec.md (EDGE-024-032, REQ-CRD24-004, línea 80, EDGE-024-031) y tasks.md (T3974, T3975, T3977, T3978, T3981, nota de bloque) alineados; T3978 declara fallo de auditoría, no «fallo de resolución».
+- Gates: ruby yaml/json OK; verify-traceability --feature 024 CUMPLE. Sin [x] marcados.

@@ -3,8 +3,8 @@
   "title": "ArgosDeterministicErrorCatalogIncremental024",
   "x-sdd-metadata": {
     "version": "0.2.2",
-    "status": "DRAFT",
-    "approval": null,
+    "status": "APPROVED",
+    "approval": "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14.",
     "previous_approval": "0.2.1 APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14, T3941 (no se edita).",
     "supersedes": null,
     "amends": "errors/error-catalog-0.2.1.json (APPROVED; no se edita)",

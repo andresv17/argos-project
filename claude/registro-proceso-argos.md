@@ -5596,3 +5596,5 @@
 2026-12-14 [oracle] 024 T3961 Bloque C: PASS CON CONDICIONES (gates etapa 1 verdes; fallos preexistentes ui-invitation-logs y t3014 ajenos al bloque).
 2026-12-14 [keymaker] 024 PASO 1 (INV-AUTH2-002, t3014) + Bloque D T3972..T3976/T3978 (sin T3977, bloqueada por T3970); gaps de contrato reportados a Morpheus; gates etapa 1 ver informe.
 - 2026-12-14 /architect: [ENMIENDA-BLOQUE-D-024] DRAFT account-credentials-0.1.1 + error-catalog-0.2.2 (+ERR-CRD24-GOOGLE-NOT-LINKED); spec/tasks T3974/75/77/81 citados; pendiente firma de Neo.
+2026-12-14 sati: T3970 prototipo Bloque D en claude/prototipos-024-bloque-d/ (435 combos axe 0 violaciones; pendiente aprobación Neo)
+- 2026-12-14 architect: Bloque D alineado a [DECISION-NEO-2026-12-14-D] (EDGE-024-032, T3975/T3978/T3981, firmas 0.1.1/0.2.2 APPROVED); traceability CUMPLE.
