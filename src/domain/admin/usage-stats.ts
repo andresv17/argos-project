@@ -11,9 +11,30 @@ export const USAGE_MAX_RANGE_DAYS = 366;
 export const USAGE_RETENTION_MONTHS = 24;
 
 const pad = (value: number, size = 2): string => String(value).padStart(size, '0');
+/** Calendario gregoriano proleptico por aritmetica entera (sin `Date`, INV-ARCH-001): dias desde 1970-01-01 <-> (anio, mes, dia). */
+function civilFromDays(days: number): [number, number, number] {
+  const z = days + 719_468;
+  const era = Math.floor(z / 146_097);
+  const doe = z - era * 146_097;
+  const yoe = Math.floor((doe - Math.floor(doe / 1_460) + Math.floor(doe / 36_524) - Math.floor(doe / 146_096)) / 365);
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+  const mp = Math.floor((5 * doy + 2) / 153);
+  const day = doy - Math.floor((153 * mp + 2) / 5) + 1;
+  const month = mp < 10 ? mp + 3 : mp - 9;
+  return [yoe + era * 400 + (month <= 2 ? 1 : 0), month, day];
+}
+function daysFromCivil(year: number, month: number, day: number): number {
+  const y = month <= 2 ? year - 1 : year;
+  const era = Math.floor(y / 400);
+  const yoe = y - era * 400;
+  const doy = Math.floor((153 * (month > 2 ? month - 3 : month + 9) + 2) / 5) + day - 1;
+  const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+  return era * 146_097 + doe - 719_468;
+}
+const daysInMonth = (year: number, month: number): number => daysFromCivil(month === 12 ? year + 1 : year, month === 12 ? 1 : month + 1, 1) - daysFromCivil(year, month, 1);
 const dayOfMillis = (millis: number): string => {
-  const d = new Date(millis);
-  return `${pad(d.getUTCFullYear(), 4)}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  const [y, m, d] = civilFromDays(Math.floor(millis / MS_PER_DAY));
+  return `${pad(y, 4)}-${pad(m)}-${pad(d)}`;
 };
 
 /** Dia civil `YYYY-MM-DD` de Bogota de un instante UTC. */
@@ -41,8 +62,7 @@ export function retentionCutoffDay(nowIso: string): string {
   const total = y * 12 + (m - 1) - USAGE_RETENTION_MONTHS;
   const year = Math.floor(total / 12);
   const month = total % 12;
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  return `${pad(year, 4)}-${pad(month + 1)}-${pad(Math.min(d, lastDay))}`;
+  return `${pad(year, 4)}-${pad(month + 1)}-${pad(Math.min(d, daysInMonth(year, month + 1)))}`;
 }
 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -51,9 +71,8 @@ function dayToMillis(value: unknown): number | null {
   const match = ISO_DAY.exec(value);
   if (match === null) return null;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const millis = Date.UTC(year, month - 1, day);
-  const back = new Date(millis);
-  return back.getUTCFullYear() === year && back.getUTCMonth() === month - 1 && back.getUTCDate() === day ? millis : null;
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return null;
+  return daysFromCivil(year, month, day) * MS_PER_DAY;
 }
 
 export type UsageRangeResult = { readonly ok: true; readonly from: string; readonly to: string; readonly days: number } | { readonly ok: false };
