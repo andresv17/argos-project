@@ -17,6 +17,8 @@ import { memoryEmailSubscriptionRepository, memoryEmailSuppressionRepository, ty
 import { memoryEmailInvitationRepository, type EmailInvitationMemoryState } from './in-memory-email-invitation-repository.ts';
 import { memorySuggestionGroupRepository, memorySuggestionOperatorRepository, memorySuggestionRepository, type SuggestionMemoryState } from './in-memory-suggestion-repositories.ts';
 import { memoryUserExistenceTraceRepository, type TraceMemoryState } from './in-memory-user-existence-trace.ts';
+import { memoryAdminQuotaResetLogRepository, memoryUserActivityRepository } from './in-memory-admin-users-024.ts';
+import type { QuotaResetLogRow } from '../../../application/ports/admin-quota-reset-log.port.ts';
 import { memoryAiAssistantTurnRepository, memoryAiConsentRepository, memoryAiUsageRepository, type AiMemoryState } from './in-memory-ai-repositories.ts';
 import { memorySceneEmailQuotaRepository, type SceneEmailQuotaMemoryState } from './in-memory-scene-email-quota.ts';
 import { memorySceneConsentRepository, memorySceneRepository, type SceneMemoryState } from './in-memory-scene-repositories.ts';
@@ -160,6 +162,9 @@ export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryStat
   aboutContent?: AboutContentRecord | null;
   /** Decision de aprobacion por cuenta (T1247): instante y `adminId` de quien decidio. */
   userDecisions?: Record<string, { decidedAt: string; decidedBy: string }>;
+  /** 024 Bloque B (#179): historial de reinicios de cuota y `users.last_active_at` por cuenta; opcionales: ausentes = vacios. */
+  adminQuotaResetLog?: QuotaResetLogRow[];
+  userLastActive?: Record<string, string>;
   /** `platform_parameters` (T1264): clave -> fila; opcional, ausente = vacia. */
   platformParameters?: Record<string, { value: string; description: string; updatedAt: string }>;
   /** Escena del hogar (feature 006): `scenes`, `sceneAttempts`, `sceneConsents` y `sceneQuotaCarry` (opcionales; ausentes = vacías). */
@@ -1601,6 +1606,8 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     sceneConsents: memorySceneConsentRepository(state),
     sceneEmailQuota: memorySceneEmailQuotaRepository(state),
     userExistenceTrace: memoryUserExistenceTraceRepository(state),
+    adminQuotaResetLog: memoryAdminQuotaResetLogRepository(state),
+    userActivity: memoryUserActivityRepository(state),
     aiUsage: memoryAiUsageRepository(state),
     aiConsents: memoryAiConsentRepository(state),
     aiAssistantTurns: memoryAiAssistantTurnRepository(state),

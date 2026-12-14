@@ -117,15 +117,16 @@ describe('T1846 servidor: matriz rol x ruta de /api/admin/* intacta tras el Bloq
     expect(observable(a).headers['content-type']).toMatch(/application\/problem\+json/);
   });
 
-  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 79 operaciones (1 de 023 R5 T3768 (admin-novedades-notice 0.1.0): aviso de Novedades por correo, solo SUPER_ADMIN; 2 de 023 Bloque D #165 (T3617, admin-parameters 1.15.0): reinicio de cuota de administradores del Asistente IA y de Sugerencias, solo SUPER_ADMIN; 8 de 023 Bloque C #164 (T3575-T3579, admin-users 0.1.0 + admin-governance 0.4.0): listado, detalle, historial de aceptados, reinicio de cuota, baja, clave temporal, revocar sesiones y desbloquear; 55 previas = 37 previas + 2 de promoción 015 + 3 de limites de escenas 017 + 1 de 020: DELETE /api/admin/about/photo, REQ-MED20-004, enmienda aprobada por Neo en claude/enmienda-013-admin-about-photo.md + 1 de 021 #139: GET /api/admin/me/avatar + 9 de 021 Bloques O e I-bis: login con contraseña, cambio de contraseña, credencial del raíz, perfil GET/PUT, foto propia GET/PUT/DELETE y revoke-others + 2 de 021 Bloque P (T3159, REQ-ADM21-015, admin-notifications.openapi.yaml 0.1.0): GET /api/admin/notifications/read-state y PUT /api/admin/notifications/read; ninguna ruta de sección ni legal + 13 de 022 (12 de gestion + 1 de limpieza suggestions 0.3.0) Bloque F (T3313/T3314, suggestions 0.1.0: bandeja, detalle, PATCH, fusión, mover, 5 de personajes y 2 de cabecera; ALL_ROLES))', () => {
+  it('[REQ-ADM13-003] cero endpoints nuevos: el registro tiene exactamente las 80 operaciones (1 de 024 B T3930 (admin-users 0.2.0): historial de reinicios de cuota, SUPER_ADMIN y OPERATOR; 1 de 023 R5 T3768 (admin-novedades-notice 0.1.0): aviso de Novedades por correo, solo SUPER_ADMIN; 2 de 023 Bloque D #165 (T3617, admin-parameters 1.15.0): reinicio de cuota de administradores del Asistente IA y de Sugerencias, solo SUPER_ADMIN; 8 de 023 Bloque C #164 (T3575-T3579, admin-users 0.1.0 + admin-governance 0.4.0): listado, detalle, historial de aceptados, reinicio de cuota, baja, clave temporal, revocar sesiones y desbloquear; 55 previas = 37 previas + 2 de promoción 015 + 3 de limites de escenas 017 + 1 de 020: DELETE /api/admin/about/photo, REQ-MED20-004, enmienda aprobada por Neo en claude/enmienda-013-admin-about-photo.md + 1 de 021 #139: GET /api/admin/me/avatar + 9 de 021 Bloques O e I-bis: login con contraseña, cambio de contraseña, credencial del raíz, perfil GET/PUT, foto propia GET/PUT/DELETE y revoke-others + 2 de 021 Bloque P (T3159, REQ-ADM21-015, admin-notifications.openapi.yaml 0.1.0): GET /api/admin/notifications/read-state y PUT /api/admin/notifications/read; ninguna ruta de sección ni legal + 13 de 022 (12 de gestion + 1 de limpieza suggestions 0.3.0) Bloque F (T3313/T3314, suggestions 0.1.0: bandeja, detalle, PATCH, fusión, mover, 5 de personajes y 2 de cabecera; ALL_ROLES))', () => {
     const keys = ADMIN_ROUTE_REGISTRY.map((e) => `${e.method} ${e.path}`);
-    expect(keys).toHaveLength(79);
-    expect(new Set(keys).size).toBe(79);
+    expect(keys).toHaveLength(80);
+    expect(new Set(keys).size).toBe(80);
     // 023 (Bloque C): lectura OPERATIONS; acciones solo SUPER_ADMIN; historial de aceptados para los tres roles (vive en Solicitudes).
     expect(keys.filter((k) => k.includes('/api/admin/users') || k.includes('signup-requests')).sort()).toEqual([
       'GET /api/admin/signup-requests/accepted',
       'GET /api/admin/users',
       'GET /api/admin/users/{userRef}',
+      'GET /api/admin/users/{userRef}/quota-resets',
       'POST /api/admin/users/{userRef}/deactivate',
       'POST /api/admin/users/{userRef}/password-reset',
       'POST /api/admin/users/{userRef}/quota/reset',

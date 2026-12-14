@@ -23,6 +23,7 @@ import { splitNewsletterOptIn } from './email-lists-signup.ts';
 import { consumeInvitationAtSignup, requireInvitationFor, splitInviteToken } from './email-invitation-signup.ts';
 import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
+import { activityWriteWindow } from '../../domain/admin/user-activity.ts';
 import { TEMPORARY_PASSWORD_TTL_HOURS } from '../../domain/platform/feature-023-limits.ts';
 import { usernameKeyOf } from '../../domain/account/user-existence-trace.ts';
 import { DomainError, type SessionView } from '../../generated/index.ts';
@@ -249,6 +250,15 @@ export class LogoutUseCase {
   }
 }
 
+/** Best-effort (D24-16): no propaga errores ni escribe fuera de la regla condicional. @implements REQ-USR24-007, EDGE-024-005, INV-024-002 */
+async function recordUserActivity(repositories: RepositorySet, userId: string, nowIso: string): Promise<void> {
+  try {
+    await repositories.userActivity.touch(userId, activityWriteWindow(nowIso));
+  } catch {
+    // Sin datos personales en el log; la siguiente peticion reintenta.
+  }
+}
+
 /** @implements REQ-AUTH-004, INV-AUTH2-002 */
 export class AuthenticateRequestUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
@@ -272,7 +282,11 @@ export class AuthenticateRequestUseCase {
       const restriction = await repositories.sessions.findOwnerPasswordRestriction(renewed.userId);
       if (restriction !== null && isTemporaryPasswordExpired(restriction.issuedAt, now)) throw new DomainError('ERR-AUTH-UNAUTHENTICATED');
       if ((restriction !== null) !== (options.restriction === 'REQUIRE')) throw new DomainError('ERR-ACC-FORBIDDEN');
-      if (!passive) await repositories.sessions.save(sessionToken!, renewed);
+      if (!passive) {
+        await repositories.sessions.save(sessionToken!, renewed);
+        // 024 (Bloque B, T3933, D24-16, REQ-USR24-007): ultima actividad de la cuenta, escritura condicional y atomica (a lo sumo una por hora UTC y una al cambiar el dia civil de Bogota), best-effort: un fallo nunca rompe la peticion. Solo la lee /admin (INV-024-002).
+        await recordUserActivity(repositories, renewed.userId, now);
+      }
       return renewed.userId;
     });
   }

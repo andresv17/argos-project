@@ -424,6 +424,8 @@ export async function eraseAccountInTransaction(
   const suggestionGroupIds = await repositories.suggestions.groupIdsOfUser(userId);
   // 023 (Bloque C, T3573, D23-05 a, REQ-USR23-004, EDGE-023-006): traza minima en la MISMA transaccion y para AMBOS canales (una sola fila por cuenta; `reserved_until` = baja + 30 dias, `purge_after` = baja + 36 meses, motivo solo en la baja admin). Solo el nombre y las fechas: sin correo, nacimiento, edad ni id.
   await repositories.userExistenceTrace.recordDeletion({ id: deps.ids.nextId(), username: account.username, requestedAt: account.createdAt, acceptedAt: null, deletedAt: now, channel, reason: params.deletionReason ?? null, reservedUntil: reservedUntilOf(now), purgeAfter: purgeAfterOf(now) });
+  // 024 (Bloque B, T3931, REQ-USR24-009, INV-024-004): en la MISMA transaccion el historial de reinicios de cuota queda ANONIMIZADO (`target_ref` = NULL; se conservan funcion, instante, valores y actor; purga a los 36 meses desde cada reinicio).
+  await repositories.adminQuotaResetLog.anonymizeTarget(userId);
   // 023 F R2 (T3746, REQ-INV23-017): el destinatario (correo principal) se lee AHORA, antes de que `users.delete` y la cascada borren el correo y las identidades; el aviso no repite datos de la cuenta y sale tras el commit.
   const notice = await pendingForPrimaryEmail(deps, repositories, account, 'ACCOUNT_DELETED', { deletedAt: now });
   await repositories.users.delete(userId);

@@ -19,6 +19,8 @@ import type { PetRecordCollections } from '../../domain/pet/pet-invariants.ts';
 import type { RecordModule, RecordOf } from '../../domain/records/record-invariants.ts';
 import type { SceneEmailQuotaRepository } from './scene-email-quota.port.ts';
 import type { AssistantTurnRepository } from './ai-assistant-turns.port.ts';
+import type { AdminQuotaResetLogRepository } from './admin-quota-reset-log.port.ts';
+import type { UserActivityRepository } from './user-activity.port.ts';
 import type { UserExistenceTraceRepository } from './user-existence-trace.port.ts';
 import type { AiConsentRepository, AiUsageRepository } from './ai-usage.port.ts';
 import type { SuggestionGroupRepository, SuggestionOperatorRepository, SuggestionRepository } from './suggestions.port.ts';
@@ -518,6 +520,10 @@ export interface RepositorySet {
   readonly aiAssistantTurns: AssistantTurnRepository;
   /** 023 Bloque C (T3573, D23-05): traza minima de usuarios (sin FK a `users`; 36 meses desde la baja) y directorio de /admin. */
   readonly userExistenceTrace: UserExistenceTraceRepository;
+  /** 024 Bloque B (T3927, #179): historial de reinicios de cuota por usuario (sin FK a `users`; anonimizado en la baja; 36 meses). */
+  readonly adminQuotaResetLog: AdminQuotaResetLogRepository;
+  /** 024 Bloque B (T3933, #179): `users.last_active_at` (escritura condicional y lectura solo para /admin). */
+  readonly userActivity: UserActivityRepository;
   /** 022 Bloque F (T3311): grupos, sugerencias y personajes de presentacion; sin identidad de operador en la BD (decision 10). */
   readonly suggestionGroups: SuggestionGroupRepository;
   readonly suggestions: SuggestionRepository;

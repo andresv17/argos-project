@@ -6,7 +6,7 @@
 
 import { SendNovedadesNoticeUseCase } from '../../../application/use-cases/novedades-notice.ts';
 import { ResetAdministratorsQuotaUseCase } from '../../../application/use-cases/admin-administrators-quota-reset-use-cases.ts';
-import { AdminResetUserPasswordUseCase, GetAdminUserUseCase, ListAcceptedSignupsUseCase, ListAdminUsersUseCase, ResetUserQuotaUseCase, RevokeUserSessionsUseCase, UnlockUserAccountUseCase } from '../../../application/use-cases/admin-users-use-cases.ts';
+import { AdminResetUserPasswordUseCase, GetAdminUserUseCase, ListAcceptedSignupsUseCase, ListAdminUsersUseCase, ListUserQuotaResetsUseCase, ResetUserQuotaUseCase, RevokeUserSessionsUseCase, UnlockUserAccountUseCase } from '../../../application/use-cases/admin-users-use-cases.ts';
 import { DeactivateUserUseCase } from '../../../application/use-cases/admin-user-deactivation-use-case.ts';
 import { ChangeAdminPasswordUseCase, CreatePasswordAdminUseCase, CreateRootCredentialUseCase, ListPasswordAdminsUseCase, PasswordLoginAdminUseCase, SetPasswordAdminStatusUseCase } from '../../../application/use-cases/admin-credential-use-cases.ts';
 import {
@@ -240,6 +240,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminGetUser: new GetAdminUserUseCase(deps),
     adminListAcceptedSignups: new ListAcceptedSignupsUseCase(deps),
     adminResetUserQuota: new ResetUserQuotaUseCase(deps),
+    adminListUserQuotaResets: new ListUserQuotaResetsUseCase(deps),
     // 023 (Bloque D, T3617): reinicio de cuota de administradores (todos los SUPER_ADMIN a la vez; admin-parameters 1.15.0).
     adminResetAssistantQuota: new ResetAdministratorsQuotaUseCase(deps, 'ASSISTANT'),
     adminResetSuggestionsQuota: new ResetAdministratorsQuotaUseCase(deps, 'SUGGESTIONS'),

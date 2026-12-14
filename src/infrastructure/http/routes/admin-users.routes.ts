@@ -3,7 +3,9 @@
  * la puerta única de 011 aplica el registro de roles y el 403 de rol). Orden de las mutantes: 403 CSRF (guardia global) -> sesión (404) -> origen ajeno (403) -> referencia inexistente (404) -> esquema (422) -> efecto.
  * Todas las respuestas llevan `Cache-Control: no-store` y CSP restrictiva. Nunca correo, fecha de nacimiento, edad ni contraseña salvo la clave temporal, que sale UNA vez en su propia respuesta.
  *
- * @implements REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-006, REQ-USR23-007, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, INV-023-001
+ * 024 (Bloque B, T3930, admin-users 0.2.0): `GET /api/admin/users/:userRef/quota-resets` (solo lectura, paginado por cursor) y `lastActiveAt` en la lista y el detalle (SUPER_ADMIN y OPERATOR).
+ *
+ * @implements REQ-USR24-004, REQ-USR24-007, REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-006, REQ-USR23-007, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, INV-023-001
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { DomainError } from '../../../generated/index.ts';
@@ -37,9 +39,12 @@ export function registerAdminUsersRoutes(app: FastifyInstance, { useCases }: Pic
   };
 
   app.get<{ Querystring: { q?: unknown; status?: unknown; cursor?: unknown; limit?: unknown } }>('/api/admin/users', { onRequest: gate(false) }, async (request, reply) =>
-    noStore(reply).status(200).send(await useCases.adminListUsers.execute(request.query)),
+    noStore(reply).status(200).send(await useCases.adminListUsers.execute(request.query, actor(request))),
   );
-  app.get<{ Params: { userRef: string } }>('/api/admin/users/:userRef', { onRequest: gate(false) }, async (request, reply) => noStore(reply).status(200).send(await useCases.adminGetUser.execute(request.params.userRef)));
+  app.get<{ Params: { userRef: string } }>('/api/admin/users/:userRef', { onRequest: gate(false) }, async (request, reply) => noStore(reply).status(200).send(await useCases.adminGetUser.execute(request.params.userRef, actor(request))));
+  app.get<{ Params: { userRef: string }; Querystring: { cursor?: unknown; limit?: unknown } }>('/api/admin/users/:userRef/quota-resets', { onRequest: gate(false) }, async (request, reply) =>
+    noStore(reply).status(200).send(await useCases.adminListUserQuotaResets.execute(actor(request), request.params.userRef, request.query)),
+  );
   app.get('/api/admin/signup-requests/accepted', { onRequest: gate(false) }, async (_request, reply) => noStore(reply).status(200).send(await useCases.adminListAcceptedSignups.execute()));
 
   app.post<{ Params: { userRef: string }; Body: unknown }>('/api/admin/users/:userRef/quota/reset', { onRequest: limited('USER_QUOTA_RESET') }, async (request, reply) => {
