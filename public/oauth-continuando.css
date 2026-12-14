@@ -1,0 +1,11 @@
+/* Pantalla intermedia «Continuando en Tipi» (024 Bloque E, T3994). Hoja del mismo origen: la CSP del callback no permite estilos en linea. Sin fuentes ni recursos externos. */
+:root{--midnight:#121623;--forest:#1F3D36;--terracota:#C4552D;--text:#14231F;--slate-50:#F8FAFC}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--slate-50);color:var(--text);font:400 1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.landing{width:100%;max-width:24rem;padding:2rem 1rem;text-align:center}
+.landing-logo{display:block;margin:0 auto 1.5rem;width:10rem;height:auto;max-width:60%}
+h1{margin:0 0 .75rem;font-size:1.5rem;line-height:1.2;font-weight:800;color:var(--midnight)}
+p{margin:0;font-size:.875rem}
+a{display:inline-block;min-height:44px;line-height:44px;color:var(--forest);font-weight:600;text-decoration:underline}
+a:focus-visible{outline:2px solid var(--terracota);outline-offset:2px;border-radius:.375rem}

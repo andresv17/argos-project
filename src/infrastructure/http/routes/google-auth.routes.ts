@@ -10,7 +10,7 @@
  *   `POST /api/account/deletion/google` (borrado con la prueba de titularidad; 204 con `argos_session` expirada). El retorno de Google de la intención DELETE usa el mismo callback.
  * - Límite de tasa por IP efectiva (`start`, `callback`, `username`) y por usuario (`link`): `ERR-RATE-LIMITED` uniforme (SC-008-061).
  *
- * @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, REQ-VIN8-004, INV-VIN8-001, INV-VIN8-005, ADR-008-03, EDGE-008-006, INV-AUTH-003, REQ-DEL9-001, INV-DEL9-001, REQ-APR9-002, EDGE-009-040
+ * @implements REQ-OAU24-001, REQ-OAU24-003, INV-024-008, REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, REQ-VIN8-004, INV-VIN8-001, INV-VIN8-005, ADR-008-03, EDGE-008-006, INV-AUTH-003, REQ-DEL9-001, INV-DEL9-001, REQ-APR9-002, EDGE-009-040
  */
 
 import { EmailInUseError } from '../../../domain/auth/email-in-use.ts';
@@ -24,6 +24,7 @@ import { isAccountStatusResult } from '../../../application/use-cases/auth-use-c
 import { ipLimitKey } from '../../../domain/sharing/ip-limit-key.ts';
 import { jsonBody } from '../request-input.ts';
 import { clearSessionCookie, requireSession, sessionTokenOf, setSessionCookie } from '../plugins/session-auth.ts';
+import { applyOauthLandingHeaders, oauthLandingPage } from './oauth-landing.ts';
 import type { RouteContext } from './use-cases.ts';
 
 export const OAUTH_COOKIE = 'argos_oauth';
@@ -60,12 +61,6 @@ const oauthTokenOf = (request: FastifyRequest): string | null => request.cookies
 /** Valor de la consulta si es una cadena no vacía dentro del tope del contrato; si no, `undefined` (se trata como ausente, sin reflejarlo). */
 const bounded = (value: unknown, max: number): string | undefined => (typeof value === 'string' && value.length > 0 && value.length <= max ? value : undefined);
 
-/** Página mínima del callback: navega con `meta refresh` (sin script en línea, sin enlaces externos). */
-function landingPage(rawPath: string): string {
-  const path = rawPath.replaceAll('&', '&amp;');
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${path}"><meta name="referrer" content="no-referrer"><title>ARGOS</title></head><body><p>Continuando en ARGOS...</p><p><a href="${path}">Continuar</a></p></body></html>`;
-}
-
 /** @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, ADR-008-03, EDGE-008-006 */
 export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, limiter: GoogleRateLimiter, registrationLimiter: RegistrationRateLimiter, emailProbeLimiter: LoginIpRateLimiter): void {
   app.get('/api/auth/google/start', async (request, reply) => {
@@ -93,19 +88,19 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
         state: bounded(state, MAX_STATE_LENGTH),
         error: error === undefined ? undefined : 'error',
       });
-      reply.header('cache-control', 'no-store').header('referrer-policy', 'no-referrer').type('text/html; charset=utf-8');
+      applyOauthLandingHeaders(reply);
       if (result.kind === 'CHOOSE_USERNAME') {
         setOAuthCookie(reply, result.oauthToken, cookieSecure);
-        return reply.status(200).send(landingPage(CHOOSE_USERNAME_PATH));
+        return reply.status(200).send(oauthLandingPage(CHOOSE_USERNAME_PATH));
       }
       clearOAuthCookie(reply, cookieSecure);
       // REQ-DEL9-001: la reautenticación de borrado tampoco emite `argos_session`: solo registra la prueba y devuelve a la persona al perfil con su sesión de origen.
-      if (result.kind === 'REAUTHENTICATED') return reply.status(200).send(landingPage(result.intent === 'CREATE_PASSWORD' ? ACCOUNT_CREATE_PASSWORD_PATH : ACCOUNT_SECURITY_PATH));
+      if (result.kind === 'REAUTHENTICATED') return reply.status(200).send(oauthLandingPage(result.intent === 'CREATE_PASSWORD' ? ACCOUNT_CREATE_PASSWORD_PATH : ACCOUNT_SECURITY_PATH));
       // 009 (REQ-APR9-002, EDGE-009-005): una cuenta PENDING o REJECTED no recibe `argos_session`; la página lleva a la pantalla de estado (T1249 construye las pantallas).
-      if (result.kind === 'ACCOUNT_STATUS') return reply.status(200).send(landingPage(result.accountStatus === 'REJECTED' ? REJECTED_PATH : PENDING_PATH));
+      if (result.kind === 'ACCOUNT_STATUS') return reply.status(200).send(oauthLandingPage(result.accountStatus === 'REJECTED' ? REJECTED_PATH : PENDING_PATH));
       // REQ-VIN8-004: la vinculación NO emite `argos_session`: la cookie `Strict` de la sesión de origen sigue vigente al navegar a `/` (H-A21-2b).
       if (result.kind === 'SESSION') setSessionCookie(reply, result.sessionToken, cookieSecure);
-      return reply.status(200).send(landingPage('/'));
+      return reply.status(200).send(oauthLandingPage('/'));
     } catch (failure) {
       clearOAuthCookie(reply, cookieSecure);
       throw failure;
