@@ -26,7 +26,8 @@ const WEB = join(ROOT, 'src', 'presentation', 'web');
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 const textOf = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
 
-const PLACEHOLDERS = ['[NOMBRE DEL RESPONSABLE O PROYECTO]', '[PAÍS / JURISDICCIÓN]', '[FECHA DE ÚLTIMA ACTUALIZACIÓN]'] as const;
+// 024 (T3940): la jurisdiccion ya no es un placeholder (República de Colombia); quedan el responsable y la fecha.
+const PLACEHOLDERS = ['[NOMBRE DEL RESPONSABLE O PROYECTO]', '[FECHA DE ÚLTIMA ACTUALIZACIÓN]'] as const;
 const ADULT = /mayor(es)? de edad|mayoría de edad|18\s*(años|\+)/i;
 
 type Loaded = { readonly Page: ComponentType | null; readonly error: string };
