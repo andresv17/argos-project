@@ -516,3 +516,11 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 
 ## 2026-12-14 — Barra superior: enlace de la pagina actual recarga y sube (orden de Neo)
 - AppShell: logo, 6 NavLink y «Perfil» llaman reloadIfSameRoute (nuevo en reload-at-top.ts); mismo pathname+search => preventDefault + reloadAtTop; otro destino => react-router normal. Test t4201. Gates tsc/vitest dirigido/oracles/trazabilidad OK. Sin verificacion en navegador.
+
+## 2026-12-14 — Aclaracion de Neo: recarga/subida SOLO en pestañas superiores
+- Pestañas INTERNAS revertidas al estado previo a 14e26a3 (use-url-tab-state web, PetsPage.onSelectContext, PetDashboard con planTabScroll/T2814, AuthPages): sin recarga ni subida al inicio. Superiores intactas (AppShell fd2a942). Portal /admin (admin-url-tab-state) NO tocado: se trata como superior (duda para Neo).
+- Tests: t4200 reescrito; t2712b, t2814, t4096 restaurados; t4096 patron del logo admite onClick (roto por fd2a942).
+
+## 2026-12-14 — Cursor de mano global (orden de Neo)
+- Regla `@layer base` con `:where(...)` (especificidad 0) en web/styles.css y admin/styles.css: button, [role=button], a[href], summary, input[type=file], label con checkbox/radio; excluye :disabled y aria-disabled. ::file-selector-button con pointer (not-allowed si disabled).
+- Prueba tests/unit/presentation/t4300-cursor-mano-controles-024.spec.ts. Verificado en Chromium (Playwright, CSS compilado): file, file-selector-button, button, a = pointer; disabled = default.
