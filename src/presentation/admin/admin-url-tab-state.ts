@@ -33,6 +33,8 @@ export interface TabHistory {
 export interface TabEnv {
   readonly location: TabLocation;
   readonly history: TabHistory;
+  /** HUM 024: un clic en la pestaña ya activa navega al mismo URL (recarga). Opcional: sin él (pruebas) no hace nada. */
+  readonly navigate?: ((url: string) => void) | undefined;
 }
 export interface TabController {
   current(): TabState;
@@ -121,7 +123,11 @@ export function createUrlTabController(options: { readonly env: TabEnv; readonly
     restore: sync,
     onPopState: sync,
     selectTab(tab) {
-      if (allow === null || state.pending || !allow.tabs.includes(tab) || tab === state.tab) return;
+      if (allow === null || state.pending || !allow.tabs.includes(tab)) return;
+      if (tab === state.tab) {
+        env.navigate?.(`${env.location.pathname}${env.location.search}`);
+        return;
+      }
       env.history.pushState(null, '', buildTabUrl({ ...env.location, hash: '' }, { tab }));
       state = { tab, sub: null, pending: false };
     },
@@ -147,6 +153,7 @@ function browserEnv(): TabEnv {
       pushState: (data, unused, url) => window.history.pushState(data, unused, url),
       replaceState: (_data, unused, url) => window.history.replaceState(window.history.state, unused, url),
     },
+    navigate: (url) => window.location.assign(url),
   };
 }
 

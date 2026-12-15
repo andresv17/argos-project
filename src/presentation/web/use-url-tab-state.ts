@@ -48,6 +48,8 @@ export interface TabHistory {
 export interface TabEnv {
   readonly location: TabLocation;
   readonly history: TabHistory;
+  /** HUM 024: un clic en la pestaña ya activa navega al mismo URL (recarga, como una página web normal). Opcional: sin él (pruebas) no hace nada. */
+  readonly navigate?: ((url: string) => void) | undefined;
 }
 export interface TabController {
   current(): TabState;
@@ -231,14 +233,22 @@ export function createUrlTabController(options: { readonly screen: TabScreen; re
     restore: sync,
     onPopState: sync,
     selectTab(tab) {
-      if (allow === null || state.pending || !allow.tabs.includes(tab) || tab === state.tab) return;
+      if (allow === null || state.pending || !allow.tabs.includes(tab)) return;
+      if (tab === state.tab) {
+        env.navigate?.(`${env.location.pathname}${env.location.search}${hashOf()}`);
+        return;
+      }
       const sub = screen === 'pet' && tab === 'registro' ? (lastSub !== null && allow.subs.includes(lastSub) ? lastSub : DEFAULT_PET_SUB) : null;
       env.history.pushState(null, '', buildTabUrl({ ...env.location, hash: hashOf() }, screen, { tab, sub }));
       state = { tab, sub, pending: false };
       remember();
     },
     selectSub(sub) {
-      if (screen !== 'pet' || allow === null || state.pending || state.tab !== 'registro' || !allow.subs.includes(sub) || sub === state.sub) return;
+      if (screen !== 'pet' || allow === null || state.pending || state.tab !== 'registro' || !allow.subs.includes(sub)) return;
+      if (sub === state.sub) {
+        env.navigate?.(`${env.location.pathname}${env.location.search}${env.location.hash}`);
+        return;
+      }
       env.history.replaceState(null, '', buildTabUrl(env.location, screen, { tab: 'registro', sub }));
       state = { tab: 'registro', sub, pending: false };
       remember();
@@ -272,6 +282,7 @@ function browserEnv(): TabEnv {
       pushState: (data, unused, url) => window.history.pushState(data, unused, url),
       replaceState: (_data, unused, url) => window.history.replaceState(window.history.state, unused, url),
     },
+    navigate: (url) => window.location.assign(url),
   };
 }
 

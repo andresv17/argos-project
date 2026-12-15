@@ -503,3 +503,7 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 
 ## 2026-12-14 fix bloque M (keymaker)
 - UsageStatsPanel: type=date nativo -> DateField propio (T2462). usage-stats-view STATS_INTRO: la cadena ofensora era «Bogotá» (T3607 /Bogot/i), no «nómina»; ahora «huso horario de Colombia (UTC−5)». Gates OK.
+
+## 2026-12-14 — Revierte a5dfa10: clic en pestaña activa RECARGA (orden de Neo «b»)
+- TabEnv.navigate opcional (web y admin): selectTab/selectSub sobre la activa navegan al mismo URL (window.location.assign); PetsPage.onSelectContext y AuthPages recargan. Inactivas sin cambio.
+- t4200 y t2712b ajustados. Gates: tsc, vitest (7 suites, 327), oráculos, trazabilidad 024 OK. Playwright en /login: clic en «Iniciar sesión» activa destruyó el contexto y perdió marcador window (recarga).

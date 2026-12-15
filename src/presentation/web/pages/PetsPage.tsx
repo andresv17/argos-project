@@ -323,13 +323,19 @@ export function PetsPage(): JSX.Element {
     let id = rawId;
     if (id === TIPIS_TAB_ID) {
       // 020 (F6): el botón de Tipis muestra la vista de mascotas de siempre con un selector de Tipi; si ya estás en un Tipi no cambia, y si no, entra al primero (propios primero).
-      if (contextId !== MINE_CONTEXT_ID) return;
+      if (contextId !== MINE_CONTEXT_ID) {
+        window.location.assign(window.location.href); // HUM 024: clic en la pestaña activa = recarga
+        return;
+      }
       const first = tipiSelectorOptions(households)[0];
       if (first === undefined) return;
       id = first.id;
     }
-    // HUM 024: un clic en la pestaña de contexto en la que ya estás no reinicia nada (ni el modo ni el error ni la pestaña de la ficha).
-    if (id === contextId) return;
+    // HUM 024 (orden de Neo «b»): un clic en la pestaña de contexto en la que ya estás recarga la página (navegación al mismo URL), como una página web normal.
+    if (id === contextId) {
+      window.location.assign(window.location.href);
+      return;
+    }
     urlTab.reset();
     setNotice(null); // T2712b (REQ-UXM20-002): el aviso «Ficha de X en Mis mascotas» tampoco sobrevive al cambio de contexto (vista de un Tipi)
     setContextId(id);
