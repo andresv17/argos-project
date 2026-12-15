@@ -524,3 +524,6 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 ## 2026-12-14 — Cursor de mano global (orden de Neo)
 - Regla `@layer base` con `:where(...)` (especificidad 0) en web/styles.css y admin/styles.css: button, [role=button], a[href], summary, input[type=file], label con checkbox/radio; excluye :disabled y aria-disabled. ::file-selector-button con pointer (not-allowed si disabled).
 - Prueba tests/unit/presentation/t4300-cursor-mano-controles-024.spec.ts. Verificado en Chromium (Playwright, CSS compilado): file, file-selector-button, button, a = pointer; disabled = default.
+
+## 2026-12-14 — Barra superior: misma ruta solo sube al inicio (orden de Neo)
+- reloadIfSameRoute ahora llama scrollToTop() (window.scrollTo(0,0)); sin location.assign. reloadAtTop queda solo para pestañas internas. t4201 ajustado; t4200 intacto (cubre pestañas, que siguen recargando).

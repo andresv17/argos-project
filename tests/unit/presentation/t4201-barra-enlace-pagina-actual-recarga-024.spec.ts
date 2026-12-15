@@ -1,5 +1,5 @@
 /**
- * 024 (orden de Neo): pulsar en la barra superior (logo, NavLink, menú de perfil) el enlace de la página actual recarga y deja el scroll arriba;
+ * 024 (orden de Neo): pulsar en la barra superior (logo, NavLink, menú de perfil) el enlace de la página actual sube al inicio SIN recargar (sin location.assign);
  * un destino distinto conserva la navegación normal de react-router.
  *
  * @implements REQ-NAV24-003
@@ -13,7 +13,7 @@ const ev = (extra: Record<string, unknown> = {}) => ({ preventDefault: vi.fn(), 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('reloadIfSameRoute [REQ-NAV24-003]', () => {
-  it('mismo destino: cancela el no-op de react-router y recarga arriba', () => {
+  it('mismo destino: cancela el no-op de react-router y sube arriba sin navegar', () => {
     const assign = vi.fn();
     const scrollTo = vi.fn();
     vi.stubGlobal('window', { history: {}, scrollTo, location: { assign } });
@@ -21,14 +21,17 @@ describe('reloadIfSameRoute [REQ-NAV24-003]', () => {
     expect(reloadIfSameRoute(e, '/households', { pathname: '/households', search: '' })).toBe(true);
     expect(e.preventDefault).toHaveBeenCalled();
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
-    expect(assign).toHaveBeenCalledWith('/households');
+    expect(assign).not.toHaveBeenCalled();
   });
 
-  it('el logo en «/» recarga', () => {
+  it('el logo en «/» sube al inicio sin recargar', () => {
     const assign = vi.fn();
     vi.stubGlobal('window', { history: {}, scrollTo: vi.fn(), location: { assign } });
+    const scrollTo = vi.fn();
+    vi.stubGlobal('window', { history: {}, scrollTo, location: { assign } });
     expect(reloadIfSameRoute(ev(), '/', { pathname: '/', search: '' })).toBe(true);
-    expect(assign).toHaveBeenCalledWith('/');
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it('destino distinto: navegación normal (sin preventDefault ni recarga)', () => {

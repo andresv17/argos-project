@@ -21,8 +21,14 @@ export function reloadAtTop(url: string): void {
   window.location.assign(withoutFragment(url));
 }
 
+/** 024 (orden de Neo): en la barra superior, el enlace de la página actual NO recarga: solo sube al inicio, sin navegación completa. */
+export function scrollToTop(): void {
+  if (typeof window === 'undefined') return;
+  window.scrollTo(0, 0);
+}
+
 /**
- * 024 (orden de Neo): pulsar en la barra superior el enlace de la página en la que ya estás recarga y deja el scroll arriba
+ * 024 (orden de Neo): pulsar en la barra superior el enlace de la página en la que ya estás sube al inicio sin recargar
  * (react-router trata navegar a la ruta actual como un no-op). Mismo destino = mismo pathname y misma búsqueda, sin fragmento.
  */
 export function isSameRoute(to: string, current: { readonly pathname: string; readonly search: string }): boolean {
@@ -30,7 +36,7 @@ export function isSameRoute(to: string, current: { readonly pathname: string; re
   return target.pathname === current.pathname && target.search === current.search;
 }
 
-/** Manejador de clic: si el destino es la ruta actual, cancela el no-op de react-router y recarga arriba; si no, no hace nada (navegación normal). */
+/** Manejador de clic: si el destino es la ruta actual, cancela el no-op de react-router y sube al inicio (sin recargar); si no, no hace nada (navegación normal). */
 export function reloadIfSameRoute(
   event: { readonly defaultPrevented?: boolean; readonly button?: number; readonly metaKey?: boolean; readonly ctrlKey?: boolean; readonly shiftKey?: boolean; readonly altKey?: boolean; preventDefault(): void },
   to: string,
@@ -39,6 +45,6 @@ export function reloadIfSameRoute(
   if (event.defaultPrevented || (event.button ?? 0) !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
   if (!isSameRoute(to, current)) return false;
   event.preventDefault();
-  reloadAtTop(to);
+  scrollToTop();
   return true;
 }
