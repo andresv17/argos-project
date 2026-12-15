@@ -59,4 +59,10 @@ describe('AppShell cablea la barra [REQ-NAV24-003]', () => {
     expect(src).toContain('<NavLink to={SUGGESTIONS_ROUTE} onClick={same(SUGGESTIONS_ROUTE)}');
     expect(src).toContain("reloadIfSameRoute(event, '/cuenta', location)");
   });
+  it('al cambiar de pathname sube al inicio (salvo #ancla); search y pestañas internas no disparan', () => {
+    expect(src).toMatch(/const prevPathname = useRef\(pathname\)/);
+    expect(src).toMatch(/if \(prevPathname\.current === pathname\) return;/);
+    expect(src).toMatch(/if \(hash === ''\) window\.scrollTo\(0, 0\)/);
+    expect(src).toMatch(/\[pathname, hash\]/);
+  });
 });

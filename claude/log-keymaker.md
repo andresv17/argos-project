@@ -527,3 +527,6 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 
 ## 2026-12-14 — Barra superior: misma ruta solo sube al inicio (orden de Neo)
 - reloadIfSameRoute ahora llama scrollToTop() (window.scrollTo(0,0)); sin location.assign. reloadAtTop queda solo para pestañas internas. t4201 ajustado; t4200 intacto (cubre pestañas, que siguen recargando).
+
+## 2026-12-14 — AppShell: scroll arriba al cambiar de pathname
+- Efecto en AppShell (prevPathname + window.scrollTo(0,0), omitido con #ancla; solo pathname, no search). t4201 lo afirma.

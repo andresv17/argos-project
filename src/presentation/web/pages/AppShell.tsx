@@ -278,10 +278,17 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
   // T3559 (REQ-UXP23-008, EDGE-023-013): tres valores. `unknown` (aún no se sabe: la entrada no se pinta pero tampoco se da por apagada), `enabled` (200) y `disabled` (solo el 404 uniforme).
   const [suggestionsState, setSuggestionsState] = useState<'unknown' | 'enabled' | 'disabled'>('unknown');
   const suggestionsEnabled = suggestionsState === 'enabled';
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const idleWarning = useIdleNotice(session.idleExpiresAt, session.lastActivityAt);
   const mainRef = useRef<HTMLElement>(null);
   const accountChanged = session.notice === 'identity-changed';
+  // 024 (orden de Neo): al cambiar de página (pathname) la nueva se ve desde arriba; con #ancla se respeta el ancla; los cambios de `search`/pestaña no disparan (la dependencia es solo el pathname).
+  const prevPathname = useRef(pathname);
+  useEffect(() => {
+    if (prevPathname.current === pathname) return;
+    prevPathname.current = pathname;
+    if (hash === '') window.scrollTo(0, 0);
+  }, [pathname, hash]);
   // E5 (015, EDGE-015-043): al llegar el aviso el foco va al contenido principal de `/` (cambio de contexto); sin temporizadores.
   useEffect(() => {
     if (accountChanged) mainRef.current?.focus();
