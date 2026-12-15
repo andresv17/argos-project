@@ -9,6 +9,7 @@ Solo hay contrato donde 024 cambia **rutas o modelos**. Sin contrato nuevo (camb
 | Contrato | Estado | GH | Contenido | Firma |
 |---|---|---|---|---|
 | `openapi/admin-users-0.2.0.openapi.yaml` | **APPROVED** (2026-12-14, T3921; enmienda MINOR sobre `admin-users` 0.1.3 APPROVED) | #179 | `AdminUserSummary.lastActiveAt` (solo `/admin`), `GET /admin/users/{userRef}/quota-resets` (D24-02), nota de login y bloqueo de correo de bajas (D24-03, D24-04) | **T3921** [x] |
+| `openapi/admin-users-0.2.1.openapi.yaml` | **DRAFT** (`approval: null`; orden de Neo 2026-12-14; enmienda aditiva sobre `admin-users` 0.2.0 APPROVED) | #179 | `QuotaResetItem.actorName` (string, opcional, `maxLength` 120, nullable): nombre del administrador en el historial de reinicios de cuota; regulariza 5784a69 | **Pendiente de Neo** (firma) |
 | `openapi/admin-usage-stats-0.1.0.openapi.yaml` | **APPROVED** (2026-12-14, T4131) | #181 | `GET /admin/stats/usage` (totales por métrica y día, rango ≤ 366 días, sin identificadores de persona) | **T4131** [x] |
 | `openapi/account-credentials-0.1.0.openapi.yaml` | **APPROVED** (2026-12-14, T3971) | #180 | `POST /account/password/create` (re-autenticación con Google), `DELETE /account/google` (solo con contraseña y correo local); comportamiento del restablecimiento solo-Google en `x-sdd-derived` (a) | **T3971** [x] |
 | `openapi/email-transactional-0.1.5.openapi.yaml` | **APPROVED** (2026-12-14, T3971; enmienda PATCH por delta sobre 0.1.4) | #180 | `PASSWORD_CREATED`, `GOOGLE_UNLINKED` (22 → 24 tipos) | **T3971** [x] |

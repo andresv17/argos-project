@@ -1,0 +1,38 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 024 (Gestion de usuarios: nombre del administrador en el historial de reinicios de cuota; GH #179)"
+  version: 0.2.1
+  description: >
+    Contrato NUEVO, DRAFT (Architect 2026-12-14), por orden de Neo (Nivel 2). Enmienda aditiva sobre admin-users 0.2.0 APPROVED, que NO se edita.
+    Anade UNA propiedad opcional a `QuotaResetItem` (respuesta de `GET /admin/users/{userRef}/quota-resets`): `actorName`, el nombre del administrador que reinicio la cuota,
+    para que el historial muestre ese nombre y no la referencia opaca `actorRef`. No cambia rutas, parametros, paginacion, errores, roles ni cabeceras; `actorRef` se conserva tal cual.
+    Regulariza la implementacion de Keymaker (5784a69), que emitio `actorName` bajo `additionalProperties: false` sin enmienda. El estado lo fija solo Neo.
+  x-sdd-status: DRAFT
+  x-sdd-metadata:
+    version: 0.2.1
+    status: DRAFT
+    approval: null
+    supersedes: "0.2.0 (APPROVED, sin editar)"
+    change_type: MINOR
+    change_note: "0.2.1 DRAFT (Architect 2026-12-14, GH #179). +QuotaResetItem.actorName (string, opcional, maxLength 120, nullable). Sin otro cambio. Firma pendiente de Neo."
+    amends: "specs/024-pulido-ux-gestion-admin/contracts/openapi/admin-users-0.2.0.openapi.yaml components.schemas.QuotaResetItem"
+    traceability: [REQ-USR24-003, REQ-USR24-004, INV-024-002]
+servers:
+  - url: /api
+security:
+  - adminSession: []
+paths: {}
+components:
+  securitySchemes:
+    adminSession: { type: apiKey, in: cookie, name: argos_admin_session }
+  schemas:
+    QuotaResetItemDelta:
+      type: object
+      additionalProperties: false
+      description: "Campo anadido a QuotaResetItem de 0.2.0 (el resto del item se conserva sin cambios; `actorName` NO esta en `required`)."
+      properties:
+        actorName: { type: [string, 'null'], maxLength: 120, description: "Nombre visible del administrador que ejecuto el reinicio, resuelto en lectura a partir de `actorRef`. Opcional: puede omitirse o ser null (administrador dado de baja o sin nombre resoluble); el cliente cae entonces a un texto neutro y nunca muestra `actorRef`. No es correo ni identificador; solo en /admin y para los mismos roles que ya leen el historial (SUPER_ADMIN y OPERATOR)." }
+x-sdd-derived:
+  - "(a) Aditivo y retrocompatible: un cliente que ignore `actorName` sigue funcionando; `actorRef`, `required` y el resto de 0.2.0 no cambian."
+  - "(b) `actorName` es un dato derivado de lectura: no anade columna ni persistencia en `admin_quota_reset_log`; no se escribe en la anonimizacion de la baja (las filas del usuario dado de baja siguen vacias para el listado)."
