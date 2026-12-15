@@ -513,3 +513,6 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - Nuevo `web/reload-at-top.ts` (sin fragmento, scrollRestoration manual, scrollTo(0,0)); usado por use-url-tab-state, PetsPage, AuthPages; copia inline en admin-url-tab-state. Hooks y PetDashboard suben al inicio al cambiar de pestaña; el ancla #cuidados/#registros la reaplica PetsPage después.
 - Tests t4200, t2712b, t4096, t2814 ajustados. NOTA: t2814/REQ-CLI20-003 (conservar scroll) queda superado por la orden de Neo; spec no tocada.
 - Playwright /login#algo: clic en pestaña activa -> URL sin #, marcador JS borrado (recarga real), scrollY 0.
+
+## 2026-12-14 — Barra superior: enlace de la pagina actual recarga y sube (orden de Neo)
+- AppShell: logo, 6 NavLink y «Perfil» llaman reloadIfSameRoute (nuevo en reload-at-top.ts); mismo pathname+search => preventDefault + reloadAtTop; otro destino => react-router normal. Test t4201. Gates tsc/vitest dirigido/oracles/trazabilidad OK. Sin verificacion en navegador.
