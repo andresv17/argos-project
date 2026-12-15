@@ -24,12 +24,15 @@ const quoted = (n: number): string[] => anexo(n).split('\n').filter((l) => l.sta
 const html = (copy: typeof HELP_CARE): string => renderToStaticMarkup(h(HelpCard, { idPrefix: 'x', ...copy }));
 
 describe('T4035 componente unico de ayuda (REQ-UXC24-005)', () => {
-  it('h3 con el titulo, icono ? decorativo, tarjeta fija sin <details> ni title, medida de 65ch', () => {
+  it('h3 con el titulo, icono ? decorativo, tarjeta fija sin <details> ni title, a todo el ancho (sin tope de 65ch) y letra text-sm (HUM 024)', () => {
     const out = html(HELP_CARE);
     expect(out).toMatch(/<h3 id="x-help-title"[^>]*>Para qué sirve el Modo cuidador<\/h3>/);
     expect(out).toContain('aria-hidden="true"');
     expect(out).toContain('bg-[#F1F6F2]');
-    expect(out).toContain('max-w-[65ch]');
+    expect(out).toContain('max-w-none');
+    expect(out).not.toContain('max-w-[65ch]');
+    expect(out).not.toContain('text-base');
+    expect(out).toContain('text-sm');
     expect(out).not.toMatch(/<details|title="/);
   });
   it('las cinco secciones usan el mismo componente', () => {
