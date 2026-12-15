@@ -73,10 +73,10 @@ export interface SceneBlockViewProps {
 
 /** Estado vacío ilustrativo de la escena (T3555, REQ-UXP23-004): tipi con huellas en colores de marca, del mismo tamaño cuadrado que la imagen real; sustituye al cuadro con «?». */
 export const SCENE_EMPTY_TITLE = 'Tu escena aparecerá aquí';
-export const SCENE_EMPTY_BODY = 'Cuando la generes, verás a tu tipi en una sola imagen.';
+export const SCENE_EMPTY_BODY = 'Cuando la generes, verás a tu manada en una sola imagen.';
 export function SceneEmptyState(): JSX.Element {
   return (
-    <div data-testid="scene-empty-state" className="flex aspect-square w-full max-w-md flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-forest/35 bg-meadow p-6 text-center">
+    <div data-testid="scene-empty-state" className="flex aspect-square w-full max-w-md flex-col items-center justify-center gap-3 inset-box border-dashed p-6 text-center">
       <svg viewBox="0 0 200 160" role="img" aria-label="Ilustración de un tipi con huellas: aún no hay escena" className="h-auto w-[70%] max-w-[12rem]">
         <ellipse aria-hidden="true" cx="100" cy="142" rx="78" ry="9" className="fill-forest opacity-[.12]" />
         <path d="M100 22 38 140h124z" className="fill-accent-soft stroke-forest" strokeWidth="4" strokeLinejoin="round" />
@@ -198,7 +198,7 @@ export function SceneBlockView({ idPrefix, scope, view, status, error, busy, onR
                     href={downloadHref}
                     {...(downloadName === null ? {} : { download: downloadName })}
                     aria-label="Descargar imagen"
-                    className="inline-flex min-h-12 min-w-11 items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+                    className="inline-flex min-h-12 min-w-11 items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-admin-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
                   >
                     Descargar imagen
                   </a>

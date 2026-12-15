@@ -150,7 +150,7 @@ for (const width of WIDTHS) {
         } else {
           await page.goto('/households');
           await page.getByRole('tab', { name: 'Escena' }).click();
-          trigger = page.getByRole('button', { name: 'Ampliar la imagen de Mi Tipi' }).first();
+          trigger = page.getByRole('button', { name: 'Ampliar la imagen de Mi Manada' }).first();
         }
         await expect(trigger).toBeVisible();
         await trigger.scrollIntoViewIfNeeded();

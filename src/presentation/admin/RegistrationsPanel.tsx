@@ -3,7 +3,7 @@
  * paginadas por cursor, ordenadas por fecha de solicitud (el orden lo fija el servidor), con usuario, método y fecha. Aprobar y rechazar piden confirmación en línea (sin ventana modal:
  * el foco pasa al bloque de confirmación y vuelve al botón de origen al cancelar). Sin correo ni `sub`. No toca la UX de usuarios.
  *
- * @implements REQ-APR9-005, NFR-009-001; SC-009-006, SC-009-008
+ * @implements REQ-APR9-005, NFR-009-001; SC-009-006, SC-009-008, REQ-UXS24-001, REQ-UXS24-002, REQ-UXS24-003, SC-024-008
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBubble } from './StatusBubble.tsx';
@@ -34,7 +34,7 @@ import {
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
+const PRIMARY = `${BUTTON} border-midnight bg-midnight text-white shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const DANGER_OUTLINE = `${BUTTON} border-danger bg-white text-danger hover:bg-red-50`;
 const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
@@ -232,7 +232,7 @@ export function RegistrationsPanel({ onSessionLost: onSessionLostProp, onApprove
                       ))}
                     </div>
                   ) : (
-                    <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby={`confirm-${index}`} className="mt-3 rounded-2xl border border-slate-300 bg-cream p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+                    <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby={`confirm-${index}`} className="mt-3 confirm-box p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
                       <p id={`confirm-${index}`} className="break-words text-base font-semibold text-text-primary">
                         {confirmQuestion(active.action, item.username)}
                       </p>

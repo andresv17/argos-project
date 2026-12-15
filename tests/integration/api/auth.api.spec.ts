@@ -26,7 +26,7 @@ describe('registro por HTTP (src/infrastructure/http/routes/auth.routes.ts)', ()
   it('[REQ-AUTH2-001][SC-001] la cuenta registrada (activada con el arnés T1244, 009) inicia sesión con SessionView 3.0.0 y la cookie argos_session de 24 h, HttpOnly y SameSite=Strict', async () => {
     api = await createIdentityApi();
     const registered = await api.call('POST', '/api/auth/register', { body: registration(), contract: false });
-    expect([registered.status, registered.json, registered.setCookie]).toEqual([201, { accountStatus: 'PENDING' }, null]); // 009: el alta no inicia sesión
+    expect([registered.status, registered.json, registered.setCookie?.split('=')[0]]).toEqual([201, { accountStatus: 'PENDING' }, 'argos_reg_ticket']); // 009: el alta no inicia sesión; 024-02: solo emite el ticket «en revisión»
     await activateAccount(sqliteRunner(api.db), 'sqlite', 'nueva.usuaria', REFERENCE_NOW);
     const r = await api.call('POST', '/api/auth/login', { body: { username: 'nueva.usuaria', password: 'Clave2026x!' } });
     const view = r.json as { user: Record<string, unknown> };

@@ -4,7 +4,7 @@
  * El shell (013, Bloque D) muestra una sola sección a la vez, elegida por `?tab=` (`admin-sections.ts`, `admin-url-tab-state.ts`): solicitudes de registro (T1250), parámetros (T1269), visitas y QR (015, T2095), perfiles y roles, sugerencias, términos y privacidad y Acerca de; más el aviso de caducidad a los 25 min (LCK-25).
  * Sin enlaces a la app de usuarios (salvo páginas legales públicas, `/terminos` y `/privacidad`, en «Términos y privacidad»); no pinta identificadores ni correo.
  *
- * @implements REQ-ADM9-001, REQ-APR9-005, NFR-009-001, EDGE-009-008, INV-ADM9-001, REQ-ADM13-001, REQ-ADM13-002, REQ-ADM13-003, REQ-ADM13-004, NFR-013-002, SC-013-005, EDGE-013-003, REQ-ADM19-001, REQ-VIS19-003, REQ-VIS19-004, REQ-PUL22-002, REQ-ADM23-003, SC-023-004
+ * @implements REQ-ADM9-001, REQ-APR9-005, NFR-009-001, EDGE-009-008, INV-ADM9-001, REQ-ADM13-001, REQ-ADM13-002, REQ-ADM13-003, REQ-ADM13-004, NFR-013-002, SC-013-005, EDGE-013-003, REQ-ADM19-001, REQ-VIS19-003, REQ-VIS19-004, REQ-PUL22-002, REQ-ADM23-003, SC-023-004, REQ-NAV24-001
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutPanel } from './AboutPanel.tsx';
@@ -24,6 +24,7 @@ import { BRAND_NAME } from './brand.ts';
 import { BetaBadge } from './BetaBadge.tsx';
 import { ParametersPanel } from './ParametersPanel.tsx';
 import { PromoPanel } from './PromoPanel.tsx';
+import { UsageStatsPanel } from './UsageStatsPanel.tsx';
 import { RegistrationsPanel } from './RegistrationsPanel.tsx';
 import { UsersPanel } from './UsersPanel.tsx';
 import { AcceptedHistory } from './AcceptedHistory.tsx';
@@ -162,6 +163,8 @@ export function ActiveSection(props: { readonly active: AdminSectionId; readonly
       return canSeeParameters(self) ? <ParametersPanel viewerId={viewerId} onSessionLost={onSessionLost} self={self} /> : null;
     case 'promocion':
       return <PromoPanel self={self} onSessionLost={onSessionLost} />;
+    case 'estadisticas':
+      return canSeeParameters(self) ? <UsageStatsPanel onSessionLost={onSessionLost} /> : null;
     case 'perfiles':
       return <AdministratorsPanel self={self} onSessionLost={onSessionLost} />;
     case 'sugerencias':
@@ -223,6 +226,15 @@ function Shell(props: {
   const goTo = (id: AdminSectionId): void => {
     if (id !== active) select(id);
   };
+  // 024 (T4095, REQ-NAV24-004): activar un aviso del centro lleva la sección a la vista justo bajo la cabecera fija (`scroll-mt-28` del contenedor), también si ya era la activa.
+  const [noticeScroll, setNoticeScroll] = useState(0);
+  const goToFromNotice = (id: AdminSectionId): void => {
+    goTo(id);
+    setNoticeScroll((n) => n + 1);
+  };
+  useEffect(() => {
+    if (noticeScroll > 0) sectionRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [noticeScroll, active]);
   return (
     <div className="min-h-screen bg-admin-cream">
       <SkipLink />
@@ -230,11 +242,14 @@ function Shell(props: {
       <header className="sticky top-4 z-30 mx-auto mt-4 w-[calc(100%-2rem)] max-w-7xl rounded-2xl bg-midnight shadow-2xl md:w-[calc(100%-4rem)]">
         {/* 021 (H1 de /sati): a 320 px la cabecera se compacta (márgenes, separaciones, logo y avatar menores) y, si aun así no cabe, la fila envuelve; desde `sm` vuelve a la medida de escritorio. */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-2 px-2.5 py-3 sm:flex-nowrap sm:gap-x-4 sm:px-6 lg:min-h-20">
-          <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-6 w-auto shrink-0 sm:h-8" />
+          {/* 024 (T4091, REQ-NAV24-001): el logo enlaza al inicio del propio portal (`/admin`, sin parámetros ni `Referer`); el portal no enlaza a la app de usuarios. */}
+          <a href="/admin" referrerPolicy="no-referrer" className="shrink-0 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
+            <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-6 w-auto sm:h-8" />
+          </a>
           <BetaBadge tone="dark" />
           <span className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
             {/* 021 (T3043, REQ-ADM21-003): centro de notificaciones derivado de /api/admin/registrations y /api/admin/disputes; sin sondeo. */}
-            <NotificationBell canSeeDisputes={selfResolved && canSeeParameters(self)} onNavigate={goTo} onSessionLost={onSessionLost} />
+            <NotificationBell canSeeDisputes={selfResolved && canSeeParameters(self)} onNavigate={goToFromNotice} onSessionLost={onSessionLost} />
             {/* 021 (#139, decisión de Neo 2026-12-04): perfil del administrador conectado: foto o iniciales de su nombre, nombre real y rol debajo. Sin subida de imagen. */}
             <AdminProfileBadge self={self} active={active === 'mi-perfil'} onOpen={() => goTo('mi-perfil')} />
           </span>
@@ -257,7 +272,7 @@ function Shell(props: {
         <h1 className="mb-4 break-words text-2xl font-bold text-text-primary">Administración</h1>
         <SessionExpiryNotice expiresAt={session.expiresAt} />
         <div aria-live="polite" aria-atomic="true" className="sr-only" data-testid="admin-section-announcer">{announce}</div>
-        <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef}>
+        <div id={active === null ? undefined : `admin-section-${active}`} ref={sectionRef} className="scroll-mt-28">
           {pending ? <p role="status" className="mt-6 text-sm text-text-muted">Cargando…</p> : null}
           {active !== null ? <ActiveSection active={active} self={self} viewerId={session.viewerId} selfResolved={selfResolved} onSessionLost={onSessionLost} onProfileChanged={refreshSelf} /> : null}
         </div>

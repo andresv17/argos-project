@@ -79,7 +79,7 @@ const GROUP_EMPTY: Readonly<Record<SolicitudGroupId, string>> = {
 export const GROUP_TIP: Readonly<Record<SolicitudGroupId, string>> = {
   aprobaciones: 'Pedidos para cambiar el propietario de una mascota. Nada cambia hasta que quien debe responder lo aprueba; si se rechaza o se cancela, la mascota queda como estaba.',
   'co-propiedad': 'Alguien te invita a ser también propietario de una mascota. Si aceptas, comparten su cuidado y las decisiones sobre ella; si rechazas, no cambia nada.',
-  tipi: `${HP.Una} es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones para unirte a uno; al aceptar, verás las mascotas que te asignen según tu rol.`,
+  tipi: `${HP.Una} es un hogar compartido donde varias personas cuidan las mismas mascotas. Aquí ves las invitaciones para unirte a una; al aceptar, verás las mascotas que te asignen según tu rol.`,
   disputas: 'Casos que se abren cuando dos personas reclaman el mismo microchip o la propiedad de una mascota. Aquí ves el estado de cada caso y, si te lo piden, respondes.',
 };
 
@@ -107,14 +107,14 @@ function Group<T>({ id, state, actionError, onRetry, children }: {
 }): JSX.Element {
   const loading = state.kind === 'loading';
   return (
-    <section id={id} aria-labelledby={`${id}-title`} {...(loading ? { 'aria-busy': true } : {})} className="grid min-w-0 scroll-mt-6 content-start gap-6 rounded-[2rem] border border-black/5 bg-white p-6 sm:p-8">
+    <section id={id} aria-labelledby={`${id}-title`} {...(loading ? { 'aria-busy': true } : {})} className="grid min-w-0 scroll-mt-6 lg:scroll-mt-24 content-start gap-6 rounded-[2rem] border border-black/5 bg-white p-6 sm:p-8">
       <div className="flex min-w-0 items-center gap-4">
         <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${GROUP_ICON[id].tone}`}>
           <Icon name={GROUP_ICON[id].icon} className="h-6 w-6" />
         </span>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 id={`${id}-title`} tabIndex={-1} className="min-w-0 scroll-mt-6 break-words font-display text-xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
+            <h2 id={`${id}-title`} tabIndex={-1} className="min-w-0 scroll-mt-6 lg:scroll-mt-24 break-words font-display text-xl text-midnight focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
               {GROUP_TITLE[id]}
             </h2>
             <InfoTip id={`solicitudes-tip-${id}`} label={GROUP_TITLE[id]}>
@@ -143,7 +143,7 @@ function Group<T>({ id, state, actionError, onRetry, children }: {
         </>
       ) : null}
       {state.kind === 'ready' && state.items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-black/10 bg-clay/50 px-6 py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 inset-box border-dashed px-6 py-8 text-center">
           <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-emerald-700">
             <Icon name="check-circle" className="h-6 w-6" />
           </span>

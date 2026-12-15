@@ -59,7 +59,7 @@ describe('t3012 accesibilidad y señales [REQ-UXM21-002][REQ-UXM21-004]', () => 
     expect(new Set(classes).size).toBe(4);
     expect(classes[0]).toMatch(/border-red-700.*bg-red-50.*text-red-900|bg-red-50.*border-red-700.*text-red-900/);
     expect(classes[2]).toMatch(/green-700/);
-    expect(classes[3]).toMatch(/amber-700/);
+    expect(classes[3]).toMatch(/aviso/); // 024 (T4062): la advertencia usa la clase única `aviso` (borde ámbar 700 de 2 px, tailwind.config.ts)
   });
   it('la entrada animada respeta prefers-reduced-motion', () => {
     expect(render('error')).toContain('motion-safe:animate-fade-in');

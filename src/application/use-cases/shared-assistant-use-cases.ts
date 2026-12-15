@@ -7,6 +7,7 @@
  *
  * @implements REQ-VET22-001, REQ-VET22-002, REQ-VET22-003, REQ-VET22-004, REQ-VET22-005, INV-022-001, INV-022-002, INV-022-004, INV-022-005, EDGE-022-011, SC-022-009, REQ-ADM23-012
  */
+import { recordUsage } from './usage-recorder.ts';
 import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_CONVERSATION_MAX_TURNS, AI_QUESTION_MAX_CHARS, AI_SUMMARY_MAX_CHARS, refusalCapFor, validateQuestion, validateTurns } from '../../domain/ai/ai-limits.ts';
 import { localGuard } from '../../domain/ai/ai-guard.ts';
 import { parseAssistantOutput } from '../../domain/ai/ai-output.ts';
@@ -144,6 +145,7 @@ export class AskSharedAssistantUseCase {
         await r.aiUsage.release(tokenKey(token, today));
         return 'EXCEEDED' as const;
       }
+      await recordUsage(r, access.now, 'ASSISTANT_QUERIES_VET'); // 024 (Bloque M, T4134): contador agregado, best-effort.
       return 'OK' as const;
     });
     if (quota === 'EXCEEDED') throw new VetQuotaExceededError(resetsAt, Math.max(Math.ceil((Date.parse(resetsAt) - Date.parse(access.now)) / 1000), 1));

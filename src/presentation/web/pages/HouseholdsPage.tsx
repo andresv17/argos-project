@@ -159,7 +159,7 @@ export function HouseholdCard({ view, myUserId, onMemberAction, onDelete, invite
           {view.members.map((member) => {
             const badge = ownerBadge({ userId: member.membership.userId, displayName: member.membership.displayName, colorToken: member.colorToken ?? null });
             return (
-              <li key={member.membership.membershipId} className="grid min-w-0 gap-2 rounded-2xl border border-white bg-white/60 p-5 shadow-sm transition hover:bg-accent/30 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-start">
+              <li key={member.membership.membershipId} className="grid min-w-0 gap-2 rounded-2xl border border-white bg-white/60 p-5 shadow-sm transition hover:bg-admin-meadow sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-start">
                 <span className="flex min-w-0 items-start gap-3 sm:col-start-1 sm:row-start-1">
                   <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-lime shadow-sm">
                     {petInitials(member.membership.displayName)}
@@ -763,7 +763,7 @@ export function HouseholdsPage(): JSX.Element {
       }
       setSelectedPetIds([]);
       await load(true);
-      setNotice(`${HP.s} «${created.household.name}» creado. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.${assignedSuffix(sent)}`);
+      setNotice(`${HP.s} «${created.household.name}» creada. Tu rol: ${HOUSEHOLD_ROLE_LABEL[created.myRole]}.${assignedSuffix(sent)}`);
     },
   });
 
@@ -800,7 +800,7 @@ export function HouseholdsPage(): JSX.Element {
   return (
     <div className="grid min-w-0 gap-4">
       <BackLink to="/">Volver a Mascotas</BackLink>
-      <PortalHero heading={<h1 className={HERO_TITLE}>{HP.p}</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Los tipis son los espacios compartidos donde viven las mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
+      <PortalHero heading={<h1 className={HERO_TITLE}>{HP.p}</h1>} bubble={<span className={HERO_BUBBLE}>Comunidad</span>} description="Las manadas son los espacios compartidos donde viven las mascotas. Invita a cuidadores, administra permisos y coordina su bienestar." />
       <FormError message={error} />
       {notice === null ? null : (
         <StatusBubble variant="success">

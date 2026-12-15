@@ -10,7 +10,7 @@ import { cleanupGroups } from './suggestions-api.ts';
 import { GROUP_DELETE_BUTTON, GROUP_DELETE_FAILED, GROUP_DELETE_HINT, GROUP_DELETE_QUESTION, GROUP_DELETE_YES, groupDeleted } from './suggestions-view.ts';
 
 const RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border px-5 text-sm font-semibold sm:w-auto ${RING}`;
+const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${RING}`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
 
@@ -47,7 +47,7 @@ export function GroupDeleteButton({ groupId, onSessionLost, onDone }: { readonly
           </button>
         </div>
       ) : (
-        <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby={`group-delete-${groupId}`} onKeyDown={(e) => e.key === 'Escape' && !busy && setConfirming(false)} className={`grid gap-2 rounded-lg border border-slate-300 bg-cream p-3 ${RING}`}>
+        <div ref={confirmRef} role="group" tabIndex={-1} aria-labelledby={`group-delete-${groupId}`} onKeyDown={(e) => e.key === 'Escape' && !busy && setConfirming(false)} className={`grid gap-2 confirm-box p-3 ${RING}`}>
           <p id={`group-delete-${groupId}`} className="break-words text-base font-semibold text-text-primary">
             {GROUP_DELETE_QUESTION}
           </p>

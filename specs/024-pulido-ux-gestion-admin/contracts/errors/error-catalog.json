@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArgosDeterministicErrorCatalogIncremental024",
+  "x-sdd-metadata": {
+    "version": "0.1.0",
+    "status": "APPROVED",
+    "approval": "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14, T3971/T4131.",
+    "supersedes": null,
+    "change_type": "MINOR",
+    "extends": "catalogos de 001..023 (sin editar)",
+    "change_note": "0.1.0 DRAFT (Architect 2026-12-14): codigos nuevos de las credenciales de cuenta (#180) y del rango de estadisticas (#181). Firma pendiente de Neo (T3971, T4131).",
+    "traceability": ["REQ-CRD24-002", "REQ-CRD24-003", "REQ-EST24-004", "INV-024-005"]
+  },
+  "errors": [
+    { "code": "ERR-CRD24-PASSWORD-ALREADY-SET", "http_status": 409, "title": "La cuenta ya tiene contrasena", "detailTemplate": "Tu cuenta ya tiene una contraseña. Para cambiarla usa «Cambiar contraseña».", "surface": "HTTP", "retryable": false, "traceability": ["REQ-CRD24-002", "EDGE-024-008"] },
+    { "code": "ERR-CRD24-REAUTH-REQUIRED", "http_status": 403, "title": "Falta reautenticar con Google", "detailTemplate": "Confirma tu identidad con Google para continuar.", "surface": "HTTP", "retryable": true, "traceability": ["REQ-CRD24-002"] },
+    { "code": "ERR-CRD24-LAST-ACCESS-METHOD", "http_status": 409, "title": "Es tu unico metodo de acceso", "detailTemplate": "Crea primero una contraseña para poder desvincular Google.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-CRD24-003", "INV-024-005"] },
+    { "code": "ERR-CRD24-NO-LOCAL-EMAIL", "http_status": 409, "title": "Falta un correo local verificado", "detailTemplate": "Agrega y verifica primero un correo local en tu cuenta.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-CRD24-003", "INV-024-005"] },
+    { "code": "ERR-EST24-RANGE-INVALID", "http_status": 422, "title": "Rango de fechas invalido", "detailTemplate": "El rango debe ir de menor a mayor y no superar 366 dias.", "surface": "HTTP", "retryable": false, "traceability": ["REQ-EST24-004"] }
+  ]
+}

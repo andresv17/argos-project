@@ -10,7 +10,7 @@
  *   `POST /api/account/deletion/google` (borrado con la prueba de titularidad; 204 con `argos_session` expirada). El retorno de Google de la intención DELETE usa el mismo callback.
  * - Límite de tasa por IP efectiva (`start`, `callback`, `username`) y por usuario (`link`): `ERR-RATE-LIMITED` uniforme (SC-008-061).
  *
- * @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, REQ-VIN8-004, INV-VIN8-001, INV-VIN8-005, ADR-008-03, EDGE-008-006, INV-AUTH-003, REQ-DEL9-001, INV-DEL9-001, REQ-APR9-002, EDGE-009-040
+ * @implements REQ-OAU24-001, REQ-OAU24-003, INV-024-008, REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, REQ-VIN8-004, INV-VIN8-001, INV-VIN8-005, ADR-008-03, EDGE-008-006, INV-AUTH-003, REQ-DEL9-001, INV-DEL9-001, REQ-APR9-002, EDGE-009-040
  */
 
 import { EmailInUseError } from '../../../domain/auth/email-in-use.ts';
@@ -24,6 +24,7 @@ import { isAccountStatusResult } from '../../../application/use-cases/auth-use-c
 import { ipLimitKey } from '../../../domain/sharing/ip-limit-key.ts';
 import { jsonBody } from '../request-input.ts';
 import { clearSessionCookie, requireSession, sessionTokenOf, setSessionCookie } from '../plugins/session-auth.ts';
+import { acceptsHtml, applyOauthFailureCommonHeaders, applyOauthLandingHeaders, oauthFailurePage, oauthLandingPage } from './oauth-landing.ts';
 import type { RouteContext } from './use-cases.ts';
 
 export const OAUTH_COOKIE = 'argos_oauth';
@@ -32,6 +33,8 @@ export const OAUTH_COOKIE_PATH = '/api/auth/google';
 export const CHOOSE_USERNAME_PATH = '/elige-usuario';
 /** 017 Bloque G (REQ-PRF17-003): la reautenticacion de borrado aterriza en el grupo Seguridad, donde vive DeleteGoogleSection. */
 export const ACCOUNT_SECURITY_PATH = '/cuenta?tab=seguridad';
+/** 024 (T3977): la re-autenticacion de «Crear contrasena» aterriza en Seguridad con la marca `reauth=password` (solo informa a la SPA que abra el paso 2; la prueba real vive en el servidor). */
+export const ACCOUNT_CREATE_PASSWORD_PATH = '/cuenta?tab=seguridad&reauth=password';
 /** Rutas de la SPA de las pantallas de estado de la solicitud (009, REQ-APR9-002; las construye T1249): el *callback* navega aquí cuando la cuenta del `sub` no está `ACTIVE`. */
 export const PENDING_PATH = '/solicitud-en-revision';
 export const REJECTED_PATH = '/solicitud-no-aprobada';
@@ -57,11 +60,6 @@ const oauthTokenOf = (request: FastifyRequest): string | null => request.cookies
 
 /** Valor de la consulta si es una cadena no vacía dentro del tope del contrato; si no, `undefined` (se trata como ausente, sin reflejarlo). */
 const bounded = (value: unknown, max: number): string | undefined => (typeof value === 'string' && value.length > 0 && value.length <= max ? value : undefined);
-
-/** Página mínima del callback: navega con `meta refresh` (sin script en línea, sin enlaces externos). */
-function landingPage(path: string): string {
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${path}"><meta name="referrer" content="no-referrer"><title>ARGOS</title></head><body><p>Continuando en ARGOS...</p><p><a href="${path}">Continuar</a></p></body></html>`;
-}
 
 /** @implements REQ-SSO8-001, REQ-SSO8-003, REQ-SSO8-004, REQ-SSO8-005, REQ-VIN8-002, ADR-008-03, EDGE-008-006 */
 export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cookieSecure }: RouteContext, limiter: GoogleRateLimiter, registrationLimiter: RegistrationRateLimiter, emailProbeLimiter: LoginIpRateLimiter): void {
@@ -90,21 +88,26 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
         state: bounded(state, MAX_STATE_LENGTH),
         error: error === undefined ? undefined : 'error',
       });
-      reply.header('cache-control', 'no-store').header('referrer-policy', 'no-referrer').type('text/html; charset=utf-8');
+      applyOauthLandingHeaders(reply);
       if (result.kind === 'CHOOSE_USERNAME') {
         setOAuthCookie(reply, result.oauthToken, cookieSecure);
-        return reply.status(200).send(landingPage(CHOOSE_USERNAME_PATH));
+        return reply.status(200).send(oauthLandingPage(CHOOSE_USERNAME_PATH));
       }
       clearOAuthCookie(reply, cookieSecure);
       // REQ-DEL9-001: la reautenticación de borrado tampoco emite `argos_session`: solo registra la prueba y devuelve a la persona al perfil con su sesión de origen.
-      if (result.kind === 'REAUTHENTICATED') return reply.status(200).send(landingPage(ACCOUNT_SECURITY_PATH));
+      if (result.kind === 'REAUTHENTICATED') return reply.status(200).send(oauthLandingPage(result.intent === 'CREATE_PASSWORD' ? ACCOUNT_CREATE_PASSWORD_PATH : ACCOUNT_SECURITY_PATH));
       // 009 (REQ-APR9-002, EDGE-009-005): una cuenta PENDING o REJECTED no recibe `argos_session`; la página lleva a la pantalla de estado (T1249 construye las pantallas).
-      if (result.kind === 'ACCOUNT_STATUS') return reply.status(200).send(landingPage(result.accountStatus === 'REJECTED' ? REJECTED_PATH : PENDING_PATH));
+      if (result.kind === 'ACCOUNT_STATUS') return reply.status(200).send(oauthLandingPage(result.accountStatus === 'REJECTED' ? REJECTED_PATH : PENDING_PATH));
       // REQ-VIN8-004: la vinculación NO emite `argos_session`: la cookie `Strict` de la sesión de origen sigue vigente al navegar a `/` (H-A21-2b).
       if (result.kind === 'SESSION') setSessionCookie(reply, result.sessionToken, cookieSecure);
-      return reply.status(200).send(landingPage('/'));
+      return reply.status(200).send(oauthLandingPage('/'));
     } catch (failure) {
       clearOAuthCookie(reply, cookieSecure);
+      // 024 (T3993, google-callback-failure 0.1.0): el fallo uniforme se negocia por `Accept`; la navegacion recibe la tarjeta Tipi, el resto el problem+json de siempre.
+      if ((failure as { code?: unknown } | null)?.code === 'ERR-AUTH-GOOGLE-FAILED') {
+        applyOauthFailureCommonHeaders(reply);
+        if (acceptsHtml(request.headers.accept)) return applyOauthLandingHeaders(reply).status(400).send(oauthFailurePage());
+      }
       throw failure;
     }
   });
@@ -144,6 +147,28 @@ export function registerGoogleAuthRoutes(app: FastifyInstance, { useCases, cooki
     const { authorizationUrl, oauthToken } = await useCases.startAccountDeletionReauth.execute(request.userId, sessionTokenOf(request)!);
     setOAuthCookie(reply, oauthToken, cookieSecure);
     return reply.header('cache-control', 'no-store').status(200).send({ authorizationUrl });
+  });
+
+  // 024 (T3974, GH #180; `account-credentials` 0.1.0): inicio de la re-autenticacion reciente con intencion CREATE_PASSWORD (la prueba vive en el servidor; ninguna cabecera ni cuerpo la lleva). Sesion y CSRF antes de leer el cuerpo.
+  app.post('/api/account/password/create/reauth', { onRequest: requireSession(useCases.authenticate) }, async (request, reply) => {
+    limiter.consume('link', request.userId);
+    if (!isEmptyBody(request.body)) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'La petición no admite cuerpo.');
+    const { authorizationUrl, oauthToken } = await useCases.startCreatePasswordReauth.execute(request.userId, sessionTokenOf(request)!);
+    setOAuthCookie(reply, oauthToken, cookieSecure);
+    return reply.header('cache-control', 'no-store').status(200).send({ authorizationUrl });
+  });
+
+  // 024 (T3974; `createLocalPassword`): fija la primera contrasena local; 204 sin cache. Tope de cuerpo 1024 bytes (413), cubo `deleteAccount` por usuario.
+  app.post('/api/account/password/create', { onRequest: requireSession(useCases.authenticate), bodyLimit: 1024 }, async (request, reply) => {
+    limiter.consume('deleteAccount', request.userId); // mismo cubo por usuario que la baja con Google (tope de intentos sensibles)
+    await useCases.createLocalPassword.execute(request.userId, sessionTokenOf(request), jsonBody(request.body));
+    return reply.header('cache-control', 'no-store').status(204).send();
+  });
+
+  // 024 (T3975; `unlinkGoogle`): desvincula Google con la contrasena actual. El 429 por intentos fallidos lo decide el contador por usuario del caso de uso (compartido con changePassword y deleteAccount) ANTES del hash. 204 sin cache.
+  app.delete('/api/account/google', { onRequest: requireSession(useCases.authenticate), bodyLimit: 1024 }, async (request, reply) => {
+    await useCases.unlinkGoogle.execute(request.userId, sessionTokenOf(request), jsonBody(request.body));
+    return reply.header('cache-control', 'no-store').status(204).send();
   });
 
   // 009 (T1130; `deleteAccountWithGoogleReauth`): elimina la cuenta con la prueba de titularidad de ESTA sesión. 204 con la cookie de sesión expirada.

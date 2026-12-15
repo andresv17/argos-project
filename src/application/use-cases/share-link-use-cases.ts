@@ -11,6 +11,7 @@
  *
  * @implements REQ-VET-001, REQ-VET-003, REQ-VET-004, REQ-VET-005, REQ-VET-008, REQ-VET-012, STATE-SHARE-001, INV-005-005, SC-005-015, SC-005-019, SC-005-025, SC-005-038, SC-005-046, SC-005-051, ERR-SHARE-LINK-LIMIT, ERR-SHARE-NOT-FOUND, EDGE-005-15, EDGE-005-16, EDGE-005-17-bis
  */
+import { recordUsage } from './usage-recorder.ts';
 import { assertNever, retentionCutoffs, computeExpiresAt, deriveStatus, isExpiryDays, isRevocationNoop, DEFAULT_EXPIRY_DAYS, MAX_ACTIVE_SHARE_LINKS, type ShareLinkRecord } from '../../domain/sharing/share-link.ts';
 import { hashToken } from '../../domain/sharing/share-token.ts';
 import { isOwnerOfPet } from '../../domain/access/pet-ownership.ts';
@@ -119,6 +120,7 @@ export class CreateShareLinkUseCase {
         throw error;
       }
       await r.shareAudit.insert({ id: deps.auditIds.nextId(), shareLinkId: link.id, eventType: 'CREATED', occurredAt: now, actorUserId: userId, ipHmac: null, failCount: 1 });
+      await recordUsage(r, now, 'LINKS_VET'); // 024 (Bloque M, T4134): contador agregado, best-effort.
       return { kind: 'CREATED', link: toShareLinkView(link, now), token };
     });
   }

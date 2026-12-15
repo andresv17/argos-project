@@ -1,0 +1,20 @@
+chromium | opcion A (302) | via click | cookie enviada en /final: NO
+chromium | opcion A (302) | via google302 | cookie enviada en /final: SI
+chromium | opcion B (meta refresh) | via click | cookie enviada en /final: SI
+chromium | opcion B (meta refresh) | via google302 | cookie enviada en /final: SI
+chromium-mobile(Pixel 7) | opcion A (302) | via click | cookie enviada en /final: NO
+chromium-mobile(Pixel 7) | opcion A (302) | via google302 | cookie enviada en /final: SI
+chromium-mobile(Pixel 7) | opcion B (meta refresh) | via click | cookie enviada en /final: SI
+chromium-mobile(Pixel 7) | opcion B (meta refresh) | via google302 | cookie enviada en /final: SI
+firefox | opcion A (302) | via click | cookie enviada en /final: NO
+firefox | opcion A (302) | via google302 | cookie enviada en /final: NO
+firefox | opcion B (meta refresh) | via click | cookie enviada en /final: SI
+firefox | opcion B (meta refresh) | via google302 | cookie enviada en /final: SI
+webkit | opcion A (302) | via click | cookie enviada en /final: NO
+webkit | opcion A (302) | via google302 | cookie enviada en /final: NO
+webkit | opcion B (meta refresh) | via click | cookie enviada en /final: SI
+webkit | opcion B (meta refresh) | via google302 | cookie enviada en /final: SI
+webkit-mobile(iPhone 14) | opcion A (302) | via click | cookie enviada en /final: NO
+webkit-mobile(iPhone 14) | opcion A (302) | via google302 | cookie enviada en /final: NO
+webkit-mobile(iPhone 14) | opcion B (meta refresh) | via click | cookie enviada en /final: SI
+webkit-mobile(iPhone 14) | opcion B (meta refresh) | via google302 | cookie enviada en /final: SI

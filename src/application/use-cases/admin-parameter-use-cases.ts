@@ -9,7 +9,7 @@
  *   Un valor invalido o una clave no escribible NUNCA escribe. En 5b (T1296) modelo, region y tope global pasan ademas por la regla de coste (`ERR-ADMIN-SCENE-COST-CAP-EXCEEDED`, 422, sin escribir). Bajar el tope de fotos conserva las fotos (EDGE-009-015).
  * El etag es opaco y cambia con cada escritura aunque el valor sea igual (porque cambia `updated_at`); una fila ausente tiene el etag de ausencia.
  *
- * @implements ERR-ADMIN-SCENE-COST-CAP-EXCEEDED, REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-007, REQ-ADM9-004, INV-CFG9-003, EDGE-009-014, EDGE-009-015, EDGE-009-016, SC-009-017, SC-009-018, SC-009-019, SC-009-020, ERR-ADMIN-PARAMETER-PRECONDITION-FAILED, INV-ARCH-001, INV-ARCH-002
+ * @implements ERR-ADMIN-SCENE-COST-CAP-EXCEEDED, REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-007, REQ-ADM9-004, INV-CFG9-003, EDGE-009-014, EDGE-009-015, EDGE-009-016, SC-009-017, SC-009-018, SC-009-019, SC-009-020, ERR-ADMIN-PARAMETER-PRECONDITION-FAILED, INV-ARCH-001, INV-ARCH-002, EDGE-024-012
  */
 
 import { sha256Hex } from '../../domain/audit/sha256.ts';

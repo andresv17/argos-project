@@ -1,16 +1,20 @@
 /**
  * Gestión de usuarios de /admin (023, Bloque C, T3580, [GH:#164]; prototipo `claude/prototipos-023-usuarios/usuarios.html` firmado por Neo en T3571). Búsqueda por nombre, filtro Activos / Inactivos / Todos (sin «Pendiente»), lista paginada por
  * cursor con el conteo al final y detalle con fechas (aceptación «Anterior al flujo de aprobación» cuando no hay aprobación registrada), cuotas y, SOLO para el superadministrador, las acciones: reiniciar cuota, clave temporal (se muestra una vez),
- * revocar sesiones, desbloquear (acciones distintas) y baja con reverificación (step-up de 5 minutos y un solo uso), motivo codificado y nombre de usuario reescrito. Nunca correo, fecha de nacimiento ni edad (D23-23). El servidor autoriza cada
+ * cerrar sesión en todo dispositivo, desbloquear (acciones distintas) y baja con reverificación (step-up de 5 minutos y un solo uso), motivo codificado y nombre de usuario reescrito. Nunca correo, fecha de nacimiento ni edad (D23-23). El servidor autoriza cada
  * operación; ocultar acciones por rol es comodidad.
  *
- * @implements REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-007, REQ-USR23-008, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, NFR-023-004
+ * 024 (Bloque B, #179; prototipo `claude/prototipos-024-bloque-b/` aprobado por Neo): lista acumulativa «Cargar más» (20 por pulsación, solo el último cursor, «Mostrando N de TOTAL»), columna «Última vez activo» solo para
+ * SUPER_ADMIN y OPERATOR («Sin dato» si nula), historial de reinicios de cuota en el detalle con «Cargar más» y copy real de «Cerrar sesión en todo dispositivo».
+ *
+ * @implements REQ-USR24-001, REQ-USR24-002, REQ-USR24-004, REQ-USR24-007, REQ-USR24-009, REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-007, REQ-USR23-008, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, NFR-023-004, REQ-UXS24-001, REQ-UXS24-002, REQ-UXS24-003, SC-024-008, SC-024-002
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SelfView } from './administrators-view.ts';
 import { StatusBubble } from './StatusBubble.tsx';
 import {
   deactivateUser,
+  fetchQuotaResets,
   fetchUser,
   fetchUsers,
   issueTemporaryPassword,
@@ -20,6 +24,7 @@ import {
   unlockAccount,
   type DeactivationReason,
   type QuotaFeature,
+  type QuotaResetItem,
   type StatusFilter,
   type UserItem,
   type UsersOutcome,
@@ -27,8 +32,16 @@ import {
 import {
   ACCOUNT_GONE,
   ACTION_FAILED,
-  BLOCKED_HOUSEHOLD,
-  BLOCKED_PETS,
+  BAJA_TRANSFER,
+  HISTORY_EMPTY,
+  HISTORY_FAILED,
+  HISTORY_HELP,
+  HISTORY_INACTIVE,
+  HISTORY_TITLE,
+  LAST_ACTIVE_LABEL,
+  LAST_SUPER_ADMIN,
+  REVOKE_CONFIRM_BODY,
+  resetActorLabel,
   CHANNEL_LABEL,
   FEATURE_LABEL,
   FILTER_OPTIONS,
@@ -49,6 +62,9 @@ import {
   deletionReasonText,
   formatInstant,
   formatDay,
+  historyCountText,
+  lastActiveText,
+  mergeUnique,
   quotaResetDone,
   quotaText,
   sessionsRevokedDone,
@@ -58,11 +74,11 @@ import {
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
+const PRIMARY = `${BUTTON} border-midnight bg-midnight text-white shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 const DANGER = `${BUTTON} border-danger bg-danger text-white hover:bg-red-800`;
 const DANGER_OUTLINE = `${BUTTON} border-danger bg-white text-danger hover:bg-slate-50`;
-const FIELD = `mt-1 min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base ${FOCUS_RING}`;
+const FIELD = 'field mt-1 text-base';
 
 type ListState = 'loading' | 'ready' | 'error';
 type Panel = null | `q-${QuotaFeature}` | 'pw' | 'rev' | 'unl' | 'baja';
@@ -77,6 +93,7 @@ export function UsersPanel({ self, onSessionLost: onSessionLostProp }: { readonl
   lostRef.current = onSessionLostProp;
   const onSessionLost = useCallback((): void => lostRef.current(), []);
   const canAct = self !== null && self.role === 'SUPER_ADMIN';
+  const canSeeActivity = self !== null && (self.role === 'SUPER_ADMIN' || self.role === 'OPERATOR');
   const [query, setQuery] = useState('');
   const [applied, setApplied] = useState('');
   const [status, setStatus] = useState<StatusFilter>('ALL');
@@ -121,10 +138,7 @@ export function UsersPanel({ self, onSessionLost: onSessionLostProp }: { readonl
     const result = await fetchUsers({ q: applied, status, cursor: nextCursor });
     setMoreBusy(false);
     if (result.kind === 'OK') {
-      setItems((current) => {
-        const seen = new Set(current.map((item) => item.userRef));
-        return [...current, ...result.value.items.filter((item) => !seen.has(item.userRef))];
-      });
+      setItems((current) => mergeUnique(current, result.value.items, (item) => item.userRef));
       setNextCursor(result.value.nextCursor);
       setTotal(result.value.total);
     } else if (result.kind === 'SESSION_LOST') onSessionLost();
@@ -173,43 +187,66 @@ export function UsersPanel({ self, onSessionLost: onSessionLostProp }: { readonl
             ) : null}
             {listState === 'ready' && items.length === 0 ? <StatusBubble variant="guide">{LIST_EMPTY}</StatusBubble> : null}
             {listState === 'ready' && items.length > 0 ? (
-              <ul className="list-none p-0" aria-label="Usuarios">
-                {items.map((item) => (
-                  <li key={item.userRef} className="min-w-0 border-t border-hairline py-3 first:border-t-0">
-                    <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-0 border-collapse text-left" aria-label={`Usuarios, ${items.length} de ${total} cargados`}>
+                  <thead>
+                    <tr className="text-sm text-text-muted">
+                      <th scope="col" className="py-2 pr-3 font-semibold">Usuario</th>
+                      <th scope="col" className="py-2 pr-3 font-semibold">Estado</th>
+                      {canSeeActivity ? (
+                        <th scope="col" className="py-2 pr-3 font-semibold">
+                          {LAST_ACTIVE_LABEL}
+                        </th>
+                      ) : null}
+                      <th scope="col" className="py-2 font-semibold">
+                        <span className="sr-only">Acción</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item) => (
+                      <tr key={item.userRef} className="border-t border-hairline align-top">
+                        <td className="min-w-0 py-3 pr-3">
                           <p className="break-words text-lg font-semibold text-midnight">{item.username}</p>
+                          <p className="mt-1 text-sm text-text-muted">{summaryLine(item)}</p>
+                          {item.status === 'INACTIVE' && item.deletedAt !== null && item.deletionChannel !== null ? (
+                            <p className="mt-1 text-sm text-text-muted">
+                              Eliminado el <time dateTime={item.deletedAt}>{formatDay(item.deletedAt)}</time> · {CHANNEL_LABEL[item.deletionChannel]}
+                            </p>
+                          ) : null}
+                        </td>
+                        <td className="py-3 pr-3">
                           <span className={`inline-flex min-h-8 items-center rounded-full px-3 text-sm font-semibold ${item.status === 'ACTIVE' ? 'bg-pastel-mint text-primary' : 'bg-slate-200 text-slate-800'}`}>{STATUS_LABEL[item.status]}</span>
-                        </div>
-                        <p className="mt-1 text-sm text-text-muted">{summaryLine(item)}</p>
-                        {item.status === 'INACTIVE' && item.deletedAt !== null && item.deletionChannel !== null ? (
-                          <p className="mt-1 text-sm text-text-muted">
-                            Eliminado el <time dateTime={item.deletedAt}>{formatDay(item.deletedAt)}</time> · {CHANNEL_LABEL[item.deletionChannel]}
-                          </p>
+                        </td>
+                        {canSeeActivity ? (
+                          <td className="py-3 pr-3 text-sm text-text-primary tabular-nums" data-testid="last-active-cell">
+                            {lastActiveText(item.lastActiveAt)}
+                          </td>
                         ) : null}
-                      </div>
-                      <button
-                        type="button"
-                        aria-label={`Ver detalle de ${item.username}`}
-                        aria-current={item.userRef === selected ? 'true' : undefined}
-                        className={item.userRef === selected ? PRIMARY : OUTLINE}
-                        onClick={() => {
-                          setSelected(item.userRef);
-                          setTimeout(() => detailRef.current?.focus(), 0);
-                        }}
-                      >
-                        Ver detalle
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                        <td className="py-3">
+                          <button
+                            type="button"
+                            aria-label={`Ver detalle de ${item.username}`}
+                            aria-current={item.userRef === selected ? 'true' : undefined}
+                            className={item.userRef === selected ? PRIMARY : OUTLINE}
+                            onClick={() => {
+                              setSelected(item.userRef);
+                              setTimeout(() => detailRef.current?.focus(), 0);
+                            }}
+                          >
+                            Ver detalle
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : null}
             {listState === 'ready' && nextCursor !== null ? (
               <div className="mt-3 grid gap-2">
                 <button type="button" aria-disabled={moreBusy ? 'true' : undefined} className={OUTLINE} onClick={() => void loadMore()}>
-                  {moreBusy ? 'Cargando…' : 'Cargar más usuarios'}
+                  {moreBusy ? 'Cargando…' : `Cargar más usuarios (${Math.min(20, Math.max(0, total - items.length))})`}
                 </button>
                 {moreError ? <StatusBubble variant="error">{LOAD_FAILED}</StatusBubble> : null}
               </div>
@@ -225,7 +262,7 @@ export function UsersPanel({ self, onSessionLost: onSessionLostProp }: { readonl
           {current === null ? (
             <p className="rounded-2xl border border-dashed border-slate-400 p-4 text-sm text-text-muted">Elige un usuario de la lista para ver su detalle.</p>
           ) : (
-            <UserDetail key={current.userRef} item={current} canAct={canAct} onSessionLost={onSessionLost} onChanged={replace} onRemoved={() => void loadFirstPage()} />
+            <UserDetail key={current.userRef} item={current} canAct={canAct} canSeeActivity={canSeeActivity} onSessionLost={onSessionLost} onChanged={replace} onRemoved={() => void loadFirstPage()} />
           )}
         </div>
       </div>
@@ -233,7 +270,7 @@ export function UsersPanel({ self, onSessionLost: onSessionLostProp }: { readonl
   );
 }
 
-export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }: { readonly item: UserItem; readonly canAct: boolean; readonly onSessionLost: () => void; readonly onChanged: (next: UserItem) => void; readonly onRemoved: () => void }): JSX.Element {
+export function UserDetail({ item, canAct, canSeeActivity = false, onSessionLost, onChanged, onRemoved }: { readonly item: UserItem; readonly canAct: boolean; readonly canSeeActivity?: boolean; readonly onSessionLost: () => void; readonly onChanged: (next: UserItem) => void; readonly onRemoved: () => void }): JSX.Element {
   const [panel, setPanel] = useState<Panel>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -244,6 +281,7 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
   const [ack, setAck] = useState(false);
   const [errors, setErrors] = useState<{ readonly reason?: string; readonly typed?: string; readonly ack?: string }>({});
   const [blocked, setBlocked] = useState<string | null>(null);
+  const [historyKey, setHistoryKey] = useState(0);
   const noticeRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const keyRef = useRef<HTMLDivElement>(null);
@@ -301,6 +339,7 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
       if (settle(result)) return;
       reset();
       setNotice({ kind: 'ok', text: quotaResetDone(feature, item.username) });
+      setHistoryKey((key) => key + 1);
       await refresh();
     });
   const doPassword = (): Promise<void> =>
@@ -357,7 +396,7 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
       const result = await deactivateUser(item.userRef, { stepUpGrantId: grantId, confirmUsername: typed, reason });
       if (result.kind === 'CONFLICT') {
         setGrantId(null);
-        setBlocked(result.code === 'ERR-ACCOUNT-OWNS-SHARED-PETS' ? BLOCKED_PETS : BLOCKED_HOUSEHOLD);
+        setBlocked(result.code === 'ERR-USR24-LAST-SUPER-ADMIN' ? LAST_SUPER_ADMIN : ACTION_FAILED);
         return;
       }
       if (result.kind === 'FORBIDDEN') {
@@ -377,7 +416,7 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
   };
 
   const confirmBox = (id: string, title: string, body: string, okLabel: string, onOk: () => Promise<void>): JSX.Element => (
-    <div role="group" aria-labelledby={`${id}-t`} className="mt-3 min-w-0 rounded-2xl border border-slate-300 bg-cream p-4">
+    <div role="group" aria-labelledby={`${id}-t`} className="mt-3 min-w-0 confirm-box p-4">
       <p id={`${id}-t`} className="break-words text-base font-semibold text-text-primary">
         {title}
       </p>
@@ -410,6 +449,12 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
           <dt className="text-sm text-text-muted">Aceptación</dt>
           <dd className="text-base font-semibold text-text-primary">{acceptedText(item.acceptedAt)}</dd>
         </div>
+        {canSeeActivity && item.status === 'ACTIVE' ? (
+          <div className="min-w-0">
+            <dt className="text-sm text-text-muted">{LAST_ACTIVE_LABEL}</dt>
+            <dd className="text-base font-semibold text-text-primary tabular-nums">{lastActiveText(item.lastActiveAt)}</dd>
+          </div>
+        ) : null}
         {item.status === 'INACTIVE' && item.deletedAt !== null ? (
           <div className="min-w-0">
             <dt className="text-sm text-text-muted">Eliminado el</dt>
@@ -462,6 +507,7 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
           </ul>
         </div>
       ) : null}
+      {canSeeActivity ? <QuotaHistory userRef={item.userRef} status={item.status} username={item.username} refreshKey={historyKey} onSessionLost={onSessionLost} /> : null}
       {item.status === 'ACTIVE' && !canAct ? <p className="mt-5 rounded-xl border border-dashed border-slate-400 p-3 text-sm text-text-muted">{READ_ONLY_NOTICE}</p> : null}
       {item.status === 'ACTIVE' && canAct ? (
         <>
@@ -469,13 +515,12 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
             <h4 id="user-access-title" className="text-lg font-semibold text-midnight">
               Acceso a la cuenta
             </h4>
-            <p className="mt-1 text-sm text-text-muted">Revocar sesiones y desbloquear son acciones distintas: una no hace la otra.</p>
             <div className="mt-3 grid min-w-0 gap-2 sm:flex sm:flex-wrap">
               <button type="button" className={OUTLINE} onClick={() => { setNotice(null); setTemporaryPassword(null); setPanel('pw'); }}>
                 Emitir clave temporal
               </button>
               <button type="button" className={OUTLINE} onClick={() => { setNotice(null); setPanel('rev'); }}>
-                Revocar sesiones
+                Cerrar sesión en todo dispositivo
               </button>
               {item.locked ? (
                 <button type="button" className={OUTLINE} onClick={() => { setNotice(null); setPanel('unl'); }}>
@@ -487,7 +532,7 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
             {temporaryPassword !== null ? (
               <div ref={keyRef} tabIndex={-1} aria-labelledby="user-key-title" className="mt-3 min-w-0 rounded-2xl border-2 border-midnight bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
                 <p id="user-key-title" className="text-base font-semibold text-text-primary">Clave temporal de {item.username} (se muestra una sola vez)</p>
-                <p className="mt-2 break-all rounded-xl bg-cream p-3 font-mono text-lg font-semibold text-text-primary" data-testid="temporary-password">
+                <p className="mt-2 break-all inset-box p-3 font-mono text-lg font-semibold text-text-primary" data-testid="temporary-password">
                   {temporaryPassword}
                 </p>
                 <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
@@ -500,14 +545,14 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
                 </div>
               </div>
             ) : null}
-            {panel === 'rev' ? confirmBox('rev', `¿Revocar las sesiones de ${item.username}?`, 'Se cierra su sesión en todos los dispositivos. Podrá volver a entrar con su clave. No desbloquea la cuenta. Queda en la auditoría.', 'Sí, revocar sesiones', doRevoke) : null}
+            {panel === 'rev' ? confirmBox('rev', `¿Cerrar la sesión de ${item.username} en todo dispositivo?`, REVOKE_CONFIRM_BODY, 'Sí, cerrar sesión en todo dispositivo', doRevoke) : null}
             {panel === 'unl' ? confirmBox('unl', `¿Desbloquear la cuenta de ${item.username}?`, 'Se borran los intentos fallidos y la persona puede volver a entrar. No cierra sesiones. Queda en la auditoría.', 'Sí, desbloquear', doUnlock) : null}
           </div>
           <div role="group" aria-labelledby="user-risk-title" className="mt-5 min-w-0 rounded-2xl border-2 border-danger p-3">
             <h4 id="user-risk-title" className="text-lg font-semibold text-danger">
               Zona de riesgo: dar de baja
             </h4>
-            <p className="mt-1 text-sm text-text-muted">Elimina la cuenta con sus mascotas y registros. Queda un registro mínimo 36 meses y el nombre de usuario reservado 30 días. No se puede deshacer.</p>
+            <p className="mt-1 text-sm text-text-muted">Elimina la cuenta con sus datos. {BAJA_TRANSFER} Queda un registro mínimo 36 meses y el nombre de usuario reservado 30 días. No se puede deshacer.</p>
             {panel !== 'baja' ? (
               <div className="mt-3">
                 <button type="button" className={DANGER_OUTLINE} onClick={() => { setNotice(null); setPanel('baja'); }}>
@@ -527,7 +572,7 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
                   </div>
                 ) : null}
                 {grantId === null ? (
-                  <div className="mt-3 rounded-xl bg-cream p-3">
+                  <div className="inset-box mt-3 p-3">
                     <p className="text-base font-semibold text-text-primary">Paso 1 de 2: reverifica tu identidad</p>
                     <p className="mt-1 text-sm text-text-muted">Solo el superadministrador puede dar de baja. La verificación vale 5 minutos y una sola baja.</p>
                     <div className="mt-3 grid gap-2 sm:flex">
@@ -586,7 +631,7 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
                     <div className="mt-3 min-w-0">
                       <label className="flex min-h-12 min-w-0 items-start gap-3 text-base text-text-primary">
                         <input type="checkbox" checked={ack} aria-invalid={errors.ack !== undefined ? 'true' : undefined} aria-describedby={errors.ack !== undefined ? 'baja-ack-e' : undefined} onChange={(event) => setAck(event.target.checked)} className="mt-1 h-6 w-6 shrink-0" />
-                        <span>Entiendo que la cuenta y sus mascotas se eliminan y no se puede deshacer.</span>
+                        <span>Entiendo que la cuenta se elimina, que la propiedad de lo compartido pasa a otros miembros y que no se puede deshacer.</span>
                       </label>
                       {errors.ack !== undefined ? (
                         <p id="baja-ack-e" className="mt-1 text-sm font-semibold text-danger">
@@ -610,5 +655,107 @@ export function UserDetail({ item, canAct, onSessionLost, onChanged, onRemoved }
         </>
       ) : null}
     </article>
+  );
+}
+
+/**
+ * Historial de reinicios de cuota de la cuenta (REQ-USR24-004, admin-users 0.2.0): del más reciente al más antiguo, acumulativo con «Cargar más» (solo el último cursor), solo para SUPER_ADMIN y OPERATOR.
+ * Una cuenta dada de baja no tiene historial: se separó de la persona al eliminarla.
+ */
+export function QuotaHistory({ userRef, status, username, refreshKey, onSessionLost }: { readonly userRef: string; readonly status: 'ACTIVE' | 'INACTIVE'; readonly username: string; readonly refreshKey: number; readonly onSessionLost: () => void }): JSX.Element {
+  const [rows, setRows] = useState<readonly QuotaResetItem[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [moreBusy, setMoreBusy] = useState(false);
+  const [moreError, setMoreError] = useState(false);
+  const generation = useRef(0);
+  const sessionLost = useRef(onSessionLost);
+  sessionLost.current = onSessionLost;
+
+  const load = useCallback(async (): Promise<void> => {
+    const mine = (generation.current += 1);
+    setState('loading');
+    const result = await fetchQuotaResets(userRef, null);
+    if (mine !== generation.current) return;
+    if (result.kind === 'OK') {
+      setRows(result.value.items);
+      setCursor(result.value.nextCursor);
+      setState('ready');
+    } else if (result.kind === 'SESSION_LOST') sessionLost.current();
+    else setState('error');
+  }, [userRef]);
+
+  useEffect(() => {
+    if (status === 'ACTIVE') void load();
+  }, [load, status, refreshKey]);
+
+  const more = async (): Promise<void> => {
+    if (moreBusy || cursor === null) return;
+    setMoreBusy(true);
+    setMoreError(false);
+    const result = await fetchQuotaResets(userRef, cursor);
+    setMoreBusy(false);
+    if (result.kind === 'OK') {
+      setRows((current) => mergeUnique(current, result.value.items, (row) => row.id));
+      setCursor(result.value.nextCursor);
+    } else if (result.kind === 'SESSION_LOST') sessionLost.current();
+    else setMoreError(true);
+  };
+
+  return (
+    <div role="group" aria-labelledby="user-history-title" className="mt-5 min-w-0" data-testid="quota-history">
+      <h4 id="user-history-title" className="text-lg font-semibold text-midnight">
+        {HISTORY_TITLE}
+      </h4>
+      <p className="mt-1 text-sm text-text-muted">{HISTORY_HELP}</p>
+      {status === 'INACTIVE' ? (
+        <p className="mt-3 rounded-xl border border-dashed border-slate-400 p-3 text-sm text-text-muted">{HISTORY_INACTIVE}</p>
+      ) : state === 'loading' ? (
+        <p aria-live="polite" className="mt-3 text-base text-text-primary">
+          Cargando historial…
+        </p>
+      ) : state === 'error' ? (
+        <div className="mt-3 grid gap-3">
+          <StatusBubble variant="error">{HISTORY_FAILED}</StatusBubble>
+          <button type="button" className={OUTLINE} onClick={() => void load()}>
+            Reintentar
+          </button>
+        </div>
+      ) : rows.length === 0 ? (
+        <p className="mt-3 rounded-xl border border-dashed border-slate-400 p-3 text-sm text-text-muted">{HISTORY_EMPTY.replace('esta persona', username)}</p>
+      ) : (
+        <>
+          <ul className="mt-2 list-none p-0" aria-labelledby="user-history-title">
+            {rows.map((row) => (
+              <li key={row.id} className="min-w-0 border-t border-hairline py-3 first:border-t-0">
+                <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-base font-semibold text-text-primary">{FEATURE_LABEL[row.feature]}</span>
+                  <time dateTime={row.resetAt} className="text-sm text-text-muted tabular-nums">
+                    {formatInstant(row.resetAt)}
+                  </time>
+                </div>
+                <p className="mt-1 text-sm text-text-muted tabular-nums">
+                  Uso antes: {row.valueBefore} · Uso después: {row.valueAfter}
+                </p>
+                <p className="text-sm text-text-muted">
+                  {resetActorLabel(row.actorName)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p aria-live="polite" data-testid="history-count" className="mt-2 text-sm text-text-muted tabular-nums">
+            {historyCountText(rows.length, cursor === null ? rows.length : null)}
+          </p>
+          {cursor !== null ? (
+            <div className="mt-2 grid gap-2">
+              <button type="button" aria-disabled={moreBusy ? 'true' : undefined} className={OUTLINE} onClick={() => void more()}>
+                {moreBusy ? 'Cargando…' : 'Cargar más reinicios'}
+              </button>
+              {moreError ? <StatusBubble variant="error">{HISTORY_FAILED}</StatusBubble> : null}
+            </div>
+          ) : null}
+        </>
+      )}
+    </div>
   );
 }

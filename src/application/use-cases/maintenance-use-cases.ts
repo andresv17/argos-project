@@ -6,7 +6,7 @@
  * @implements REQ-AUD-001, INV-AUD-001, INV-ARCH-001
  */
 
-import { inviteKeyOf } from './invite-key.ts';
+import { inviteKeyOf, previousInviteKeyOf } from './invite-key.ts';
 import { readEmailInvitationParameters } from './email-invitation-use-cases.ts';
 import { sweepCareActionPhotoDays } from './care-action-photo-maintenance.ts';
 import { RECONCILED_PREFIXES, isMediaObjectKey, reconciliationAgeMinutes } from '../../domain/media/index.ts';
@@ -488,9 +488,10 @@ export async function purgeEmailInvitationRows(deps: Pick<ApplicationDeps, 'uow'
   try {
     // C-4: tras rotar la clave (otra version) las PENDING y los tokens firmados con la anterior no pueden coincidir nunca: se retiran.
     const version = inviteKeyOf(deps).version;
+    const keepVersion = previousInviteKeyOf(deps)?.version ?? version;
     await deps.uow.runInTransaction(async (r) => {
-      await r.emailInvitations.retireOtherKeyVersions(version);
-      await r.emailVerifications.retireOtherKeyVersions(version, startedAt);
+      await r.emailInvitations.retireOtherKeyVersions(version, keepVersion);
+      await r.emailVerifications.retireOtherKeyVersions(version, startedAt, keepVersion);
       // M-1 (trinity, D23-27): el vencimiento por reloj no genera un evento de estado; este barrido pasa a EXPIRED las PENDING vencidas y pone en NULL su correo cifrado (el CHECK de la base lo exige).
       await r.emailInvitations.expireDue(startedAt);
     });

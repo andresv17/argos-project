@@ -120,14 +120,14 @@ export function FinderContactsPanel({ petId, petName, api, scrollSignal = null }
     if (scrollSignal === null) return;
     reanchored.current = false;
     titleRef.current?.focus({ preventScroll: true });
-    sectionRef.current?.scrollIntoView?.({ block: 'start' });
+    titleRef.current?.scrollIntoView?.({ block: 'start' });
   }, [scrollSignal]);
 
   useEffect(() => {
     if (scrollSignal === null || load.kind === 'LOADING' || reanchored.current) return;
     reanchored.current = true;
     titleRef.current?.focus({ preventScroll: true });
-    sectionRef.current?.scrollIntoView?.({ block: 'start' });
+    titleRef.current?.scrollIntoView?.({ block: 'start' });
   }, [scrollSignal, load.kind]);
 
   const act = async (id: string, run: () => Promise<void>): Promise<void> => {
@@ -150,7 +150,7 @@ export function FinderContactsPanel({ petId, petName, api, scrollSignal = null }
   const unread = items.filter((i) => i.readAt === null).length;
   return (
     <section id="contactos-qr" ref={sectionRef} aria-labelledby="finder-contacts-title" data-testid="finder-contacts-panel" className="grid scroll-mt-6 gap-3 rounded-block border border-white bg-white p-5 shadow-glass lg:scroll-mt-24">
-      <h3 id="finder-contacts-title" ref={titleRef} tabIndex={-1} className="font-display text-xl text-forest focus:outline-none">
+      <h3 id="finder-contacts-title" ref={titleRef} tabIndex={-1} className="scroll-mt-6 font-display text-xl text-forest focus:outline-none lg:scroll-mt-24">
         {T.title}
       </h3>
       {load.kind === 'LOADING' ? <p aria-live="polite">{T.loading}</p> : null}
@@ -169,7 +169,7 @@ export function FinderContactsPanel({ petId, petName, api, scrollSignal = null }
       ) : null}
       {load.kind === 'READY' && items.length > 0 ? (
         <>
-          <div aria-live="polite" className="rounded-2xl border border-slate-200 bg-accent-soft p-3">
+          <div aria-live="polite" className="inset-box p-3">
             {unread > 0 ? <h4 className="font-display text-base text-forest">{T.newCount(unread)}</h4> : null}
             <p className="text-sm text-slate-800">{T.intro(petName)}</p>
           </div>

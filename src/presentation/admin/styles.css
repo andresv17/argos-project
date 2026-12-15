@@ -34,6 +34,21 @@ html {
 
 /* Tipografía global (REQ-VIS19-001, ui_blueprint v3.0 V3), igual que la app de usuarios: Inter 400/600 y Tipi Display 800 en titulares. */
 @layer base {
+  /* Cursor de mano en todo control accionable (orden de Neo, 024). `:where()` deja la especificidad en 0: las utilidades (`cursor-grab`, `cursor-not-allowed`, `disabled:cursor-not-allowed`) siguen ganando; los deshabilitados quedan fuera. */
+  :where(button, [role='button'], a[href], summary, input[type='file'], label:has(input[type='checkbox'], input[type='radio'])):not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  input[type='file']::file-selector-button {
+    cursor: pointer;
+  }
+
+  input[type='file']:disabled::file-selector-button {
+    cursor: not-allowed;
+  }
+}
+
+@layer base {
   body {
     font-family: theme('fontFamily.sans');
     font-weight: 400;

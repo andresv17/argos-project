@@ -205,6 +205,12 @@ jobs:
             echo "::add-mask::${PHONE_HMAC_KEY_VERSION}"
             PHONE_SECRET_FLAG=",PHONE_HMAC_KEY=argos-phone-hmac-key:${PHONE_HMAC_KEY_VERSION}"
           else
+            # MEDIA-1 (024): mientras la ventana de migración HKDF siga abierta, master-key.ts (LEGACY_SECRET_ENVS) exige PHONE_HMAC_KEY en producción;
+            # sin su versión la app no arrancaría. Se aborta aquí con mensaje claro. Cerrada la ventana, vuelve a ser opcional (ficha QR desconectada).
+            if grep -Eq '^export const MIGRATION_WINDOW_OPEN = true;' src/infrastructure/config/master-key.ts; then
+              echo "Secreto argos-phone-hmac-key sin versión numérica habilitada: PHONE_HMAC_KEY es obligatoria en producción mientras MIGRATION_WINDOW_OPEN esté activa; se aborta el despliegue. Cargue la versión antes de desplegar: gcloud secrets versions add argos-phone-hmac-key --project <proyecto> --data-file=-" >&2
+              exit 1
+            fi
             echo "Secreto argos-phone-hmac-key sin versión habilitada: PHONE_HMAC_KEY no se inyecta; la ficha QR queda desconectada." >&2
           fi
           # Verificación de origen Cloudflare (018, R3, T2516): OBLIGATORIA en production y staging. Sin versión numérica habilitada se aborta
@@ -233,6 +239,15 @@ jobs:
           fi
           echo "::add-mask::${INVITE_EMAIL_ENC_KEY_VERSION}"
           EMAIL_SECRET_FLAG="${EMAIL_SECRET_FLAG},ARGOS_INVITE_EMAIL_ENC_KEY=argos-invite-email-enc-key:${INVITE_EMAIL_ENC_KEY_VERSION}"
+          # Clave maestra HKDF (024, T4172): OBLIGATORIA en producción (la app no arranca sin ARGOS_MASTER_KEY). Convive con las variables legadas (ventana de migración).
+          # ARGOS_MASTER_KEY_VERSION=1 es variable normal (no secreto) y es el valor por defecto del servicio. Nunca latest: solo la versión numérica más alta.
+          MASTER_KEY_VERSION="$(latest_version argos-master-key)"
+          if ! printf '%s' "$MASTER_KEY_VERSION" | grep -Eq '^[0-9]+$'; then
+            echo "Secreto argos-master-key sin versión numérica habilitada: ARGOS_MASTER_KEY es obligatorio en producción; se aborta el despliegue (cargue la versión antes de desplegar)." >&2
+            exit 1
+          fi
+          echo "::add-mask::${MASTER_KEY_VERSION}"
+          EMAIL_SECRET_FLAG="${EMAIL_SECRET_FLAG},ARGOS_MASTER_KEY=argos-master-key:${MASTER_KEY_VERSION}"
           # EMAIL_DRIVER=resend es opcional: solo con versión habilitada de la clave de Resend (y remitente fijo). Sin ella, el correo queda
           # desconectado (503 en invitaciones) y la app arranca con el HMAC ya inyectado. Nunca latest.
           RESEND_API_KEY_VERSION="$(optional_latest_version argos-resend-api-key)"

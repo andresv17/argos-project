@@ -116,6 +116,8 @@ export const ADMIN_ROUTE_REGISTRY: readonly AdminRouteEntry[] = [
   // (baja con step-up y la raiz; el historial de aceptados vive en Solicitudes, igual que sus aprobaciones: los tres roles).
   { method: 'GET', path: '/api/admin/users', access: OPERATIONS },
   { method: 'GET', path: '/api/admin/users/{userRef}', access: OPERATIONS },
+  { method: 'GET', path: '/api/admin/stats/usage', access: OPERATIONS }, // 024 (T4136, admin-usage-stats 0.1.0): totales agregados; SUPPORT = 403
+  { method: 'GET', path: '/api/admin/users/{userRef}/quota-resets', access: OPERATIONS }, // 024 (T3930, admin-users 0.2.0): historial de reinicios de cuota; SUPPORT = 403
   { method: 'POST', path: '/api/admin/users/{userRef}/quota/reset', access: SUPER_ONLY },
   { method: 'POST', path: '/api/admin/users/{userRef}/deactivate', access: SUPER_ONLY },
   { method: 'POST', path: '/api/admin/users/{userRef}/password-reset', access: SUPER_ONLY },

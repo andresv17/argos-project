@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T3920 · /admin Gestión de usuarios (Bloque B, 024)</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="top"><p class="tag">Prototipo T3920 [DESIGN] · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1>/admin → Gestión de usuarios</h1>
+<p class="sub">Bloque B (GH #179): paginador «Cargar más», columna «Última vez activo», historial de reinicios de cuota en el detalle y texto real de «Revocar sesiones». Usuarios, fechas y cifras son de ejemplo; ningún dato es real.</p></header>
+<main id="main" class="wrap">
+<section class="rev" aria-labelledby="h-rev"><h2 id="h-rev">Panel de revisión (solo del prototipo, no existe en la app)</h2>
+<p>Cambia el rol y los estados para revisar cada caso. La columna «Última vez activo» y el historial de cuotas solo se ven con Superadministrador u Operador.</p>
+<div class="grp" role="group" aria-labelledby="g-rol"><span class="lbl" id="g-rol">Ver como</span>
+<button class="chip" data-g="role" data-v="SUPER" aria-pressed="true">Superadministrador</button><button class="chip" data-g="role" data-v="OPERATOR" aria-pressed="false">Operador</button><button class="chip" data-g="role" data-v="SUPPORT" aria-pressed="false">Soporte</button></div>
+<div class="grp" role="group" aria-labelledby="g-lis"><span class="lbl" id="g-lis">Lista</span>
+<button class="chip" data-g="list" data-v="ok" aria-pressed="true">Con datos</button><button class="chip" data-g="list" data-v="loading" aria-pressed="false">Cargando</button><button class="chip" data-g="list" data-v="empty" aria-pressed="false">Vacía</button><button class="chip" data-g="list" data-v="error" aria-pressed="false">Error al abrir</button><button class="chip" data-g="list" data-v="morefail" aria-pressed="false">Error al cargar más</button></div>
+<div class="grp" role="group" aria-labelledby="g-his"><span class="lbl" id="g-his">Historial</span>
+<button class="chip" data-g="hist" data-v="ok" aria-pressed="true">Con datos</button><button class="chip" data-g="hist" data-v="loading" aria-pressed="false">Cargando</button><button class="chip" data-g="hist" data-v="empty" aria-pressed="false">Vacío</button><button class="chip" data-g="hist" data-v="error" aria-pressed="false">Error</button></div></section>
+<div class="cols">
+<section class="card" aria-labelledby="h-lista"><h2 id="h-lista">Usuarios</h2>
+<p class="lead">Busca por nombre de usuario. La lista carga de 20 en 20 y se va acumulando: lo que ya cargaste no se pierde.</p>
+<div class="filters"><div><label class="l" for="q">Buscar por nombre de usuario</label><input id="q" type="search" autocomplete="off" maxlength="64" aria-describedby="q-h"><p class="hint" id="q-h">Escribe parte del nombre. Máximo 64 caracteres.</p></div>
+<div><label class="l" for="st">Estado</label><select id="st"><option value="ALL">Todos</option><option value="ACTIVE">Activos</option><option value="INACTIVE">Inactivos</option></select></div></div>
+<div id="lista"></div></section>
+<section class="card det" aria-labelledby="h-det-sec"><h2 id="h-det-sec" class="sr">Detalle del usuario</h2><div id="detalle"></div></section>
+</div>
+<p id="live" class="sr" role="status" aria-live="polite"></p>
+</main>
+<script>
+const NAMES=['marcela_r','tomas.gil','lucia_pet','andres.v','veterinaria_sol','carlos_m','pau.ramirez','hernan_b','ines.cuida','rosa_vet','camilo88','ana.pets','dario_k','m.sosa','luna_y_max','juli.c','paco.r','sofi_dogs','nico.gatos','vale_pets','mateo_k','clau.vet','diego.r','maria_f','jorge_p','lau.mascotas','felipe_t','dani_cat','gabo.r','isa_pets','rafa.m','cami_v','santi_g','nata.cuida','omar_l','pili.r','esteban_h','vero_pets','alex.m','jime_c','tati.vet','bruno_d','lola_cuida','kike.r','fabi_t','yuli.pets','memo_s'];
+const FEAT={SCENES:'Escenas',ASSISTANT:'Asistente IA',SUGGESTIONS:'Sugerencias'};
+const LASTS=['13 dic 2026, 18:40','13 dic 2026, 09:12','12 dic 2026, 21:05',null,'10 dic 2026, 07:31','09 dic 2026, 16:48',null,'08 dic 2026, 12:20','06 dic 2026, 19:02','04 dic 2026, 08:15'];
+const OFF=[5,6,8,30];
+const USERS=NAMES.map((n,i)=>({id:'u'+i,name:n,st:OFF.includes(i)?'INACTIVE':'ACTIVE',last:OFF.includes(i)?null:LASTS[i%LASTS.length],acc:(20+i%9)+' oct 2026, 1'+(i%10)+':'+(10+i%40),q:{SCENES:[i%10,10],ASSISTANT:[(i*7)%200,200],SUGGESTIONS:[i%4,3]}}));
+const HIST0=[['Asistente IA','13 dic 2026, 10:22',188,0,'adm-7f3a'],['Escenas','02 dic 2026, 16:05',10,0,'adm-7f3a'],['Sugerencias','21 nov 2026, 09:47',3,0,'adm-c21b'],['Asistente IA','03 nov 2026, 18:30',200,0,'adm-7f3a'],['Escenas','19 oct 2026, 11:12',9,0,'adm-c21b']];
+const S={role:'SUPER',list:'ok',hist:'ok',shown:20,sel:'u0',busy:false,retried:false,q:'',st:'ALL',hshown:3,panel:null,done:null,extra:[],rdone:null};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const OPS=()=>S.role==='SUPER'||S.role==='OPERATOR';
+const ICON_ON='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+const ICON_OFF='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 8h9"/></svg>';
+const badge=s=>s==='ACTIVE'?`<span class="badge b-on">${ICON_ON}Activo</span>`:`<span class="badge b-off">${ICON_OFF}Inactivo</span>`;
+const lastTxt=u=>u.last?`<span class="tab">${u.last}</span>`:'<span class="nodata">Sin dato</span>';
+const filtered=()=>USERS.filter(u=>(S.st==='ALL'||u.st===S.st)&&u.name.toLowerCase().includes(S.q.trim().toLowerCase()));
+const say=t=>{$('live').textContent='';setTimeout(()=>$('live').textContent=t,30)};
+function skel(){return '<div role="status" aria-label="Cargando usuarios" class="state" style="padding:0;border-style:solid;border-color:var(--hairline);background:#fff">'+[1,2,3,4,5].map(()=>'<div class="skrow"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>').join('')+'<p class="hint" style="padding:.75rem;margin:0"><span class="spin" aria-hidden="true"></span>Cargando usuarios…</p></div>'}
+function renderList(focusIdx){
+ const h=$('lista');const all=filtered();
+ if(S.list==='loading'){h.innerHTML=skel();return}
+ if(S.list==='error'){h.innerHTML='<div class="state err" role="alert"><h3>No pudimos cargar los usuarios</h3><p>Algo falló al consultar la lista. No se cambió nada. Inténtalo de nuevo.</p><button class="btn btn-p" id="retry">Reintentar</button></div>';return}
+ if(S.list==='empty'||(!all.length&&!S.q&&S.st==='ALL')){h.innerHTML='<div class="state"><h3>Aún no hay usuarios</h3><p>Cuando alguien se registre y sea aceptado, aparecerá aquí.</p></div>';return}
+ if(!all.length){h.innerHTML=`<div class="state"><h3>Ninguna persona coincide</h3><p>No hay usuarios que coincidan con la búsqueda${S.q?' «'+esc(S.q)+'»':''} y el estado elegido. Revisa el nombre o cambia el estado.</p><button class="btn btn-o" id="clear">Limpiar búsqueda y estado</button></div>`;return}
+ const rows=all.slice(0,S.shown);const ops=OPS();
+ let t=`<table class="tbl" aria-label="Usuarios, ${rows.length} de ${all.length} cargados"><thead><tr><th scope="col">Usuario</th><th scope="col">Estado</th>${ops?'<th scope="col">Última vez activo</th>':''}<th scope="col"><span class="sr">Acción</span></th></tr></thead><tbody>`;
+ rows.forEach(u=>{t+=`<tr class="${u.id===S.sel?'sel':''}"><td class="u" data-label="Usuario">${esc(u.name)}</td><td data-label="Estado">${badge(u.st)}</td>${ops?`<td data-label="Última vez activo">${lastTxt(u)}</td>`:''}<td class="act"><button class="btn btn-o rowbtn" data-sel="${u.id}" ${u.id===S.sel?'aria-current="true"':''} aria-label="Ver detalle de ${esc(u.name)}">Ver detalle</button></td></tr>`});
+ t+='</tbody></table>';
+ const rest=all.length-rows.length;
+ let p='<div class="pager"><div>';
+ if(rest>0){
+  if(S.busy)p+='<button class="btn btn-o btn-block" id="more" aria-disabled="true" aria-busy="true"><span class="spin" aria-hidden="true"></span>Cargando…</button>';
+  else p+=`<button class="btn btn-o btn-block" id="more">Cargar más usuarios (${Math.min(20,rest)})</button>`;
+ }else p+='<p class="done">Ya ves a todas las personas de la lista.</p>';
+ p+=`</div><p class="count tab" id="count">Mostrando ${rows.length} de ${all.length} usuarios</p></div>`;
+ if(S.list==='morefail'&&rest>0&&!S.busy&&S.retried)p+=`<div class="state err" role="alert" id="mferr"><h3>No pudimos cargar más usuarios</h3><p>Los ${rows.length} que ya cargaste siguen aquí. Inténtalo de nuevo.</p><button class="btn btn-p" id="more2">Reintentar</button></div>`;
+ h.innerHTML=t+p;
+ if(focusIdx!=null){const b=h.querySelectorAll('[data-sel]')[focusIdx];if(b)b.focus()}
+}
+function loadMore(){
+ if(S.busy)return;S.busy=true;renderList();const m=$('more');if(m)m.focus();
+ setTimeout(()=>{
+  if(S.list==='morefail'&&!S.retried){S.busy=false;S.retried=true;renderList();const bt=$('more2');if(bt)bt.focus();say('No se pudieron cargar más usuarios. Los que ya cargaste siguen en la lista.');return}
+  const prev=Math.min(S.shown,filtered().length);S.busy=false;S.retried=false;if(S.list==='morefail')S.list='ok';syncChips();S.shown+=20;
+  const all=filtered();renderList(prev<all.length?prev:null);say(`Se cargaron ${Math.min(20,all.length-prev)} usuarios más. Ahora ves ${Math.min(S.shown,all.length)} de ${all.length}.`);
+ },700);
+}
+function histOf(u){const base=u.id==='u0'?HIST0:u.id==='u1'?HIST0.slice(1,3):[];return S.extra.filter(e=>e.id===u.id).map(e=>e.row).concat(base)}
+function histHtml(u){
+ if(!OPS())return '<div class="note" role="note">Con el rol Soporte no ves el historial de cuotas. Solo lo ven el Superadministrador y el Operador.</div>';
+ let h='<div class="sec" id="sec-hist"><h4 id="h-hist" tabindex="-1">Historial de reinicios de cuota</h4><p class="hint" style="margin-top:.25rem">Cada vez que un superadministrador reinicia una cuota queda aquí, del más reciente al más antiguo. Se conserva 36 meses. Solo lectura.</p>';
+ if(u.st==='INACTIVE')return h+'<div class="state"><h3>Sin historial</h3><p>Esta cuenta ya fue dada de baja. Su historial de cuotas se separa de la persona al eliminarla, por eso no aparece.</p></div></div>';
+ const hs=S.hist;
+ if(hs==='loading')return h+'<div role="status" aria-label="Cargando historial" style="margin-top:.75rem">'+[1,2,3].map(()=>'<div class="skrow" style="grid-template-columns:1fr 2fr"><span class="skel"></span><span class="skel"></span></div>').join('')+'<p class="hint"><span class="spin" aria-hidden="true"></span>Cargando historial…</p></div></div>';
+ if(hs==='error')return h+`<div class="state err" role="alert"><h3>No pudimos cargar el historial</h3><p>La cuota de ${esc(u.name)} no cambió. Inténtalo de nuevo.</p><button class="btn btn-p" id="hretry">Reintentar</button></div></div>`;
+ const all=hs==='empty'?[]:histOf(u);
+ if(!all.length)return h+`<div class="state"><h3>Nunca se reinició una cuota</h3><p>Cuando un superadministrador reinicie una cuota de ${esc(u.name)}, verás aquí qué función, cuándo y quién.</p></div></div>`;
+ const rows=all.slice(0,S.hshown);
+ h+='<ul class="hist" aria-labelledby="h-hist">'+rows.map(r=>`<li><div class="t"><span class="f">${r[0]}</span><span class="tab">${r[1]}</span></div><p class="m tab">Uso antes: <span class="arrow">${r[2]}</span> · Uso después: <span class="arrow">${r[3]}</span></p><p class="m">Reiniciada por el administrador <span class="tab">${r[4]}</span></p></li>`).join('')+`</ul><p class="hint tab" id="hcount">Mostrando ${rows.length} de ${all.length} reinicios</p>`;
+ if(all.length>rows.length)h+='<button class="btn btn-o btn-block" id="hmore" style="margin-top:.75rem">Cargar más reinicios</button>';
+ return h+'</div>';
+}
+function renderDet(focus){
+ const u=USERS.find(x=>x.id===S.sel);const d=$('detalle');
+ if(!u){d.innerHTML='<div class="state"><h3>Elige un usuario</h3><p>Pulsa «Ver detalle» en una fila.</p></div>';return}
+ const sup=S.role==='SUPER',ops=OPS();
+ let h=`<h3 id="h-det" tabindex="-1">${esc(u.name)}</h3><div style="margin-top:.5rem">${badge(u.st)}</div><dl class="dl"><div><dt>Aceptación</dt><dd class="tab">${u.acc}</dd></div>${ops?`<div><dt>Última vez activo</dt><dd>${lastTxt(u)}</dd></div>`:''}</dl>`;
+ if(u.st==='INACTIVE'){d.innerHTML=h+'<div class="note" role="note">La cuenta ya no existe. Solo se conserva un registro mínimo (usuario, fechas y canal) hasta 36 meses después de la baja.</div>'+histHtml(u);return}
+ if(S.done)h+=`<p class="ok" role="status" tabindex="-1" id="okmsg">${S.done}</p>`;
+ h+='<div class="sec"><h4 id="h-q">Consumo de cuotas</h4><div role="list" aria-labelledby="h-q">';
+ for(const f of Object.keys(FEAT)){h+=`<div class="q" role="listitem"><div><b>${FEAT[f]}</b><p class="hint tab">${u.q[f][0]} de ${u.q[f][1]} usadas</p></div>${sup?`<button class="btn btn-o" data-open="q-${f}" aria-label="Reiniciar cuota de ${FEAT[f]} de ${esc(u.name)}">Reiniciar</button>`:''}</div>`;
+  if(S.panel==='q-'+f)h+=`<div class="conf" role="group" aria-labelledby="cq"><h5 id="cq">¿Reiniciar la cuota de ${FEAT[f]} de ${esc(u.name)}?</h5><p>El contador vuelve a 0. Queda en el historial de reinicios y en la auditoría.</p><div class="row"><button class="btn btn-p" data-ok="q-${f}">Sí, reiniciar</button><button class="btn btn-o" data-cancel="1">Cancelar</button></div></div>`}
+ h+='</div></div>'+histHtml(u);
+ h+='<div class="sec"><h4 id="h-acc">Acceso a la cuenta</h4>';
+ if(!sup)h+='<div class="note" role="note">Con tu rol solo puedes consultar. Reiniciar cuotas y revocar sesiones corresponde al superadministrador.</div>';
+ else{
+  h+='<div class="acts"><button class="btn btn-o" data-open="rev" aria-describedby="rev-d">Revocar sesiones</button></div><p class="rev-desc" id="rev-d">Cierra todas sus sesiones y anula sus enlaces de restablecimiento de contraseña. No cambia su contraseña ni bloquea la cuenta.</p>';
+  if(S.panel==='rev')h+=`<div class="conf" role="group" aria-labelledby="cr"><h5 id="cr">¿Revocar las sesiones de ${esc(u.name)}?</h5><p>Se cierran todas sus sesiones, en todos los dispositivos, y se anulan los enlaces de restablecimiento de contraseña que tenga pendientes.</p><p>Su contraseña no cambia y la cuenta no se bloquea: podrá volver a entrar con la clave de siempre. Queda en la auditoría.</p><div class="row"><button class="btn btn-p" data-ok="rev">Sí, revocar sesiones</button><button class="btn btn-o" data-cancel="1">Cancelar</button></div></div>`;
+  if(S.rdone===u.id)h+=`<p class="ok" role="status" tabindex="-1" id="revmsg">Sesiones de ${esc(u.name)} revocadas. Sus enlaces de restablecimiento quedaron anulados. Su contraseña y el estado de la cuenta no cambiaron.</p>`}
+ d.innerHTML=h+'</div>';
+ if(focus){const t=$(focus);if(t)t.focus()}
+}
+function syncChips(){document.querySelectorAll('.chip').forEach(c=>{const g=c.dataset.g,v=c.dataset.v;const cur=g==='role'?S.role:g==='list'?S.list:S.hist;c.setAttribute('aria-pressed',String(cur===v))})}
+document.addEventListener('click',e=>{
+ const c=e.target.closest('.chip');
+ if(c){const g=c.dataset.g,v=c.dataset.v;if(g==='role'){S.role=v;S.panel=null}else if(g==='list'){S.list=v;S.shown=20;S.busy=false;S.retried=false}else{S.hist=v;S.hshown=3}syncChips();renderList();renderDet();return}
+ const sel=e.target.closest('[data-sel]');
+ if(sel){S.sel=sel.dataset.sel;S.panel=null;S.done=null;S.rdone=null;S.hshown=3;renderList();renderDet('h-det');const hd=$('h-det');if(hd&&innerWidth<1024)hd.scrollIntoView({block:'start'});return}
+ const id=e.target.id;
+ if(id==='more'||id==='more2'){if(e.target.getAttribute('aria-disabled')==='true')return;loadMore();return}
+ if(id==='retry'){S.list='ok';syncChips();renderList();say('Lista cargada.');return}
+ if(id==='clear'){S.q='';S.st='ALL';$('q').value='';$('st').value='ALL';renderList();$('q').focus();return}
+ if(id==='hretry'){S.hist='ok';syncChips();renderDet('h-hist');return}
+ if(id==='hmore'){const prev=S.hshown;S.hshown+=3;renderDet();const li=document.querySelectorAll('.hist li');if(li[prev]){li[prev].setAttribute('tabindex','-1');li[prev].focus()}say('Se cargaron más reinicios.');return}
+ const o=e.target.closest('[data-open]');
+ if(o){S.panel=o.dataset.open;S.done=null;S.rdone=null;renderDet();const g=document.querySelector('.conf button');if(g)g.focus();return}
+ if(e.target.closest('[data-cancel]')){const p=S.panel;S.panel=null;renderDet();const b=document.querySelector(`[data-open="${p}"]`);if(b)b.focus();return}
+ const ok=e.target.closest('[data-ok]');
+ if(ok){const k=ok.dataset.ok;const u=USERS.find(x=>x.id===S.sel);S.panel=null;
+  if(k==='rev'){S.rdone=u.id;renderDet('revmsg');say('Sesiones revocadas.')}
+  else{const f=k.slice(2);const before=u.q[f][0];u.q[f][0]=0;S.extra.push({id:u.id,row:[FEAT[f],'14 dic 2026, 10:05',before,0,'adm-7f3a']});S.done=`Cuota de ${FEAT[f]} reiniciada para ${esc(u.name)}. Ya aparece en el historial.`;if(S.hist==='empty')S.hist='ok';syncChips();renderDet('okmsg');say('Cuota reiniciada.')}}
+});
+$('q').addEventListener('input',e=>{S.q=e.target.value.slice(0,64);S.shown=20;renderList()});
+$('st').addEventListener('change',e=>{S.st=e.target.value;S.shown=20;renderList()});
+renderList();renderDet();
+</script></body></html>

@@ -28,7 +28,6 @@ import {
   CARE_LEVEL_LINES,
   CARE_LIMITS_NOTICE,
   HCARE_NO_NEXT,
-  CARE_NO_REMINDERS_NOTICE,
   HCARE_BLOCK_TODAY_TITLE,
   careBlockRoutinesLine,
   careBlockTodayLine,
@@ -91,8 +90,8 @@ export function RoutineLimits({ routines, id }: { readonly routines: readonly Ca
   const warn = quota.active >= 18 || quota.historyWarning !== null;
   return (
     <div id={id} role="status" className="grid min-w-0 gap-1">
-      <p className={`text-sm ${warn ? 'rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 font-semibold text-amber-900' : 'text-slate-800'}`}>{quota.text}</p>
-      {quota.historyWarning === null ? null : <p className="rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">{quota.historyWarning}</p>}
+      <p className={`text-sm ${warn ? 'aviso px-3 py-2 font-semibold' : 'text-slate-800'}`}>{quota.text}</p>
+      {quota.historyWarning === null ? null : <p className="aviso px-3 py-2 text-sm font-semibold">{quota.historyWarning}</p>}
       {quota.historyNote === null ? null : <p className="text-sm text-slate-700">{quota.historyNote}</p>}
     </div>
   );
@@ -600,7 +599,7 @@ export function CarePanel({ petId, petName, photoApi: photoApiProp }: { readonly
 
   return (
     <section aria-labelledby={`care-title-${petId}`} className={`grid min-w-0 ${CARE_BLOCKS_GAP}`}>
-      <h2 id={`care-title-${petId}`} className="text-lg font-semibold text-slate-900">{`Modo cuidador de ${petName}`}</h2>
+      <h2 id={`care-title-${petId}`} className="scroll-mt-6 text-lg font-semibold text-slate-900 lg:scroll-mt-24">{`Modo cuidador de ${petName}`}</h2>
       {error === null ? null : <StatusBubble variant="error">{error}</StatusBubble>}
       {access === null ? (
         error === null ? <p className="text-sm text-slate-700">Cargando…</p> : null
@@ -608,9 +607,8 @@ export function CarePanel({ petId, petName, photoApi: photoApiProp }: { readonly
         <p className="text-sm text-slate-800">No tienes acceso al Modo cuidador de esta mascota. Pídele al propietario que revise tu acceso.</p>
       ) : (
         <>
-          <CarePurpose audience={access.canManageRoutines ? 'OWNER' : 'CAREGIVER'} idPrefix={`care-${petId}`}>
+          <CarePurpose idPrefix={`care-${petId}`}>
             <p>{`${CARE_LIMITS_NOTICE}.`}</p>
-            <p>{CARE_NO_REMINDERS_NOTICE}</p>
           </CarePurpose>
           <TodaySection api={api} photoApi={photoApi} petId={petId} petName={petName} access={access} refreshKey={refreshKey} onDate={setTodayDate} />
           <RoutineHistoryBlock idPrefix={`care-history-${petId}`} groups={[{ petId, petName }]} history={routineHistory.history} onToggleHistory={routineHistory.onToggleHistory} onToggleSeries={routineHistory.onToggleSeries} onRetryHistory={routineHistory.onRetryHistory} onMoreHistory={routineHistory.onMoreHistory} photoApi={photoApi} />

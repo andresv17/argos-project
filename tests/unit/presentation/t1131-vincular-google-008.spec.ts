@@ -62,7 +62,8 @@ describe('formulario «Vincular Google» (NFR-008-002, T1122)', () => {
     const markup = view();
     expect(markup).toMatch(/<form[^>]*aria-label="Vincular Google"/);
     expect(markup).toMatch(/<label[^>]*for="google-link-currentPassword"/);
-    expect(markup).toMatch(/<input[^>]*id="google-link-currentPassword"[^>]*min-h-12|<input[^>]*min-h-12[^>]*id="google-link-currentPassword"/);
+    // 024 (T4062): el alto de 48 px viene de la clase única `field` (tailwind.config.ts).
+    expect(markup).toMatch(/<input[^>]*id="google-link-currentPassword"[^>]*(?:min-h-12|field)|<input[^>]*(?:min-h-12|field)[^>]*id="google-link-currentPassword"/);
     const button = /<button[^>]*type="submit"[^>]*>Vincular Google<\/button>/.exec(markup)?.[0] ?? '';
     expect(button).toContain('min-h-12');
     expect(button).toContain('border-primary');

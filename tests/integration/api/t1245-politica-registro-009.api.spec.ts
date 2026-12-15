@@ -41,8 +41,9 @@ describe('T1245 [REQ-APR9-001] [REQ-APR9-002] [SC-009-001] [SC-009-002] registro
     const r = await register(api);
     expect(r.status).toBe(201);
     expect(r.json).toEqual({ accountStatus: 'PENDING' });
-    expect(r.cookie).toBeNull();
-    expect(setCookies(r)).toEqual([]);
+    // 024-02 (D24-09 = B): sin cookie de SESIÓN; la única cookie es el ticket «en revisión» (HttpOnly, Strict, ruta propia).
+    expect(cookieNamed(r, 'argos_session')).toBeUndefined();
+    expect(setCookies(r).map((c) => c.split('=')[0])).toEqual(['argos_reg_ticket']);
     expect(sessionRows(api)).toBe(0);
     expect(row(api, BODY.username)).toEqual({ account_status: 'PENDING', decided_at: null, decided_by: null });
   });

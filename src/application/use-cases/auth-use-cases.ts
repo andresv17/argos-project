@@ -14,7 +14,7 @@
  * - 009 (T1246, REQ-APR9-001, REQ-APR9-002, EDGE-009-005, EDGE-009-038): el registro crea la cuenta `PENDING` y NO abre sesión (devuelve `{ accountStatus }`); el login con credenciales
  *   válidas de una cuenta `PENDING` o `REJECTED` devuelve el estado sin sesión (con credenciales inválidas rige el mismo fallo uniforme); la guarda de sesión exige `ACTIVE`.
  *
- * @implements STATE-ACCT9-001, REQ-APR9-001, REQ-APR9-002, ERR-ACCOUNT-PENDING, ERR-ACCOUNT-REJECTED, EDGE-009-005, REQ-AUTH2-001, REQ-AUTH2-002, REQ-LOG-001, REQ-LOG-002, INV-LOG-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005, REQ-AUT23-008, SC-023-001, REQ-AUTH-001
+ * @implements STATE-ACCT9-001, REQ-APR9-001, REQ-APR9-002, ERR-ACCOUNT-PENDING, ERR-ACCOUNT-REJECTED, EDGE-009-005, REQ-AUTH2-001, REQ-AUTH2-002, REQ-LOG-001, REQ-LOG-002, INV-LOG-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005, REQ-AUT23-008, SC-023-001, REQ-AUTH-001, REQ-ACC24-003, REQ-ACC24-004, REQ-USR24-005
  */
 
 import { scheduleAdminPendingNotice } from './admin-pending-notice.ts';
@@ -23,6 +23,7 @@ import { splitNewsletterOptIn } from './email-lists-signup.ts';
 import { consumeInvitationAtSignup, requireInvitationFor, splitInviteToken } from './email-invitation-signup.ts';
 import { grantUnifiedAiConsent, splitAiConsentFields } from './ai-consent-use-cases.ts';
 import { addMillis } from '../../domain/auth/utc-timestamp.ts';
+import { activityWriteWindow } from '../../domain/admin/user-activity.ts';
 import { TEMPORARY_PASSWORD_TTL_HOURS } from '../../domain/platform/feature-023-limits.ts';
 import { usernameKeyOf } from '../../domain/account/user-existence-trace.ts';
 import { DomainError, type SessionView } from '../../generated/index.ts';
@@ -50,6 +51,7 @@ import { recordAudit } from './audit-support.ts';
 import { mapUsernameViolation } from './username-violation.ts';
 import { EmailInUseError, type SelfEmails } from '../../domain/auth/email-in-use.ts';
 import { selfEmailsOf } from './self-emails.ts';
+import { recordActiveUser, recordUsage } from './usage-recorder.ts';
 import { mapEmailViolation } from './email-violation.ts';
 import { assertMatchesSchema, toSelfProfile, type ApplicationDeps } from './use-case-support.ts';
 
@@ -125,6 +127,7 @@ export async function startSession(deps: ApplicationDeps, repositories: Reposito
   const sessionToken = deps.tokens.nextSessionToken();
   const session = openSession(account.id, now);
   await repositories.sessions.save(sessionToken, session);
+  await recordUsage(repositories, now, 'LOGINS'); // 024 (Bloque M, T4134): solo un numero por dia; best-effort.
   return { sessionToken, session: toSessionView(account, session, authMethods, selfEmailsOf(account, await repositories.authIdentities.listByUser(account.id))) };
 }
 
@@ -137,6 +140,11 @@ export class RegisterUserUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
   async execute(input: unknown): Promise<AccountStatusResult> {
+    return (await this.executeWithAccount(input)).result;
+  }
+
+  /** 024-02 (D24-09 = B): igual que `execute` y además el id de la cuenta creada, SOLO para que la ruta firme el ticket de «en revisión» (nunca va al cuerpo). */
+  async executeWithAccount(input: unknown): Promise<{ readonly result: AccountStatusResult; readonly userId: string }> {
     // 010 (REQ-MEN10-001, INV-MEN10-001): la declaración 18+ se exige ANTES del esquema y de cualquier consulta de existencia; el rechazo es uniforme.
     // 021 (REQ-REG21-002, EDGE-021-015): `termsAccepted` se exige justo despues de 18+ (orden fijo) y tambien ANTES de la existencia; 422 uniforme.
     // 022 E1 (D22-19): la casilla opcional de IA se separa antes del esquema cerrado de 021 (orden de validacion intacto); sin marcarla el registro sigue igual.
@@ -188,11 +196,34 @@ export class RegisterUserUseCase {
       if (newsletter.optIn) await repositories.emailSubscriptions.set(account.id, 'NOVEDADES', true, 'REGISTRATION', now);
       // 023 F (T3810, D23-19): con `email.verification_required` activo el registro emite el token de verificacion (solo hash) y el correo sale despues de la respuesta; apagado, no escribe nada.
       verification = await issueEmailVerification(this.deps, repositories, account, now);
-      return { accountStatus: INITIAL_ACCOUNT_STATUS };
+      return { result: { accountStatus: INITIAL_ACCOUNT_STATUS }, userId: account.id };
     });
     deliverEmailVerification(this.deps, verification);
     scheduleAdminPendingNotice(this.deps); // 023 F R2 (T3745): aviso opcional a administradores (apagado por defecto, con tope de frecuencia)
     return result;
+  }
+}
+
+/**
+ * 024-02 (REQ-ACC24-001, REQ-ACC24-002, INV-024-004): estado de la propia solicitud para el portador del ticket. Solo lee `users`; devuelve `null` si la cuenta ya no existe o su estado
+ * no es uno de los tres de solicitud. No escribe, no consume nada y no devuelve datos de la persona.
+ * @implements REQ-ACC24-001, REQ-ACC24-002, INV-024-004
+ */
+export class GetRegistrationStatusUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  /**
+   * `issuedAt` = instante de emisión del ticket. El ticket queda CONSUMIDO (`null`) si la cuenta ya inició sesión después de emitirlo (alguna sesión con actividad >= `issuedAt`): un valor de cookie copiado
+   * no sirve tras el inicio de sesión aunque no se borrara (D24-09 = B: el consumo se marca al iniciar sesión con éxito; sin tabla, se deriva de las sesiones).
+   */
+  async execute(userId: string, issuedAt: string): Promise<'PENDING' | 'APPROVED' | 'REJECTED' | null> {
+    const found = await this.deps.uow.runInTransaction(async (repositories) => ({ account: await repositories.users.findById(userId), lastActivity: await repositories.sessions.findLastActivityOfUser(userId) }));
+    const account = found.account;
+    if (account === null || (found.lastActivity !== null && found.lastActivity >= issuedAt)) return null;
+    const status = account.accountStatus;
+    // El contrato nombra APPROVED a la cuenta ya aprobada: ACTIVE en el dominio (ausente = cuenta previa a 009, también ACTIVE; `isAccountActive`).
+    if (isAccountActive(status)) return 'APPROVED';
+    return status === 'PENDING' || status === 'REJECTED' ? status : null;
   }
 }
 
@@ -249,6 +280,17 @@ export class LogoutUseCase {
   }
 }
 
+/** Best-effort (D24-16): no propaga errores ni escribe fuera de la regla condicional. @implements REQ-USR24-007, EDGE-024-005, INV-024-002 */
+async function recordUserActivity(repositories: RepositorySet, userId: string, nowIso: string): Promise<void> {
+  try {
+    const touched = await repositories.userActivity.touch(userId, activityWriteWindow(nowIso));
+    // 024 (Bloque M, T4135, REQ-EST24-003): usuarios activos por conteo en la escritura (solo numeros, sin identificadores).
+    if (touched.written) await recordActiveUser(repositories, nowIso, touched.previous);
+  } catch {
+    // Sin datos personales en el log; la siguiente peticion reintenta.
+  }
+}
+
 /** @implements REQ-AUTH-004, INV-AUTH2-002 */
 export class AuthenticateRequestUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
@@ -272,7 +314,12 @@ export class AuthenticateRequestUseCase {
       const restriction = await repositories.sessions.findOwnerPasswordRestriction(renewed.userId);
       if (restriction !== null && isTemporaryPasswordExpired(restriction.issuedAt, now)) throw new DomainError('ERR-AUTH-UNAUTHENTICATED');
       if ((restriction !== null) !== (options.restriction === 'REQUIRE')) throw new DomainError('ERR-ACC-FORBIDDEN');
-      if (!passive) await repositories.sessions.save(sessionToken!, renewed);
+      if (!passive) {
+        // 024 (Bloque B, T3933, D24-16, REQ-USR24-007): ultima actividad de la cuenta, escritura condicional y atomica (a lo sumo una por hora UTC y una al cambiar el dia civil de Bogota), best-effort: un fallo nunca rompe la peticion. Solo la lee /admin (INV-024-002).
+        // Orden unico usuario -> sesion (lock MEDIA-3): igual que la baja (`users` y luego `sessions`), sin inversion; en PostgreSQL la escritura va en SAVEPOINT (lock MEDIA-2), asi un fallo no aborta la renovacion.
+        await recordUserActivity(repositories, renewed.userId, now);
+        await repositories.sessions.save(sessionToken!, renewed);
+      }
       return renewed.userId;
     });
   }

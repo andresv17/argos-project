@@ -42,7 +42,7 @@ export function ChipRegisteredDialog({ chip, api, onCorrect, onClose }: {
   };
 
   return (
-    <div role="alertdialog" aria-modal="false" aria-labelledby="chip-registered-title" aria-describedby="chip-registered-desc" className="rounded-2xl border-2 border-amber-700 bg-amber-50 p-4">
+    <div role="alertdialog" aria-modal="false" aria-labelledby="chip-registered-title" aria-describedby="chip-registered-desc" className="aviso p-4">
       <h3 id="chip-registered-title" ref={heading} tabIndex={-1} className="font-semibold text-amber-950">
         {step === 'SENT' ? 'Recibimos tu solicitud' : 'Este microchip ya está registrado'}
       </h3>
@@ -72,7 +72,7 @@ export function ChipRegisteredDialog({ chip, api, onCorrect, onClose }: {
           </p>
           <label className="flex flex-col gap-1 text-sm font-semibold text-slate-900">
             Mensaje para los propietarios (opcional, hasta 280 caracteres)
-            <textarea value={message} maxLength={280} onChange={(e) => setMessage(e.target.value)} className="min-h-20 rounded-xl border border-border-strong bg-white px-3 py-2" />
+            <textarea value={message} maxLength={280} onChange={(e) => setMessage(e.target.value)} className="field min-h-20" />
           </label>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={() => void run(() => api.claim(chip, message))}>

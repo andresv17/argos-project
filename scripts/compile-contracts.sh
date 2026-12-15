@@ -3,7 +3,7 @@
 #
 # Uso:
 #   bash scripts/compile-contracts.sh                      feature 002 por defecto (override: ARGOS_FEATURE=NNN), salida en src/generated/
-#   bash scripts/compile-contracts.sh --feature 001|002|003|004|005|006|009|010|011|012|015|016|017|020|021|022|023  elige la feature cuyos contratos se compilan
+#   bash scripts/compile-contracts.sh --feature 001|002|003|004|005|006|009|010|011|012|015|016|017|020|021|022|023|024  elige la feature cuyos contratos se compilan
 #   bash scripts/compile-contracts.sh --contracts DIR      (solo 004, pruebas) lee los contratos de DIR en vez de <feature>/contracts
 #   bash scripts/compile-contracts.sh --out DIR            escribe en DIR en vez del destino por defecto (pruebas, comparaciones)
 #
@@ -84,7 +84,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --feature)
       if [[ $# -lt 2 || ! "$2" =~ ^[0-9]{3}$ ]]; then
-        echo "[SDD Contract Compiler] Uso: --feature NNN (tres dígitos, p. ej. 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020, 021, 022 o 023)" >&2
+        echo "[SDD Contract Compiler] Uso: --feature NNN (tres dígitos, p. ej. 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020, 021, 022, 023 o 024)" >&2
         exit 2
       fi
       FEATURE="$2"
@@ -131,8 +131,9 @@ case "$FEATURE" in
   021) FEATURE_DIR="specs/021-fotos-invitaciones-pulido-residual" ;;
   022) FEATURE_DIR="specs/022-integracion-llm-ia-pulido" ;;
   023) FEATURE_DIR="specs/023-invitaciones-carne-novedades-pulido" ;;
+  024) FEATURE_DIR="specs/024-pulido-ux-gestion-admin" ;;
   *)
-    echo "[SDD Contract Compiler] Feature desconocida: $FEATURE (admitidas: 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020, 021, 022, 023)" >&2
+    echo "[SDD Contract Compiler] Feature desconocida: $FEATURE (admitidas: 001, 002, 003, 004, 005, 006, 009, 010, 011, 012, 015, 016, 017, 020, 021, 022, 023, 024)" >&2
     exit 2
     ;;
 esac
@@ -150,6 +151,16 @@ echo "[SDD Contract Compiler] Verificando existencia de contratos en $CONTRACTS_
 if [[ "$FEATURE" == "003" ]]; then
   CONTRACT_FILES=(
     "openapi/ops.openapi.yaml"
+  )
+elif [[ "$FEATURE" == "024" ]]; then
+  # T3908: los contratos 024 firmados (APPROVED por Neo 2026-12-14) y su catálogo incremental; el resto de 004..023 se hereda solo para el catálogo de errores.
+  CONTRACT_FILES=(
+    "openapi/admin-users-0.2.0.openapi.yaml"
+    "openapi/admin-usage-stats-0.1.0.openapi.yaml"
+    "openapi/account-credentials-0.1.0.openapi.yaml"
+    "openapi/email-transactional-0.1.5.openapi.yaml"
+    "openapi/auth-registration-status-0.1.0.openapi.yaml"
+    "errors/error-catalog.json"
   )
 elif [[ "$FEATURE" == "023" ]]; then
   # T3817: solo auth-registration 0.4.0 (APPROVED, T3816) y el catálogo de errores 0.2.0 (APPROVED, T3799); el resto de OpenAPI de 023 es DRAFT y no se compila.
@@ -2208,12 +2219,13 @@ JS
   exit 0
 fi
 
-if [[ "$FEATURE" == "023" ]]; then
+if [[ "$FEATURE" == "023" || "$FEATURE" == "024" ]]; then
+  # T3908 (024): misma fusión de catálogos 004..023 y compilación aparte de los OpenAPI APPROVED de 024 a <out>/v47 (nunca v46 ni anteriores).
   # T3817 (REQ-AUT23-009, REQ-AUT23-014, INV-023-001): compila auth-registration 0.4.0 (APPROVED, T3816) y errors/error-catalog.json 0.2.1 (APPROVED, T3823; 0.2.0 por T3799) a <out>/v45. El resto de OpenAPI de la 023 (DRAFT) no se compila.
   OUT_DIR="${OUT_DIR:-src/generated}"
   case "${OUT_DIR%/}" in
-    src/generated/api|src/generated/errors|src/generated/machines|src/generated/schemas|src/generated/ops|src/generated/catalogs|src/generated/v31|src/generated/v33|src/generated/v34|src/generated/v35|src/generated/v36|src/generated/v37|src/generated/v38|src/generated/v39|src/generated/v40|src/generated/v41|src/generated/v42|src/generated/v43|src/generated/v44|src/generated/v45|"$PWD/src/generated/api"|"$PWD/src/generated/errors"|"$PWD/src/generated/machines"|"$PWD/src/generated/schemas"|"$PWD/src/generated/ops"|"$PWD/src/generated/catalogs"|"$PWD/src/generated/v31"|"$PWD/src/generated/v33"|"$PWD/src/generated/v34"|"$PWD/src/generated/v35"|"$PWD/src/generated/v36"|"$PWD/src/generated/v37"|"$PWD/src/generated/v38"|"$PWD/src/generated/v39"|"$PWD/src/generated/v40"|"$PWD/src/generated/v41"|"$PWD/src/generated/v42"|"$PWD/src/generated/v43"|"$PWD/src/generated/v44"|"$PWD/src/generated/v45")
-      echo "[ERROR] La 023 no puede escribir sobre artefactos de la 002..022 ($OUT_DIR); destino admitido: src/generated/ (raíz) o un directorio ajeno" >&2
+    src/generated/api|src/generated/errors|src/generated/machines|src/generated/schemas|src/generated/ops|src/generated/catalogs|src/generated/v31|src/generated/v33|src/generated/v34|src/generated/v35|src/generated/v36|src/generated/v37|src/generated/v38|src/generated/v39|src/generated/v40|src/generated/v41|src/generated/v42|src/generated/v43|src/generated/v44|src/generated/v45|src/generated/v46|src/generated/v47|"$PWD/src/generated/api"|"$PWD/src/generated/errors"|"$PWD/src/generated/machines"|"$PWD/src/generated/schemas"|"$PWD/src/generated/ops"|"$PWD/src/generated/catalogs"|"$PWD/src/generated/v31"|"$PWD/src/generated/v33"|"$PWD/src/generated/v34"|"$PWD/src/generated/v35"|"$PWD/src/generated/v36"|"$PWD/src/generated/v37"|"$PWD/src/generated/v38"|"$PWD/src/generated/v39"|"$PWD/src/generated/v40"|"$PWD/src/generated/v41"|"$PWD/src/generated/v42"|"$PWD/src/generated/v43"|"$PWD/src/generated/v44"|"$PWD/src/generated/v45"|"$PWD/src/generated/v46"|"$PWD/src/generated/v47")
+      echo "[ERROR] La $FEATURE no puede escribir sobre artefactos de la 002..023 ($OUT_DIR); destino admitido: src/generated/ (raíz) o un directorio ajeno" >&2
       exit 2
       ;;
   esac
@@ -2238,6 +2250,10 @@ if [[ "$FEATURE" == "023" ]]; then
   done
   C21_DIR="specs/021-fotos-invitaciones-pulido-residual/contracts"
   C22_DIR="specs/022-integracion-llm-ia-pulido/contracts"
+  if [[ "$FEATURE" == "024" ]]; then
+    C23_DIR="specs/023-invitaciones-carne-novedades-pulido/contracts"
+    [[ -d "$C23_DIR" ]] || { echo "[ERROR] La 024 hereda el catálogo de la 023 y falta $C23_DIR" >&2; exit 1; }
+  fi
   for extra_dir in "$C21_DIR" "$C22_DIR"; do
     if [[ ! -d "$extra_dir" ]]; then
       echo "[ERROR] La 023 hereda de 021 y 022 y falta $extra_dir" >&2
@@ -2247,13 +2263,13 @@ if [[ "$FEATURE" == "023" ]]; then
   STAGE_DIR="$(mktemp -d)"
   trap 'rm -rf "$STAGE_DIR"' EXIT
   echo "[SDD Contract Compiler] Fusionando catálogos 004..020 + 021 + 022 + 023 y preparando ensayo (feature 023)..."
-  SDD_INHERITED="$(IFS=:; echo "${INHERITED_DIRS[*]}")" SDD_C21="$C21_DIR" SDD_C22="$C22_DIR" SDD_C23="$CONTRACTS_DIR" SDD_STAGE="$STAGE_DIR" node --input-type=module - <<'JS'
+  SDD_INHERITED="$(IFS=:; echo "${INHERITED_DIRS[*]}")" SDD_C21="$C21_DIR" SDD_C22="$C22_DIR" SDD_C23="${C23_DIR:-$CONTRACTS_DIR}" SDD_C24="$CONTRACTS_DIR" SDD_FEATURE="$FEATURE" SDD_STAGE="$STAGE_DIR" node --input-type=module - <<'JS'
 import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 
 // T3817: catálogo fusionado = 004..020 + 021 + 022 + 023, sin renombrar ni pisar códigos (un duplicado detiene la compilación nombrando los dos orígenes).
-const { SDD_INHERITED: inherited, SDD_C21: c21, SDD_C22: c22, SDD_C23: c23, SDD_STAGE: stage } = process.env;
+const { SDD_INHERITED: inherited, SDD_C21: c21, SDD_C22: c22, SDD_C23: c23, SDD_C24: c24, SDD_FEATURE: feature, SDD_STAGE: stage } = process.env;
 const dirs = inherited.split(':');
 const c4 = dirs[0];
 const die = (message) => {
@@ -2412,6 +2428,25 @@ for (const ov of cat23b.textOverrides ?? []) {
   overridden += 1;
 }
 console.log(`[SDD Contract Compiler] error-catalog ${meta23e.version}: ${overridden} plantillas sustituidas por textOverrides`);
+// T3908 (024): catálogo incremental APPROVED de la 024 (errors/error-catalog.json); códigos nuevos, duplicados prohibidos.
+let own24 = 0;
+if (feature === '024') {
+  // T3942: el catálogo 0.2.1 (APPROVED, copia las 5 entradas de 0.1.0 y añade ERR-USR24-LAST-SUPER-ADMIN) sustituye a 0.1.0 cuando existe.
+  // 0.2.2 (APPROVED, ENMIENDA-BLOQUE-D-024) copia las 6 entradas de 0.2.1 y añade ERR-CRD24-GOOGLE-NOT-LINKED.
+  const CAT24_FILES = readdirSync(join(c24, 'errors'));
+  const CAT24_FILE = CAT24_FILES.includes('error-catalog-0.2.2.json') ? 'errors/error-catalog-0.2.2.json' : CAT24_FILES.includes('error-catalog-0.2.1.json') ? 'errors/error-catalog-0.2.1.json' : 'errors/error-catalog.json';
+  const cat24 = readJson(join(c24, CAT24_FILE));
+  if (!metaOk(cat24['x-sdd-metadata'])) die('024/errors/error-catalog.json: x-sdd-metadata inválido');
+  onlyApproved('024/errors/error-catalog.json', cat24['x-sdd-metadata']);
+  if (!Array.isArray(cat24.errors) || cat24.errors.length === 0) die('024/errors/error-catalog.json: "errors" debe ser una lista no vacía');
+  for (const entry of cat24.errors) {
+    if (typeof entry.code !== 'string' || !CODE_SHAPE.test(entry.code)) die(`024: código de error con forma inválida: ${String(entry.code)}`);
+    if (!Number.isInteger(entry.http_status) || typeof entry.title !== 'string' || entry.title === '' || typeof entry.detailTemplate !== 'string' || entry.detailTemplate === '') die(`${entry.code}: se exige http_status entero, title y detailTemplate no vacíos`);
+    if (!Array.isArray(entry.traceability) || entry.traceability.length === 0) die(`${entry.code}: traceability vacía`);
+    add(entry.code, normalizeEntry(entry), `${c24}/${CAT24_FILE}`);
+    own24 += 1;
+  }
+}
 mkdirSync(join(stage, 'errors'), { recursive: true });
 writeFileSync(join(stage, 'errors/error-catalog.json'), JSON.stringify({ title: 'ArgosDeterministicErrorCatalogMerged023', 'x-sdd-metadata': { version: meta23e.version, status: 'APPROVED', traceability: ['REQ-AUT23-009'] }, errors: union }, null, 2));
 
@@ -2423,7 +2458,8 @@ mkdirSync(join(stage, 'state-machines'), { recursive: true });
 // OpenAPI APPROVED de la 023: auth-registration 0.4.0, ai-assistant 0.5.1 (T3824; reemplaza a getAssistantStatus de 0.1.0 y supera a 0.5.0, que no se compila) y admin-parameters 1.14.0 (T3532); Bloque F (orden de Neo 2026-12-11): email-invitations 0.1.1 (reemplaza a 0.1.0, que no se compila) y admin-parameters 1.15.4 (4 claves de invitaciones).
 mkdirSync(join(stage, 'openapi'), { recursive: true });
 // Modo REEMPLAZA (T3579/T3825-T3827): un archivo marcado en REPLACES23 sustituye las rutas, operationId y componentes ya fusionados por una versión anterior (auth-registration 0.5.0 sobre 0.4.0, admin-governance 0.4.1 sobre 0.4.0, admin-users 0.1.2 sobre 0.1.0/0.1.1; 0.4.1 y 0.1.2 son documentos completos, así que las versiones previas de admin no se listan y solo auth-registration 0.5.0 pisa de verdad /auth/login de 0.4.0). Los 4xx genéricos de /admin sin código de catálogo son válidos (contrato APPROVED). Fuera de ese conjunto, una ruta u operationId repetido sigue deteniendo la compilación.
-const FILES23 = ['openapi/auth-registration-0.1.0.openapi.yaml', 'openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.5.3.openapi.yaml', 'openapi/admin-parameters-1.14.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.3.openapi.yaml', 'openapi/email-invitations-0.1.1.openapi.yaml', 'openapi/admin-parameters-1.15.4.openapi.yaml', 'openapi/email-invitations-0.1.2.openapi.yaml', 'openapi/admin-parameters-1.15.5.openapi.yaml', 'openapi/admin-registrations-1.8.1.openapi.yaml', 'openapi/auth-password-reset-0.1.0.openapi.yaml', 'openapi/auth-registration-0.6.0.openapi.yaml', 'openapi/email-transactional-0.1.4.openapi.yaml', 'openapi/email-provider-webhooks-0.1.0.openapi.yaml', 'openapi/email-subscriptions-0.1.0.openapi.yaml', 'openapi/notification-email-preferences-0.1.0.openapi.yaml', 'openapi/emergency-finder-contact-0.2.1.openapi.yaml', 'openapi/admin-parameters-1.16.0.openapi.yaml', 'openapi/admin-novedades-notice-0.1.0.openapi.yaml', 'openapi/account-email-verification-0.1.0.openapi.yaml'];
+const FILES24 = ['openapi/admin-users-0.2.0.openapi.yaml', 'openapi/admin-usage-stats-0.1.0.openapi.yaml', 'openapi/account-credentials-0.1.1.openapi.yaml', 'openapi/email-transactional-0.1.5.openapi.yaml', 'openapi/auth-registration-status-0.1.0.openapi.yaml'];
+const FILES23 = feature === '024' ? FILES24 : ['openapi/auth-registration-0.1.0.openapi.yaml', 'openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/ai-assistant-0.5.3.openapi.yaml', 'openapi/admin-parameters-1.14.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.3.openapi.yaml', 'openapi/email-invitations-0.1.1.openapi.yaml', 'openapi/admin-parameters-1.15.4.openapi.yaml', 'openapi/email-invitations-0.1.2.openapi.yaml', 'openapi/admin-parameters-1.15.5.openapi.yaml', 'openapi/admin-registrations-1.8.1.openapi.yaml', 'openapi/auth-password-reset-0.1.0.openapi.yaml', 'openapi/auth-registration-0.6.0.openapi.yaml', 'openapi/email-transactional-0.1.4.openapi.yaml', 'openapi/email-provider-webhooks-0.1.0.openapi.yaml', 'openapi/email-subscriptions-0.1.0.openapi.yaml', 'openapi/notification-email-preferences-0.1.0.openapi.yaml', 'openapi/emergency-finder-contact-0.2.1.openapi.yaml', 'openapi/admin-parameters-1.16.0.openapi.yaml', 'openapi/admin-novedades-notice-0.1.0.openapi.yaml', 'openapi/account-email-verification-0.1.0.openapi.yaml'];
 const REPLACES23 = new Set(['openapi/auth-registration-0.6.0.openapi.yaml', 'openapi/auth-registration-0.5.0.openapi.yaml', 'openapi/admin-parameters-1.15.0.openapi.yaml', 'openapi/admin-governance-0.4.1.openapi.yaml', 'openapi/admin-users-0.1.3.openapi.yaml']);
 const routeOps = {};
 const opIds = new Set();
@@ -2440,7 +2476,7 @@ const merged = { openapi: undefined, paths: {}, components: { schemas: {}, secur
 const traceability = new Set();
 let baseVersion;
 for (const FILE of FILES23) {
-  const raw = readFileSync(join(c23, FILE), 'utf8');
+  const raw = readFileSync(join(feature === '024' ? c24 : c23, FILE), 'utf8');
   if (!/x-sdd-metadata:/.test(raw) || !/traceability: \[/.test(raw)) die(`${FILE}: sin x-sdd-metadata ni traceability`);
   let api;
   try {
@@ -2454,7 +2490,7 @@ for (const FILE of FILES23) {
   if (api.info.version !== meta.version) die(`${FILE}: info.version (${api.info.version}) difiere de x-sdd-metadata.version (${meta.version})`);
   baseVersion ??= meta.version;
   for (const id of meta.traceability) traceability.add(id);
-  const replaces = REPLACES23.has(FILE);
+  const replaces = feature === '023' && REPLACES23.has(FILE);
   for (const [route, item] of Object.entries(api.paths ?? {})) {
     if (replaces && route in merged.paths) {
       for (const id of routeOps[route] ?? []) opIds.delete(id);
@@ -2474,7 +2510,7 @@ for (const FILE of FILES23) {
         const respDef = typeof resp.$ref === 'string' && resp.$ref.startsWith('#/components/responses/') ? (api.components?.responses?.[resp.$ref.slice('#/components/responses/'.length)] ?? resp) : resp;
         const description = String(respDef.description ?? '');
         const cited = description.match(/ERR-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+/g) ?? [];
-        if (cited.length === 0 && status !== '413' && !/ProblemDetails|uniforme/i.test(description) && !((route.startsWith('/admin/') || route === '/account/email/verification') && /^4\d\d$/.test(status) && description.trim() !== '')) die(`${method.toUpperCase()} ${route} ${status}: el error no cita un código ERR-* ni es ProblemDetails/uniforme`);
+        if (cited.length === 0 && status !== '413' && !(feature === '024' && /^4\d\d$/.test(status) && description.trim() !== '') && !/ProblemDetails|uniforme/i.test(description) && !((route.startsWith('/admin/') || route === '/account/email/verification') && /^4\d\d$/.test(status) && description.trim() !== '')) die(`${method.toUpperCase()} ${route} ${status}: el error no cita un código ERR-* ni es ProblemDetails/uniforme`);
         for (const code of cited) if (!(code in union)) die(`${method.toUpperCase()} ${route} ${status}: cita ${code}, ausente del catálogo fusionado 004..023`);
       }
     }
@@ -2500,15 +2536,16 @@ for (const target of targets) {
   for (const seg of pointer.split('/').filter(Boolean)) cur = cur?.[seg];
   if (cur === undefined) die(`$ref no resoluble ${SCHEMA_BASE}${target}`);
 }
-merged.info = { title: 'Argos API - contratos de la feature 023 (auth-registration 0.5.0, ai-assistant 0.5.1, admin-parameters 1.15.0, admin-governance 0.4.1, admin-users 0.1.2, email-invitations 0.1.2, admin-parameters 1.15.5, admin-registrations 1.8.1, auth-password-reset 0.1.0)', version: baseVersion, 'x-sdd-metadata': { version: baseVersion, status: 'APPROVED', traceability: [...traceability] } };
+merged.info = { title: feature === '024' ? 'Argos API - contratos de la feature 024 (admin-users 0.2.0, admin-usage-stats 0.1.0, account-credentials 0.1.0, email-transactional 0.1.5, auth-registration-status 0.1.0)' : 'Argos API - contratos de la feature 023 (auth-registration 0.5.0, ai-assistant 0.5.1, admin-parameters 1.15.0, admin-governance 0.4.1, admin-users 0.1.2, email-invitations 0.1.2, admin-parameters 1.15.5, admin-registrations 1.8.1, auth-password-reset 0.1.0)', version: baseVersion, 'x-sdd-metadata': { version: baseVersion, status: 'APPROVED', traceability: [...traceability] } };
 merged.components.parameters.CsrfHeader ??= { name: 'X-Argos-Request', in: 'header', required: true, description: 'Marca anti-CSRF común a todas las features.', schema: { type: 'string', const: '1' } };
-writeFileSync(join(stage, 'openapi/feature-023.openapi.yaml'), stringifyYaml(JSON.parse(JSON.stringify(merged).replaceAll(SCHEMA_BASE, '../schemas/'))));
-console.log(`[SDD Contract Compiler] Catálogos fusionados 004..022: ${Object.keys(union).length - own23} + ${own23} (023) = ${Object.keys(union).length} códigos; ${errorResponses} respuestas de error del OpenAPI 023 validadas`);
+writeFileSync(join(stage, `openapi/feature-${feature}.openapi.yaml`), stringifyYaml(JSON.parse(JSON.stringify(merged).replaceAll(SCHEMA_BASE, '../schemas/'))));
+console.log(`[SDD Contract Compiler] Catálogos fusionados 004..022: ${Object.keys(union).length - own23 - own24} + ${own23} (023) + ${own24} (024) = ${Object.keys(union).length} códigos; ${errorResponses} respuestas de error del OpenAPI 023 validadas`);
 JS
-  echo "[SDD Contract Compiler] Regenerando $OUT_DIR/v46 (feature 023)..."
-  node scripts/codegen.mjs --contracts "$STAGE_DIR" --out "${OUT_DIR%/}/v46"
+  if [[ "$FEATURE" == "024" ]]; then OUT_SUB="v47"; else OUT_SUB="v46"; fi
+  echo "[SDD Contract Compiler] Regenerando $OUT_DIR/$OUT_SUB (feature $FEATURE)..."
+  node scripts/codegen.mjs --contracts "$STAGE_DIR" --out "${OUT_DIR%/}/$OUT_SUB"
   if [[ -n "$(git diff --stat -- src/generated/api 2>/dev/null)" ]]; then
-    echo "[ERROR] La compilación de la 023 modificó src/generated/api (INV-ARCH-003)" >&2
+    echo "[ERROR] La compilación de la $FEATURE modificó src/generated/api (INV-ARCH-003)" >&2
     exit 1
   fi
   echo "[SDD Contract Compiler] git diff --stat -- src/generated/api vacío: OK"
@@ -2527,14 +2564,14 @@ fi
 TARGET_DIR="${OUT_DIR:-src/generated}"
 KEEP_DIR="$(mktemp -d)"
 trap 'rm -rf "$KEEP_DIR"' EXIT
-for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46; do
+for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47; do
   if [[ -d "$TARGET_DIR/$foreign" ]]; then
     mv "$TARGET_DIR/$foreign" "$KEEP_DIR/$foreign"
   fi
 done
 restore_foreign() {
   mkdir -p "$TARGET_DIR"
-  for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46; do
+  for foreign in ops catalogs v31 v33 v34 v35 v36 v37 v38 v39 v40 v41 v42 v43 v44 v45 v46 v47; do
     if [[ -d "$KEEP_DIR/$foreign" ]]; then
       rm -rf "${TARGET_DIR:?}/$foreign"
       mv "$KEEP_DIR/$foreign" "$TARGET_DIR/$foreign"

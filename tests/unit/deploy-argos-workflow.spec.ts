@@ -383,6 +383,22 @@ describe('deploy-argos.yml: PHONE_HMAC_KEY de la ficha QR por --set-secrets (Fea
     expect(envs).not.toMatch(/PHONE_HMAC_KEY/);
   });
 
+  it('MEDIA-1 (024): el aborto sin versión numérica solo aplica si MIGRATION_WINDOW_OPEN vuelve a estar activa (hoy cerrada), nombrando la variable y el comando sin valores', () => {
+    const d = resolver();
+    const start = d.indexOf('PHONE_HMAC_KEY_VERSION="$(optional_latest_version');
+    const block = d.slice(start, d.indexOf('ORIGIN_VERIFY_VERSION='));
+    expect(block).toMatch(/grep -Eq '\^export const MIGRATION_WINDOW_OPEN = true;' src\/infrastructure\/config\/master-key\.ts/);
+    const abort = /MIGRATION_WINDOW_OPEN = true;' [^\n]*; then\n([\s\S]*?)\n\s*fi\n/.exec(block)?.[1] ?? '';
+    expect(abort).toContain('PHONE_HMAC_KEY');
+    expect(abort).toContain('gcloud secrets versions add argos-phone-hmac-key');
+    expect(abort).toMatch(/exit 1/);
+    expect(abort).not.toMatch(/--data-file=\S*[A-Za-z0-9+/]{20,}/);
+    // Orden de Neo (2026-12-15): el código real tiene la ventana CERRADA, así que el `grep` del aborto no coincide y el despliegue no exige PHONE_HMAC_KEY legada.
+    const source = readFileSync(join(process.cwd(), 'src', 'infrastructure', 'config', 'master-key.ts'), 'utf8');
+    expect(source).toMatch(/^export const MIGRATION_WINDOW_OPEN = false;/m);
+    expect(source).not.toMatch(/^export const MIGRATION_WINDOW_OPEN = true;/m);
+  });
+
   it('la variable PHONE_SECRET_FLAG viaja al paso de despliegue por GITHUB_ENV', () => {
     expect(body()).toMatch(/echo "PHONE_SECRET_FLAG=\$\{PHONE_SECRET_FLAG\}"/);
   });

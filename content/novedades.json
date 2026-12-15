@@ -1,18 +1,53 @@
 [
   {
-    "version": "1.4.0",
-    "date": "2026-12-13",
-    "headline": "Fotos en las acciones de cuidado, verificación de tu correo y más seguridad",
-    "summary": "Ahora tu hogar ve la foto de cada acción de cuidado, puedes verificar tu correo desde Mi cuenta y las invitaciones llegan con más protección.",
+    "version": "1.5.0",
+    "date": "2026-12-14",
+    "headline": "Entrar con Google y cuidar tu cuenta es más fácil, y el carné de tu mascota luce renovado",
+    "summary": "Ahora puedes crear una contraseña si entraste con Google, ves con claridad qué te falta para eliminar tu cuenta y el carné digital de tu mascota tiene un diseño renovado.",
     "sections": [
       {
         "heading": "Qué hay de nuevo",
         "items": [
+          "El carné digital de tu mascota que descargas tiene un diseño renovado.",
+          "Si entraste a Tipi con Google, ahora puedes crear tu propia contraseña desde «Mi cuenta».",
+          "Si entraste con Google y olvidaste tu contraseña, puedes pedir un enlace para crearla.",
+          "Puedes desvincular Google de tu cuenta cuando ya tienes contraseña y un correo verificado.",
+          "Te avisamos por correo cuando se crea una contraseña nueva o se desvincula Google de tu cuenta.",
+          "Al eliminar tu cuenta, la pantalla te dice con claridad qué te falta para poder continuar."
+        ]
+      },
+      {
+        "heading": "Próximamente",
+        "items": [
+          "Pronto podrás registrarte como fundación.",
+          "Pronto habrá una sección para conocer mascotas en adopción.",
+          "Seguiremos mejorando la experiencia de la app."
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.4.0",
+    "date": "2026-12-13",
+    "headline": "Ya llegó el asistente IA, tus sugerencias y las fotos en las acciones de cuidado",
+    "summary": "Ya puedes preguntarle al asistente IA sobre tu mascota, dejar tus sugerencias desde la aplicación y tu hogar ve la foto de cada acción de cuidado.",
+    "sections": [
+      {
+        "heading": "Qué hay de nuevo",
+        "items": [
+          "Ya puedes preguntarle al asistente IA lo que quieras saber sobre tu mascota.",
+          "Ya puedes dejar tus sugerencias desde la aplicación.",
           "La foto que adjuntas a una acción de cuidado ahora la ven también las demás personas de tu hogar.",
           "Puedes verificar tu correo cuando quieras desde «Mi cuenta».",
           "Si das de baja una cuenta, ahora puedes indicar el motivo.",
-          "Las invitaciones por correo ahora guardan la dirección de forma cifrada, para protegerla mejor.",
           "Si olvidas tu contraseña, el proceso para recuperarla es más claro y sencillo."
+        ]
+      },
+      {
+        "heading": "Próximamente",
+        "items": [
+          "El carné digital de tu mascota que descargas tendrá un diseño renovado.",
+          "Al eliminar tu cuenta, la pantalla te dirá con claridad qué te falta para poder continuar."
         ]
       }
     ]
@@ -33,8 +68,8 @@
       {
         "heading": "Próximamente",
         "items": [
-          "Cuando esté activo, podrás preguntarle al asistente lo que quieras saber sobre tu mascota.",
-          "Cuando esté disponible, podrás dejar tus sugerencias desde la aplicación."
+          "Podrás preguntarle al asistente IA lo que quieras saber sobre tu mascota.",
+          "Podrás dejar tus sugerencias desde la aplicación."
         ]
       }
     ]

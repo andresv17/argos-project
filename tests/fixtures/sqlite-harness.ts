@@ -43,6 +43,13 @@ const TABLES = [
 ];
 
 /** Volcado de todas las filas de todas las tablas, en orden estable: sirve para comparar el estado byte a byte. */
+/** 024 (Bloque B, T3933): `users.last_active_at` es telemetria operativa que escribe CADA peticion autenticada (a lo sumo una por hora); el volcado de comparacion de estado no la incluye (el resto de la fila se compara igual). */
+const OPERATIONAL_COLUMNS: Readonly<Record<string, readonly string[]>> = { users: ['last_active_at'] };
 export function dumpSqlite(db: SqliteDatabase): string {
-  return JSON.stringify(TABLES.map((table) => [table, db.prepare(`SELECT * FROM ${table} ORDER BY 1`).all()]));
+  return JSON.stringify(
+    TABLES.map((table) => [
+      table,
+      (db.prepare(`SELECT * FROM ${table} ORDER BY 1`).all() as Array<Record<string, unknown>>).map((row) => Object.fromEntries(Object.entries(row).filter(([column]) => !(OPERATIONAL_COLUMNS[table] ?? []).includes(column)))),
+    ]),
+  );
 }

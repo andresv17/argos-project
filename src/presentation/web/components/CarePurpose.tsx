@@ -1,21 +1,13 @@
 /**
- * Bloque «Para qué sirve el Modo cuidador» (feature 017, Bloque I, T2443; REQ-CUI17-003; acta `/sati` T2440 §4.1): finalidad visible al inicio, sin acción previa ni tooltip, con el mismo párrafo central en
- * Tipis y en la ficha y una frase final según el rol. Las notas de pie (límites, sin recordatorios) entran como hijos. Sin «solo lectura» (EDGE-012-049).
+ * Bloque «Para qué sirve el Modo cuidador» (feature 017, Bloque I; 024 T4035/T4036: texto único del Anexo 1 en el componente `HelpCard`, igual para propietario, cuidador y Tipi). Los avisos de pie
+ * (límites de las instrucciones) entran como hijos. Sin «solo lectura» (EDGE-012-049).
  *
- * @implements REQ-CUI17-003, REQ-CUI17-004
+ * @implements REQ-CUI17-003, REQ-CUI17-004, REQ-UXC24-006
  */
 import type { ReactNode } from 'react';
-import { SectionPurpose } from './SectionPurpose.tsx';
-import { CARE_PURPOSE_BODY, CARE_PURPOSE_CAREGIVER, CARE_PURPOSE_OWNER, CARE_PURPOSE_TIPI, CARE_PURPOSE_TITLE } from '../care-view.ts';
+import { HelpCard } from './HelpCard.tsx';
+import { HELP_CARE } from '../help-copy.ts';
 
-export type CarePurposeAudience = 'TIPI' | 'OWNER' | 'CAREGIVER';
-const SENTENCE: Readonly<Record<CarePurposeAudience, string>> = { TIPI: CARE_PURPOSE_TIPI, OWNER: CARE_PURPOSE_OWNER, CAREGIVER: CARE_PURPOSE_CAREGIVER };
-
-export function CarePurpose({ audience, idPrefix, children }: { readonly audience: CarePurposeAudience; readonly idPrefix: string; readonly children?: ReactNode }): JSX.Element {
-  // J3 (T2468): envoltorio de `SectionPurpose` con las constantes del Modo cuidador; sin cambio visual.
-  return (
-    <SectionPurpose idPrefix={idPrefix} title={CARE_PURPOSE_TITLE} body={CARE_PURPOSE_BODY} sentence={SENTENCE[audience]}>
-      {children}
-    </SectionPurpose>
-  );
+export function CarePurpose({ idPrefix, children }: { readonly idPrefix: string; readonly children?: ReactNode }): JSX.Element {
+  return <HelpCard idPrefix={idPrefix} {...HELP_CARE}>{children}</HelpCard>;
 }

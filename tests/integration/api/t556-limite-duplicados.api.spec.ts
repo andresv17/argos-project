@@ -179,7 +179,7 @@ describe('T556/T557 límite de duplicados de microchip (REQ-PET4-002, SC-CAT-029
     const headers = { 'x-argos-request': '1', 'content-type': 'application/json' };
     const login = async (user: string) => {
       const r = await app!.inject({ method: 'POST', url: '/api/auth/login', headers, payload: { username: user, password: PASSWORDS[user] } });
-      return (r.headers['set-cookie'] as string).split(';')[0]!;
+      return ([r.headers['set-cookie']].flat() as string[]).find((c) => c.startsWith('argos_session='))!.split(';')[0]!;
     };
     const post = async (cookie: string, payload: object) => app!.inject({ method: 'POST', url: '/api/pets', headers: { ...headers, cookie }, payload });
     const maria = await login('maria.v');

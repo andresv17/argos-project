@@ -1,0 +1,77 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 024 (Callback de Google: fallo navegable; Bloque E, #190, T3993)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO, DRAFT (Architect 2026-12-14), por directiva de Neo (Nivel 2). Enmienda MINOR aditiva a `GET /auth/google/callback` (`completeGoogleLogin`) de pet-tracker-api 3.6.0 (004, APPROVED), que NO se edita.
+    El estado, el codigo de error y la uniformidad no cambian: todo fallo sigue siendo `400` con `ERR-AUTH-GOOGLE-FAILED`. Solo cambia la REPRESENTACION del cuerpo, negociada por `Accept`:
+    si la peticion es una navegacion (`Accept` incluye `text/html`) se devuelve una tarjeta Tipi unica; en cualquier otro caso, `application/problem+json` exactamente como en 3.6.0.
+    El callback de /admin (009) conserva su `404 text/plain` uniforme y NO entra en esta enmienda. Los tests t1120 y t1125 no cambian (su inject sin `Accept: text/html` sigue recibiendo problem+json).
+    El estado APPROVED lo fija solo Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    approval: "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14, T3993."
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-14). Enmienda aditiva sobre pet-tracker-api 3.6.0 /auth/google/callback, respuesta 400: mismo status y mismo codigo, cuerpo negociado por Accept (text/html para navegacion con Vary: Accept; problem+json en el resto). Sin reflejar error, code ni state. Firma pendiente de Neo (Nivel 2)."
+    amends: "specs/004-catalogos-registros-archivos/contracts/openapi/pet-tracker-api.openapi.yaml (3.6.0) /auth/google/callback completeGoogleLogin 400"
+    traceability: [REQ-OAU24-003, INV-024-008]
+servers:
+  - url: /api
+paths:
+  /auth/google/callback:
+    get:
+      operationId: completeGoogleLogin
+      x-sdd-change: MODIFIED
+      summary: Callback de Google (solo se enmienda la representacion del 400)
+      description: >
+        Solo se declara la respuesta enmendada; el resto (200, 429, 5xx, parametros) sigue segun 3.6.0 sin cambios.
+        Todo fallo (state ausente o invalido, code invalido, cookie `argos_oauth` ausente, error devuelto por Google, intercambio fallido, correo no verificado, etc.) produce el MISMO estado 400, el MISMO codigo `ERR-AUTH-GOOGLE-FAILED` y,
+        dentro de cada representacion, el MISMO cuerpo byte a byte: no existe oraculo para distinguir la causa. El manejador limpia la cookie `argos_oauth` en ambas representaciones.
+      responses:
+        '400':
+          description: >
+            Fallo uniforme (ERR-AUTH-GOOGLE-FAILED). Representacion segun `Accept`:
+            (a) `Accept` incluye `text/html` (navegacion): tarjeta Tipi unica, con icono rojo, mensaje fijo y un unico enlace «Volver a iniciar sesion» cuyo destino es la constante del servidor `/` (nunca derivado de entrada);
+            sin script, sin recurso externo y sin ARGOS en el copy; el cuerpo es identico para cualquier causa y NO refleja `error`, `code` ni `state` ni ningun valor de la peticion.
+            (b) cualquier otro `Accept` (incluido ausente o `*/*` sin `text/html`): `application/problem+json` con el esquema Problem de 3.6.0.
+            Ambas llevan `Vary: Accept` (la respuesta depende de `Accept`) y `Cache-Control: no-store`.
+          headers:
+            Vary:
+              schema: { type: string, enum: [Accept] }
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+            Referrer-Policy:
+              description: "Presente en la representacion text/html (y se conserva en la otra)."
+              schema: { type: string, enum: [no-referrer] }
+            X-Content-Type-Options:
+              schema: { type: string, enum: [nosniff] }
+            Content-Security-Policy:
+              description: "Solo en text/html. CSP exacta de INV-024-008, sin 'unsafe-inline': el CSS de marca va en una hoja del mismo origen o con hash."
+              schema:
+                type: string
+                enum:
+                  - "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+            text/html:
+              schema:
+                type: string
+                maxLength: 4096
+                description: "Documento HTML estatico, unico e identico para todo fallo. Sin interpolacion de datos de la peticion."
+x-sdd-derived:
+  - "(a) Negociacion: se considera navegacion cuando la cabecera Accept contiene el token text/html. Cualquier otro caso recibe problem+json, de modo que los clientes programaticos y las pruebas t1120/t1125 no cambian."
+  - "(b) Anti-oraculo: el cuerpo HTML y el problem+json no varian con la causa del fallo; los dos tienen longitud y cabeceras fijas por representacion."
+  - "(c) No reflejo: la tarjeta no incluye error, code, state ni ningun valor de la query; el destino del enlace es una constante del servidor (prueba estatica, INV-024-008)."
+  - "(d) Sin cambio: 429 y 500 del callback, y el callback de /admin (404 text/plain uniforme)."
+  - "(e) Registro: la app no registra code ni state; el log de peticion de la plataforma queda fuera de su control (limite explicito de INV-024-008)."
+components:
+  schemas:
+    Problem:
+      description: "Esquema ProblemDetails vigente de 004 (fuente unica, sin copia); el 400 lleva code ERR-AUTH-GOOGLE-FAILED."
+      $ref: '../../../004-catalogos-registros-archivos/contracts/schemas/common.schema.json#/$defs/ProblemDetails'

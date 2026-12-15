@@ -5,6 +5,8 @@
  * acciones críticas (eliminar la mascota o cambiar de principal) y reconocer el aviso «Ahora eres propietario principal». El aviso `OwnershipInbox` solo enlaza a `/solicitudes` por mascota con pendientes.
  * La decisión la toma la API (404 uniforme a terceros); la UI solo ofrece lo que la API permite y traduce sus códigos a texto.
  */
+import { HelpCard } from './HelpCard.tsx';
+import { HELP_OWNERS } from '../help-copy.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -44,7 +46,7 @@ function LiveRegions({ error, notice }: { readonly error: string | null; readonl
 }
 const CARD = 'grid min-w-0 gap-4 rounded-block border border-white bg-white p-5 shadow-glass md:p-6';
 const CARD_TITLE = 'text-lg font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
-const ROW = 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl border border-white bg-white/60 p-4 shadow-sm transition hover:bg-accent/30 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center sm:p-5';
+const ROW = 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl border border-white bg-white/60 p-4 shadow-sm transition hover:bg-admin-meadow sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center sm:p-5';
 const ROW_ACTION = 'min-w-0 [&>button]:max-w-full [&>button]:[overflow-wrap:anywhere]';
 const initialsOf = (username: string): string => petInitials(username.split(/[_.-]+/).join(' '));
 
@@ -172,6 +174,7 @@ export function OwnersPanel({ petId, petName, currentUserId, onChanged, onOwners
 
   return (
     <div className="grid min-w-0 gap-3">
+      <HelpCard idPrefix="owners" {...HELP_OWNERS} />
       <section aria-labelledby="owners-title" className={CARD}>
         <h3 id="owners-title" ref={headingRef} tabIndex={-1} className={CARD_TITLE}>
           Propietarios de {petName}

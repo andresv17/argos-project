@@ -7,7 +7,9 @@
  * - Auditoría (`admin_audit_entries`): acción cerrada, `objectRef` = seudónimo HMAC de la cuenta (nunca username ni id), metadata solo con códigos (función); sin datos personales.
  * - TODO(T3575 compile): el compilador de la 023 no genera tipos de `admin-users` 0.1.0 (solo auth-registration, ai-assistant y admin-parameters); las formas están tipadas a mano según el contrato.
  *
- * @implements REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-006, REQ-USR23-007, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, INV-023-001, INV-023-002, ERR-USR23-GOOGLE-ONLY, ERR-USR23-NOT-FOUND, SC-023-003
+ * 024 (Bloque B, #179; contrato `admin-users` 0.2.0 APPROVED por Neo, T3921): `lastActiveAt` en la vista (solo SUPER_ADMIN y OPERATOR), historial de reinicios de cuota (`listUserQuotaResets`) y registro del reinicio en la misma transaccion.
+ *
+ * @implements REQ-USR24-003, REQ-USR24-004, REQ-USR24-007, REQ-USR24-008, INV-024-002, EDGE-024-003, EDGE-024-022, REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-006, REQ-USR23-007, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, INV-023-001, INV-023-002, ERR-USR23-GOOGLE-ONLY, ERR-USR23-NOT-FOUND, SC-023-003
  */
 import { generateTemporaryPassword } from '../../domain/admin/admin-credential.ts';
 import { DomainError as DomainErrorV37 } from '../../generated/v37/index.ts';
@@ -18,6 +20,8 @@ import { usernameKeyOf, type DeactivationReason } from '../../domain/account/use
 import { isLockedOut, normalizeLoginIdentifier } from '../../domain/auth/auth-policies.ts';
 import { hasPassword } from '../../domain/auth/password-sentinel.ts';
 import { userQuotaWindow } from '../../domain/scene/scene-limits.ts';
+import { purgeAfterOf } from '../../domain/account/user-existence-trace.ts';
+import type { QuotaResetPosition } from '../ports/admin-quota-reset-log.port.ts';
 import type { DirectoryPosition, DirectoryRow } from '../ports/user-existence-trace.port.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
 import { periodStartDay } from '../../domain/ai/ai-days.ts';
@@ -58,6 +62,8 @@ export interface AdminUserView {
   /** Contrato 0.1.1: solo ACTIVE; derivado de isLockedOut (no almacenado). */
   readonly locked?: boolean;
   readonly quota?: { readonly scenes: QuotaCounter; readonly assistant: QuotaCounter; readonly suggestions: QuotaCounter };
+  /** 024 (admin-users 0.2.0): ultima actividad UTC (minuto) o `null` = «Sin dato». Solo se incluye para SUPER_ADMIN y OPERATOR en /admin (INV-024-002); nunca para el usuario ni SUPPORT. */
+  readonly lastActiveAt?: string | null;
 }
 export interface AdminUserPage {
   readonly items: readonly AdminUserView[];
@@ -75,6 +81,9 @@ const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
 const Q_MAX = 64;
 const SCENE_UTC_OFFSET_MINUTES = -300;
+/** Roles que ven `lastActiveAt` (024, D24-16): SUPER_ADMIN y OPERATOR; SUPPORT no entra a Gestion de usuarios (403 en el registro de roles). */
+const ACTIVITY_ROLES: readonly string[] = ['SUPER_ADMIN', 'OPERATOR'];
+const canSeeActivity = (actor: AdminActor | undefined): boolean => actor !== undefined && ACTIVITY_ROLES.includes(actor.role);
 const REF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const invalid = (field: string, detail: string): DomainError => new DomainError('ERR-SCHEMA-VALIDATION-FAILED', detail, field);
@@ -130,8 +139,8 @@ async function quotaReader(deps: ApplicationDeps, r: RepositorySet): Promise<(us
   });
 }
 
-async function viewOf(row: DirectoryRow, quota: Awaited<ReturnType<typeof quotaReader>>, r: RepositorySet, nowIso: string): Promise<AdminUserView> {
-  const base = { userRef: row.ref, username: row.username, status: row.status, requestedAt: row.requestedAt, acceptedAt: row.acceptedAt, deletedAt: row.deletedAt, deletionChannel: row.deletionChannel, deletionReason: row.deletionReason };
+async function viewOf(row: DirectoryRow, quota: Awaited<ReturnType<typeof quotaReader>>, r: RepositorySet, nowIso: string, lastActive: ReadonlyMap<string, string | null> | null = null): Promise<AdminUserView> {
+  const base = { userRef: row.ref, username: row.username, status: row.status, requestedAt: row.requestedAt, acceptedAt: row.acceptedAt, deletedAt: row.deletedAt, deletionChannel: row.deletionChannel, deletionReason: row.deletionReason, ...(lastActive === null ? {} : { lastActiveAt: lastActive.get(row.ref) ?? null }) };
   return row.status === 'ACTIVE' ? { ...base, locked: isLockedOut(await r.loginAttempts.listFailures(normalizeLoginIdentifier(row.username)), nowIso), quota: await quota(row.ref) } : base;
 }
 
@@ -139,7 +148,7 @@ async function viewOf(row: DirectoryRow, quota: Awaited<ReturnType<typeof quotaR
 export class ListAdminUsersUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(input: { readonly q?: unknown; readonly status?: unknown; readonly cursor?: unknown; readonly limit?: unknown }): Promise<AdminUserPage> {
+  async execute(input: { readonly q?: unknown; readonly status?: unknown; readonly cursor?: unknown; readonly limit?: unknown }, actor?: AdminActor): Promise<AdminUserPage> {
     const query = { q: parseQuery(input.q), status: parseStatus(input.status) };
     const limit = parseLimit(input.limit);
     const after = input.cursor === undefined ? null : decodeCursor(input.cursor);
@@ -149,7 +158,8 @@ export class ListAdminUsersUseCase {
       const page = rows.slice(0, limit);
       const read = await quotaReader(this.deps, r);
       const items: AdminUserView[] = [];
-      for (const row of page) items.push(await viewOf(row, read, r, this.deps.clock.nowIsoTimestamp()));
+      const lastActive = canSeeActivity(actor) ? await r.userActivity.lastActiveOf(page.filter((row) => row.status === 'ACTIVE').map((row) => row.ref)) : null;
+      for (const row of page) items.push(await viewOf(row, read, r, this.deps.clock.nowIsoTimestamp(), lastActive));
       const last = page[page.length - 1];
       return { items, nextCursor: rows.length > limit && last !== undefined ? encodeCursor({ key: last.usernameKey, ref: last.ref }) : null, total };
     });
@@ -160,12 +170,13 @@ export class ListAdminUsersUseCase {
 export class GetAdminUserUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
-  async execute(userRef: string): Promise<AdminUserView> {
+  async execute(userRef: string, actor?: AdminActor): Promise<AdminUserView> {
     const ref = requireRef(userRef);
     return this.deps.uow.runInTransaction(async (r) => {
       const row = await r.userExistenceTrace.findDirectoryEntry(ref);
       if (row === null) throw userNotFound();
-      return viewOf(row, await quotaReader(this.deps, r), r, this.deps.clock.nowIsoTimestamp());
+      const lastActive = canSeeActivity(actor) ? await r.userActivity.lastActiveOf(row.status === 'ACTIVE' ? [row.ref] : []) : null;
+      return viewOf(row, await quotaReader(this.deps, r), r, this.deps.clock.nowIsoTimestamp(), lastActive);
     });
   }
 }
@@ -219,7 +230,9 @@ export async function resetSuggestionCounters(r: RepositorySet, userId: string, 
   return removed + (await r.aiUsage.resetOwner(`sm:${userId}`, `${today.slice(0, 7)}-01`));
 }
 
-/** `resetUserQuota`: cuerpo cerrado `{ feature, confirm: true }`. Solo SUPER_ADMIN. @implements REQ-USR23-007 */
+const QUOTA_KEY = { SCENES: 'scenes', ASSISTANT: 'assistant', SUGGESTIONS: 'suggestions' } as const;
+
+/** `resetUserQuota`: cuerpo cerrado `{ feature, confirm: true }`. Solo SUPER_ADMIN. Serializacion por usuario (EDGE-024-023): la lectura de `valueBefore`, el reinicio y la fila de historial van en UNA `runInTransaction`, que el adaptador serializa (SQLite: cola + `BEGIN IMMEDIATE`; PostgreSQL: `pg_advisory_xact_lock`). @implements REQ-USR23-007, EDGE-024-023 */
 export class ResetUserQuotaUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 
@@ -235,6 +248,9 @@ export class ResetUserQuotaUseCase {
     const today = this.deps.clock.todayIsoDate();
     await this.deps.uow.runInTransaction(async (r) => {
       const account = await requireActiveAccount(r, ref);
+      const readQuota = await quotaReader(this.deps, r);
+      const key = QUOTA_KEY[feature as QuotaFeature];
+      const valueBefore = (await readQuota(account.id))[key].used;
       if (feature === 'SCENES') {
         // Sin la clave dedicada de la cuota no se puede derivar la clave de la persona: fallo explicito (500) en lugar de un 200 falso sin efecto ni auditoria de un reinicio que no ocurrio.
         if (this.deps.sceneQuotaKey === undefined) throw new Error('El reinicio de la cuota de escenas requiere la clave dedicada de la cuota (sceneQuotaKey).');
@@ -244,6 +260,9 @@ export class ResetUserQuotaUseCase {
       } else {
         await resetSuggestionCounters(r, account.id, today);
       }
+      // 024 (Bloque B, T3929, REQ-USR24-003, EDGE-024-003): el historial se escribe en la MISMA unidad de trabajo; si falla el registro, falla el reinicio. Solo referencias opacas, funcion, instante y valores (sin texto libre).
+      const valueAfter = (await readQuota(account.id))[key].used;
+      await r.adminQuotaResetLog.insert({ id: this.deps.auditIds.nextId(), targetRef: account.id, actorRef: actor.adminId, feature: feature as QuotaFeature, resetAt: now, valueBefore, valueAfter, purgeAfter: purgeAfterOf(now) });
       await auditUserAction(this.deps, r, { adminId: actor.adminId, action: ADMIN_USERS_AUDIT_ACTIONS.quotaReset, userId: account.id, now, metadata: { feature } });
     });
     return { feature: feature as QuotaFeature };
@@ -308,6 +327,68 @@ export class AdminResetUserPasswordUseCase {
       await r.passwordResets.invalidateForUser(account.id, now); // 023 R1 (MEDIA-1 /trinity): la clave temporal anula un enlace de restablecimiento pendiente
       await auditUserAction(this.deps, r, { adminId: actor.adminId, action: ADMIN_USERS_AUDIT_ACTIONS.passwordReset, userId: account.id, now });
       return { temporaryPassword };
+    });
+  }
+}
+
+export interface QuotaResetItemView {
+  readonly id: string;
+  readonly feature: QuotaFeature;
+  readonly resetAt: string;
+  readonly valueBefore: number;
+  readonly valueAfter: number;
+  readonly actorRef: string;
+  /**
+   * Nombre visible (perfil) o usuario del administrador que reinicio la cuota (HUM 024, orden de Neo); `null` si no tiene ninguno de los dos.
+   * Campo de lectura ADITIVO del DTO interno: nunca el correo. El contrato admin-users 0.2.0 (APPROVED) no se modifica; la enmienda queda a /architect.
+   */
+  readonly actorName: string | null;
+}
+export interface QuotaResetPageView {
+  readonly items: readonly QuotaResetItemView[];
+  readonly nextCursor: string | null;
+}
+
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+const encodeResetCursor = (position: QuotaResetPosition): string => Buffer.from(`${position.resetAt}|${position.id}`, 'utf8').toString('base64url');
+function decodeResetCursor(cursor: unknown): QuotaResetPosition {
+  if (typeof cursor !== 'string' || cursor.length < 1 || cursor.length > 256 || !/^[A-Za-z0-9_-]+$/.test(cursor)) throw invalid('cursor', 'El cursor de paginacion no es valido.');
+  const [resetAt, id, ...rest] = Buffer.from(cursor, 'base64url').toString('utf8').split('|');
+  if (rest.length > 0 || resetAt === undefined || id === undefined || !ISO_INSTANT.test(resetAt) || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || encodeResetCursor({ resetAt, id }) !== cursor) throw invalid('cursor', 'El cursor de paginacion no es valido.');
+  return { resetAt, id };
+}
+
+/**
+ * `listUserQuotaResets` (admin-users 0.2.0): historial de reinicios de cuota de un usuario, el mas reciente primero, paginado por cursor (limite 1..50, defecto 20). Rol OPERATIONS (SUPER_ADMIN y OPERATOR); SUPPORT = 403.
+ * Un usuario dado de baja devuelve la lista vacia (el historial se anonimiza en la baja). Un cursor no reconocido es 422, nunca el inicio de la lista (EDGE-024-022).
+ *
+ * @implements REQ-USR24-004, REQ-USR24-003, EDGE-024-022
+ */
+export class ListUserQuotaResetsUseCase {
+  constructor(private readonly deps: ApplicationDeps) {}
+
+  async execute(actor: AdminActor, userRef: string, input: { readonly cursor?: unknown; readonly limit?: unknown }): Promise<QuotaResetPageView> {
+    if (!canSeeActivity(actor)) throw new DomainErrorV37('ERR-ADM11-ROLE-NOT-AUTHORIZED');
+    const ref = requireRef(userRef);
+    const limit = parseLimit(input.limit);
+    const after = input.cursor === undefined ? null : decodeResetCursor(input.cursor);
+    return this.deps.uow.runInTransaction(async (r) => {
+      const entry = await r.userExistenceTrace.findDirectoryEntry(ref);
+      if (entry === null) throw userNotFound();
+      if (entry.status !== 'ACTIVE') return { items: [], nextCursor: null };
+      const rows = await r.adminQuotaResetLog.listByTarget(ref, after, limit + 1);
+      const page = rows.slice(0, limit);
+      const last = page[page.length - 1];
+      const names = new Map<string, string | null>();
+      for (const actorRef of new Set(page.map((row) => row.actorRef))) {
+        const profile = await r.adminProfiles.find(actorRef);
+        const shown = profile?.displayName?.trim() ?? '';
+        names.set(actorRef, shown !== '' ? shown : ((await r.adminCredentials.findByAdminId(actorRef))?.username ?? null));
+      }
+      return {
+        items: page.map((row) => ({ id: row.id, feature: row.feature, resetAt: row.resetAt, valueBefore: row.valueBefore, valueAfter: row.valueAfter, actorRef: row.actorRef, actorName: names.get(row.actorRef) ?? null })),
+        nextCursor: rows.length > limit && last !== undefined ? encodeResetCursor({ resetAt: last.resetAt, id: last.id }) : null,
+      };
     });
   }
 }

@@ -328,10 +328,10 @@ export function PetsPage(): JSX.Element {
       if (first === undefined) return;
       id = first.id;
     }
-    if (id !== contextId) {
-      urlTab.reset();
-      setNotice(null); // T2712b (REQ-UXM20-002): el aviso «Ficha de X en Mis mascotas» tampoco sobrevive al cambio de contexto (vista de un Tipi)
-    }
+    // HUM 024: un clic en la pestaña de contexto en la que ya estás no reinicia nada (ni el modo ni el error ni la pestaña de la ficha).
+    if (id === contextId) return;
+    urlTab.reset();
+    setNotice(null); // T2712b (REQ-UXM20-002): el aviso «Ficha de X en Mis mascotas» tampoco sobrevive al cambio de contexto (vista de un Tipi)
     setContextId(id);
     setMode('VIEW');
     setError(null);
@@ -445,7 +445,7 @@ export function PetsPage(): JSX.Element {
   // Con la tarjeta de emergencia recién emitida (activar o regenerar) el carné incluye el QR (QR-1); si no, sale sin QR y con la nota.
   const cardSlot =
     dashboard !== null && consult === undefined && dashboard.myRole !== 'READER' ? (
-      <PetCardDownload profile={dashboard.profile} age={dashboard.computedAge} qrSvg={issuedQr !== null && issuedQr.petId === dashboard.profile.id ? issuedQr.qrSvg : null} qrCardOff={emergencyOn !== null && emergencyOn.petId === dashboard.profile.id && emergencyOn.deactivated} />
+      <PetCardDownload profile={dashboard.profile} age={dashboard.computedAge} qrSvg={issuedQr !== null && issuedQr.petId === dashboard.profile.id ? issuedQr.qrSvg : null} qrCardOff={emergencyOn !== null && emergencyOn.petId === dashboard.profile.id && emergencyOn.deactivated} owner={user !== null && dashboard.owner.userId === user.id ? { name: user.displayName, phone: (user as { readonly phone?: string | null }).phone ?? null, email: user.email } : null} customParameters={dashboard.customParameters} />
     ) : undefined;
   // 017 (T2322, REQ-TAB17-001..003, AD-17-08): pestaña y subsección de la ficha en `?tab=`/`?sub=`. Hasta que el panel de ESTA mascota está cargado (se conocen los flags del rol) el estado es «pendiente»;
   // la edición del perfil no entra en la lista (solo oculta pestañas; la URL no se reescribe al editar). `?pet` sigue de un solo uso (D-1 = A).
@@ -470,6 +470,16 @@ export function PetsPage(): JSX.Element {
     document.getElementById(next.tab === 'registro' && prev.tab !== 'registro' ? 'section-tab-registro' : tabButtonId(next.tab, next.sub))?.focus();
   });
   const activeTab: ActiveTab = urlToActiveTab(urlTab.tab, urlTab.sub);
+  // 024 (Resolución 6, REQ-NAV24-003): `#cuidados` y `#registros` (avisos de cuidado y de registros) hacen scroll exacto al título de su pestaña una vez cargada la ficha de ESA mascota; el scroll se repite solo si llega un aviso nuevo (location.key).
+  const fichaAnchorDone = useRef<string | null>(null);
+  useEffect(() => {
+    const anchor = location.hash === '#cuidados' ? 'care' : location.hash === '#registros' ? 'registros' : null;
+    if (anchor === null || dashboard === null || fichaAnchorDone.current === location.key) return;
+    const target = document.getElementById(anchor === 'care' ? `care-title-${dashboard.profile.id}` : 'section-panel-registro');
+    if (target === null) return;
+    fichaAnchorDone.current = location.key;
+    target.scrollIntoView?.({ block: 'start' });
+  }, [dashboard, location.hash, location.key, urlTab.tab]);
   const onTabChange = (next: ActiveTab): void => {
     const target = activeTabToUrl(next);
     if (target.tab !== urlTab.tab || target.sub !== urlTab.sub) setNotice(null); // T2712 (REQ-UXM20-002): el aviso se limpia al cambiar de pestaña

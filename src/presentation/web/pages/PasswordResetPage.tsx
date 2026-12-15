@@ -26,8 +26,8 @@ export const RESET_TEXT = {
   badEmail: 'Escribe un correo con formato válido, por ejemplo nombre@dominio.com.',
   limited: 'Hiciste varios intentos seguidos. Espera unos minutos e inténtalo otra vez.',
   requestFailed: 'No pudimos enviar la solicitud. Revisa tu conexión e inténtalo de nuevo.',
-  defineTitle: 'Crea tu clave nueva',
-  defineIntro: 'Elige una clave que solo tú conozcas. El enlace funciona una sola vez y dura 30 minutos.',
+  defineTitle: 'Crea tu contraseña',
+  defineIntro: 'Elige una clave que solo tú conozcas; sirve tanto si ya tenías una como si entrabas solo con Google. El enlace funciona una sola vez y dura 30 minutos.',
   weak: 'Esta clave es débil. Usa 10 o más caracteres con mayúscula, número y símbolo.',
   mismatch: 'Las dos claves no coinciden.',
   defineFailed: 'No pudimos cambiar tu clave. Revisa tu conexión e inténtalo de nuevo; el enlace sigue vigente.',
@@ -159,7 +159,7 @@ function DefineView({ token }: { readonly token: string }): JSX.Element {
       <div className="grid gap-4">
         <h2 className="text-xl font-bold text-forest">{RESET_TEXT.goneTitle}</h2>
         <StatusBubble variant="warning">{RESET_TEXT.gone}</StatusBubble>
-        <Link to="/restablecer-clave" className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 font-semibold text-cream">
+        <Link to="/restablecer-clave" className="inline-flex min-h-12 items-center justify-center rounded-full bg-midnight px-5 font-semibold text-white hover:bg-forest">
           Pedir un enlace nuevo
         </Link>
         <Link to="/login" className="inline-flex min-h-12 items-center font-semibold text-primary underline">

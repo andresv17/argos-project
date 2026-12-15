@@ -112,7 +112,9 @@ export async function loadCardState(repositories: RepositorySet, config: Emergen
     const owner = isPrincipalOfPet(consent.userId, pet) || joinedAt.has(consent.userId);
     const phone = accounts.get(consent.userId)?.phone ?? null;
     if (!owner || phone === null) return { consent, kind: 'INVALID', phone };
-    if (!sameHex(phoneHmac(config.phoneHmacKey, phone), consent.phoneHmac)) return { consent, kind: 'STALE', phone };
+    // 024 (T4174): `phone_hmac IN (h_nueva, h_prev)`: un consentimiento calculado con la clave legada sigue vigente durante la transicion HKDF.
+    const matches = sameHex(phoneHmac(config.phoneHmacKey, phone), consent.phoneHmac) || (config.phoneHmacKeyPrevious != null && sameHex(phoneHmac(config.phoneHmacKeyPrevious, phone), consent.phoneHmac));
+    if (!matches) return { consent, kind: 'STALE', phone };
     if (!isNoticeCompatible(consent.noticeVersion, config.noticeVersion)) return { consent, kind: 'WAITING', phone };
     return { consent, kind: 'VISIBLE', phone };
   });

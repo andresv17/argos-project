@@ -30,8 +30,8 @@ export function memoryEmailVerificationRepository(state: EmailVerificationMemory
       state.emailVerifications = rows().map((r) => (r.id === id ? { ...r, consumedAt: now } : r));
       return true;
     },
-    async retireOtherKeyVersions(currentVersion, now) {
-      const hit = rows().filter((r) => r.consumedAt === null && r.emailHashVersion !== currentVersion).map((r) => r.id);
+    async retireOtherKeyVersions(currentVersion, now, keepVersion = currentVersion) {
+      const hit = rows().filter((r) => r.consumedAt === null && r.emailHashVersion !== currentVersion && r.emailHashVersion !== keepVersion).map((r) => r.id);
       state.emailVerifications = rows().map((r) => (hit.includes(r.id) ? { ...r, consumedAt: now } : r));
       return hit.length;
     },

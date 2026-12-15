@@ -2,11 +2,11 @@
  * Bloque «Correo de Tipi» de /admin → Parámetros (023, Bloque F, R6, T3772; `admin-parameters` 1.16.0): modo de envío, restablecimiento, baja, aviso a administradores y destinatarios de Novedades.
  * Vive como subbloque colapsable dentro de «Parámetros generales» porque el prototipo aprobado de Parámetros tiene seis tarjetas (oráculos t3618); una tarjeta propia pide prototipo de `/sati`. Misma estructura que los editores de «Asistente IA»: una fila por clave con `If-Match`; el efecto es inmediato en el portal.
  *
- * @implements REQ-INV23-029, EDGE-023-030
+ * @implements REQ-INV23-029, EDGE-023-030, REQ-PAR24-001, SC-024-006
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { PromoFieldView } from './PromoParameterEditors.tsx';
-import { ROW, ROW_TITLE, resetText } from './param-ui.tsx';
+import { ParameterHelp, PromoFieldView } from './PromoParameterEditors.tsx';
+import { Chips, ROW, ROW_TITLE, resetText } from './param-ui.tsx';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
 import { SAVE_FAILED, SAVE_PRECONDITION, invalidMessage } from './parameters-view.ts';
 import {
@@ -16,9 +16,10 @@ import {
   EMAIL_MODES,
   EMAIL_MODE_HINT,
   EMAIL_MODE_LABEL,
-  EMAIL_OPS_KEYS,
+  EMAIL_PANEL_KEYS,
   EMAIL_PAUSED_LEGACY_NOTICE,
   EMAIL_SAVED_SUFFIX,
+  emailFormValue,
   emailShownValue,
   validateEmailField,
   type EmailOpsKey,
@@ -37,12 +38,12 @@ type Message = { readonly kind: 'ok' | 'error'; readonly text: string } | null;
 function EmailField({ param, onSaved, onPrecondition, onSessionLost }: Omit<CardProps, 'params' | 'children'> & { readonly param: ParameterView }): JSX.Element {
   const key = param.key as EmailOpsKey;
   const text = EMAIL_FIELD[key];
-  const [draft, setDraft] = useState(param.value);
+  const [draft, setDraft] = useState(emailFormValue(key, param.value));
   const [busy, setBusy] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [message, setMessage] = useState<Message>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => setDraft(param.value), [param.value, param.etag]);
+  useEffect(() => setDraft(emailFormValue(key, param.value)), [param.value, param.etag]); // eslint-disable-line react-hooks/exhaustive-deps
   const submit = async (): Promise<void> => {
     if (busy) return;
     setMessage(null);
@@ -79,11 +80,11 @@ function EmailField({ param, onSaved, onPrecondition, onSessionLost }: Omit<Card
       fieldError={fieldError}
       message={message}
       {...(text.unit === undefined ? {} : { unit: text.unit })}
-      {...(text.kind === 'integer' ? { inputMode: 'numeric' as const } : {})}
+      {...(text.kind === 'integer' ? { inputMode: 'numeric' as const } : text.kind === 'usd' ? { inputMode: 'decimal' as const } : {})}
       {...(options === undefined ? {} : { options })}
       {...(labels === undefined ? {} : { optionLabels: labels })}
       onReset={() => {
-        setDraft(param.default);
+        setDraft(emailFormValue(key, param.default));
         setFieldError(null);
         setMessage({ kind: 'ok', text: resetText(emailShownValue(key, param.default)) });
       }}
@@ -110,9 +111,12 @@ export function EmailParametersCard({ params, onSaved, onPrecondition, onSession
           {EMAIL_PAUSED_LEGACY_NOTICE}
         </p>
       ) : null}
-      {EMAIL_OPS_KEYS.map((key) => {
+      {EMAIL_PANEL_KEYS.map((key) => {
         const param = params.find((p) => p.key === key);
-        return param === undefined || !param.writable ? null : <EmailField key={key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />;
+        if (param === undefined) return null;
+        // 024 (REQ-PAR24-001): sin permiso de escritura (rol distinto de SUPER_ADMIN) la fila queda en solo lectura, nunca oculta.
+        if (!param.writable) return <div key={key} data-testid={`param-${key}`} className="grid gap-1"><p className="text-sm font-semibold text-text-primary">{EMAIL_FIELD[key].heading}</p><ParameterHelp testId={`param-${key}`} /><Chips title={EMAIL_FIELD[key].heading} current={emailShownValue(key, param.value)} fallback={emailShownValue(key, param.default)} /></div>;
+        return <EmailField key={key} param={param} onSaved={onSaved} onPrecondition={onPrecondition} onSessionLost={onSessionLost} />;
       })}
       {children}
     </div>

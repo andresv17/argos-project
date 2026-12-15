@@ -35,8 +35,8 @@ export function postgresEmailVerificationRepository(client: PoolClientLike): Ema
       const result = await client.query('UPDATE email_verification_tokens SET consumed_at = $1 WHERE id = $2 AND consumed_at IS NULL AND expires_at > $1', [now, id]);
       return (result.rowCount ?? 0) === 1;
     },
-    async retireOtherKeyVersions(currentVersion, now) {
-      const result = await client.query('UPDATE email_verification_tokens SET consumed_at = $1 WHERE consumed_at IS NULL AND email_hash_version <> $2', [now, currentVersion]);
+    async retireOtherKeyVersions(currentVersion, now, keepVersion = currentVersion) {
+      const result = await client.query('UPDATE email_verification_tokens SET consumed_at = $1 WHERE consumed_at IS NULL AND email_hash_version <> $2 AND email_hash_version <> $3', [now, currentVersion, keepVersion]);
       return result.rowCount ?? 0;
     },
     async hasAny(userId) {

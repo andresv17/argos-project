@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { updateParameter, type ParameterView } from './parameters-api.ts';
 import { Chips, FIELD, resetText, FIELD_LABEL, PRIMARY, OUTLINE, ROW, ROW_TITLE, SELECT_FIELD } from './param-ui.tsx';
-import { SAVE_FAILED, SAVE_PRECONDITION } from './parameters-view.ts';
+import { PARAMETER_HELP, SAVE_FAILED, SAVE_PRECONDITION } from './parameters-view.ts';
 import {
   PROMO_SAVE_INVALID,
   SOURCES_FORMAT_ERROR,
@@ -63,6 +63,17 @@ interface FieldViewProps {
   readonly inputRef: React.RefObject<HTMLInputElement>;
 }
 
+/** 024 (T4014): descripcion no tecnica de la clave (si la tiene), derivada del `data-testid` `param-<clave>`. */
+export function ParameterHelp({ testId }: { readonly testId: string }): JSX.Element | null {
+  const key = testId.replace(/^param-/, '') as keyof typeof PARAMETER_HELP;
+  const text = PARAMETER_HELP[key];
+  return text === undefined ? null : (
+    <p className="text-sm text-text-muted" data-testid={`param-help-${key}`}>
+      {text}
+    </p>
+  );
+}
+
 /** Vista pura de una fila plana de parámetro (sin efectos): título, mosaicos, «Nuevo valor» con unidad, Guardar y «Restablecer al valor por defecto». */
 export function PromoFieldView(props: FieldViewProps): JSX.Element {
   const { idPrefix, fieldError, message } = props;
@@ -73,6 +84,7 @@ export function PromoFieldView(props: FieldViewProps): JSX.Element {
       <h5 id={`${idPrefix}-title`} className={ROW_TITLE}>
         {props.heading}
       </h5>
+      <ParameterHelp testId={props.testId} />
       {props.current !== undefined && props.fallback !== undefined ? <Chips title={props.heading} current={props.current} fallback={props.fallback} /> : null}
       <form
         className="grid min-w-0 gap-3"

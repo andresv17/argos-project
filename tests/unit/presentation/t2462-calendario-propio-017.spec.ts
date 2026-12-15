@@ -134,13 +134,13 @@ describe('T2462 K7 tamaños de objetivo (D-J1 aceptada: 44×48 a 320, 48×48 des
     for (const tag of tagsOf(markup, 'select')) expect(tag).toMatch(/\bh-12\b|\bmin-h-12\b/);
   });
 
-  it('[REQ-PAR17-007][K7] hoja inferior bajo 640 px (ancho completo) y tarjeta centrada de 21 rem desde 640 px; sin ancho fijo que desborde', () => {
+  it('[REQ-PAR17-007][K7] hoja inferior bajo 640 px (ancho completo) y tarjeta centrada de 23,5 rem desde 640 px; sin ancho fijo que desborde', () => {
     const markup = panel('2026-12-04');
     const dialog = tagsOf(markup, 'div').find((tag) => tag.includes('role="dialog"')) ?? '';
     expect(dialog).toContain('w-full');
     expect(dialog).toContain('max-h-[100dvh]');
     expect(dialog).toContain('overflow-y-auto');
-    expect(dialog).toContain('sm:w-[21rem]');
+    expect(dialog).toContain('sm:w-[23.5rem]');
     expect(dialog).toContain('rounded-t-2xl');
     expect(markup).toMatch(/fixed inset-0/);
   });

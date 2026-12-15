@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T3950 · Registro, cuenta en revisión y confirmación de correo (Bloque C, 024)</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="top"><p class="tag">Prototipo T3950 [DESIGN] · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1>Registro, «Tu solicitud está en revisión» y confirmación de correo</h1>
+<p class="sub">Bloque C (GH #193 y #194): correo obligatorio, casilla «Soy mayor de edad (18+)» sin fecha de nacimiento, pantalla de estado con el aviso «Tu cuenta ya fue aprobada» (D24-09 = B) y aviso de confirmación de correo cuando la bandera está encendida (D24-08 = A). Nombres, correos y estados son de ejemplo.</p></header>
+<main id="main" class="wrap">
+<section class="rev" aria-labelledby="h-rev"><h2 id="h-rev">Panel de revisión (solo del prototipo, no existe en la app)</h2>
+<p>Elige la pantalla y su estado. En «Registro» el formulario también funciona: prueba enviarlo vacío, sin marcar la casilla o con un correo mal escrito.</p>
+<div class="grp" role="group" aria-labelledby="g-pan"><span class="lbl" id="g-pan">Pantalla</span>
+<button class="chip" data-g="screen" data-v="registro" aria-pressed="true">1. Registro</button><button class="chip" data-g="screen" data-v="revision" aria-pressed="false">2. Cuenta en revisión</button><button class="chip" data-g="screen" data-v="correo" aria-pressed="false">3. Confirmación de correo</button></div>
+<div class="grp" role="group" aria-labelledby="g-est"><span class="lbl" id="g-est">Estado</span><span id="chips-estado" class="grp" style="margin-top:0"></span></div>
+<div class="grp" role="group" aria-labelledby="g-ban"><span class="lbl" id="g-ban">Bandera</span>
+<button class="chip" data-g="flag" data-v="on" aria-pressed="true">Verificación de correo encendida</button><button class="chip" data-g="flag" data-v="off" aria-pressed="false">Apagada</button></div></section>
+<div class="cols">
+<div class="stage"><div class="auth"><div class="brand"><span class="name">Tipi</span><a class="back" href="#main" id="back">Volver al acceso</a></div><div id="pantalla"></div></div></div>
+<aside class="notes" aria-labelledby="h-notas"><h2 id="h-notas">Qué decide cada estado</h2><ul id="notas"></ul></aside>
+</div>
+<p id="live" class="sr" role="status" aria-live="polite"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const I={
+ clock:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
+ check:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3.2 3L13 4.5"/></svg>',
+ x:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5"/></svg>',
+ warn:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5v3M8 11.5v.1"/></svg>',
+ mail:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="1.5" y="3" width="13" height="10" rx="2"/><path d="M2 4.5l6 4.5 6-4.5"/></svg>'
+};
+const STATES={
+ registro:[['vacio','Formulario vacío'],['errores','Errores de validación'],['cargando','Enviando'],['servidor','Error del servidor'],['en-uso','Correo ya registrado']],
+ revision:[['pendiente','Pendiente'],['cargando','Consultando estado'],['aprobada','Aprobada → /login'],['rechazada','Rechazada'],['sin-cookie','Sin cookie'],['error','Error de red']],
+ correo:[['aviso','Aviso tras el registro'],['reenviando','Reenviando'],['reenviado','Enlace reenviado'],['error','Error al reenviar'],['verificado','Sin pendiente (ya confirmado)']]
+};
+const S={screen:'registro',state:'vacio',flag:'on'};
+const MAIL='mara.v@ejemplo.com';
+function fld(id,label,type,opts={}){
+ const e=opts.err,d=[];if(opts.hint)d.push(id+'-h');if(e)d.push(id+'-e');
+ return '<div class="f"><label class="l" for="'+id+'">'+label+' <span class="star" aria-hidden="true">*</span></label>'
+ +'<input id="'+id+'" name="'+id+'" type="'+type+'" value="'+esc(opts.val||'')+'" autocomplete="'+(opts.ac||'off')+'" required'+(e?' aria-invalid="true"':'')+(d.length?' aria-describedby="'+d.join(' ')+'"':'')+(opts.dis?' disabled':'')+(opts.max?' maxlength="'+opts.max+'"':'')+'>'
+ +(opts.hint?'<p class="hint" id="'+id+'-h">'+opts.hint+'</p>':'')
+ +(e?'<p class="err" id="'+id+'-e">'+I.warn+'<span>'+e+'</span></p>':'')+'</div>';
+}
+function registro(st,E,V){
+ E=E||{};const dis=st==='cargando';
+ let h='<section class="card" aria-labelledby="t"><h1 id="t" class="t" tabindex="-1">Crear cuenta</h1><p class="lead">Comienza a seguir la salud de tus mascotas.</p>';
+ if(st==='errores'){const n=Object.keys(E).length;h+='<div class="box box-err" role="alert" id="resumen" tabindex="-1">'+I.warn+'<div><h2>Revisa '+n+' campo'+(n>1?'s':'')+' antes de continuar</h2><ul>'+Object.entries(E).map(([k,v])=>'<li><a href="#'+k+'">'+v.res+'</a></li>').join('')+'</ul></div></div>';}
+ if(st==='servidor')h+='<div class="box box-err" role="alert">'+I.warn+'<div><h2>No pudimos crear tu cuenta</h2><p>Algo falló de nuestro lado y no se guardó nada. Intenta de nuevo en un momento.</p></div></div>';
+ if(st==='en-uso')h+='<div class="box box-err" role="alert">'+I.warn+'<div><h2>Ese correo ya tiene una cuenta</h2><p>Entra con tu usuario o <a href="#main">Olvidé mi contraseña</a>.</p></div></div>';
+ const v=V||(st==='vacio'?{}:{u:st==='errores'?'ma':'mara.v',n:'Mara Vélez',c:st==='errores'?'mara.v@':MAIL,p:st==='errores'?'corta':'Clave-segura-24',a:st!=='errores',t:true});
+ h+='<form class="form" id="frm" novalidate aria-busy="'+(dis?'true':'false')+'"><p class="req"><span class="star" aria-hidden="true">*</span> Campo obligatorio</p>'
+ +fld('u','Usuario (letras, números, . _ -)','text',{val:v.u,ac:'username',dis,err:E.u&&E.u.msg,max:32})
+ +fld('n','Nombre visible','text',{val:v.n,ac:'name',dis,err:E.n&&E.n.msg,max:60})
+ +fld('c','Correo','email',{val:v.c,ac:'email',dis,hint:'Lo usamos para confirmar tu cuenta y para recuperar tu acceso.',err:(E.c&&E.c.msg)||(st==='en-uso'?'Ese correo ya tiene una cuenta.':null)})
+ +fld('p','Contraseña (10 a 128, con mayúscula, número y símbolo)','password',{val:v.p,ac:'new-password',dis,err:E.p&&E.p.msg})
+ +'<div class="f"><div class="chk'+(E.a?' bad':'')+'"><input id="a" type="checkbox" '+(v.a?'checked ':'')+(dis?'disabled ':'')+'required'+(E.a?' aria-invalid="true"':'')+' aria-describedby="a-h'+(E.a?' a-e':'')+'"><label for="a">Soy mayor de edad (18+) <span class="star" aria-hidden="true">*</span></label></div><p class="hint" id="a-h">No te pedimos tu fecha de nacimiento. Si quieres, la agregas después en Mi cuenta.</p>'+(E.a?'<p class="err" id="a-e">'+I.warn+'<span>'+E.a.msg+'</span></p>':'')+'</div>'
+ +'<div class="f"><div class="chk"><input id="t1" type="checkbox" '+(st==='vacio'?'':'checked ')+(dis?'disabled ':'')+'required><label for="t1">Acepto los <a href="#main">Términos y Condiciones</a> y la <a href="#main">Política de Datos</a>. <span class="star" aria-hidden="true">*</span></label></div></div>'
+ +'<button class="btn btn-p btn-block" type="submit"'+(dis?' aria-disabled="true" disabled':'')+'>'+(dis?'<span class="spin" aria-hidden="true"></span>Creando tu cuenta…':'Crear cuenta')+'</button></form>'
+ +'<p class="alt">¿Ya tienes cuenta? <a href="#main">Iniciar sesión</a></p></section>';
+ return h;
+}
+const ERR_DEMO={u:{msg:'Escribe un usuario de 3 a 32 caracteres.',res:'Usuario: escribe un usuario de 3 a 32 caracteres'},c:{msg:'Escribe un correo completo, por ejemplo nombre@dominio.com.',res:'Correo: escribe un correo completo'},p:{msg:'Usa al menos 10 caracteres, con mayúscula, número y símbolo.',res:'Contraseña: usa al menos 10 caracteres'},a:{msg:'Confirma que eres mayor de edad para continuar.',res:'Marca «Soy mayor de edad (18+)»'}};
+function statusHead(kind){
+ const m={pend:['s-pend',I.clock,'En revisión'],ok:['s-ok',I.check,'Aprobada'],no:['s-no',I.x,'No aprobada']}[kind];
+ return '<span class="badge '+m[0]+'">'+m[1]+m[2]+'</span>';
+}
+function privacidad(){return '<section class="priv" aria-labelledby="pv"><h2 id="pv">Tus datos</h2><p>Esta solicitud se suprime sola a los 30 días.</p></section>';}
+function avisoCorreo(){
+ if(S.flag!=='on')return '';
+ return '<div class="box box-info">'+I.mail+'<div><h2>Confirma tu correo</h2><p>Te enviamos un enlace a <span class="mail">'+MAIL+'</span>. Vale 24 horas. Sin confirmarlo, tu solicitud no se aprueba.</p><p><a class="btn btn-o" href="#main" data-go="correo">Reenviar enlace</a></p></div></div>';
+}
+function revision(st){
+ if(st==='cargando')return '<section class="card" aria-labelledby="t" aria-busy="true"><h1 id="t" class="t" tabindex="-1">Tu solicitud está en revisión</h1><p class="lead" role="status"><span class="spin" aria-hidden="true"></span> Comprobando el estado de tu solicitud…</p><span class="skel" style="width:90%"></span><span class="skel" style="width:70%"></span></section>';
+ if(st==='aprobada')return '<section class="card" aria-labelledby="t"><h1 id="t" class="t" tabindex="-1">Iniciar sesión</h1><div class="box box-ok" role="status">'+I.check+'<div><h2>Tu cuenta ya fue aprobada</h2><p>Entra con tu usuario y tu contraseña, o con Google.</p></div></div>'
+  +'<form class="form" novalidate><div class="f"><label class="l" for="lu">Usuario o correo <span class="star" aria-hidden="true">*</span></label><input id="lu" type="text" autocomplete="username" value="mara.v"></div><div class="f"><label class="l" for="lp">Contraseña <span class="star" aria-hidden="true">*</span></label><input id="lp" type="password" autocomplete="current-password"></div><button class="btn btn-p btn-block" type="submit">Iniciar sesión</button></form></section>';
+ if(st==='rechazada')return '<section class="card" aria-labelledby="t"><div class="status-h">'+statusHead('no')+'<h1 id="t" tabindex="-1">Tu solicitud no fue aprobada.</h1></div><div class="box box-err">'+I.x+'<div><h2>Con esta cuenta no puedes entrar a Tipi</h2></div></div>'+privacidad()+'</section>';
+ let h='<section class="card body" aria-labelledby="t"><div class="status-h">'+statusHead('pend')+'<h1 id="t" tabindex="-1">Tu solicitud está en revisión</h1></div><p>Cuando se revise tu solicitud, podrás entrar con el mismo usuario y la misma contraseña, o con Google. Mientras tanto no tienes acceso a Tipi. No te enviaremos correo: vuelve a entrar más tarde para ver el resultado.</p>';
+ if(st==='pendiente')h+=avisoCorreo();
+ if(st==='sin-cookie'||st==='error')h+='<div class="box box-info">'+I.check+'<div><h2>¿Ya te aprobaron?</h2><p>Entra con tu usuario y tu contraseña.</p><p><a class="btn btn-p" href="#main">Iniciar sesión</a></p></div></div>';
+ return h+privacidad()+'</section>';
+}
+function correo(st){
+ if(S.flag!=='on'&&st!=='verificado')return '<section class="card body" aria-labelledby="t"><h1 id="t" class="t" tabindex="-1">Confirmación de correo</h1><div class="box box-info">'+I.mail+'<div><h2>Hoy no te pedimos confirmar el correo</h2><p>Con la bandera apagada, tu solicitud pasa directo a revisión y no se envía ningún enlace. Esta pantalla no se muestra.</p></div></div></section>';
+ if(st==='verificado')return '<section class="card body" aria-labelledby="t"><h1 id="t" class="t" tabindex="-1">Revisa tu correo</h1><div class="box box-ok" role="status">'+I.check+'<div><h2>Tu correo ya está confirmado</h2><p>No tienes nada pendiente. Tu solicitud sigue su curso.</p></div></div><p><a class="btn btn-p" href="#main" data-go="revision">Ver el estado de mi solicitud</a></p></section>';
+ const busy=st==='reenviando';
+ let h='<section class="card body" aria-labelledby="t" aria-busy="'+busy+'"><div class="status-h"><span class="badge s-pend">'+I.mail+'Falta confirmar el correo</span><h1 id="t" tabindex="-1">Revisa tu correo</h1></div><p>Te enviamos un enlace de confirmación a <span class="mail">'+MAIL+'</span>. El enlace vale 24 horas. Sin confirmar tu correo, tu solicitud no se aprueba. Puede tardar unos minutos.</p>';
+ if(st==='reenviado')h+='<div class="box box-ok" role="status">'+I.check+'<div><h2>Te enviamos un enlace nuevo</h2><p>El anterior dejó de servir. Usa el último que llegó.</p></div></div>';
+ if(st==='error')h+='<div class="box box-err" role="alert">'+I.warn+'<div><h2>No pudimos reenviar el enlace</h2><p>No se envió nada. Intenta de nuevo en un momento.</p></div></div>';
+ h+='<p style="margin-top:1rem"><button class="btn btn-o btn-block" type="button"'+(busy?' aria-disabled="true" disabled':'')+'>'+(busy?'<span class="spin" aria-hidden="true"></span>Reenviando…':(st==='error'?'Intentar de nuevo':'Reenviar enlace'))+'</button></p>';
+ h+='<p class="hint" style="margin-top:.75rem">¿Escribiste mal el correo? Vuelve a <a href="#main" data-go="registro">crear tu cuenta</a>.</p>';
+ return h+'<div style="margin-top:1rem"><a class="btn btn-p" href="#main" data-go="revision">Ver el estado de mi solicitud</a></div></section>';
+}
+const NOTAS={
+ 'registro/vacio':['Correo obligatorio: asterisco y texto «Campo obligatorio» (no solo color).','Sin fecha de nacimiento: solo la casilla «Soy mayor de edad (18+)»; la fecha es opcional en Mi cuenta.','Todos los campos con etiqueta visible, ayuda ligada con aria-describedby y autocompletar.'],
+ 'registro/errores':['Resumen arriba (role=alert, recibe el foco) con enlaces a cada campo; cada campo repite su error con icono y texto.','Borde rojo de 2 px + icono + frase: el color nunca va solo. La casilla 18+ lleva barra roja a la izquierda y mensaje.','Mensajes en voz humana: dicen qué hacer, no «inválido».'],
+ 'registro/cargando':['Botón deshabilitado con rueda y «Creando tu cuenta…»; el formulario queda aria-busy y los campos no se editan.'],
+ 'registro/servidor':['Error propio: no se guardó nada y se puede reintentar; el formulario conserva lo escrito.'],
+ 'registro/en-uso':['409 EMAIL-IN-USE (D23-19, excepción vigente): se dice en el campo correo y arriba. Es el único caso donde el registro revela existencia; no se emite ticket aquí.'],
+ 'revision/pendiente':['Insignia «En revisión» (reloj + texto). Con la bandera encendida aparece el aviso «Confirma tu correo» con «Reenviar enlace».','Texto vigente de D9-18 sin cambios; ningún botón nuevo para pendiente (REQ-ACC24-002).'],
+ 'revision/cargando':['Una sola consulta al abrir: el título ya está y el foco no salta; texto «Comprobando…» más rueda y esqueleto (sin movimiento con reducir animaciones).'],
+ 'revision/aprobada':['REQ-ACC24-001: no se muestra aquí, redirige a /login con el aviso «Tu cuenta ya fue aprobada» (verde + check + texto, role=status). El aviso vive solo en memoria.'],
+ 'revision/rechazada':['Insignia «No aprobada» (x + texto + borde rojo). Sin botón nuevo, comportamiento actual.'],
+ 'revision/sin-cookie':['EDGE-024-010: sin cookie (otro navegador) el 404 es indistinto y se degrada a «¿Ya te aprobaron?» con botón «Iniciar sesión». Nunca un error, y no revela estado.'],
+ 'revision/error':['Fallo de red o respuesta inválida: misma degradación que sin cookie. La persona no ve diferencia entre ambas (INV-024-004).'],
+ 'correo/aviso':['D24-08 = A: sin paso ni estado nuevo; es la pantalla /verificar-correo ya existente de 023, con la bandera encendida. Enlace de 24 h.'],
+ 'correo/reenviando':['Botón deshabilitado, rueda y «Reenviando…»; aria-busy.'],
+ 'correo/reenviado':['Aviso verde con check y texto; el enlace anterior deja de servir.'],
+ 'correo/error':['Error propio con role=alert y botón «Intentar de nuevo».'],
+ 'correo/verificado':['Estado vacío accionable: nada pendiente y salida clara hacia el estado de la solicitud.']
+};
+function render(){
+ const m=S.screen;
+ $('chips-estado').innerHTML=STATES[m].map(([v,l])=>'<button class="chip" data-g="state" data-v="'+v+'" aria-pressed="'+(S.state===v)+'">'+l+'</button>').join('');
+ let html;
+ if(m==='registro')html=registro(S.state,S.state==='errores'?ERR_DEMO:null);
+ else if(m==='revision')html=revision(S.state);
+ else html=correo(S.state);
+ $('pantalla').innerHTML=html;
+ $('back').textContent=(m==='revision'&&S.state==='aprobada')?'Volver al inicio':'Volver al acceso';
+ const k=m+'/'+S.state;$('notas').innerHTML=(NOTAS[k]||[]).map(t=>'<li>'+esc(t)+'</li>').join('')+(S.flag==='off'&&m!=='registro'?'<li>Bandera apagada: sin aviso de correo.</li>':'');
+ const frm=$('frm');if(frm)frm.addEventListener('submit',submit);
+}
+function submit(ev){
+ ev.preventDefault();
+ const E={};const g=i=>$(i).value.trim();
+ if(g('u').length<3)E.u=ERR_DEMO.u;
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g('c')))E.c=ERR_DEMO.c;
+ if($('p').value.length<10)E.p=ERR_DEMO.p;
+ if(!$('a').checked)E.a=ERR_DEMO.a;
+ if(Object.keys(E).length){
+  const v={u:$('u').value,n:$('n').value,c:$('c').value,p:$('p').value,a:$('a').checked,t:$('t1').checked};
+  S.state='errores';$('pantalla').innerHTML=registro('errores',E,v);$('frm').addEventListener('submit',submit);$('chips-estado').innerHTML=STATES.registro.map(([x,l])=>'<button class="chip" data-g="state" data-v="'+x+'" aria-pressed="'+(x==='errores')+'">'+l+'</button>').join('');
+  $('notas').innerHTML=NOTAS['registro/errores'].map(t=>'<li>'+esc(t)+'</li>').join('');
+  const r=$('resumen');if(r)r.focus();$('live').textContent='Hay '+Object.keys(E).length+' campos por revisar.';return;
+ }
+ S.screen=S.flag==='on'?'correo':'revision';S.state=S.flag==='on'?'aviso':'pendiente';sync();
+}
+function sync(){render();document.querySelectorAll('[data-g=screen]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.screen));document.querySelectorAll('[data-g=flag]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.flag));const t=$('t');if(t)t.focus({preventScroll:true});}
+document.addEventListener('click',e=>{
+ const go=e.target.closest('[data-go]');
+ if(go){e.preventDefault();S.screen=go.dataset.go;S.state=STATES[S.screen][0][0];sync();return;}
+ const b=e.target.closest('.chip');if(!b)return;
+ const g=b.dataset.g,v=b.dataset.v;
+ if(g==='screen'){S.screen=v;S.state=STATES[v][0][0];}
+ else if(g==='state')S.state=v;
+ else S.flag=v;
+ render();
+ document.querySelectorAll('[data-g=screen]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.screen));
+ document.querySelectorAll('[data-g=flag]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.flag));
+ $('live').textContent='Mostrando '+S.screen+', estado '+S.state;
+});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href="#main"]');if(a&&!a.dataset.go)e.preventDefault();});
+render();
+</script>
+</body></html>

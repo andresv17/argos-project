@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Tipi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Prototipo T3990. Sin script ni estilos en linea (la CSP real es style-src 'self'; img-src 'self'). El cambio de estado usa :target solo para revisar. -->
+<div class="stage">
+
+<!-- 1. Pantalla actual: mismo texto y estructura de oauth-landing.ts. UNICO cambio: role="status" pasa de <main> a un div interno (axe: aria-allowed-role y landmark-one-main) -->
+<div class="state" id="continuando">
+<main class="landing">
+<div role="status" aria-live="polite">
+<img class="landing-logo" src="../../public/brand/tipi-logo-vertical.svg" alt="Tipi" width="160" height="160">
+<h1>Continuando en Tipi...</h1>
+<p>Si no avanza solo, <a href="#continuando">continúa aquí</a>.</p>
+</div>
+</main>
+</div>
+
+<!-- 2. Carga: misma pantalla + indicador (propuesta) -->
+<div class="state" id="cargando">
+<main class="landing">
+<div role="status" aria-live="polite" aria-busy="true">
+<img class="landing-logo" src="../../public/brand/tipi-logo-vertical.svg" alt="Tipi" width="160" height="160">
+<div class="bar" aria-hidden="true"></div>
+<h1>Continuando en Tipi...</h1>
+<p>Si no avanza solo, <a href="#cargando">continúa aquí</a>.</p>
+</div>
+</main>
+</div>
+
+<!-- 3. Fallo EDGE-024-011: sin «ARGOS», sin code/state, sin detalle tecnico -->
+<div class="state" id="fallo">
+<main class="landing">
+<img class="landing-logo small-logo" src="../../public/brand/tipi-logo-vertical.svg" alt="Tipi" width="96" height="96">
+<div class="fail" role="alert">
+<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/></svg>
+<h1>No pudimos iniciar tu sesión</h1>
+<p>El inicio de sesión con Google no se completó. Inténtalo de nuevo desde Tipi.</p>
+<a class="btn" href="#fallo">Volver a iniciar sesión</a>
+</div>
+</main>
+</div>
+
+</div>
+
+<aside class="rev" aria-label="Panel de revision del prototipo (no forma parte de la pantalla)">
+<h2>Revisión T3990 · Bloque E (#190)</h2>
+<p>Elige el estado. Pantalla actual = copia fiel de <code>oauth-landing.ts</code> + <code>oauth-continuando.css</code>. Carga y fallo son propuestas.</p>
+<nav aria-label="Estados">
+<a class="chip" href="#continuando">Continuando (actual)</a>
+<a class="chip c-cargando" href="#cargando">Cargando (propuesta)</a>
+<a class="chip c-fallo" href="#fallo">Fallo (propuesta)</a>
+</nav>
+</aside>
+</body>
+</html>

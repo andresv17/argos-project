@@ -1,0 +1,86 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 024 (Gestion de usuarios: ultima actividad e historial de reinicios de cuota; GH #179)"
+  version: 0.2.0
+  description: >
+    Contrato NUEVO, DRAFT (Architect 2026-12-14). Enmienda MINOR sobre admin-users 0.1.3 APPROVED, que NO se edita. Anade (1) `lastActiveAt` (nullable) a `AdminUserSummary`, visible SOLO en /admin
+    (INV-024-002) y (2) `GET /admin/users/{userRef}/quota-resets`, historial de reinicios de cuota por usuario (D24-02 A, lugar: detalle del usuario). NO cambia la paginacion: sigue por cursor con `limit` 1..50, defecto 20
+    (REQ-USR23-001); la pila de cursores es del cliente. NO cambia el motivo de baja (`deletionReason`, enum de 0.1.3). El comportamiento de login y de bloqueo de correo de un usuario dado de baja (D24-03, D24-04)
+    se documenta en x-sdd-derived (g)(h) segun las decisiones de Neo (D24-03 = A, D24-04 = A: sin bloqueo de correo). El estado lo fija solo Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.2.0
+    status: APPROVED
+    approval: "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14, T3921."
+    supersedes: "0.1.3 (APPROVED, sin editar)"
+    change_type: MINOR
+    change_note: "0.2.0 DRAFT (Architect 2026-12-14, GH #179). +AdminUserSummary.lastActiveAt (nullable, solo /admin). +GET /admin/users/{userRef}/quota-resets (solo lectura, paginado por cursor). Sin cambio de rutas existentes ni de errores. listUserQuotaResets: 422, 429, no-store y origen de actorRef declarados. [DECISION-NEO-2026-12-14] lastActiveAt solo para SUPER_ADMIN y OPERATOR; historial anonimizado en la baja; sin bloqueo de correo. Firma pendiente de Neo (T3921)."
+    traceability: [REQ-USR24-001, REQ-USR24-003, REQ-USR24-004, REQ-USR24-005, REQ-USR24-007, REQ-USR24-008, INV-024-002, EDGE-024-005, EDGE-024-022]
+servers:
+  - url: /api
+security:
+  - adminSession: []
+paths:
+  /admin/users/{userRef}/quota-resets:
+    get:
+      operationId: listUserQuotaResets
+      x-sdd-change: NEW
+      summary: Historial de reinicios de cuota de un usuario (mas reciente primero)
+      description: >
+        Solo lectura. Rol OPERATIONS (SUPER_ADMIN y OPERATOR; grupo real, `src/infrastructure/http/admin-role-registry.ts:28`), igual que `getAdminUser`; `SUPPORT` recibe 403. `Cache-Control: no-store`. `userRef` es el identificador opaco de 0.1.x (users.id si esta ACTIVE; id de la fila de traza si esta INACTIVE; en este ultimo caso la lista es vacia porque el historial se anonimiza en la baja).
+        Devuelve las filas de `admin_quota_reset_log` del usuario; vacio si nunca se reinicio. Sin correo, sin nombre de usuario, sin texto libre. `actorRef` es la MISMA referencia opaca del administrador que ya usan las demas vistas de `/admin` (no un id nuevo ni un hash sin clave del correo) y, para `OPERATOR`, no expone mas que `getAdminUser` [Trinity T24-09].
+      parameters:
+        - { name: userRef, in: path, required: true, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: Pagina del historial
+          headers:
+            Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuotaResetPage' }
+        '401': { description: "Sin sesion de administrador", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } } } }
+        '403': { description: "ERR-ACC-FORBIDDEN (incluye SUPPORT)", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } } } }
+        '404': { description: "ERR-USR23-NOT-FOUND", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } } } }
+        '422': { description: "ERR-SCHEMA-VALIDATION-FAILED (cursor invalido o caducado, o limit fuera de 1..50; un cursor no reconocido nunca se trata como inicio de lista, EDGE-024-022)", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } } } }
+        '429': { description: "ERR-RATE-LIMITED", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } }, Retry-After: { schema: { type: integer, minimum: 1 } } } }
+components:
+  securitySchemes:
+    adminSession: { type: apiKey, in: cookie, name: argos_admin_session }
+  schemas:
+    AdminUserSummaryDelta:
+      type: object
+      additionalProperties: false
+      description: "Campo anadido a AdminUserSummary de 0.1.3 (el resto se conserva)."
+      properties:
+        lastActiveAt: { type: [string, 'null'], format: date-time, description: "Ultima vez activo, UTC, precision de minuto, escrita a lo sumo una vez por hora UTC mas una escritura al cambiar el dia civil America/Bogota (D24-16). null = «Sin dato» (cuentas sin actividad posterior a la 024). SOLO en /admin y SOLO para SUPER_ADMIN y OPERATOR (nunca SUPPORT ni el usuario); nunca en una API del portal de usuario." }
+    QuotaResetItem:
+      type: object
+      additionalProperties: false
+      required: [id, feature, resetAt, valueBefore, valueAfter, actorRef]
+      properties:
+        id: { type: string }
+        feature: { type: string, enum: [SCENES, ASSISTANT, SUGGESTIONS] }
+        resetAt: { type: string, format: date-time }
+        valueBefore: { type: integer, minimum: 0 }
+        valueAfter: { type: integer, minimum: 0 }
+        actorRef: { type: string, description: "Referencia opaca del administrador que ejecuto el reinicio: la misma que usan las demas vistas de /admin; no es su correo ni un id nuevo." }
+    QuotaResetPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/QuotaResetItem' }
+        nextCursor: { type: [string, 'null'] }
+x-sdd-derived:
+  - "(a) El historial se escribe en la misma unidad de trabajo que `resetUserQuota` (EDGE-024-003): si falla el registro, falla el reinicio. Solo reinicios exitosos."
+  - "(b) Retencion 36 meses desde `resetAt` (purga con el barrido). Al dar de baja al usuario las filas se ANONIMIZAN en la misma transaccion (target_ref = NULL; sin users.id ni dato personal; se conservan funcion, instante, valores y actorRef); no cuelgan de hogares ni mascotas (REQ-USR24-009)."
+  - "(c) lastActiveAt NO se anade a ninguna respuesta de /account, /auth ni de las rutas del portal; una prueba estatica lo impide (T3935)."
+  - "(g) D24-03 = A (decidida por Neo): inicio de sesion de un usuario dado de baja responde 401 uniforme ERR-AUTH-INVALID-CREDENTIALS, sin enumerar."
+  - "(h) D24-04 = A (decidida por Neo): NO se bloquea el correo tras la baja; el mismo correo puede volver a registrarse y pasa por aprobacion. Sin persistencia nueva."

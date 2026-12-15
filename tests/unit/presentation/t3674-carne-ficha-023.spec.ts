@@ -10,7 +10,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { encodeQr, qrToSvg } from '../../../src/domain/emergency/qr-encoder.ts';
 import { PET_CARD_UI, PetCardDownload } from '../../../src/presentation/web/components/PetCardDownload.tsx';
-import { PET_CARD_TEXTS } from '../../../src/presentation/web/pet-card-view.ts';
 import type { PetProfile } from '../../../src/presentation/web/view-model.ts';
 
 const SVG = qrToSvg(encodeQr('https://argos.example/e/token-de-prueba'));
@@ -18,6 +17,28 @@ const profile = { id: 'p-1', name: 'Luna', species: 'CANINE', breed: 'Criollo', 
 const age = { years: 3, months: 4 } as never;
 const markup = (p: PetProfile = profile, qrSvg?: string | null): string => renderToStaticMarkup(h(PetCardDownload, { profile: p, age, ...(qrSvg === undefined ? {} : { qrSvg }) }));
 const read = (path: string): string => readFileSync(path, 'utf8');
+
+describe('T4122 PetCardDownload: interruptores del reverso (REQ-CAR24-004, REQ-CAR24-005, D24-17-b)', () => {
+  const withData = (extra: Record<string, unknown>): string => renderToStaticMarkup(h(PetCardDownload, { profile, age, ...extra } as never));
+  it('sin datos del responsable ni alertas (otro rol / sin lectura): no hay interruptores del reverso', () => {
+    const html = markup();
+    expect(html).not.toContain(PET_CARD_UI.includeOwner);
+    expect(html).not.toContain(PET_CARD_UI.includeMedicalAlerts);
+  });
+  it('con datos: los interruptores existen y estan ENCENDIDOS por defecto (orden de Neo), sin aviso de privacidad (retirado por orden de Neo, HUM 024)', () => {
+    const html = withData({ owner: { name: 'Clara', phone: null, email: 'c@x.es' }, customParameters: [{ category: 'DIET_CHANGE', title: 'Sin pollo', recordedAt: '2026-05-01' }] });
+    expect(html).toContain(PET_CARD_UI.includeOwner);
+    expect(html).toContain(PET_CARD_UI.includeMedicalAlerts);
+    expect(html).not.toContain('cualquier persona que lo reciba');
+    expect(PET_CARD_UI).not.toHaveProperty('privacyNote');
+    expect((html.match(/<input[^>]*type="checkbox"[^>]*>/g) ?? []).filter((b) => b.includes('checked=""')).length).toBe(3); // fecha de nacimiento, responsable y alertas
+  });
+  it('PetsPage arma el responsable solo para la titular (principal) y pasa los registros ya leidos', () => {
+    const page = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');
+    expect(page).toMatch(/owner=\{user !== null && dashboard\.owner\.userId === user\.id \?/);
+    expect(page).toMatch(/customParameters=\{dashboard\.customParameters\}/);
+  });
+});
 
 describe('T3674 PetCardDownload (marcado inicial)', () => {
   it('interruptores por defecto: microchip apagado, fecha de nacimiento encendida', () => {
@@ -44,12 +65,12 @@ describe('T3674 PetCardDownload (marcado inicial)', () => {
     expect(html).not.toContain(`>${PET_CARD_UI.share}<`);
     expect(html).toContain(PET_CARD_UI.noShare);
   });
-  it('QR-1: sin SVG la nota breve; con SVG (justo tras activar) la nota desaparece; fallecida: nota «En memoria» y nunca QR', () => {
-    expect(markup()).toContain(PET_CARD_TEXTS.noQrNote);
-    expect(markup(profile, SVG)).not.toContain(PET_CARD_TEXTS.noQrNote);
+  it('QR-1 (HUM 024): sin SVG no hay nota del codigo QR (texto retirado por orden de Neo); fallecida: nota «En memoria» y nunca QR', () => {
+    expect(markup()).not.toContain('El código QR se incluye al activar');
+    expect(markup(profile, SVG)).not.toContain('El código QR se incluye al activar');
     const deceased = markup({ ...profile, lifeStatus: 'DECEASED' } as PetProfile, SVG);
     expect(deceased).toContain(PET_CARD_UI.memorialNote);
-    expect(deceased).not.toContain(PET_CARD_TEXTS.noQrNote);
+    expect(deceased).not.toContain('El código QR se incluye al activar');
   });
   it('no repite el texto introductorio retirado por decision de Neo (sin telefono ni datos del dueno)', () => {
     expect(markup().toLowerCase()).not.toContain('datos básicos de tu mascota');
@@ -58,19 +79,14 @@ describe('T3674 PetCardDownload (marcado inicial)', () => {
   });
 });
 
-describe('M-02 (Neo) aviso con la tarjeta de emergencia desactivada', () => {
+describe('M-02 (Neo) tarjeta de emergencia desactivada: el aviso se retiro (HUM 024)', () => {
   const withOff = (p: PetProfile, off?: boolean): string => renderToStaticMarkup(h(PetCardDownload, { profile: p, age, ...(off === undefined ? {} : { qrCardOff: off }) }));
-  it('desactivada: el bloque avisa que los carnes descargados conservan el codigo y que dejara de funcionar', () => {
-    const html = withOff(profile, true);
-    expect(html).toContain(PET_CARD_UI.cardOffNote);
-    expect(PET_CARD_UI.cardOffNote).toMatch(/conservan el código/);
-    expect(PET_CARD_UI.cardOffNote).toMatch(/dejará de funcionar/);
-  });
-  it('activa, sin estado o false: no hay aviso; fallecida: solo la nota en memoria', () => {
-    expect(withOff(profile)).not.toContain(PET_CARD_UI.cardOffNote);
-    expect(withOff(profile, false)).not.toContain(PET_CARD_UI.cardOffNote);
-    const dead = withOff({ ...profile, lifeStatus: 'DECEASED' } as unknown as PetProfile, true);
-    expect(dead).not.toContain(PET_CARD_UI.cardOffNote);
+  it('desactivada, activa, sin estado o fallecida: nunca se muestra el aviso de carnes descargados ni el texto del QR', () => {
+    expect(PET_CARD_UI).not.toHaveProperty('cardOffNote');
+    for (const html of [withOff(profile, true), withOff(profile), withOff(profile, false), withOff({ ...profile, lifeStatus: 'DECEASED' } as unknown as PetProfile, true)]) {
+      expect(html).not.toContain('conservan el código QR');
+      expect(html).not.toContain('dejará de funcionar');
+    }
   });
   it('PetsPage lo cablea desde el estado de emergencia (OFF con motivo) sin tocar contratos', () => {
     const page = read('src/presentation/web/pages/PetsPage.tsx');

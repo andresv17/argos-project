@@ -116,7 +116,7 @@ export function EmergencyPublicDocument({ state, onRetry, finderForm }: { readon
           {EMERGENCY_UI.publicError}
         </h1>
         {onRetry === undefined ? null : (
-          <button type="button" onClick={onRetry} className="min-h-[44px] w-fit rounded-xl bg-slate-900 px-5 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+          <button type="button" onClick={onRetry} className="min-h-[44px] w-fit rounded-full bg-midnight px-5 font-semibold text-white hover:bg-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
             {EMERGENCY_UI.publicRetry}
           </button>
         )}

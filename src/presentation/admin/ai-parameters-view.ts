@@ -3,7 +3,7 @@
  * del servidor (que sigue siendo la autoridad): enteros canónicos dentro del rango que informa el servidor, tope mensual en DÓLARES ENTEROS (decisión 5), modelo con el patrón de código
  * `gemini-*` sin «..» (D22-10, anti-SSRF) y embeddings con el suyo. Modelo, embeddings y tope vacíos se muestran como «Sin fijar» (los decide Neo).
  *
- * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, REQ-CFG9-001, REQ-CUP23-002, REQ-ADM23-007
+ * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, REQ-CFG9-001, REQ-CUP23-002, REQ-ADM23-007, REQ-UXC24-004
  */
 import type { ParameterConstraints, ParameterKey, ParameterView } from './parameters-api.ts';
 import { microToUsdField, parseUsdToMicro, usdAmount } from './scene-limits-view.ts';
@@ -61,10 +61,10 @@ export const AI_FIELD: Readonly<Record<Exclude<AiKey, 'ai.owner.enabled'>, Field
   'ai.embedding_model': { heading: 'Modelo para agrupar sugerencias', label: 'Modelo de embeddings', help: 'Lo usan las sugerencias para agruparlas. Sin fijar, no se agrupan con inteligencia artificial.', kind: 'embedding' },
   'ai.monthly_usd_cap': { heading: 'Techo mensual global de gasto', label: 'Tope mensual en dólares (USD), solo enteros', help: 'Cantidad entera de dólares al mes. Al alcanzarlo las llamadas al proveedor se cortan. Sin fijar, el proveedor real no puede encenderse.', kind: 'integer' },
   'ai.usd_alert_threshold': { heading: 'Alerta de gasto', label: 'Alerta al llegar a este porcentaje del tope', help: 'Se avisa cuando el gasto estimado alcanza este porcentaje del tope mensual.', kind: 'integer' },
-  'ai.cost_input_micro_usd_per_mtok': { heading: 'Tarifa estimada de entrada', label: 'Tarifa de entrada (micro-USD por millón de tokens)', help: 'Es una estimación para calcular el gasto del mes; no es la facturación del proveedor. Con 0 el gasto estimado no suma.', kind: 'integer' },
+  'ai.cost_input_micro_usd_per_mtok': { heading: 'Tarifa estimada de entrada', label: 'Tarifa de entrada (USD por millón de tokens)', help: 'Es una estimación para calcular el gasto del mes; no es la facturación del proveedor. Con 0 el gasto estimado no suma.', kind: 'integer' },
   'ai.owner.history_max_turns': { heading: 'Mensajes que se recuerdan por mascota', label: 'Mensajes guardados por persona y mascota', help: 'Cada persona conserva como máximo este número de preguntas con sus respuestas por mascota (de 1 a 50). Bajar el valor borra el historial más antiguo de las personas.', kind: 'integer' },
   'ai.owner.history_retention_days': { heading: 'Días que se conserva el historial', label: 'Días de conservación del historial', help: 'Pasado este número de días cada conversación se borra sola (de 1 a 365). Bajar el valor borra el historial más antiguo de las personas.', kind: 'integer' },
-  'ai.cost_output_micro_usd_per_mtok': { heading: 'Tarifa estimada de salida', label: 'Tarifa de salida (micro-USD por millón de tokens)', help: 'Es una estimación para calcular el gasto del mes; no es la facturación del proveedor. Con 0 el gasto estimado no suma.', kind: 'integer' },
+  'ai.cost_output_micro_usd_per_mtok': { heading: 'Tarifa estimada de salida', label: 'Tarifa de salida (USD por millón de tokens)', help: 'Es una estimación para calcular el gasto del mes; no es la facturación del proveedor. Con 0 el gasto estimado no suma.', kind: 'integer' },
 };
 
 /** Claves de tarifa: se guardan en micro-USD por millón de tokens, pero la pantalla las pide y las muestra en USD (el código convierte; nunca se ven micro-USD). */

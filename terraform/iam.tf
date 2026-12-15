@@ -324,6 +324,22 @@ resource "google_secret_manager_secret_iam_member" "deployer_secret_viewer_invit
   member    = "serviceAccount:${google_service_account.deployer.email}"
 }
 
+# argos-run: lectura de la clave maestra HKDF (024, T4172), solo a nivel de secreto. Sin roles de proyecto. Ninguna otra cuenta lee el valor.
+resource "google_secret_manager_secret_iam_member" "run_master_key" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.master_key.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.run.email}"
+}
+
+# argos-deployer: metadatos de versiones de la clave maestra (resolución de la versión numérica en CI). Sin secretAccessor: el despliegue nunca lee el valor.
+resource "google_secret_manager_secret_iam_member" "deployer_secret_viewer_master_key" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.master_key.secret_id
+  role      = "roles/secretmanager.viewer"
+  member    = "serviceAccount:${google_service_account.deployer.email}"
+}
+
 # argos-run: lectura del secreto de firma del webhook de Resend y de las claves HMAC de baja y de supresión (023, R1..R6, T3774), solo a nivel
 # de secreto. Sin roles de proyecto. Ninguna otra cuenta lee el valor.
 resource "google_secret_manager_secret_iam_member" "run_email_webhook_secret" {

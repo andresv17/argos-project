@@ -5,7 +5,9 @@
  *
  * Modo de envio (contrato, derivado d): `CRITICAL` sale en `ALL` y `CRITICAL_ONLY`; `ALL` solo en `ALL`; en `PAUSED` no sale ninguna.
  *
- * @implements REQ-INV23-012, REQ-INV23-013, REQ-INV23-015, REQ-INV23-016, REQ-INV23-017, INV-023-011, INV-023-013
+ * 024 (T3976, contrato `email-transactional` 0.1.5, APPROVED T3971): `PASSWORD_CREATED` y `GOOGLE_UNLINKED` (modo CRITICAL; sin contrasena, token ni identificador de Google).
+ *
+ * @implements REQ-INV23-012, REQ-INV23-013, REQ-INV23-015, REQ-INV23-016, REQ-INV23-017, INV-023-011, INV-023-013, REQ-CRD24-004
  */
 import { addMillis } from '../auth/utc-timestamp.ts';
 
@@ -23,6 +25,8 @@ export const TRANSACTIONAL_TEMPLATE_CATALOG = {
   PASSWORD_RESET_GOOGLE_ONLY: { mode: 'CRITICAL', fields: [] },
   PASSWORD_CHANGED: { mode: 'CRITICAL', fields: ['changedAt', 'scope'] },
   GOOGLE_LINKED: { mode: 'CRITICAL', fields: ['linkedAt'] },
+  PASSWORD_CREATED: { mode: 'CRITICAL', fields: ['username', 'createdAt', 'via'] },
+  GOOGLE_UNLINKED: { mode: 'CRITICAL', fields: ['username', 'unlinkedAt'] },
   ACCOUNT_DELETED: { mode: 'CRITICAL', fields: ['deletedAt'] },
   ACCOUNT_APPROVED: { mode: 'ALL', fields: ['username'] },
   ACCOUNT_REJECTED: { mode: 'ALL', fields: [] },
@@ -158,6 +162,30 @@ export function buildTransactionalEmail(type: TransactionalTemplateType, publicB
         subject: `Vinculaste Google a tu cuenta de ${BRAND}`,
         heading: 'Vinculaste una cuenta de Google',
         intro: [`El ${bold(formatColombiaInstant(str(fields, 'linkedAt')))} se vinculó una cuenta de Google a tu cuenta de ${BRAND}. Desde ahora también puedes entrar con ese botón.`, 'Si no fuiste tú, restablece tu clave de inmediato y revisa «Mi cuenta».'],
+        button: { label: 'Restablecer mi clave', url: `${origin}/restablecer-clave` },
+        outro: [],
+        footer: AUTOMATIC,
+      });
+    case 'PASSWORD_CREATED': {
+      const via = str(fields, 'via');
+      if (via !== 'RESET_LINK' && via !== 'ACCOUNT_PAGE') throw new TransactionalTemplateError('campo via fuera del catalogo');
+      return render({
+        subject: `Creaste una clave para tu cuenta de ${BRAND}`,
+        heading: 'Creaste una clave nueva',
+        intro: [
+          `Hola, ${bold(clean(str(fields, 'username'), 40))}. El ${bold(formatColombiaInstant(str(fields, 'createdAt')))} se creó la primera clave de tu cuenta de ${BRAND}, ${via === 'RESET_LINK' ? 'con el enlace que pediste por correo' : 'desde «Mi cuenta», después de confirmar tu identidad con Google'}. Desde ahora también puedes entrar con tu usuario y tu clave.`,
+          `${via === 'RESET_LINK' ? 'Por seguridad cerramos todas tus sesiones abiertas.' : 'Por seguridad cerramos tus otras sesiones abiertas; la que estás usando sigue abierta.'} Si no fuiste tú, restablece tu clave de inmediato y revisa «Mi cuenta».`,
+        ],
+        button: { label: 'Restablecer mi clave', url: `${origin}/restablecer-clave` },
+        outro: [],
+        footer: AUTOMATIC,
+      });
+    }
+    case 'GOOGLE_UNLINKED':
+      return render({
+        subject: `Desvinculaste Google de tu cuenta de ${BRAND}`,
+        heading: 'Desvinculaste tu cuenta de Google',
+        intro: [`Hola, ${bold(clean(str(fields, 'username'), 40))}. El ${bold(formatColombiaInstant(str(fields, 'unlinkedAt')))} se desvinculó la cuenta de Google de tu cuenta de ${BRAND}. Desde ahora entras solo con tu usuario o correo y tu clave.`, 'Si no fuiste tú, restablece tu clave de inmediato y revisa «Mi cuenta».'],
         button: { label: 'Restablecer mi clave', url: `${origin}/restablecer-clave` },
         outro: [],
         footer: AUTOMATIC,

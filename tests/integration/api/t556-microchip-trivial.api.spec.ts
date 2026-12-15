@@ -81,7 +81,7 @@ describe('T556 microchip trivial y texto del 409 (REQ-PET4-002, SC-CAT-029)', ()
     try {
       const headers = { 'x-argos-request': '1', 'content-type': 'application/json' };
       const session = await harnessApp.inject({ method: 'POST', url: '/api/auth/login', headers, payload: { username: 'andres', password: PASSWORDS['andres'] } });
-      const cookie = (session.headers['set-cookie'] as string).split(';')[0]!;
+      const cookie = ([session.headers['set-cookie']].flat() as string[]).find((c) => c.startsWith('argos_session='))!.split(';')[0]!;
       const bodies: string[] = [];
       const statuses: number[] = [];
       for (const microchipId of ['000000000000000', '777777777777777']) {

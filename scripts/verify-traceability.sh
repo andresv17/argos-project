@@ -55,7 +55,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --feature)
       if [[ $# -lt 2 || ! "$2" =~ ^[0-9]{3}$ ]]; then
-        echo "[SDD Traceability Gate] Uso: --feature NNN (tres dígitos, p. ej. 001 a 006, 009, 010, 011, 012, 013, 014, 015, 016, 017, 018, 019, 020, 021, 022 o 023)" >&2
+        echo "[SDD Traceability Gate] Uso: --feature NNN (tres dígitos, p. ej. 001 a 006, 009, 010, 011, 012, 013, 014, 015, 016, 017, 018, 019, 020, 021, 022, 023 o 024)" >&2
         exit 2
       fi
       FEATURE="$2"
@@ -110,7 +110,7 @@ const NO_OWN_CATALOG = feature === '013' || feature === '014' || feature === '01
 // 019 (T2604): igual que 018 (sin contratos ni catálogo propios; evidencia de código informativa hasta el cierre).
 // 021 (T2910): 0 contratos nuevos (NFR-021-005); contracts/ opcional y sin catálogo propio, como 018/019.
 // 022 (T3201): contratos DRAFT planificados (contracts/README.md); contracts/ opcional hasta que existan YAML firmados.
-const CONTRACTS_OPTIONAL = feature === '018' || feature === '019' || feature === '021' || feature === '022' || feature === '023';
+const CONTRACTS_OPTIONAL = feature === '018' || feature === '019' || feature === '021' || feature === '022' || feature === '023' || feature === '024';
 const CODE_EXT = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/;
 // Feature 003 (T406): además de REQ/INV/STATE, reconoce los prefijos NFR-CLD y SC-CLD (y REQ-CLD/PG/IAC/CICD/SEC, ya cubiertos).
 // 001 y 002 conservan el patrón original para no cambiar sus IDs exigidos.
@@ -142,7 +142,9 @@ const FEAT21 = feature === '021';
 const FEAT22 = feature === '022';
 // Feature 023 (T3502): reutiliza la rama FEAT6 con OWNED_023; catálogo propio (contracts/errors/error-catalog.json) cuando exista; evidencia de código informativa hasta el cierre (SDD_STRICT_EVIDENCE=1 solo en el cierre).
 const FEAT23 = feature === '023';
-const FEAT6 = feature === '006' || FEAT10 || FEAT11 || FEAT12 || FEAT13 || FEAT14 || FEAT15 || FEAT16 || FEAT17 || FEAT18 || FEAT19 || FEAT20 || FEAT21 || FEAT22 || FEAT23;
+// Feature 024 (T3901): reutiliza la rama FEAT6 con OWNED_024; catálogo propio (contracts/errors/error-catalog.json); evidencia de código informativa hasta el cierre (SDD_STRICT_EVIDENCE=1 solo en el cierre).
+const FEAT24 = feature === '024';
+const FEAT6 = feature === '006' || FEAT10 || FEAT11 || FEAT12 || FEAT13 || FEAT14 || FEAT15 || FEAT16 || FEAT17 || FEAT18 || FEAT19 || FEAT20 || FEAT21 || FEAT22 || FEAT23 || FEAT24;
 const OWNED_011 =
   /^(?:(?:REQ|INV)-(?:ADM11|HOG11|IA11|VET11|ALB11|PRF11)|(?:NFR|EDGE|SC)-011|STATE-ADM11)-\d{3}$|^ERR-(?:ADM11|HOG11|IA11|VET11|ALB11|PRF11)-[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
 // Feature 012 (T1609): mismo patrón que la 011; IDs propios REQ|INV-(OWN12|CAR12|QR12|CHP12|VET12)-NNN, (NFR|EDGE|SC)-012-NNN,
@@ -180,6 +182,8 @@ const OWNED_021 = /^(?:REQ-(?:CUI21|CAD21|FOT21|SAN21|DEU21|VER21|UXM21|PER21|AD
 const OWNED_022 = /^(?:REQ-(?:BUG22|FOT22|PUL22|MAN22|IAD22|SUG22|VET22|VER22)|(?:NFR|EDGE|SC|INV)-022)-\d{3}$/;
 // Feature 023 (T3502): IDs propios REQ-(AUT23|CUP23|USR23|ADM23|UXP23|INV23|QRC23|CAR23|FOT23|NOV23|SUG23)-NNN, (NFR|EDGE|SC|INV)-023-NNN y ERR-<prefijo 23>-* del catálogo propio.
 const OWNED_023 = /^(?:REQ-(?:AUT23|CUP23|USR23|ADM23|UXP23|INV23|QRC23|CAR23|FOT23|NOV23|SUG23)|(?:NFR|EDGE|SC|INV)-023)-\d{3}$|^ERR-(?:AUT23|CUP23|USR23|ADM23|UXP23|INV23|QRC23|CAR23|FOT23|NOV23|SUG23)-[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
+// Feature 024 (T3901): IDs propios REQ-(CTA24|USR24|ACC24|CRD24|OAU24|PAR24|UXC24|UXS24|ABO24|NAV24|NOV24|CAR24|EST24|COS24|SEC24)-NNN, (NFR|EDGE|SC|INV)-024-NNN y ERR-<prefijo 24>-* del catálogo propio.
+const OWNED_024 = /^(?:REQ-(?:CTA24|USR24|ACC24|CRD24|OAU24|PAR24|UXC24|UXS24|ABO24|NAV24|NOV24|CAR24|EST24|COS24|SEC24)|(?:NFR|EDGE|SC|INV)-024)-\d{3}$|^ERR-(?:CTA24|USR24|ACC24|CRD24|OAU24|PAR24|UXC24|UXS24|ABO24|NAV24|NOV24|CAR24|EST24|COS24|SEC24)-[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
 const OWNED_019 = /^(?:REQ-(?:VIS19|BRA19|MAS19|ACC19|PUB19|SEC19|ADM19|VER19)|(?:NFR|EDGE|SC)-019)-\d{3}$/;
 const OWNED_018 = /^(?:REQ-(?:COV18|IAC18|SEC18)|(?:NFR|EDGE|SC)-018)-\d{3}$/;
 const OWNED_017 =
@@ -407,7 +411,18 @@ const EXCLUDED_BY_DECISION = new Map(
                             'EXCLUIDO por decision de Neo (Nivel 2, 2026-12-11): ID de proceso [GOV]/[HUM] sin ancla en src/; verificado por actas, gates de etapa y firma de Neo.',
                           ]),
                         ]
-                      : [],
+                      : feature === '024'
+                        ? [
+                            // Cierre 024 (orden de Neo, Nivel 2, 2026-12-14). EDGE-024-006 y EDGE-024-024: RETIRADOS por D24-04 = A (sin bloqueo de correo tras baja).
+                            // NFR-024-001/002/003/005 y SC-024-014: lista cerrada de IDs de proceso [GOV]/[HUM] sin ancla en src/ (igual que NFR-023-001..004).
+                            ['EDGE-024-006', 'RETIRADO por D24-04 = A (Neo, 2026-12-14): no hay bloqueo de correo tras la baja; ID conservado solo para trazabilidad.'],
+                            ['EDGE-024-024', 'RETIRADO por D24-04 = A (Neo, 2026-12-14): sin bloqueo de correo no hay bypass por alta con Google; ID conservado solo para trazabilidad.'],
+                            ...['NFR-024-001', 'NFR-024-002', 'NFR-024-003', 'NFR-024-005', 'SC-024-014'].map((id) => [
+                              id,
+                              'EXCLUIDO por decision de Neo (Nivel 2, 2026-12-14): ID de proceso [GOV]/[HUM] sin ancla en src/; verificado por gates de etapa, actas y firma de Neo.',
+                            ]),
+                          ]
+                        : [],
 );
 const current = new Set([...candidates].filter((id) => !retired.has(id) && !superseded.has(id) && !EXCLUDED_BY_DECISION.has(id)).sort());
 
@@ -525,7 +540,7 @@ if (FEAT6) {
   const tasksText = readFileSync(TASKS, 'utf8');
   const inTasks = new Set([...(tasksText.match(NUM_ID) ?? []), ...rangeIds(tasksText), ...(tasksText.match(ERR_ID) ?? []), ...(FEAT11 ? (tasksText.match(ERR_ID_011) ?? []) : []), ...(FEAT12 ? (tasksText.match(ERR_ID_012) ?? []) : []), ...(FEAT15 ? (tasksText.match(ERR_ID_015) ?? []) : []), ...(FEAT16 ? (tasksText.match(ERR_ID_016) ?? []) : [])]);
   const specText = readFileSync(SPEC, 'utf8');
-  const ownedPattern = FEAT23 ? OWNED_023 : FEAT22 ? OWNED_022 : FEAT21 ? OWNED_021 : FEAT20 ? OWNED_020 : FEAT19 ? OWNED_019 : FEAT18 ? OWNED_018 : FEAT17 ? OWNED_017 : FEAT16 ? OWNED_016 : FEAT15 ? OWNED_015 : FEAT14 ? OWNED_014 : FEAT13 ? OWNED_013 : FEAT12 ? OWNED_012 : FEAT11 ? OWNED_011 : FEAT10 ? OWNED_010 : OWNED_006;
+  const ownedPattern = FEAT24 ? OWNED_024 : FEAT23 ? OWNED_023 : FEAT22 ? OWNED_022 : FEAT21 ? OWNED_021 : FEAT20 ? OWNED_020 : FEAT19 ? OWNED_019 : FEAT18 ? OWNED_018 : FEAT17 ? OWNED_017 : FEAT16 ? OWNED_016 : FEAT15 ? OWNED_015 : FEAT14 ? OWNED_014 : FEAT13 ? OWNED_013 : FEAT12 ? OWNED_012 : FEAT11 ? OWNED_011 : FEAT10 ? OWNED_010 : OWNED_006;
   const ownedIds = [...new Set([...(specText.match(NUM_ID) ?? []), ...rangeIds(specText), ...catalogCodes])].filter((id) => ownedPattern.test(id) && !retired.has(id));
   const orphans = ownedIds.filter((id) => !inTasks.has(id));
   for (const id of orphans) err(`  FAIL  ${id}  huérfano: no aparece en ${TASKS} (spec→tasks 1:1)`);

@@ -4,9 +4,10 @@
  * @implements INV-ARCH-004
  */
 
+import { GetUsageStatsUseCase } from '../../../application/use-cases/admin-usage-stats-use-cases.ts';
 import { SendNovedadesNoticeUseCase } from '../../../application/use-cases/novedades-notice.ts';
 import { ResetAdministratorsQuotaUseCase } from '../../../application/use-cases/admin-administrators-quota-reset-use-cases.ts';
-import { AdminResetUserPasswordUseCase, GetAdminUserUseCase, ListAcceptedSignupsUseCase, ListAdminUsersUseCase, ResetUserQuotaUseCase, RevokeUserSessionsUseCase, UnlockUserAccountUseCase } from '../../../application/use-cases/admin-users-use-cases.ts';
+import { AdminResetUserPasswordUseCase, GetAdminUserUseCase, ListAcceptedSignupsUseCase, ListAdminUsersUseCase, ListUserQuotaResetsUseCase, ResetUserQuotaUseCase, RevokeUserSessionsUseCase, UnlockUserAccountUseCase } from '../../../application/use-cases/admin-users-use-cases.ts';
 import { DeactivateUserUseCase } from '../../../application/use-cases/admin-user-deactivation-use-case.ts';
 import { ChangeAdminPasswordUseCase, CreatePasswordAdminUseCase, CreateRootCredentialUseCase, ListPasswordAdminsUseCase, PasswordLoginAdminUseCase, SetPasswordAdminStatusUseCase } from '../../../application/use-cases/admin-credential-use-cases.ts';
 import {
@@ -37,10 +38,11 @@ import { ListAdminParametersUseCase, ResetAdminSceneQuotaUseCase, UpdateAdminPar
 import { ListSceneLimitsUseCase, PreviewSceneLimitUseCase, UpdateSceneLimitUseCase } from '../../../application/use-cases/scene-limits-use-cases.ts';
 import { CountPendingRegistrationsUseCase, DecideRegistrationUseCase, ListPendingRegistrationsUseCase } from '../../../application/use-cases/admin-registration-use-cases.ts';
 import { ChangePasswordUseCase, ChangeTemporaryPasswordUseCase, DeleteAccountUseCase, SetBirthDateUseCase, SetPrimaryEmailUseCase, UpdateProfileUseCase } from '../../../application/use-cases/account-use-cases.ts';
+import { CreateLocalPasswordUseCase, StartCreatePasswordReauthUseCase, UnlinkGoogleUseCase } from '../../../application/use-cases/account-credentials-use-cases.ts';
 import { DeleteAccountWithGoogleUseCase, StartAccountDeletionReauthUseCase } from '../../../application/use-cases/account-google-deletion-use-cases.ts';
 import { DeleteAvatarUseCase, GetAvatarUseCase, PatchAvatarFocusUseCase, PutAvatarUseCase } from '../../../application/use-cases/avatar-use-cases.ts';
 import { AssignPetsToHouseholdUseCase, AssignPetToHouseholdUseCase, ListPetAssignmentsUseCase, UnassignPetFromHouseholdUseCase } from '../../../application/use-cases/assignment-use-cases.ts';
-import { AuthenticateRequestUseCase, GetCurrentSessionUseCase, LoginUseCase, LogoutUseCase, RegisterUserUseCase } from '../../../application/use-cases/auth-use-cases.ts';
+import { AuthenticateRequestUseCase, GetCurrentSessionUseCase, LoginUseCase, LogoutUseCase, RegisterUserUseCase, GetRegistrationStatusUseCase } from '../../../application/use-cases/auth-use-cases.ts';
 import { ChooseGoogleUsernameUseCase, CompleteGoogleLoginUseCase, StartGoogleInviteUseCase, StartGoogleLinkUseCase, StartGoogleLoginUseCase } from '../../../application/use-cases/google-auth-use-cases.ts';
 import { ExportBackupUseCase, ImportBackupUseCase, PreviewBackupImportUseCase } from '../../../application/use-cases/backup-use-cases.ts';
 import {
@@ -184,6 +186,7 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     validateUnsubscribeToken: new ValidateUnsubscribeTokenUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
     receiveEmailProviderEvent: new ReceiveEmailProviderEventUseCase(deps, new EmailInvitationIpLimiter(() => Date.parse(deps.clock.nowIsoTimestamp()))),
     register: new RegisterUserUseCase(deps),
+    registrationStatus: new GetRegistrationStatusUseCase(deps),
     login: new LoginUseCase(deps),
     logout: new LogoutUseCase(deps),
     authenticate: new AuthenticateRequestUseCase(deps),
@@ -240,6 +243,8 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     adminGetUser: new GetAdminUserUseCase(deps),
     adminListAcceptedSignups: new ListAcceptedSignupsUseCase(deps),
     adminResetUserQuota: new ResetUserQuotaUseCase(deps),
+    adminListUserQuotaResets: new ListUserQuotaResetsUseCase(deps),
+    adminUsageStats: new GetUsageStatsUseCase(deps), // 024 (T4136, #181)
     // 023 (Bloque D, T3617): reinicio de cuota de administradores (todos los SUPER_ADMIN a la vez; admin-parameters 1.15.0).
     adminResetAssistantQuota: new ResetAdministratorsQuotaUseCase(deps, 'ASSISTANT'),
     adminResetSuggestionsQuota: new ResetAdministratorsQuotaUseCase(deps, 'SUGGESTIONS'),
@@ -268,6 +273,9 @@ export function createUseCases(baseDeps: ApplicationDeps) {
     setBirthDate: new SetBirthDateUseCase(deps),
     deleteAccount: new DeleteAccountUseCase(deps),
     startAccountDeletionReauth: new StartAccountDeletionReauthUseCase(deps),
+    startCreatePasswordReauth: new StartCreatePasswordReauthUseCase(deps), // 024 (T3974)
+    createLocalPassword: new CreateLocalPasswordUseCase(deps), // 024 (T3974)
+    unlinkGoogle: new UnlinkGoogleUseCase(deps), // 024 (T3975)
     deleteAccountWithGoogle: new DeleteAccountWithGoogleUseCase(deps),
     registerPet: new RegisterPetUseCase(deps),
     updatePet: new UpdatePetUseCase(deps),

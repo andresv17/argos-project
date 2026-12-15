@@ -1,0 +1,23 @@
+# Veredicto /oracle — Bloque G completo (T4035..T4037 + T4014) — Feature 024 — 2026-12-14
+Rama 024-pulido-ux-gestion-admin; commit auditado cd2be7e (HEAD actual 0b8ecc1 solo cambia tasks.md T4034 a REVIEW).
+**VEREDICTO: PASS CON CONDICIONES** (cd2be7e no introduce defectos; 1 MEDIA preexistente en t3618 que debe cerrarse antes de T4038/T4017).
+
+## Compuertas etapa 1
+- `npx tsc --noEmit`: 0 errores.
+- vitest dirigido (11 specs tocados por cd2be7e + t1046/t1562/t1566/t4031 + t3618): 12 archivos, 126 tests; 125 pasan, 1 falla (t3618). t4037: 8/8.
+- `verify-oracles.sh`: 1294 archivos, 0 oráculos débiles, CUMPLE.
+- `verify-traceability.sh --feature 024`: 138/138 IDs spec→tasks, 40/152 con código, pureza 0 violaciones, CUMPLE.
+
+## Hallazgos
+- **MEDIA-1** `tests/unit/presentation/admin/t3618-parametros-fila-a-fila-prototipo-023.spec.ts:112` rojo. NO lo causa cd2be7e: aislado por bisección en worktree temporal (ya eliminado): verde en 45bc5e6 y en 9192017~1, rojo en 9192017 (Bloque F parte 1, T4010..T4014) y en 248f39b (padre real de cd2be7e). Causa: 9192017 renombró 5 rótulos en `src/presentation/admin/email-parameters-view.ts` (p. ej. «Vigencia del enlace de invitación por correo», «Pausa de invitaciones por correo») y el prototipo literal que lee t3618 conserva los nombres 023 («Días de vigencia de la invitación por correo», «Envíos de invitaciones por IP y hora», «Envío de invitaciones por correo en pausa», «Exigir verificar el correo de los registros nuevos», «Horas de vigencia del enlace de verificación»). Acción (/keymaker, mismo bloque F): actualizar el esperado de t3618 (o el prototipo) con los nuevos rótulos aprobados; no es de Neo salvo que los rótulos no estuvieran aprobados. Nota: la premisa «HEAD previo 45bc5e6» es inexacta; 45bc5e6 es anterior al Bloque F.
+- **BAJA-1** `tests/unit/presentation/t4037-ayuda-unica-024.spec.ts:74-78`: el bloque «ausencias de copy» solo escanea `birth-date.ts` y `help-copy.ts` (donde nunca estuvo «Cualquier dominio sirve») y no aserta «micro-USD» (solo un comentario); la cobertura real vive en t4031 y t4032. Criterio T4037 se cumple por la unión de suites, pero el bloque de t4037 es casi decorativo. Sugerido: apuntar a los archivos de registro/Mi cuenta o referenciar t4031/t4032.
+- **INFO-1** Anexo 3: `help-copy.ts` muestra las cinco acciones críticas como viñetas (`<ul>`), mientras spec.md las tiene en prosa; es la decisión d de Neo sobre T4034. Texto palabra por palabra idéntico (el test lo verifica concatenando párrafo + viñetas contra la cita del Anexo). Conviene que spec.md lo refleje en un próximo toque de docs.
+- **INFO-2** Pruebas viejas ajustadas no debilitadas: t2361, t2442, t2463, t2465, t2751, t4011 migran constantes retiradas (SHARE_INTRO*, CARE_PURPOSE_*) a HELP_* literales; las aserciones de contenido ahora son contra el Anexo (más estrictas en texto, menos en variantes por rol, lo que es consecuencia del texto único de Neo). Retiradas legítimas: frase «Ver/Registrar» por rol y CARE_NO_REMINDERS_NOTICE (ahora en Anexo 1). t2751 relaja `hidden` a `(?<!aria-)hidden` por el icono aria-hidden; sigue prohibiendo hidden/sr-only. t1046, t1562, t1566 NO fueron tocadas por cd2be7e (últimos cambios en commits 019/023); pasan.
+- **INFO-3** Tareas T4014, T4035, T4036, T4037 siguen `[ ]` en tasks.md (correcto; techo de agentes es REVIEW).
+
+## Verificaciones puntuales
+1. T4035: HelpCard único (aside, h3, icono aria-hidden, sin details/title, 65ch, `<ol>` numerada 1..3 para QR, `<ul>` para Propietarios) cableado en CarePurpose, ShareLinks, CoOwners, PetDashboard (Registro) y PetQrNotices. T4036 y T4037 cumplen sus criterios. T4014: 18 claves, texto idéntico a `claude/ayudas-parameter-help-024.md` (diff verificado clave por clave).
+2. Textos literales: Anexos 1..5 coinciden con spec.md, incluido «tú recibirás» (Anexo 5) y la frase de la IA de veterinario (Anexo 2); test t4037 los lee de disco.
+3. Afirmaciones PARAMETER_HELP: (a) fotos: `UploadMediaUseCase` solo rechaza subidas con `assertAlbumHasRoom` (media-use-cases.ts:170) y `photoCount` puede superar el tope en mascotas heredadas (media-use-cases.ts:231); bajar el parámetro no borra, VERIFICADA. (b) ausencia: absence-trigger.ts:9-10 «durante al menos minInactiveDays días continuos», VERIFICADA. (c) modo de envío: `readEmailSendingMode` lee la fila en cada envío (transactional-email.ts:27-31), VERIFICADA (los valores internos no se muestran; «solo los importantes de seguridad» = CRITICAL_ONLY).
+5. t3618: ver MEDIA-1.
+6. Contratos/generados/legal: `git diff cd2be7e~1 cd2be7e` sin cambios en `src/generated`, `legal/**`, `privacy-content.ts`, ni `specs/**/contracts`. google-callback-failure-0.1.0 sigue DRAFT, añadido en ccd2ac8 (docs, no en cd2be7e), sin implementación en src.

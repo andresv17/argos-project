@@ -582,11 +582,12 @@ export function loadAppConfig(env: EnvironmentSource = process.env, options: Loa
   const invalidPublicBase = publicBaseRaw === undefined ? env['NODE_ENV'] === 'production' : publicBaseUrl === null;
   const rawSecret = env[AUDIT_SECRET_NAME];
   const auditHmacSecret = rawSecret === undefined || rawSecret === '' ? null : rawSecret;
-  const invalidSecret = auditHmacSecret === null ? env['NODE_ENV'] !== 'test' : !AUDIT_SECRET_PATTERN.test(auditHmacSecret) || (env['NODE_ENV'] !== 'test' && isKnownPublicAuditSecret(auditHmacSecret));
+  // 024 (T4174): la clave de auditoria y la de la cuota se DERIVAN de ARGOS_MASTER_KEY; su variable legada es opcional (si viene, se sigue validando su formato).
+  const invalidSecret = auditHmacSecret === null ? false : !AUDIT_SECRET_PATTERN.test(auditHmacSecret) || (env['NODE_ENV'] !== 'test' && isKnownPublicAuditSecret(auditHmacSecret));
   const rawQuotaSecret = env[SCENE_QUOTA_SECRET_NAME];
   const sceneQuotaHmacSecret = rawQuotaSecret === undefined || rawQuotaSecret === '' ? null : rawQuotaSecret;
   const invalidQuotaSecret =
-    sceneQuotaHmacSecret === null ? env['NODE_ENV'] !== 'test' : !AUDIT_SECRET_PATTERN.test(sceneQuotaHmacSecret) || (auditHmacSecret !== null && sceneQuotaHmacSecret.toLowerCase() === auditHmacSecret.toLowerCase());
+    sceneQuotaHmacSecret === null ? false : !AUDIT_SECRET_PATTERN.test(sceneQuotaHmacSecret) || (auditHmacSecret !== null && sceneQuotaHmacSecret.toLowerCase() === auditHmacSecret.toLowerCase());
   const originVerifySecret = present(ORIGIN_VERIFY_SECRET_NAME) ?? null;
   // T2515 (018, REQ-IAC18-007, Q18-01 = A): fail-closed; obligatorio en production y staging, opcional en development/test.
   const originVerifyRequired = env['NODE_ENV'] === 'production' || env['NODE_ENV'] === 'staging';

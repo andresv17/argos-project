@@ -1,7 +1,8 @@
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { NEWSLETTER_CHECKBOX_HINT, NEWSLETTER_CHECKBOX_LABEL } from '../../../src/presentation/web/pages/AuthPages.tsx';
+import { NEWSLETTER_CHECKBOX_LABEL } from '../../../src/presentation/web/pages/AuthPages.tsx';
+import { CheckboxField } from '../../../src/presentation/web/components/Field.tsx';
 import { NotificationEmailPreferencesView, type NotificationEmailPreferencesViewProps } from '../../../src/presentation/web/components/NotificationEmailPreferences.tsx';
 import { UNSUBSCRIBE_TEXT, UnsubscribeView, readUnsubscribeToken } from '../../../src/presentation/web/pages/UnsubscribePage.tsx';
 import { createEmailListsApi, EmailListsApiError } from '../../../src/presentation/web/email-lists-api.ts';
@@ -86,13 +87,22 @@ describe('T3764 /baja-correo [REQ-INV23-023, EDGE-023-027]', () => {
 });
 
 describe('T3764 casilla de Novedades del registro [REQ-INV23-021]', () => {
-  it('texto exacto de REQ-INV23-021 y ayuda del prototipo; la casilla nace sin marcar y solo viaja newsletterOptIn: true', () => {
+  it('texto exacto de REQ-INV23-021 (sin ayuda, REQ-UXC24-011); la casilla nace sin marcar y solo viaja newsletterOptIn: true', () => {
     expect(NEWSLETTER_CHECKBOX_LABEL).toBe('Quiero recibir las novedades de Tipi');
-    expect(NEWSLETTER_CHECKBOX_HINT).toContain('Opcional.');
     const source = readFileSync(new URL('../../../src/presentation/web/pages/AuthPages.tsx', import.meta.url), 'utf8');
     expect(source).toContain('const [newsletter, setNewsletter] = useState(false);');
     expect(source).toContain("...(newsletter ? { newsletterOptIn: true } : {})");
     expect(source).not.toMatch(/newsletterOptIn:\s*false/);
+  });
+  it('[REQ-UXC24-011] [EDGE-024-039] sin texto de ayuda: la constante no existe y el input no emite aria-describedby', () => {
+    const source = readFileSync(new URL('../../../src/presentation/web/pages/AuthPages.tsx', import.meta.url), 'utf8');
+    expect(source).not.toContain('NEWSLETTER_CHECKBOX_HINT');
+    expect(source).not.toContain('Te escribiremos desde');
+    const html = renderToStaticMarkup(h(CheckboxField, { id: 'register-newsletterOptIn', label: NEWSLETTER_CHECKBOX_LABEL, name: 'newsletterOptIn', checked: false, onChange: () => undefined, errors: {} }));
+    expect(html).not.toContain('aria-describedby');
+    expect(html).not.toContain('register-newsletterOptIn-hint');
+    const withError = renderToStaticMarkup(h(CheckboxField, { id: 'x', label: 'l', name: 'n', checked: false, onChange: () => undefined, errors: { n: 'mal' } }));
+    expect(withError).toContain('aria-describedby="x-error"');
   });
 });
 

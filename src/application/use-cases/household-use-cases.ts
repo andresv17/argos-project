@@ -18,6 +18,7 @@
  * @implements REQ-HOUSE-001, REQ-HOUSE2-001, REQ-HOUSE2-002, REQ-HOUSE2-003, REQ-HOUSE-003, REQ-HOUSE-004, REQ-HOUSE-005, INV-HOUSE2-001, INV-ARCH-001, INV-ARCH-002, REQ-INV8-001, REQ-INV8-003, REQ-INV8-004, INV-INV8-001, REQ-INV23-002
  */
 
+import { recordUsage } from './usage-recorder.ts';
 import { purgeAssistantHistoryOnAccessLoss } from './ai-history-access.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import {
@@ -196,6 +197,7 @@ export class CreateHouseholdUseCase {
       const pets = petIds === undefined ? [] : await authorizePetsToAssign(repositories, userId, petIds);
       await repositories.households.insert(household);
       await repositories.households.saveMembership(ownerMembership);
+      await recordUsage(repositories, this.deps.clock.nowIsoTimestamp(), 'HOUSEHOLDS_CREATED'); // 024 (Bloque M, T4134): contador agregado, best-effort.
       // 006 (T864, REQ-ESC6-032, D6-09): con el hogar ya insertado, la escena del propietario sin hogar migra a este hogar (sin llamar a la IA ni consumir cuota).
       await this.deps.sceneHooks?.onHouseholdCreated(repositories, { householdId: household.id, ownerUserId: userId, now: this.deps.clock.nowIsoTimestamp() });
       await recordAudit(this.deps, repositories, { executorUserId: userId, mutationType: 'CREATE', entityType: 'HOUSEHOLD', entityId: household.id, previous: null, next: household });

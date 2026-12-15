@@ -21,11 +21,12 @@ import { isVetKey } from './vet-parameters-view.ts';
 import { isPromptKey } from './prompt-parameters-view.ts';
 import { isEmailOpsKey } from './email-parameters-view.ts';
 import { EmailParametersCard } from './EmailParametersPanel.tsx';
+import { CostEstimateCard } from './CostEstimateCard.tsx';
 import { NovedadesNoticeBlock } from './NovedadesNoticeBlock.tsx';
 import { VetParametersCard } from './VetParametersPanel.tsx';
 import { SceneLimitRow, useSceneLimits } from './SceneLimitsPanel.tsx';
 import { LIM_LOADING, LIM_LOAD_ERROR, type LimitKey } from './scene-limits-view.ts';
-import { PromoFieldView, PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
+import { ParameterHelp, PromoFieldView, PromoSourcesEditor, StatsThresholdEditor } from './PromoParameterEditors.tsx';
 import { BlocksEditor, DriverEditor, ModelEditor, type EditorMessage, type EditorScope } from './SceneParameterEditors.tsx';
 import { Chips, Disclosure, ROW, ROW_TITLE, SwitchBlock, resetText } from './param-ui.tsx';
 import type { LimitsLoaded } from './scene-limits-api.ts';
@@ -47,7 +48,7 @@ import {
 } from './parameters-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
+const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -195,7 +196,7 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
   const driver = editable('scene.provider_driver');
   const blocks = editable('scene.prompt.blocks');
 
-  const cards = ['scene-card-heading', 'ai-heading', 'suggestions-heading', 'vet-heading', 'accounts-card-heading', 'general-card-heading'];
+  const cards = ['scene-card-heading', 'ai-heading', 'suggestions-heading', 'vet-heading', 'accounts-card-heading', 'general-card-heading', 'cost-heading'];
   const layout = {
     isOpen: (id: string): boolean => openCards.has(id),
     toggle: (id: string): void =>
@@ -358,10 +359,14 @@ export function ParametersPanel({ viewerId, onSessionLost: onSessionLostProp, se
               {others.map((param) => (
                 <div key={param.key} data-testid={`param-${param.key}`} className={ROW}>
                   <h5 className={ROW_TITLE}>{KEY_LABEL[param.key]}</h5>
+                  <ParameterHelp testId={`param-${param.key}`} />
                   {param.valueType === 'JSON_BLOCKS' ? <p className="text-sm text-text-muted">{BLOCKS_INTERNAL_NOTE}</p> : <Chips title={KEY_LABEL[param.key]} current={param.value} fallback={param.default} />}
                 </div>
               ))}
             </AdminCard>
+
+            {/* 024 (T4154, Bloque N, #182): costo mensual estimado por usuario, en USD, con vista previa sin guardar. */}
+            <CostEstimateCard params={params} limits={limits.loaded?.list.items ?? []} />
           </div>
         </CardLayoutContext.Provider>
       ) : null}

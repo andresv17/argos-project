@@ -46,8 +46,8 @@ import {
 } from './scene-limits-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-midnight bg-midnight px-5 text-sm font-semibold text-cream shadow-sm hover:bg-forest sm:w-auto ${FOCUS_RING}`;
-const OUTLINE = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-midnight bg-white px-5 text-sm font-semibold text-midnight hover:bg-admin-meadow sm:w-auto ${FOCUS_RING}`;
+const PRIMARY = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-midnight bg-midnight px-5 text-sm font-semibold text-white shadow-sm hover:bg-forest sm:w-auto ${FOCUS_RING}`;
+const OUTLINE = `inline-flex min-h-12 w-full items-center justify-center rounded-full border border-midnight bg-white px-5 text-sm font-semibold text-midnight hover:bg-admin-meadow sm:w-auto ${FOCUS_RING}`;
 const PREVIEW_DELAY_MS = 500;
 
 const idOf = (key: string): string => `lim-${key.replace(/[^a-z0-9]+/gi, '-')}`;
@@ -76,7 +76,7 @@ export function CapConfirmation({ valueMicro, busy, groupRef, onConfirm, onCance
       role="group"
       tabIndex={-1}
       aria-labelledby="lim-cap-confirm-title"
-      className={`grid gap-2 rounded-lg border border-slate-400 bg-cream p-3 ${FOCUS_RING}`}
+      className={`grid gap-2 inset-box p-3 ${FOCUS_RING}`}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault();

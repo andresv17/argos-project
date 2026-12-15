@@ -97,11 +97,9 @@ describe('T2420 adaptador HMAC dedicado (dictamen 1.1.1, 1.1.3, 1.1.4; criterio 
 });
 
 describe('T2420 arranque cerrado del secreto dedicado (criterio (b), dictamen 1.1.2)', () => {
-  it('[criterio (b)] fuera de NODE_ENV=test, sin ARGOS_SCENE_QUOTA_HMAC_SECRET la aplicacion NO arranca y el error nombra solo la variable; sin fallback', () => {
+  it('[criterio (b)] 024 (T4174): sin ARGOS_SCENE_QUOTA_HMAC_SECRET la configuracion carga (nula) porque la clave de la cuota se DERIVA de ARGOS_MASTER_KEY', () => {
     for (const env of [DEV, { ...DEV, [SECRET_NAME]: '' }]) {
-      const result = failing(env);
-      expect(result.variables).toEqual([SECRET_NAME]);
-      expect(result.message).not.toContain(AUDIT_LIKE_SECRET);
+      expect((loadAppConfig(env).scene as unknown as { quotaHmacSecret?: string | null }).quotaHmacSecret).toBeNull();
     }
   });
 

@@ -16,6 +16,8 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 const SOLICITUDES_ANCHORS: ReadonlySet<string> = new Set(['aprobaciones', 'co-propiedad', 'tipi', 'disputas']);
 /** Destinos que abren la ficha de la mascota en la pantalla principal (la pestaña la resuelve la SPA). */
 const PET_FICHA_KINDS: ReadonlySet<string> = new Set(['PET', 'PET_CARE', 'PET_RECORDS', 'PET_QR']);
+/** 024 (R-NAV24-02, Resolución 6): anclas de la ficha a las que se hace scroll tras abrir la pestaña (ver `notification-destinations.ts`). */
+export const FICHA_ANCHORS = ['contactos-qr', 'cuidados', 'registros'] as const;
 
 const route = (path: string): NotificationTargetResolution => ({ kind: 'ROUTE', path });
 
@@ -34,6 +36,9 @@ export function resolveNotificationTarget(target: NotificationTarget | null | un
   if (kind === 'HOUSEHOLD') return route('/households');
   // 023 (Bloque G, directiva 266): el aviso de contacto del lector abre la pestaña QR de la ficha, donde vive FinderContactsPanel (`?tab=qr#contactos-qr`, mapa cerrado de pet-sections).
   if (kind === 'PET_QR') return route(`/?pet=${encodeURIComponent(ref)}&tab=qr#contactos-qr`);
+  // 024 (Resolución 6, REQ-NAV24-003): los avisos de cuidado abren la pestaña «Modo cuidador» y los de registros/salud la pestaña «Registro», con ancla para el scroll exacto.
+  if (kind === 'PET_CARE') return route(`/?pet=${encodeURIComponent(ref)}&tab=cuidador#cuidados`);
+  if (kind === 'PET_RECORDS') return route(`/?pet=${encodeURIComponent(ref)}&tab=registro#registros`);
   if (PET_FICHA_KINDS.has(kind)) return route(`/?pet=${encodeURIComponent(ref)}`);
   return NEUTRAL;
 }

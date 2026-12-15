@@ -206,3 +206,24 @@
 2026-12-11 sati: prototipo vacunacion-a (tarjeta Estado de vacunacion blanca, familia STAT_CARD) en rehechos-2026-12-11; pendiente Neo
 
 ### 2026-12-12 — Sati: revisión paleta commit 0f15c23 (023) -> APROBADO; crema/Bosque 9,67:1; obs. BAJA slate-500+crema 3,9:1. Acta: claude/revision-sati-paleta-023-2026-12-12.md
+
+## 2026-12-14 sati — T3920 prototipo Bloque B (#179) /admin Gestión de usuarios
+- Creado claude/prototipos-024-bloque-b/{index.html,style.css} + capturas 320/1024/1280 (lista, cargando, vacía, error, error-mas, hist-cargando/vacío/error, revocar, soporte). Paginador «Cargar más» acumulativo (20 por tanda, «Mostrando N de M», foco a la primera fila nueva), columna «Última vez activo» (SUPER y OPERATOR; «Sin dato»; oculta con Soporte), subsección «Historial de reinicios de cuota» (carga más, vacío, error, anonimizado en baja), «Revocar sesiones» con el efecto real (cierra todas las sesiones y anula enlaces de restablecimiento; no cambia contraseña ni bloquea).
+- Paleta Tipi/ADN: fondo slate-50, cabecera midnight, tarjetas blancas, foco terracota; cero crema/clay. Sin src/tests/specs/legal; sin commit ni push.
+
+## 2026-12-14 sati — T3950 prototipo Bloque C (#193, #194): registro, cuenta en revisión, confirmación de correo
+- Creado claude/prototipos-024-bloque-c/{index.html,style.css} + 21 capturas (registro vacío/errores, revisión pendiente/aprobada/rechazada/sin-cookie, correo aviso; 320/1024/1280). 16 estados: registro (vacío, errores, enviando, servidor, 409 correo en uso), revisión (pendiente, consultando, aprobada→/login con aviso, rechazada, sin cookie, error de red), correo (aviso, reenviando, reenviado, error, ya confirmado) y bandera email.verification_required encendida/apagada.
+- axe wcag2a/2aa/21aa + best-practice: 0 violaciones en 54 combinaciones x 3 anchos; sin desborde horizontal; objetivos >= 48 px; foco terracota. Paleta Tipi/ADN, sin crema ni clay. Sin src/tests/specs/legal; sin commit ni push.
+
+## 2026-12-14 sati — T3970 prototipo Bloque D (#180): Mi cuenta, crear contraseña local y desvincular Google
+- Creado claude/prototipos-024-bloque-d/{index.html,style.css} + 27 capturas (9 vistas x 320/1024/1280). 5 tipos de cuenta x 5 pantallas (Mi cuenta, Crear contraseña, Desvincular Google, Restablecer «Crea tu contraseña», Avisos PASSWORD_CREATED/GOOGLE_UNLINKED), 29 estados: cargando, error, vacío (sin Google), éxito, 409 ya-tiene-contraseña, 409 sin correo local verificado («Agrega y verifica primero un correo local en tu cuenta»), 409 sin contraseña (texto propuesto por Sati), falla de aviso (cierra en falla), prueba Google invalidada.
+- axe wcag2a/2aa/21aa + best-practice: 0 violaciones en 435 combinaciones x 3 anchos; sin desborde horizontal; objetivos >= 48 px; foco terracota 2px. Contraste mínimo 4,48:1 (anillo de foco, no texto), textos >= 5,9:1. Sin ojo de contraseña. Sin src/tests/specs/legal; sin commit ni push.
+
+## 2026-12-14 sati — T3990 prototipo Bloque E (#190): pantalla «Continuando en Tipi»
+- Creado claude/prototipos-024-bloque-e/{index.html,style.css} + 9 capturas (continuando/cargando/fallo x 320/1024/1280). Estados: actual (copia fiel de oauth-landing.ts + oauth-continuando.css), cargando (barra indeterminada, estática con prefers-reduced-motion), fallo EDGE-024-011 (sin «ARGOS», sin code/state; botón «Volver a iniciar sesión»). Sin script ni estilos en línea; cambio de estado por :target.
+- Hallazgo sobre la pantalla real: role="status" sobre <main> es inválido (axe aria-allowed-role, landmark-one-main); el prototipo lo mueve a un div interno.
+- axe wcag2a/2aa/21aa + best-practice: 0 violaciones en 18 combinaciones (3 estados x 3 anchos x movimiento normal/reducido); sin desborde; foco terracota 2px; objetivos >= 48 px. Sin src/tests/specs/legal; sin commit ni push.
+
+## 2026-12-14 sati — T4061 prototipo Bloque H (#191)
+- Creado claude/prototipos-024-bloque-h/{index.html,style.css,tokens.md,README.md} + capturas 320/1024/1280. axe 0 violaciones, sin desborde.
+- Decision: avisos amber-50 quedan como excepcion consolidada (clase aviso); chips EXPIRED/NONE a neutro; fondos de pagina sin cambio. Pendiente aprobacion de Neo (a..n).

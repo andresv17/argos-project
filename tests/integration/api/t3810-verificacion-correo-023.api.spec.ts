@@ -31,7 +31,7 @@ async function boot(options: { admin?: boolean; required?: boolean } = {}): Prom
 }
 
 describe('T3810 verificacion por enlace [REQ-AUT23-010, SC-023-012]', () => {
-  it('REQ-AUT23-010, SC-023-012: con el parametro activo el registro envia el enlace; confirmarlo verifica el correo y reusarlo = 404', async () => {
+  it('REQ-AUT23-010, SC-023-012: con el parametro activo el registro envia el enlace; confirmarlo verifica el correo y reusarlo = 404 [REQ-ACC24-003, REQ-ACC24-004]', async () => {
     const { a, sender } = await boot();
     expect((await a.call('POST', '/api/auth/register', { body: registration(), contract: false })).status).toBe(201);
     await flush();

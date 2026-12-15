@@ -16,7 +16,7 @@
  * - El 404 uniforme se delega al manejador de rutas inexistentes (`reply.callNotFound()`): el mismo cuerpo y las mismas cabeceras que una ruta inexistente de `/api/`, sin código `ERR-*`.
  * `argos_session` y `argos_oauth` no se leen ni se tocan (INV-ADM9-002).
  *
- * @implements REQ-ADM9-001, REQ-ADM9-002, REQ-ADM9-003, REQ-ADM9-004, REQ-ADM9-005, REQ-ADM9-006, INV-ADM9-001, INV-ADM9-002, EDGE-009-008, EDGE-009-011, EDGE-009-035, EDGE-009-047, REQ-APR9-003, REQ-APR9-005, EDGE-009-040
+ * @implements REQ-OAU24-001, REQ-OAU24-003, INV-024-008, REQ-ADM9-001, REQ-ADM9-002, REQ-ADM9-003, REQ-ADM9-004, REQ-ADM9-005, REQ-ADM9-006, INV-ADM9-001, INV-ADM9-002, EDGE-009-008, EDGE-009-011, EDGE-009-035, EDGE-009-047, REQ-APR9-003, REQ-APR9-005, EDGE-009-040
  */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -27,6 +27,7 @@ import type { AdminAccessLimiter } from '../admin-rate-limit.ts';
 import { adminSessionOfRequest } from '../admin-session-context.ts';
 import { warnPendingBacklog } from '../pending-backlog-notice.ts';
 import { jsonBody } from '../request-input.ts';
+import { applyOauthLandingHeaders, oauthLandingPage } from './oauth-landing.ts';
 import type { RouteContext } from './use-cases.ts';
 
 export const ADMIN_SESSION_COOKIE = 'argos_admin_session';
@@ -60,10 +61,6 @@ export const setAdminSessionCookie = (reply: FastifyReply, token: string, secure
 const clearAdminSessionCookie = (reply: FastifyReply, secure: boolean): void => {
   reply.clearCookie(ADMIN_SESSION_COOKIE, { httpOnly: true, sameSite: 'strict', path: ADMIN_SESSION_COOKIE_PATH, secure });
 };
-
-/** Página mínima del callback: navega con `meta refresh` (sin script en línea, sin enlaces externos). */
-const landingPage = (path: string): string =>
-  `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${path}"><meta name="referrer" content="no-referrer"><title>ARGOS</title></head><body><p>Continuando...</p><p><a href="${path}">Continuar</a></p></body></html>`;
 
 /** El 404 de una ruta inexistente: mismo cuerpo, cabeceras y estado que cualquier otra ruta que no existe. */
 export function uniformNotFound(reply: FastifyReply): FastifyReply {
@@ -111,13 +108,7 @@ export function registerAdminRoutes(app: FastifyInstance, { useCases, cookieSecu
     }
     clearAdminOAuthCookie(reply, cookieSecure);
     setAdminSessionCookie(reply, result.sessionToken, cookieSecure);
-    return reply
-      .header('cache-control', 'no-store')
-      .header('referrer-policy', 'no-referrer')
-      .header('content-security-policy', ADMIN_API_CONTENT_SECURITY_POLICY)
-      .type('text/html; charset=utf-8')
-      .status(200)
-      .send(landingPage(ADMIN_PORTAL_PATH));
+    return applyOauthLandingHeaders(reply).status(200).send(oauthLandingPage(ADMIN_PORTAL_PATH));
   });
 
   app.get('/api/admin/session', async (request, reply) => {

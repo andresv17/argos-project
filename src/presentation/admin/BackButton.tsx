@@ -7,7 +7,7 @@
 import type { ReactNode, Ref } from 'react';
 
 const BACK_CLASS =
-  'inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-primary shadow-admin hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-disabled:opacity-70';
+  'inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-primary shadow-admin hover:bg-admin-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-disabled:opacity-70';
 
 export function BackButton({ onClick, children, buttonRef, busy }: { readonly onClick: () => void; readonly children: ReactNode; readonly buttonRef?: Ref<HTMLButtonElement> | undefined; readonly busy?: boolean }): JSX.Element {
   return (

@@ -14,7 +14,7 @@ import { FINDER_FORM_TEXTS as T, FINDER_NOTICE } from '../finder-contact-texts.t
 type Phase = 'IDLE' | 'SENDING' | 'DONE' | 'RATE_LIMITED' | 'ERROR';
 type Errors = Partial<Record<'displayName' | 'contact' | 'note' | 'form', string>>;
 
-const INPUT = 'mt-1 min-h-12 w-full rounded-2xl border border-slate-500 bg-white px-4 py-3 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger';
+const INPUT = 'field mt-1 text-base';
 
 const points = (value: string): number => [...value.trim()].length;
 
@@ -126,7 +126,7 @@ export function FinderContactForm({ token, petName, onUnavailable, sender }: { r
           </p>
           <FieldError id="finder-note-error" message={errors.note} />
         </div>
-        <aside id="finder-notice" aria-labelledby="finder-notice-title" className="grid gap-2 rounded-2xl border border-slate-200 bg-accent-soft p-4">
+        <aside id="finder-notice" aria-labelledby="finder-notice-title" className="grid gap-2 inset-box p-4">
           <h3 id="finder-notice-title" className="font-display text-base text-forest">
             {FINDER_NOTICE.title}
           </h3>

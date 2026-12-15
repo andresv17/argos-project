@@ -32,6 +32,7 @@ import { countPendingRequests, pendingRequestsBadgeText, pendingRequestsSrLabel,
 import { StatusBubble } from '../components/StatusBubble.tsx';
 import { AiConsentBanner } from '../components/AiConsentBanner.tsx';
 import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
+import { reloadIfSameRoute } from '../reload-at-top.ts';
 
 /** Pendientes de la persona (una sola cifra, `countPendingRequests`), número de Tipis y recarga tras una acción (`/solicitudes`, `/households`). */
 interface PendingRequestsState {
@@ -73,6 +74,11 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
   readonly suggestionsEnabled?: boolean;
   readonly onLogout: () => void;
 }): JSX.Element {
+  // 024 (orden de Neo): el enlace de la página actual recarga y sube al inicio.
+  const here = useLocation();
+  const same = (to: string) => (event: { preventDefault(): void }): void => {
+    reloadIfSameRoute(event, to, here);
+  };
   // 019 (draft 1, D-C de Neo): barra flotante oscura con efecto vidrio; activo = fondo blanco/10, texto blanco y icono lima; inactivo blanco/70. Iconos locales (sin CDN).
   const link = ({ isActive }: { isActive: boolean }): string =>
     `relative flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm lg:gap-1 transition hover:bg-white/5 hover:text-white lg:px-2 lg:text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight ${
@@ -85,7 +91,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
         Saltar al contenido
       </a>
       <div className="flex min-w-0 items-center gap-2 lg:mr-1">
-        <Link to="/" className="group flex min-h-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
+        <Link to="/" onClick={same('/')} referrerPolicy="no-referrer" className="group flex min-h-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-midnight">
           {/* D-A de Neo (019): el logo Tipi es siempre la imagen SVG (crema sobre la barra oscura), sin «tipi» escrito como texto. */}
           <img src="/brand/tipi-logo-horizontal-crema.svg" alt={BRAND_NAME} width={266} height={150} className="h-9 w-auto min-w-[4rem] shrink-0 transition-transform group-hover:scale-105" />
         </Link>
@@ -93,7 +99,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
       </div>
       {/* 020 (T2734): en móvil el clúster (campana + perfil) queda en la primera fila a la derecha y la navegación pasa a su propia fila (order); desde lg: una sola fila como antes. */}
       <nav aria-label="Principal" className="order-3 flex w-full flex-wrap gap-1 lg:order-none lg:w-auto lg:flex-1 lg:flex-nowrap lg:gap-0">
-        <NavLink to="/" end className={link}>
+        <NavLink to="/" onClick={same('/')} end className={link}>
           {({ isActive }) => (
             <>
               <Icon name="heart-pulse" className={iconClass({ isActive })} />
@@ -101,7 +107,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
             </>
           )}
         </NavLink>
-        <NavLink to="/solicitudes" className={link}>
+        <NavLink to="/solicitudes" onClick={same('/solicitudes')} className={link}>
           {({ isActive }) => (
             <>
               <Icon name="mailbox" className={iconClass({ isActive })} />
@@ -115,7 +121,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
             </>
           )}
         </NavLink>
-        <NavLink to="/households" className={link}>
+        <NavLink to="/households" onClick={same('/households')} className={link}>
           {({ isActive }) => (
             <>
               <span className="grid justify-items-center gap-0.5 leading-tight">
@@ -131,7 +137,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
             </>
           )}
         </NavLink>
-        <NavLink to="/backup" className={link}>
+        <NavLink to="/backup" onClick={same('/backup')} className={link}>
           {({ isActive }) => (
             <>
               <Icon name="shield-check" className={iconClass({ isActive })} />
@@ -140,7 +146,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
           )}
         </NavLink>
         {suggestionsEnabled ? (
-          <NavLink to={SUGGESTIONS_ROUTE} className={link}>
+          <NavLink to={SUGGESTIONS_ROUTE} onClick={same(SUGGESTIONS_ROUTE)} className={link}>
             {({ isActive }) => (
               <>
                 <Icon name="lightbulb" className={iconClass({ isActive })} />
@@ -149,7 +155,7 @@ export function ShellHeader({ displayName, pendingRequests, householdCount = 0, 
             )}
           </NavLink>
         ) : null}
-        <NavLink to="/acerca-de" className={link}>
+        <NavLink to="/acerca-de" onClick={same('/acerca-de')} className={link}>
           Acerca de
         </NavLink>
       </nav>
@@ -212,7 +218,7 @@ export function ProfileMenu({ displayName, avatarVersion = null, avatarFocus = n
     }
   };
   const itemClass =
-    'flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-medium text-midnight hover:bg-clay hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
+    'flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-medium text-midnight hover:bg-admin-meadow hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
   return (
     <div ref={wrapperRef} className="relative shrink-0" onKeyDown={onKeyDown}>
       <button
@@ -233,7 +239,10 @@ export function ProfileMenu({ displayName, avatarVersion = null, avatarFocus = n
       </button>
       {open ? (
         <div id="profile-menu" role="menu" aria-label="Menú de perfil" className="absolute right-0 top-full z-40 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl border border-hairline bg-white p-2 shadow-glass">
-          <Link to="/cuenta" role="menuitem" tabIndex={-1} aria-current={onAccount ? 'page' : undefined} onClick={() => setOpen(false)} className={`${itemClass} ${onAccount ? 'font-semibold' : ''}`}>
+          <Link to="/cuenta" role="menuitem" tabIndex={-1} aria-current={onAccount ? 'page' : undefined} onClick={(event) => {
+            setOpen(false);
+            reloadIfSameRoute(event, '/cuenta', location);
+          }} className={`${itemClass} ${onAccount ? 'font-semibold' : ''}`}>
             Perfil
           </Link>
           <button
@@ -269,10 +278,17 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
   // T3559 (REQ-UXP23-008, EDGE-023-013): tres valores. `unknown` (aún no se sabe: la entrada no se pinta pero tampoco se da por apagada), `enabled` (200) y `disabled` (solo el 404 uniforme).
   const [suggestionsState, setSuggestionsState] = useState<'unknown' | 'enabled' | 'disabled'>('unknown');
   const suggestionsEnabled = suggestionsState === 'enabled';
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const idleWarning = useIdleNotice(session.idleExpiresAt, session.lastActivityAt);
   const mainRef = useRef<HTMLElement>(null);
   const accountChanged = session.notice === 'identity-changed';
+  // 024 (orden de Neo): al cambiar de página (pathname) la nueva se ve desde arriba; con #ancla se respeta el ancla; los cambios de `search`/pestaña no disparan (la dependencia es solo el pathname).
+  const prevPathname = useRef(pathname);
+  useEffect(() => {
+    if (prevPathname.current === pathname) return;
+    prevPathname.current = pathname;
+    if (hash === '') window.scrollTo(0, 0);
+  }, [pathname, hash]);
   // E5 (015, EDGE-015-043): al llegar el aviso el foco va al contenido principal de `/` (cambio de contexto); sin temporizadores.
   useEffect(() => {
     if (accountChanged) mainRef.current?.focus();
@@ -352,7 +368,7 @@ export function AppShell({ children }: { readonly children: ReactNode }): JSX.El
           {accountChanged ? (
             <div className="mb-4 grid gap-3">
               <StatusBubble variant="guide">Cambió la cuenta de esta sesión. Mostramos los datos de la cuenta actual.</StatusBubble>
-              <button type="button" onClick={dismissAccountChanged} className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 sm:w-fit">
+              <button type="button" onClick={dismissAccountChanged} className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-admin-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 sm:w-fit">
                 Entendido
               </button>
             </div>

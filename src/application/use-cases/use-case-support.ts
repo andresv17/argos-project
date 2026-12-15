@@ -228,6 +228,8 @@ export interface AdminServices {
  */
 export interface EmergencyServices {
   readonly phoneHmacKey: string;
+  /** 024 (T4174): clave LEGADA (`PHONE_HMAC_KEY`) cuando la vigente se deriva por HKDF; los `phone_hmac` ya guardados siguen validando con ella. `null`/ausente sin transicion. */
+  readonly phoneHmacKeyPrevious?: string | null;
   readonly publicBaseUrl: string;
   readonly noticeVersion: string;
   readonly noticeEffectiveAt: string;
@@ -304,7 +306,9 @@ export interface ApplicationDeps {
    */
   readonly novedadesCatalog: ReadonlyArray<{ readonly version: string; readonly headline: string }> | null;
   /** Clave HMAC dedicada del correo de invitaciones y verificacion (023, Bloque F, C-4). Ausente (pruebas): cae a `auditHmacSecret`, version 1. */
-  readonly inviteHmac?: { readonly secret: string; readonly version: number };
+  /** 024 (T4174): clave del proposito HKDF `registration-ticket` (32 bytes); firma los tickets nuevos y la legada (derivada de la auditoria) los verifica durante la transicion de 14 dias. */
+  readonly registrationTicketKey?: Uint8Array;
+  readonly inviteHmac?: { readonly secret: string; readonly version: number; readonly previous?: { readonly secret: string; readonly version: number } | null };
   /** Cifrado del correo de invitaciones PENDIENTES (023, Bloque F, D23-27; email-invitations 0.2.0). Ausente (sin `ARGOS_INVITE_EMAIL_ENC_KEY` en desarrollo): crear una invitacion falla cerrado y la lista responde un 5xx generico. */
   readonly inviteEmailCipher?: InviteEmailCipherPort;
   /** Claves de baja y supresion y verificador del webhook del proveedor (023, Bloque F, R4). Ausente (pruebas): claves fijas de desarrollo y webhook cerrado (401). */

@@ -36,7 +36,7 @@ export function SentInvitationsView({ items, busy, onCancel, announce = '', vari
       ) : (
         <ul className={`grid min-w-0 ${card ? 'gap-3' : 'gap-2'}`} aria-label="Invitaciones enviadas">
           {items.map((item) => card ? (
-            <li key={item.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl border border-white bg-white/60 p-4 shadow-sm transition hover:bg-accent/30 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center sm:p-5">
+            <li key={item.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl border border-white bg-white/60 p-4 shadow-sm transition hover:bg-admin-meadow sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center sm:p-5">
               <span className="flex min-w-0 items-start gap-3">
                 <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-lime shadow-sm">
                   {item.username !== null ? petInitials(item.username.split(/[_.\-]+/).join(' ')) : '@'}

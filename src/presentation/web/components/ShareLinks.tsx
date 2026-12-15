@@ -18,11 +18,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from './Field.tsx';
-import { SectionPurpose } from './SectionPurpose.tsx';
+import { HelpCard } from './HelpCard.tsx';
+import { HELP_SHARE } from '../help-copy.ts';
 import { PetSubsetSelector, type SubsetPet } from './PetSubsetSelector.tsx';
 import { HOUSEHOLD_LINK_NOTICE } from '../role-help.ts';
 import { createShareApi, NEUTRAL_SCOPE_LABEL, ShareApiError, type PetsShareLinkList, type PetsShareLinkView, type ShareApi, type ShareLinkList, type ShareLinkView, type ShareScopeName } from '../share-api.ts';
-import { expiryText, formatCalendarDate, SHARE_INTRO, SHARE_INTRO_HOUSEHOLD, SHARE_PURPOSE_TITLE, shareProblemMessage, STATUS_LABEL } from '../share-view.ts';
+import { expiryText, formatCalendarDate, shareProblemMessage, STATUS_LABEL } from '../share-view.ts';
 import { StatusBubble } from './StatusBubble.tsx';
 import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
@@ -114,7 +115,7 @@ const INPUT = 'h-5 w-5 accent-primary focus-visible:outline-none focus-visible:r
 const BADGE: Readonly<Record<ShareLinkView['status'], string>> = {
   ACTIVE: 'bg-pastel-mint text-primary',
   REVOKED: 'bg-slate-100 text-slate-700',
-  EXPIRED: 'bg-pastel-cream text-amber-800',
+  EXPIRED: 'bg-surface-sunken text-text-primary',
 };
 const BADGE_ICON: Readonly<Record<ShareLinkView['status'], string>> = { ACTIVE: '●', REVOKED: '■', EXPIRED: '○' };
 
@@ -125,7 +126,7 @@ export function scopeText(link: Pick<ShareLinkView, 'scope'>, props: Pick<ShareL
     case 'PET':
       return props.petName;
     case 'HOUSEHOLD':
-      return `${HP.s} compartido`;
+      return `${HP.s} compartida`;
     case 'PETS':
       return 'Varias mascotas';
     default:
@@ -265,7 +266,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
   const noneSelected = subset && props.allPets !== true && (props.selectedPetIds ?? []).length === 0;
   return (
     <div className="grid min-w-0 gap-4">
-    <SectionPurpose idPrefix="share" title={SHARE_PURPOSE_TITLE} body={scope === 'HOUSEHOLD' && household !== null ? SHARE_INTRO_HOUSEHOLD : SHARE_INTRO(petName)} />
+    <HelpCard idPrefix="share" {...HELP_SHARE} />
     <section aria-labelledby="share-links-title" className={CARD}>
       <h3 id="share-links-title" className="text-base font-semibold text-slate-900">
         Compartir con veterinario
@@ -291,7 +292,7 @@ export function ShareLinksView(props: ShareLinksViewProps): JSX.Element {
           <label htmlFor="share-created-url" className="sr-only">
             Enlace para tu veterinario
           </label>
-          <input id="share-created-url" type="text" readOnly autoComplete="off" value={created.url} onFocus={(e) => e.currentTarget.select()} className="min-h-12 w-full min-w-0 rounded-xl border border-border-strong bg-white px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota" />
+          <input id="share-created-url" type="text" readOnly autoComplete="off" value={created.url} onFocus={(e) => e.currentTarget.select()} className="field min-w-0 text-sm" />
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={props.onCopy}>Copiar enlace</Button>
             <p role="status" className="text-sm text-slate-900">
@@ -525,7 +526,7 @@ export function ShareLinksPanel({ petId, petName, household, canCreateLinks = fa
       const outcome = subsetSelected ? await api.createPetsShareLink(householdId, { ...options, petIds: selectedPetIds }, idempotencyKey.current) : await api.create(ref(scope), options, idempotencyKey.current);
       idempotencyKey.current = null;
       if (outcome.kind === 'CREATED') {
-        setCreated({ url: outcome.url, scopeLabel: scope === 'PET' ? petName : subsetSelected ? `${selectedPetIds.length} ${selectedPetIds.length === 1 ? 'mascota' : 'mascotas'}` : `${HP.s} compartido · ${household?.petCount ?? 0} mascotas`, expiresAt: outcome.link.expiresAt, includeMicrochip: outcome.link.includeMicrochip, includeClinicalFiles: outcome.link.includeClinicalFiles });
+        setCreated({ url: outcome.url, scopeLabel: scope === 'PET' ? petName : subsetSelected ? `${selectedPetIds.length} ${selectedPetIds.length === 1 ? 'mascota' : 'mascotas'}` : `${HP.s} compartida · ${household?.petCount ?? 0} mascotas`, expiresAt: outcome.link.expiresAt, includeMicrochip: outcome.link.includeMicrochip, includeClinicalFiles: outcome.link.includeClinicalFiles });
         setCopyStatus('IDLE');
       } else {
         setNotice('Ese enlace ya se había creado; su dirección no se puede volver a mostrar. Revócalo y crea otro si la perdiste.');

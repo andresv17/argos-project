@@ -7,6 +7,8 @@
  *
  * @implements REQ-FAL7-003, REQ-FAL7-007, REQ-PAN7-001, REQ-PAN7-002, REQ-PAN7-003, REQ-PES7-001, REQ-PES7-002, REQ-PES7-003, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-007, REQ-UI2-003, REQ-UI2-006, REQ-BOR-001, REQ-BOR-002, REQ-BOR-003, STATE-ALERT-001, REQ-CLI5-001, SC-005-010, REQ-REG14-001, REQ-REG14-005, EDGE-014-001, REQ-MAS19-001, REQ-MAS19-002, EDGE-019-001, INV-020-002, REQ-QRF20-001, REQ-QRF20-004, REQ-RSP20-005, REQ-UXM20-008
  */
+import { HelpCard } from './HelpCard.tsx';
+import { HELP_RECORD } from '../help-copy.ts';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BUTTON_SIZE, Button } from './Field.tsx';
 import { HeroBackdrop } from './HeroBackdrop.tsx';
@@ -47,7 +49,7 @@ export function DeletePetDialog({ petName, onConfirm, onCancel }: {
       </p>
       <label className="mt-2 flex flex-col gap-1 text-sm font-semibold text-slate-900">
         Nombre de la mascota
-        <input value={typed} onChange={(e) => setTyped(e.target.value)} className="min-h-12 rounded-xl border border-border-strong bg-white px-3 py-3" />
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} className="field" />
       </label>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="danger" disabled={!isDeleteConfirmed(typed, petName)} onClick={onConfirm}>
@@ -437,7 +439,8 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
           />
         </section>
       ) : activeSection === 'registro' ? (
-        <section id="section-panel-registro" role="tabpanel" aria-labelledby="section-tab-registro" tabIndex={0} className={`grid min-w-0 gap-3 rounded-2xl ${RING}`}>
+        <section id="section-panel-registro" role="tabpanel" aria-labelledby="section-tab-registro" tabIndex={0} className={`grid min-w-0 scroll-mt-6 gap-3 rounded-2xl lg:scroll-mt-24 ${RING}`}>
+          <HelpCard idPrefix="registro" {...HELP_RECORD} />
           <RegistroPanel
             dashboard={dashboard}
             sub={activeSub}

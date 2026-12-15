@@ -20,7 +20,7 @@ import { StatusBubble } from './StatusBubble.tsx';
 
 const INPUT_CLASS = 'min-h-12 w-full rounded-xl border border-border-strong bg-white px-3 py-3 text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota';
-const WARNING_BOX = 'grid gap-2 rounded-xl border border-amber-700 bg-amber-50 p-3 text-sm text-amber-900';
+const WARNING_BOX = 'grid gap-2 aviso p-3 text-sm';
 export const OPTIN_FIELDSET_ID = 'care-optin-fieldset';
 const optInBoxId = (routineId: string): string => `care-optin-${routineId}`;
 
@@ -177,7 +177,7 @@ export function CreatedLink(p: CreatedLinkProps): JSX.Element {
       <p className="text-sm text-slate-800">{t.CARE_LINK_ONCE_NOTICE}</p>
       <div className="flex flex-col gap-1">
         <label htmlFor="care-link-url" className="text-sm font-medium text-slate-800">{t.CARE_LINK_URL_LABEL}</label>
-        <textarea id="care-link-url" readOnly rows={3} value={p.url} onFocus={(e) => e.currentTarget.select()} className="w-full break-all rounded-xl border border-border-strong bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota" />
+        <textarea id="care-link-url" readOnly rows={3} value={p.url} onFocus={(e) => e.currentTarget.select()} className="field break-all font-mono text-sm" />
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button id="care-link-copy" onClick={p.onCopy}>{t.CARE_LINK_COPY}</Button>
@@ -495,7 +495,7 @@ export function CareLinksSection({ api, careApi, petId, petName, optIns, onOptIn
 
   return (
     <CareBlock titleId={`care-links-${petId}`} title={t.CARE_LINKS_TITLE} line={t.careLinksIntro(petName)} headingRef={headingRef}>
-      <div id={`care-links-count-${petId}`} role="status" aria-live="polite"><p className={`text-sm ${full ? 'rounded-xl border border-amber-700 bg-amber-50 px-3 py-2 font-semibold text-amber-900' : 'text-slate-800'}`}>{links === null ? '' : t.careLinkCounter(active)}</p></div>
+      <div id={`care-links-count-${petId}`} role="status" aria-live="polite"><p className={`text-sm ${full ? 'aviso px-3 py-2 font-semibold' : 'text-slate-800'}`}>{links === null ? '' : t.careLinkCounter(active)}</p></div>
       <LiveRegions error={error} notice={notice} />
       <div>
         <Button id="care-link-create-btn" disabled={busy || links === null || full} {...(full ? { describedBy: `care-links-count-${petId}` } : {})} onClick={openForm}>{t.CARE_LINK_CREATE_BUTTON}</Button>

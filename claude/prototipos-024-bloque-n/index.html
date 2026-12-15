@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T4151 · Costo mensual estimado por usuario (maqueta)</title>
+<style>
+:root{--ink:#14231F;--mut:#4A5A55;--bg:#FAF9F6;--card:#fff;--line:#CBD5D1;--brand:#1F3D36;--warn-bg:#FFF4D6;--warn-ink:#5C3D00;--pend-bg:#EEF0F7;--pend-ink:#2B3470;--focus:#0B5FFF}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+header{background:#121623;color:#fff;padding:.75rem 1rem}
+header strong{font-size:1rem}
+.wrap{max-width:1100px;margin:0 auto;padding:1rem;display:grid;gap:1rem}
+h1{font-size:1.375rem;margin:0}
+h2{font-size:1.125rem;margin:0 0 .5rem}
+p{margin:.25rem 0}
+.muted{color:var(--mut);font-size:.875rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.banner{border-radius:8px;padding:.75rem 1rem;font-size:.9375rem}
+.banner.mock{background:var(--warn-bg);color:var(--warn-ink);border:1px solid #E0B84A}
+.banner.draft{background:#E6F2EE;color:#0F3A2E;border:1px solid #7FB5A3}
+.grid{display:grid;gap:1rem}
+@media(min-width:1024px){.grid{grid-template-columns:3fr 2fr;align-items:start}}
+.row{display:grid;gap:.5rem;padding:.75rem 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+@media(min-width:1024px){.row{grid-template-columns:1.2fr 1fr 1fr;align-items:center}}
+.rubro{font-weight:700}
+label{font-weight:600;font-size:.875rem;display:block}
+input[type=number]{width:100%;min-height:44px;padding:.5rem .75rem;font:inherit;border:2px solid #6B7A75;border-radius:8px;background:#fff;color:var(--ink)}
+button{min-height:44px;min-width:44px;padding:.5rem 1rem;font:inherit;font-weight:700;border-radius:8px;border:2px solid var(--brand);background:#fff;color:var(--brand);cursor:pointer}
+button.primary{background:var(--brand);color:#fff}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.tag{display:inline-block;padding:.125rem .5rem;border-radius:999px;font-size:.8125rem;font-weight:700;background:var(--pend-bg);color:var(--pend-ink);border:1px solid #9AA3D6}
+.tag.sin{background:var(--warn-bg);color:var(--warn-ink);border-color:#E0B84A}
+.amt{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.0625rem}
+.line{display:flex;justify-content:space-between;gap:.75rem;align-items:baseline;padding:.625rem 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.line:first-of-type{border-top:0}
+.total{background:#E6F2EE;border-radius:8px;padding:.75rem;margin-top:.5rem}
+.total .amt{font-size:1.5rem}
+dl{margin:0}dt{font-weight:600}dd{margin:0}
+.actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:.75rem}
+.sr{position:absolute;left:-9999px}
+nav.states{display:flex;gap:.5rem;flex-wrap:wrap}
+nav.states a{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border:2px solid var(--brand);border-radius:8px;color:var(--brand);font-weight:700;text-decoration:none}
+nav.states a[aria-current=true]{background:var(--brand);color:#fff}
+</style></head>
+<body>
+<header><strong>ARGOS · Administración</strong> <span class="muted" style="color:#C9D1E8">/ Parámetros / Costo mensual estimado</span></header>
+<main class="wrap">
+<div><h1>Costo mensual estimado por usuario</h1>
+<p class="muted">Cuánto costaría un usuario al mes si consume el 100 % de cada tope. Valores en USD.</p></div>
+<nav class="states" aria-label="Estado de la maqueta"><a href="#pendiente" id="n-pend">Datos por confirmar</a><a href="#ejemplo" id="n-ej">Con cifras de maqueta</a></nav>
+<div id="mock" class="banner mock" role="note" hidden><strong>Cifras de maqueta.</strong> Solo ilustran el cálculo; no son tarifas ni topes reales de ARGOS.</div>
+<div id="draft" class="banner draft" role="status" aria-live="polite" hidden><strong>Vista previa sin guardar.</strong> Estos valores aún no están guardados. <span>Cancela para volver a los vigentes.</span></div>
+
+<div class="grid">
+<section class="card" aria-labelledby="h-top">
+<h2 id="h-top">Topes por usuario y mes</h2>
+<p class="muted">Edita un tope y el desglose se recalcula al instante, sin guardar.</p>
+<div class="row"><div><div class="rubro">Escenas</div><p class="muted">Imágenes por usuario y mes</p><span class="tag" id="t-scn">Nombre del tope por confirmar</span></div>
+ <div><label for="q-scn">Tope mensual</label><input id="q-scn" type="number" min="0" step="1" inputmode="numeric"></div>
+ <div><p class="muted">Tarifa por imagen (modelo y región vigentes)</p><span class="amt" id="r-scn"></span></div></div>
+<div class="row"><div><div class="rubro">Asistente IA del dueño</div><p class="muted">Consultas por mes</p></div>
+ <div><label for="q-own">Cupo mensual</label><input id="q-own" type="number" min="0" step="1" inputmode="numeric"></div>
+ <div><p class="muted">Tarifa de entrada y de salida del asistente</p><span class="amt" id="r-ast"></span></div></div>
+<div class="row"><div><div class="rubro">Asistente IA del veterinario</div><p class="muted">Consultas por día × 30</p></div>
+ <div><label for="q-vet">Cupo diario</label><input id="q-vet" type="number" min="0" step="1" inputmode="numeric"></div>
+ <div><p class="muted">Misma tarifa del asistente</p></div></div>
+<div class="row"><div><div class="rubro">Correos</div><p class="muted">Correos al mes por usuario</p><span class="tag" id="t-eml">Nombre del tope por confirmar</span></div>
+ <div><label for="q-eml">Tope mensual</label><input id="q-eml" type="number" min="0" step="1" inputmode="numeric"></div>
+ <div><p class="muted">Tarifa por correo</p><span class="amt" id="r-eml"></span></div></div>
+<div class="row"><div><div class="rubro">Tokens</div><span class="tag">Fórmula por confirmar</span></div>
+ <div class="muted" style="grid-column:span 2">Tokens de entrada medios por consulta: aún no se sabe si es un parámetro o una constante documentada. Hasta confirmarlo, los asistentes no suman.</div></div>
+<div class="actions"><button class="primary" id="save" type="button" disabled>Guardar topes</button><button id="cancel" type="button" disabled>Cancelar cambios</button></div>
+</section>
+
+<section class="card" aria-labelledby="h-res">
+<h2 id="h-res">Desglose mensual por usuario</h2>
+<div id="items" role="list"></div>
+<div class="total"><div class="muted">Total mensual por usuario</div><div class="amt" id="total" aria-live="polite"></div></div>
+<h2 style="margin-top:1rem">Tope para los usuarios existentes</h2>
+<p class="muted"><span id="exist-n"></span> cuentas activas leídas de /admin.</p>
+<div class="amt" id="cap" aria-live="polite"></div>
+<h2 style="margin-top:1rem">Proyección</h2>
+<label for="nproj">Usuarios activos proyectados (N)</label>
+<input id="nproj" type="number" min="1" max="100000" step="1" value="100" inputmode="numeric">
+<p class="muted">De 1 a 100 000. No se guarda.</p>
+<div class="amt" id="proj" aria-live="polite"></div>
+</section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const usdAmount=m=>{let w=m/1000000n,f=String(m%1000000n).padStart(6,'0');while(f.length>2&&f.endsWith('0'))f=f.slice(0,-1);return `${w},${f}`};
+const usd=m=>`${usdAmount(m)} USD`;
+// Estado A (pendiente): sin cifras. Estado B (ejemplo): cifras de MAQUETA, no reales.
+const MOCK={scn:3,own:5,vet:2,eml:10,rScn:200000n,rIn:300000n,rOut:1200000n,rEml:1000n,tokIn:1000,tokOut:500,exist:12};
+let mode='pendiente',base={};
+function setMode(){
+  mode=location.hash==='#ejemplo'?'ejemplo':'pendiente';
+  $('n-ej').toggleAttribute('aria-current',mode==='ejemplo');$('n-ej').setAttribute('aria-current',mode==='ejemplo');
+  $('n-pend').setAttribute('aria-current',mode==='pendiente');
+  $('mock').hidden=mode!=='ejemplo';
+  base=mode==='ejemplo'?{scn:MOCK.scn,own:MOCK.own,vet:MOCK.vet,eml:MOCK.eml}:{scn:'',own:'',vet:'',eml:''};
+  reset();
+}
+function reset(){['scn','own','vet','eml'].forEach(k=>$('q-'+k).value=base[k]);calc()}
+const n=id=>{const v=Number($('q-'+id).value);return Number.isSafeInteger(v)&&v>0?BigInt(v):0n};
+function calc(){
+  const ex=mode==='ejemplo';
+  const dirty=['scn','own','vet','eml'].some(k=>String($('q-'+k).value)!==String(base[k]));
+  $('draft').hidden=!dirty;$('save').disabled=!dirty;$('cancel').disabled=!dirty;
+  $('r-scn').textContent=ex?usd(MOCK.rScn):'Por confirmar';
+  $('r-ast').textContent=ex?`${usd(MOCK.rIn)} / ${usd(MOCK.rOut)} por millón de tokens`:'Por confirmar';
+  $('r-eml').textContent=ex?usd(0n):'Sin tarifa';
+  const sc=ex?n('scn')*MOCK.rScn:0n;
+  const per=ex?BigInt(MOCK.tokIn)*MOCK.rIn+BigInt(MOCK.tokOut)*MOCK.rOut:0n;
+  const ow=ex?n('own')*per/1000000n:0n, vt=ex?n('vet')*30n*per/1000000n:0n, em=0n;
+  const rows=[['Escenas',sc,ex?'':'Por confirmar'],['Asistente IA del dueño',ow,ex?'':'Por confirmar'],['Asistente IA del veterinario',vt,ex?'':'Por confirmar'],['Correos',em,'Sin tarifa']];
+  $('items').innerHTML=rows.map(r=>`<div class="line" role="listitem"><span>${r[0]}${r[2]?` <span class="tag ${r[2]==='Sin tarifa'?'sin':''}">${r[2]}</span>`:''}</span><span class="amt">${ex||r[2]==='Sin tarifa'?usd(r[1]):'—'}</span></div>`).join('');
+  const tot=sc+ow+vt+em, N=BigInt(Math.min(100000,Math.max(1,Number($('nproj').value)||1)));
+  const show=v=>ex?usd(v):'— (faltan datos por confirmar)';
+  $('total').textContent=show(tot);
+  $('exist-n').textContent=ex?MOCK.exist:'—';
+  $('cap').textContent=show(tot*BigInt(ex?MOCK.exist:0));
+  $('proj').textContent=show(tot*N)+(ex?` para ${N} usuarios`:'');
+}
+['scn','own','vet','eml'].forEach(k=>$('q-'+k).addEventListener('input',calc));
+$('nproj').addEventListener('input',calc);$('cancel').addEventListener('click',reset);
+addEventListener('hashchange',setMode);setMode();
+</script></body></html>

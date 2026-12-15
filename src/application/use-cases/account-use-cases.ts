@@ -13,7 +13,7 @@
  *   miembros ACTIVE y aserción de asignaciones ajenas en los hogares en cascada.
  * - T265: la fila ACCOUNT_DELETE (HMAC) y la seudonimización pasan por AuditLogPort/AuditPseudonymPort; el checkpoint del WAL va tras el commit (ADR-002-13).
  *
- * @implements REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-TIME-001, STATE-ACCOUNT-DELETE-001, INV-AUTH2-001, INV-AUTH-005, INV-AUTH-003, INV-ARCH-001, INV-ARCH-005, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-INVALID-CREDENTIALS, ERR-ACCOUNT-CONFIRMATION-MISMATCH, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-INTERNAL-UNEXPECTED, EDGE-023-007, EDGE-023-022, REQ-INV23-005, REQ-INV23-017
+ * @implements REQ-ACC-001, REQ-ACC-002, REQ-AUTH2-003, REQ-TIME-001, STATE-ACCOUNT-DELETE-001, INV-AUTH2-001, INV-AUTH-005, INV-AUTH-003, INV-ARCH-001, INV-ARCH-005, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-INVALID-CREDENTIALS, ERR-ACCOUNT-CONFIRMATION-MISMATCH, ERR-ACCOUNT-OWNS-SHARED-HOUSEHOLD, ERR-ACCOUNT-OWNS-SHARED-PETS, ERR-INTERNAL-UNEXPECTED, EDGE-023-007, EDGE-023-022, REQ-INV23-005, REQ-INV23-017, EDGE-024-020, EDGE-024-021, REQ-CTA24-004, REQ-OWN12-008
  */
 
 import { deliverEmailVerification, issueEmailVerification, type PendingVerification } from './email-verification-use-cases.ts';
@@ -29,7 +29,7 @@ import {
   type UserSelfProfile,
 } from '../../generated/index.ts';
 import { parseBirthDateChange } from '../../domain/auth/birth-date.ts';
-import { isConfirmationTokenShape, planHouseholdsForDeletion, planPetAssignmentsForDeletion } from '../../domain/account/account-deletion-guards.ts';
+import { chooseHouseholdSuccessor, isConfirmationTokenShape, planHouseholdsForDeletion, planPetAssignmentsForDeletion } from '../../domain/account/account-deletion-guards.ts';
 import type { LegacyHouseholdMember } from '../../domain/households/household-policies.ts';
 import { userAvatarObjectKey } from '../../domain/media/media-keys.ts';
 import { sceneQuotaKeyInput } from '../../domain/scene/scene-quota-key.ts';
@@ -44,7 +44,8 @@ import { CARE_AUTHOR_DELETED_LABEL } from '../../domain/care/care-actor.ts';
 import type { PetProfile } from '../../domain/pet/pet-invariants.ts';
 import { PetsLinkRevocation } from '../sharing/pets-link-revocation.ts';
 import { runOwnershipTransaction, settledRequest, withEffectiveStatus } from './co-ownership-support.ts';
-import { applyLeave } from './co-ownership-use-cases.ts';
+import { applyLeave, transferPetOnForcedAccountDeletion } from './co-ownership-use-cases.ts';
+import { transferHouseholdOwnership } from '../../domain/households/household-policies.ts';
 import { anonymizeActorNotices } from './notification-retention.ts';
 import { recordRevoked } from './care-link-support.ts';
 import { EmailInUseError, type SelfEmails } from '../../domain/auth/email-in-use.ts';
@@ -308,7 +309,7 @@ export interface ErasureOutcome {
 export async function eraseAccountInTransaction(
   deps: ApplicationDeps,
   repositories: RepositorySet,
-  params: { readonly userId: string; readonly account: UserAccount; readonly pseudonym: string; readonly now: string; readonly channel: DeletionChannel; readonly deletionReason?: DeactivationReason; readonly rejectBlocked: (block: ErasureBlock) => Error },
+  params: { readonly userId: string; readonly account: UserAccount; readonly pseudonym: string; readonly now: string; readonly channel: DeletionChannel; readonly deletionReason?: DeactivationReason; /** 024: baja ADMINISTRATIVA forzada: en vez de rechazar, transfiere hogar y mascotas sin sucesor al miembro ACTIVE mas antiguo (prioridad ADMIN). */ readonly forceTransfer?: boolean; readonly rejectBlocked: (block: ErasureBlock) => Error },
 ): Promise<ErasureOutcome> {
   const { userId, account, pseudonym, now, channel } = params;
   const objectKeys: string[] = [];
@@ -328,6 +329,26 @@ export async function eraseAccountInTransaction(
     if (successor === null) ownedPets.push(pet);
     else inheriting.push(pet.id);
   }
+  // 024 (REQ-USR24-009): en la baja forzada las mascotas sin sucesor que estan asignadas a un hogar con otro miembro ACTIVE no se borran: pasan al sucesor de ese hogar.
+  const forced = params.forceTransfer === true;
+  const forcedPets: Array<{ readonly petId: string; readonly newOwnerUserId: string }> = [];
+  let candidateMemberships: LegacyHouseholdMember[] = [];
+  if (forced) {
+    const candidateAssignments = (await Promise.all(ownedPets.map((pet) => repositories.assignments.listByPet(pet.id)))).flat();
+    const candidateHouseholdIds = [...new Set(candidateAssignments.map((a) => a.householdId))].sort();
+    candidateMemberships = (await Promise.all(candidateHouseholdIds.map((id) => repositories.households.listMemberships(id)))).flat();
+    for (const pet of [...ownedPets]) {
+      const target = candidateAssignments
+        .filter((a) => a.petId === pet.id)
+        .map((a) => a.householdId)
+        .sort()
+        .map((householdId) => chooseHouseholdSuccessor(candidateMemberships, householdId, userId))
+        .find((m) => m !== null);
+      if (target === undefined || target === null) continue;
+      forcedPets.push({ petId: pet.id, newOwnerUserId: target.userId });
+      ownedPets.splice(ownedPets.indexOf(pet), 1);
+    }
+  }
   const ownedPetIds = ownedPets.map((p) => p.id);
   const staying = [...new Set([...inheriting, ...coOwnedPetIds])];
   // B5: mascotas propias SIN sucesor asignadas a un hogar con otro miembro ACTIVE; B6: aserción de seguridad (las de co-propiedad se desasignan antes de la cascada).
@@ -339,18 +360,34 @@ export async function eraseAccountInTransaction(
   const assignedHouseholdIds = [...new Set(assignments.map((a) => a.householdId))];
   const assignedMemberships = (await Promise.all(assignedHouseholdIds.map((id) => repositories.households.listMemberships(id)))).flat();
   const petPlan = planPetAssignmentsForDeletion(userId, ownedPetIds, assignments, assignedMemberships, plan.cascadeHouseholdIds);
-  if (plan.blockingHouseholdIds.length > 0 || petPlan.blockingAssignments.length > 0) {
+  if (!forced && (plan.blockingHouseholdIds.length > 0 || petPlan.blockingAssignments.length > 0)) {
     throw params.rejectBlocked({ blockingHouseholdIds: plan.blockingHouseholdIds, blockingAssignments: petPlan.blockingAssignments, memberships: [...memberships, ...assignedMemberships] });
   }
-  if (planPetAssignmentsForDeletion(userId, [...ownedPetIds, ...staying], assignments, assignedMemberships, plan.cascadeHouseholdIds).foreignAssignmentsInCascade.length > 0) {
+  if (planPetAssignmentsForDeletion(userId, [...ownedPetIds, ...staying, ...forcedPets.map((f) => f.petId)], assignments, assignedMemberships, plan.cascadeHouseholdIds).foreignAssignmentsInCascade.length > 0) {
     throw new DomainError('ERR-INTERNAL-UNEXPECTED', 'Un hogar en cascada contiene asignaciones de mascotas de otra persona; se revierte sin borrar datos ajenos.');
+  }
+  // 024 (baja forzada): la propiedad de los hogares compartidos pasa al sucesor ANTES de borrar las membresias; despues las mascotas sin sucesor.
+  if (forced) {
+    for (const householdId of plan.blockingHouseholdIds) {
+      const successor = chooseHouseholdSuccessor(memberships, householdId, userId);
+      if (successor === null) continue;
+      const out = transferHouseholdOwnership(memberships, householdId, userId, successor.userId, now);
+      // Primero la fila de la persona (queda ADMIN sin propiedad; se borra mas abajo): el indice unico admite un solo propietario por hogar.
+      for (const row of out.memberships.filter((m) => m.householdId === householdId && (m.userId === userId || m.membershipId === successor.membershipId)).sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId))) await repositories.households.saveMembership(row);
+      await repositories.households.updateOwner(householdId, successor.userId);
+      await recordAudit(deps, repositories, { executorUserId: pseudonym, mutationType: 'OWNERSHIP_TRANSFER', entityType: 'HOUSEHOLD', entityId: householdId, previous: { householdId, owner: 'LEAVING' }, next: { householdId, owner: 'SUCCESSOR', kind: 'FORCED_ADMIN_DEACTIVATION' } });
+    }
+    const memberHouseholdsOf = (newOwnerUserId: string): Set<string> => new Set([...memberships, ...assignedMemberships, ...candidateMemberships].filter((m) => m.userId === newOwnerUserId && m.status === 'ACTIVE').map((m) => m.householdId));
+    for (const { petId, newOwnerUserId } of [...forcedPets].sort((a, b) => (a.petId < b.petId ? -1 : 1))) {
+      await transferPetOnForcedAccountDeletion(deps, repositories, { petId, leavingUserId: userId, newOwnerUserId, memberHouseholdIds: memberHouseholdsOf(newOwnerUserId) });
+    }
   }
   // 012: sucesión del principal y salida del co-propietario ANTES de la auditoría de la cuenta (así B8 seudonimiza también sus filas), en orden `pet_id ASC` bajo el bloqueo por mascota.
   for (const petId of [...staying].sort()) await applyLeave(deps, repositories, { petId, leavingUserId: userId, accountDeletion: true });
   // 006 (T865, REQ-ESC6-029, REQ-ESC6-032): ANTES de borrar nada, la escena encola sus objetos y la foto, arrastra la cuota y seudonimiza sus columnas sin FK; misma transacción.
   await deps.sceneHooks?.onAccountDeleting(repositories, { userId, pseudonym, householdIds: [...plan.cascadeHouseholdIds], now });
   // B7: una sola fila ACCOUNT_DELETE/USER con el HMAC en executorUserId y entityId (sin userId en claro).
-  await recordAudit(deps, repositories, { executorUserId: pseudonym, mutationType: 'ACCOUNT_DELETE', entityType: 'USER', entityId: pseudonym, previous: account, next: null });
+  await recordAudit(deps, repositories, { executorUserId: pseudonym, mutationType: 'ACCOUNT_DELETE', entityType: 'USER', entityId: pseudonym, previous: { accountStatus: account.accountStatus ?? 'ACTIVE', createdAt: account.createdAt, channel }, next: null, keyedHash: true }); // 024 T3944: campos minimos (sin id ni username) y HMAC con clave del servidor
   // B8: el historial previo del usuario (executorUserId y entityId de filas USER) pasa a su HMAC.
   await deps.auditLog.pseudonymizeUser(repositories, userId, pseudonym);
   // B9: de hoja a raíz.
@@ -424,6 +461,8 @@ export async function eraseAccountInTransaction(
   const suggestionGroupIds = await repositories.suggestions.groupIdsOfUser(userId);
   // 023 (Bloque C, T3573, D23-05 a, REQ-USR23-004, EDGE-023-006): traza minima en la MISMA transaccion y para AMBOS canales (una sola fila por cuenta; `reserved_until` = baja + 30 dias, `purge_after` = baja + 36 meses, motivo solo en la baja admin). Solo el nombre y las fechas: sin correo, nacimiento, edad ni id.
   await repositories.userExistenceTrace.recordDeletion({ id: deps.ids.nextId(), username: account.username, requestedAt: account.createdAt, acceptedAt: null, deletedAt: now, channel, reason: params.deletionReason ?? null, reservedUntil: reservedUntilOf(now), purgeAfter: purgeAfterOf(now) });
+  // 024 (Bloque B, T3931, REQ-USR24-009, INV-024-004): en la MISMA transaccion el historial de reinicios de cuota queda ANONIMIZADO (`target_ref` = NULL; se conservan funcion, instante, valores y actor; purga a los 36 meses desde cada reinicio).
+  await repositories.adminQuotaResetLog.anonymizeTarget(userId);
   // 023 F R2 (T3746, REQ-INV23-017): el destinatario (correo principal) se lee AHORA, antes de que `users.delete` y la cascada borren el correo y las identidades; el aviso no repite datos de la cuenta y sale tras el commit.
   const notice = await pendingForPrimaryEmail(deps, repositories, account, 'ACCOUNT_DELETED', { deletedAt: now });
   await repositories.users.delete(userId);

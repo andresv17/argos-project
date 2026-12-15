@@ -30,12 +30,16 @@ export interface AuthIdentityRepositoryPort {
    * Falla si el usuario no existe (clave foránea).
    */
   insertIfAbsent(identity: AuthIdentityRecord): Promise<boolean>;
+  /** 024 (T3975, REQ-CRD24-003): quita la(s) identidad(es) del proveedor de ESTE usuario y devuelve cuantas filas borro (0 = no habia ninguna). Se revierte con la transaccion. */
+  deleteByUserAndProvider(userId: string, provider: AuthProvider): Promise<number>;
 }
 
 /** AUTHORIZATION: `state`, `nonce` y verificador PKCE esperan el retorno de Google. USERNAME: identidad verificada por Google que espera la elección de `username` (solo LOGIN). */
 export type OAuthFlowPhase = 'AUTHORIZATION' | 'USERNAME';
 /** LOGIN y LINK (008); DELETE (009, T1219): reautenticación reciente con Google para eliminar una cuenta sin contraseña (REQ-DEL9-001, INV-DEL9-001). */
-export type OAuthFlowIntent = 'LOGIN' | 'LINK' | 'DELETE';
+export type OAuthFlowIntent = 'LOGIN' | 'LINK' | 'DELETE' | 'CREATE_PASSWORD';
+/** Intenciones que acreditan una prueba de titularidad con Google (DELETE: 009; CREATE_PASSWORD: 024, T3974): una prueba nunca sirve para la otra. */
+export type ProofIntent = 'DELETE' | 'CREATE_PASSWORD';
 
 export interface OAuthFlowStateRecord {
   /** SHA-256 (hex) del identificador opaco de la cookie `argos_oauth`; el identificador en claro nunca se guarda. */
@@ -74,9 +78,11 @@ export interface OAuthFlowStateRepositoryPort {
    * Prueba de titularidad para eliminar la cuenta (009, REQ-DEL9-001, INV-DEL9-001), SOLO lectura: la fila DELETE del usuario y de ESA sesión de origen, ya consumida por el
    * retorno de Google, con la marca `pendingSubject` y vigente (`expiresAt > now`); `null` si no hay (ausente, sin marca, vencida, de otro usuario o de otra sesión).
    */
-  findDeletionProof(userId: string, originSessionHash: string, nowIsoTimestamp: string): Promise<OAuthFlowStateRecord | null>;
+  findDeletionProof(userId: string, originSessionHash: string, nowIsoTimestamp: string, intent?: ProofIntent): Promise<OAuthFlowStateRecord | null>;
   /** Marca la fila DELETE ya consumida con el `sub` verificado (`pendingSubject`); `false` si no es DELETE, no se consumió o ya estaba marcada. Un solo uso de la marca. */
-  markDeletionProof(tokenHash: string, verifiedSubject: string): Promise<boolean>;
+  markDeletionProof(tokenHash: string, verifiedSubject: string, intent?: ProofIntent): Promise<boolean>;
   /** Consume la prueba eliminando la fila (compare-and-set: exactamente 1 fila marcada y vigente); `false` si no hay, venció o ya se usó. Se revierte con la transacción. */
-  consumeDeletionProof(tokenHash: string, nowIsoTimestamp: string): Promise<boolean>;
+  consumeDeletionProof(tokenHash: string, nowIsoTimestamp: string, intent?: ProofIntent): Promise<boolean>;
+  /** 024 (EDGE-024-031): borra TODA prueba de Google (DELETE o CREATE_PASSWORD, vigente o en curso) del usuario; se usa al desvincular Google. Devuelve cuántas filas borró. */
+  deleteProofsByUser(userId: string): Promise<number>;
 }

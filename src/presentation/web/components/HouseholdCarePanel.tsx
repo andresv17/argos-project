@@ -10,7 +10,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createCareApi, type CareApi, type CarePhotoApi, type CareHouseholdTodayView, type CareOccurrenceView, type MyCareAccessView } from '../care-api.ts';
 import {
   CARE_LIMITS_NOTICE,
-  CARE_NO_REMINDERS_NOTICE,
   HCARE_ALL_DONE,
   HCARE_ALL_SHOWN,
   HCARE_FILTER_LEGEND,
@@ -148,13 +147,8 @@ export function HouseholdCareView(props: HouseholdCareViewProps): JSX.Element {
     );
   return (
     <section aria-label={HCARE_TITLE} aria-busy={status === 'loading'} className={`grid min-w-0 ${CARE_BLOCKS_GAP}`}>
-      <CarePurpose audience="TIPI" idPrefix="hcare">
-        {petCount === 0 ? null : (
-          <>
-            <p>{`${CARE_LIMITS_NOTICE}.`}</p>
-            <p>{CARE_NO_REMINDERS_NOTICE}</p>
-          </>
-        )}
+      <CarePurpose idPrefix="hcare">
+        {petCount === 0 ? null : <p>{`${CARE_LIMITS_NOTICE}.`}</p>}
       </CarePurpose>
       {petCount === 0 ? (
         <p className="text-sm text-slate-800">{HCARE_NO_PETS}</p>

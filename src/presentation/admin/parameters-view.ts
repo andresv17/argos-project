@@ -2,7 +2,7 @@
  * Textos y reglas de la pantalla de parámetros de /admin (T1269, subfase 5a). Sin correo ni identificadores en pantalla: el autor se resume en «Tú», «Otra persona administradora» o
  * «Sin ediciones…». El rango se lee de las restricciones del servidor (no se duplica); el aviso de caducidad se calcula sobre `expiresAt` de la sesión (LCK-25: a los 25 min de 30).
  *
- * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-018, REQ-TIP13-003, REQ-TIP13-004, REQ-ADM23-004, REQ-ADM23-005
+ * @implements REQ-CFG9-001, REQ-CFG9-002, REQ-CFG9-003, REQ-CFG9-006, NFR-009-001; SC-009-018, REQ-TIP13-003, REQ-TIP13-004, REQ-ADM23-004, REQ-ADM23-005, REQ-PAR24-003
  */
 import type { ParameterConstraints, ParameterKey } from './parameters-api.ts';
 import { HOUSEHOLD_PHRASE as HP } from './terms.ts';
@@ -69,6 +69,8 @@ export const KEY_LABEL: Readonly<Record<ParameterKey, string>> = {
   'email.admin_notice.enabled': 'Aviso a administradores de solicitudes pendientes',
   'email.admin_notice.min_interval_minutes': 'Tiempo mínimo entre avisos a administradores',
   'email.novedades.max_recipients_per_send': 'Destinatarios por envío de Novedades',
+  // 024 (T4152, Bloque N): tarifa por correo; se edita en la tarjeta «Correo de Tipi» y se muestra en USD (INV-024-007).
+  'email.cost_micro_usd_per_email': 'Costo por correo enviado',
 };
 
 export const LOAD_FAILED = 'No se pudieron cargar los parámetros.';
@@ -83,7 +85,7 @@ export const SCENE_ENABLED_TEXT = 'Escenas habilitadas';
 export const SCENE_DISABLED_TEXT = 'Escenas deshabilitadas';
 export const SCENE_TOGGLE_HINT_OFF = 'Mientras estén deshabilitadas no se inicia ninguna generación nueva; la imagen ya generada sigue visible.';
 export const SCENE_TOGGLE_HINT_ON = 'Se reanuda la generación de escenas para todas las personas usuarias.';
-export const RESET_HINT = `Pone a cero el contador de escenas de tus cuentas de administración. No afecta a otras cuentas, a los ${HP.pl} compartidos ni al tope mensual de la plataforma.`;
+export const RESET_HINT = `Pone a cero el contador de escenas de tus cuentas de administración. No afecta a otras cuentas, a las ${HP.pl} compartidas ni al tope mensual de la plataforma.`;
 export const RESET_DONE = 'Cuota de escenas reiniciada.';
 export const RESET_NONE = 'No había cuentas de administración con cuota que reiniciar.';
 export const RESET_CONFLICT = 'El contador cambió mientras se reiniciaba. Inténtalo de nuevo.';
@@ -244,3 +246,29 @@ export function platformBlockSummary(id: PlatformBlockId, params: readonly Summa
   }
   return `${othersCount} ${othersCount === 1 ? 'parámetro' : 'parámetros'} de solo consulta.`;
 }
+
+/**
+ * 024 (T4014, REQ-PAR24-003): descripcion clara y no tecnica de los parametros generales y de correo: que hace la clave y que pasa al cambiarla. Se pinta bajo el titulo de cada fila (`data-testid="param-help-<clave>"`).
+ * Lenguaje de la persona que administra: sin siglas, nombres de tabla ni codigos.
+ */
+export const PARAMETER_HELP: Readonly<Partial<Record<ParameterKey, string>>> = {
+  'album.max_photos_per_pet': 'Cuántas fotos puede tener como máximo el álbum de cada mascota. Si lo subes, se podrán guardar más fotos; si lo bajas, las que ya existen se conservan, pero no se podrán subir nuevas hasta quedar por debajo del límite.',
+  'care.absence_min_inactive_days': 'Días seguidos sin actividad que debe acumular una persona del hogar para que otra pueda reclamar por su ausencia en el cuidado de la mascota. Un número mayor da más margen antes de poder reclamar; uno menor lo permite antes.',
+  'public.stats_threshold': 'Cantidad mínima de cuentas que debe haber para mostrar las cifras públicas de Tipi. Mientras haya menos, las cifras permanecen ocultas para no exponer datos de muy pocas personas. Si lo bajas, las cifras aparecen antes.',
+  'public.promo_sources': 'Lista de lugares de origen (por ejemplo, carteles o tarjetas) desde los que se cuentan las visitas por código QR. Las visitas que lleguen desde un origen que no esté en la lista no se cuentan.',
+  'email.sending_mode': 'Decide qué correos envía Tipi: todos, solo los importantes de seguridad o ninguno. El cambio se aplica de inmediato a los envíos nuevos.',
+  'auth.password_reset.ttl_minutes': 'Minutos que sirve el enlace para crear una contraseña nueva. Pasado ese tiempo, la persona debe pedir otro. Un plazo corto es más seguro; uno largo da más comodidad.',
+  'auth.password_reset.ip_limit_per_hour': 'Cuántas veces por hora se puede pedir restablecer una contraseña desde un mismo dispositivo o red. Al superarlo, las peticiones se rechazan hasta la hora siguiente. Frena los intentos de abuso.',
+  'auth.password_reset.email_limit_per_hour': 'Cuántas veces por hora se puede pedir restablecer la contraseña de un mismo correo. Al superarlo, se rechazan las peticiones nuevas. Evita llenar de mensajes la bandeja de una persona.',
+  'email.unsubscribe.ip_limit_per_hour': 'Cuántas bajas de correo por hora acepta Tipi desde un mismo dispositivo o red. Al superarlo, se rechazan las peticiones hasta la hora siguiente. Frena los intentos de abuso.',
+  'email.admin_notice.enabled': 'Si está activado, Tipi avisa por correo a las personas administradoras cuando hay solicitudes de cuenta pendientes de revisar. Si lo apagas, ese aviso no se envía y las solicitudes solo se ven dentro de la administración.',
+  'email.admin_notice.min_interval_minutes': 'Minutos mínimos que deben pasar entre un aviso a administradores y el siguiente. Las solicitudes que lleguen en ese lapso se juntan en un solo resumen. Un número mayor da menos correos.',
+  'email.novedades.max_recipients_per_send': 'Cuántas personas como máximo reciben el aviso de una versión nueva en un mismo envío. Si hay más destinatarios que este número, el envío se rechaza, así que súbelo antes si necesitas llegar a más gente.',
+  'email.cost_micro_usd_per_email': 'Lo que cuesta enviar un correo, en USD. Solo sirve para estimar el costo mensual por usuario; no cambia ningún envío. Con 0 el rubro de correos queda «sin tarifa» en la estimación.',
+  'invitations.email.ttl_days': 'Días que sirve el enlace de una invitación por correo. Pasado ese plazo la invitación vence y hay que enviar una nueva.',
+  'invitations.email.max_active_per_user': 'Cuántas invitaciones por correo puede tener pendientes a la vez cada persona. Al llegar al tope, no puede enviar otra hasta que alguna se acepte o venza.',
+  'invitations.email.ip_limit_per_hour': 'Cuántas invitaciones por correo se pueden enviar por hora desde un mismo dispositivo o red. Al superarlo, se rechazan hasta la hora siguiente. Frena los envíos masivos.',
+  'email.sending_paused': 'Si está activado, Tipi no envía ninguna invitación por correo. Úsalo para detener los envíos en una emergencia; al apagarlo, las invitaciones vuelven a salir.',
+  'email.verification_required': 'Si está activado, quien se registra debe confirmar su correo con un enlace antes de que una persona administradora apruebe su cuenta. Si lo apagas, confirmar el correo es opcional.',
+  'email.verification.ttl_hours': 'Horas que sirve el enlace para confirmar el correo. Pasado ese plazo, la persona debe pedir otro desde «Mi cuenta».',
+};

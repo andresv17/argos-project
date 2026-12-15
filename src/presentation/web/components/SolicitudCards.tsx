@@ -17,7 +17,7 @@ import { Icon, type IconName } from './icons.tsx';
 import { HOUSEHOLD_PHRASE as HP } from '../terms.ts';
 
 /** Fila de solicitud en el formato del draft 8 (019 feedback F1): círculo con icono, texto a la izquierda y acciones a la derecha. */
-const ROW_CLASS = 'flex min-w-0 flex-col gap-4 rounded-2xl border border-black/[0.03] bg-clay/50 p-5 sm:flex-row sm:items-center sm:justify-between';
+const ROW_CLASS = 'flex min-w-0 flex-col gap-4 inset-box p-5 sm:flex-row sm:items-center sm:justify-between';
 const ACTIONS_CLASS = 'flex shrink-0 flex-wrap gap-2';
 
 function RowIcon({ name, tone = 'text-midnight/50' }: { readonly name: IconName; readonly tone?: string }): JSX.Element {
@@ -197,7 +197,7 @@ export function ChipRequestRows({ items }: { readonly items: readonly ChipReques
   return (
     <ul className="mt-2 grid gap-2 text-sm">
       {items.map((item) => (
-        <li key={item.id} className="min-w-0 break-words rounded-2xl border border-black/[0.03] bg-clay/50 px-5 py-4">
+        <li key={item.id} className="min-w-0 break-words inset-box px-5 py-4">
           {/* Contenedor interior sin efecto visual (borde transparente compensado con -m-px): conserva `rounded-xl border border-border-strong` exigido por t1617 (REQ-OWN12-002) sin alterar el borde del draft 8. */}
           <div className="-m-px rounded-xl border border-border-strong !border-transparent">
             <span className="font-semibold">{item.action === 'CHIP_DISPUTE' ? 'Disputa' : 'Copropiedad'}</span>

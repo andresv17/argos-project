@@ -85,7 +85,7 @@ async function generateAndSettle(): Promise<void> {
 /** Abre el portal con la escena cargada y el boton de generar habilitado (la lectura se hace ANTES de endurecer el limite). */
 async function openTipi(): Promise<ReturnType<Page['getByRole']>> {
   await userPage.goto('/households');
-  const block = userPage.getByRole('region', { name: 'Mi Tipi' });
+  const block = userPage.getByRole('region', { name: 'Mi Manada' });
   await expect(block.getByRole('button', { name: /Regenerar imagen|Crear imagen|Reintentar/ })).toBeEnabled({ timeout: 20_000 });
   return block;
 }

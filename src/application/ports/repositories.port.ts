@@ -19,6 +19,10 @@ import type { PetRecordCollections } from '../../domain/pet/pet-invariants.ts';
 import type { RecordModule, RecordOf } from '../../domain/records/record-invariants.ts';
 import type { SceneEmailQuotaRepository } from './scene-email-quota.port.ts';
 import type { AssistantTurnRepository } from './ai-assistant-turns.port.ts';
+import type { AdminQuotaResetLogRepository } from './admin-quota-reset-log.port.ts';
+import type { UserActivityRepository } from './user-activity.port.ts';
+import type { RegistrationSummaryStateRepository } from './registration-summary-state.port.ts';
+import type { UsageCounterRepository } from './usage-counter.port.ts';
 import type { UserExistenceTraceRepository } from './user-existence-trace.port.ts';
 import type { AiConsentRepository, AiUsageRepository } from './ai-usage.port.ts';
 import type { SuggestionGroupRepository, SuggestionOperatorRepository, SuggestionRepository } from './suggestions.port.ts';
@@ -129,6 +133,11 @@ export interface UserRepositoryPort {
   setBirthDate(userId: string, birthDate: string | null): Promise<void>;
   /** 023 (T3579): marca la clave actual como temporal emitida en `issuedAt` (`must_change_password = true`) o limpia ambos (`null`). Falla si el usuario no existe. `insert` y `update` nunca lo modifican. */
   setTemporaryPasswordState(userId: string, issuedAt: string | null): Promise<void>;
+  /**
+   * 024 (T3974, T24-01, EDGE-024-029): fija la PRIMERA contrasena local con `UPDATE ... SET password_hash = ? WHERE id = ? AND password_hash = '!no-password!'` (el centinela de `NO_PASSWORD_SENTINEL`); `true` si cambio exactamente 1 fila,
+   * `false` si la cuenta ya tenia contrasena (perdio la carrera) o no existe. No toca otras columnas.
+   */
+  setFirstPasswordHash(userId: string, passwordHash: string): Promise<boolean>;
   /**
    * Usernames (capitalización guardada) cuyo `LOWER(username)` empieza por `lowerPrefix`, ordenados por `LOWER(username)` y limitados a `limit`
    * (autocompletado de colaboradores, REQ-INV8-001). El prefijo ya viene validado (`[A-Za-z0-9._-]{3,30}`) y en minúsculas; el `_` NO es comodín.
@@ -518,6 +527,14 @@ export interface RepositorySet {
   readonly aiAssistantTurns: AssistantTurnRepository;
   /** 023 Bloque C (T3573, D23-05): traza minima de usuarios (sin FK a `users`; 36 meses desde la baja) y directorio de /admin. */
   readonly userExistenceTrace: UserExistenceTraceRepository;
+  /** 024 Bloque B (T3927, #179): historial de reinicios de cuota por usuario (sin FK a `users`; anonimizado en la baja; 36 meses). */
+  readonly adminQuotaResetLog: AdminQuotaResetLogRepository;
+  /** 024 Bloque F (T4015, #188, D24-12 = A): estado del resumen de solicitudes pendientes (una fila; reserva por escritura condicional). */
+  readonly registrationSummaryState: RegistrationSummaryStateRepository;
+  /** 024 Bloque M (T4133, #181): contadores diarios agregados de uso (solo numeros por dia y metrica; INV-024-003). */
+  readonly usageCounters: UsageCounterRepository;
+  /** 024 Bloque B (T3933, #179): `users.last_active_at` (escritura condicional y lectura solo para /admin). */
+  readonly userActivity: UserActivityRepository;
   /** 022 Bloque F (T3311): grupos, sugerencias y personajes de presentacion; sin identidad de operador en la BD (decision 10). */
   readonly suggestionGroups: SuggestionGroupRepository;
   readonly suggestions: SuggestionRepository;

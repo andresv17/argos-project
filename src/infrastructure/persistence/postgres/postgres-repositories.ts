@@ -20,6 +20,7 @@
  * @implements REQ-PG-002, INV-HOUSE-003, INV-HOUSE2-001, REQ-AUD-001, INV-PET-005, REQ-PET2-001, INV-ARCH-004, INV-AUTH-003, INV-AUTH2-002, REQ-AUTH2-003, REQ-ACC-001, REQ-ACC-002, ERR-INTERNAL-UNEXPECTED
  */
 
+import { NO_PASSWORD_SENTINEL } from '../../../domain/auth/password-sentinel.ts';
 import {
   DomainError,
   validateHousehold,
@@ -74,6 +75,9 @@ import { postgresEmergencyCardRepository, postgresEmergencyConsentRepository } f
 import { postgresCoOwnerRepository, postgresCoOwnerUnresolvedRepository, postgresOwnerRequestRepository, postgresOwnershipOps } from './postgres-ownership-repositories.ts';
 import { postgresSceneEmailQuotaRepository } from './postgres-scene-email-quota.ts';
 import { postgresUserExistenceTraceRepository } from './postgres-user-existence-trace.ts';
+import { postgresRegistrationSummaryStateRepository } from './postgres-registration-summary-024.ts';
+import { postgresUsageCounterRepository } from './postgres-usage-counter-024.ts';
+import { postgresAdminQuotaResetLogRepository, postgresUserActivityRepository } from './postgres-admin-users-024.ts';
 import { postgresAiAssistantTurnRepository, postgresAiConsentRepository, postgresAiUsageRepository } from './postgres-ai-repositories.ts';
 import { postgresSuggestionGroupRepository, postgresSuggestionOperatorRepository, postgresSuggestionRepository } from './postgres-suggestion-repositories.ts';
 import { postgresSceneConsentRepository, postgresSceneRepository } from './postgres-scene-repositories.ts';
@@ -216,6 +220,10 @@ function userRepository(client: PoolClientLike): UserRepositoryPort {
     async setPrimaryEmailSource(userId, source) {
       const result = await client.query('UPDATE users SET primary_email_source = $1 WHERE id = $2', [source, userId]);
       if (result.rowCount !== 1) throw new Error('FOREIGN KEY constraint failed: users');
+    },
+    async setFirstPasswordHash(userId, passwordHash) {
+      const result = await client.query('UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3', [passwordHash, userId, NO_PASSWORD_SENTINEL]);
+      return result.rowCount === 1;
     },
     async setBirthDate(userId, birthDate) {
       const result = await client.query('UPDATE users SET birth_date = $1 WHERE id = $2', [birthDate, userId]);
@@ -989,6 +997,10 @@ export function createPostgresRepositories(client: PoolClientLike): RepositorySe
     aiConsents: postgresAiConsentRepository(client),
     aiAssistantTurns: postgresAiAssistantTurnRepository(client),
     userExistenceTrace: postgresUserExistenceTraceRepository(client),
+    adminQuotaResetLog: postgresAdminQuotaResetLogRepository(client),
+    registrationSummaryState: postgresRegistrationSummaryStateRepository(client),
+    usageCounters: postgresUsageCounterRepository(client),
+    userActivity: postgresUserActivityRepository(client),
     suggestionGroups: postgresSuggestionGroupRepository(client),
     suggestions: postgresSuggestionRepository(client),
     suggestionOperators: postgresSuggestionOperatorRepository(client),

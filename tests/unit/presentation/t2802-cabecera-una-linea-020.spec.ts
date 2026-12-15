@@ -1,4 +1,4 @@
-/** 020 feedback de Neo: la cabecera cabe en una línea en lg tras renombrar a «Gestionar Tipis». */
+/** 020 feedback de Neo: la cabecera cabe en una línea en lg tras renombrar a «Gestionar Manadas». */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 

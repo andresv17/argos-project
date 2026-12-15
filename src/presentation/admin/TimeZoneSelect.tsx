@@ -11,7 +11,7 @@ import { browserTimeZone } from './time-zone.ts';
 import { searchTimeZones, timeZoneOptionText, zoneInputText } from './time-zone-search.ts';
 import { timeZoneLabel } from './time-zone.ts';
 
-const FIELD = 'min-h-12 w-full rounded-2xl pr-12 border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const FIELD = 'field pr-12 text-base';
 const MAX_VISIBLE = 60;
 
 export function TimeZoneSelect({ id, label, value, onChange, invalid = false, describedBy }: {

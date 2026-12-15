@@ -87,7 +87,7 @@ describe('perfil de una cuenta sin contraseña (REQ-DEL9-002, SC-009-046)', () =
 });
 
 describe('vista de la eliminación con Google (accesibilidad)', () => {
-  it('[REQ-DEL9-001][INV-DEL9-001] tres pasos: confirmar con Google, descargar el respaldo y escribir la frase; el envío exige el respaldo', () => {
+  it('[REQ-DEL9-001][INV-DEL9-001] tres pasos: confirmar con Google, descargar el respaldo (recomendado) y escribir la frase; el envío NO exige el respaldo (orden de Neo, HUM 024)', () => {
     const markup = view();
     expect(markup).toContain('aria-labelledby="delete-google-title"');
     expect(markup).toContain('Paso 1');
@@ -95,8 +95,9 @@ describe('vista de la eliminación con Google (accesibilidad)', () => {
     expect(markup).toContain('Paso 3');
     expect(markup).toContain('Confirmar con Google');
     expect(markup).toContain('Descargar respaldo');
-    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>[^<]*Eliminar mi cuenta/);
-    expect(view({ backupReady: true })).not.toMatch(/<button[^>]*disabled=""[^>]*>[^<]*Eliminar mi cuenta/);
+    expect(markup).not.toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>[^<]*Eliminar mi cuenta/);
+    expect(markup).toContain('Te sugerimos descargar un respaldo');
+    expect(view({ busy: true })).toMatch(/<button[^>]*disabled=""[^>]*>[^<]*Eliminar mi cuenta/);
   });
 
   it('[REQ-DEL9-001] controles de 48 px (min-h-12) y campo de la frase con etiqueta asociada', () => {
@@ -275,8 +276,8 @@ describe('mensajes del borrado con Google (texto literal del contrato 009)', () 
   it('[EDGE-009-049][EDGE-013-001] los hogares activos usan el texto del catálogo 009 y llevan la lista', () => {
     const households = [{ householdId: 'b0000000-0000-4000-8000-000000000001', name: 'Casa Norte', activeMembers: 2, sharedPets: 3 }];
     const feedback = deletionFeedback(new DeletionApiError(HOUSEHOLDS_ACTIVE_CODE, 409, households));
-    // 013 Q13-05: el catálogo de servidor sigue diciendo «hogares» (DEUDA-013-HOGAR-COPY-SERVIDOR); la copia local dice «Tipis». Se compara con esa única sustitución.
-    expect(feedback.message).toBe(contractText(HOUSEHOLDS_ACTIVE_CODE).replace(/elimina esos hogares/, 'elimínalos').replace(/hogares/g, 'tipis'));
+    // 013 Q13-05: el catálogo de servidor sigue diciendo «hogares» (DEUDA-013-HOGAR-COPY-SERVIDOR); la copia local dice «Manadas». Se compara con esa única sustitución.
+    expect(feedback.message).toBe(contractText(HOUSEHOLDS_ACTIVE_CODE).replace(/elimina esos hogares/, 'elimínalas').replace(/hogares/g, 'manadas'));
     expect(feedback.households).toEqual(households);
     expect(feedback.reauthMessage).toBeNull();
   });

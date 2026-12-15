@@ -32,7 +32,7 @@ import { StatusBubble } from './StatusBubble.tsx';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 items-center justify-center rounded-full border px-5 text-sm font-semibold ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
+const PRIMARY = `${BUTTON} border-midnight bg-midnight text-white shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 
 export const KIND_LABEL: Readonly<Record<DisputeKind, string>> = {
@@ -213,7 +213,7 @@ export function DisputesPanel({ onSessionLost, isRoot = false }: { readonly onSe
               {item.chipLast4 === undefined ? null : <p className="mt-1 text-xs text-text-muted">{`microchip terminado en ${item.chipLast4}`}</p>}
             </div>
             <div>
-              <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${item.decisionPhase === 'NONE' ? 'border-amber-100 bg-amber-50 text-amber-800' : 'border-blue-100 bg-blue-50 text-blue-800'}`}>{PHASE_LABEL[item.decisionPhase]}</span>
+              <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${item.decisionPhase === 'NONE' ? 'border-border-strong bg-surface-sunken text-text-primary' : 'border-blue-100 bg-blue-50 text-blue-800'}`}>{PHASE_LABEL[item.decisionPhase]}</span>
             </div>
             <div>
               <p className={item.slaOverdue ? 'font-semibold text-danger' : 'text-midnight'}>{`plazo ${readableDate(item.slaDueAt, false)}`}</p>

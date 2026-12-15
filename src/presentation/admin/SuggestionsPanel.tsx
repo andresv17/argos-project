@@ -56,10 +56,10 @@ import {
 } from './suggestions-view.ts';
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-xl border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
+const BUTTON = `inline-flex min-h-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
+const PRIMARY = `${BUTTON} border-midnight bg-midnight text-white shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
-const FIELD = `min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-text-primary ${FOCUS_RING}`;
+const FIELD = 'field text-base';
 const LABEL = 'text-sm font-semibold text-text-primary';
 
 type Message = { readonly kind: 'ok' | 'error'; readonly text: string } | null;
@@ -177,7 +177,7 @@ export function GroupDetailView({ detail, others, onChanged, onSaved, onSessionL
   };
   const options = (list: readonly GroupSummary[]): JSX.Element[] => list.map((g) => <option key={g.id} value={g.id}>{groupOptionLabel(g)}</option>);
   return (
-    <div data-testid="suggestion-detail" className="mt-3 grid min-w-0 gap-4 rounded-xl border border-slate-300 bg-cream p-4">
+    <div data-testid="suggestion-detail" className="mt-3 grid min-w-0 gap-4 inset-box p-4">
       <section aria-labelledby={`texts-${detail.id}`}>
         <h4 id={`texts-${detail.id}`} className="text-base font-semibold text-text-primary">
           Textos originales ({detail.items.length})

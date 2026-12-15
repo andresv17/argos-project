@@ -53,6 +53,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const LOGO_LINK = /<a href="\/" referrerPolicy="no-referrer"[^>]*>[\s\S]*?<\/a>/;
+
 describe('T2058 cliente público (REQ-ENL15-002, REQ-ENL15-003, INV-ENL15-005, INV-ENL15-010)', () => {
   it('[INV-ENL15-005] usa POST con credentials omit, sin referente ni caché, CSRF y el token SOLO en el cuerpo', async () => {
     const calls: Call[] = [];
@@ -197,7 +199,9 @@ describe('T2058 vista válida (acta §1.1, D6A)', () => {
     expect(html).toMatch(/<main/);
     expect(html).toMatch(/<footer/);
     expect(html).toContain('lang="es"');
-    expect(html).not.toMatch(/<a[\s>]|href=|<nav/);
+    // 024 (T4091, REQ-NAV24-001): el único enlace permitido es el logo de Tipi hacia `/` sin Referer.
+    expect(html.replace(LOGO_LINK, '')).not.toMatch(/<a[\s>]|href=|<nav/);
+    expect(html).toMatch(LOGO_LINK);
     expect(html).not.toMatch(/alergia crítica|microchip|vacuna/i);
   });
   it('ordena las tarjetas por hora y descarta una ocurrencia cuya rutina no llegó (no se sabe si es medicación)', () => {
@@ -217,7 +221,7 @@ describe('T2058 vista válida (acta §1.1, D6A)', () => {
   });
   it('escapa el texto del enlace: una etiqueta o instrucción con HTML no crea elementos', () => {
     const html = ready({ v: view({ label: '<img src=x onerror=alert(1)>', petName: '<b>Luna</b>', routines: [routine(R_MEAL, 'MEAL', '<script>x</script>', { instructions: '<a href="http://x">hola</a>' })], today: [occ(R_MEAL, '18:00', 'PENDING')] }) });
-    expect(html).not.toMatch(/<img|<script|<b>|<a /);
+    expect(html.replace(LOGO_LINK, '')).not.toMatch(/<img|<script|<b>|<a /);
     expect(html).toContain('&lt;script&gt;');
   });
 });

@@ -37,7 +37,7 @@ describe('T3580 secciones y roles [REQ-USR23-011]', () => {
 });
 
 describe('T3580 vista: filtro, textos y estados [REQ-USR23-001, REQ-USR23-002, REQ-USR23-003]', () => {
-  it('REQ-USR23-001, REQ-USR23-002, REQ-USR23-003: filtro solo Todos, Activos e Inactivos (sin «Pendiente»); motivos codificados del contrato', () => {
+  it('REQ-USR23-001, REQ-USR23-002, REQ-USR23-003: filtro solo Todos, Activos e Inactivos (sin «Pendiente»); motivos codificados del contrato [REQ-USR24-006]', () => {
     expect(FILTER_OPTIONS.map((o) => [o.value, o.label])).toEqual([['ALL', 'Todos'], ['ACTIVE', 'Activos'], ['INACTIVE', 'Inactivos']]);
     expect(REASON_OPTIONS.map((o) => o.value)).toEqual(['ABUSE', 'DUPLICATE_ACCOUNT', 'OWNER_REQUEST', 'LEGAL_REQUEST', 'TEST_ACCOUNT', 'OTHER']); // admin-users 0.1.3
     expect(REASON_OPTIONS.find((o) => o.value === 'TEST_ACCOUNT')?.label).toBe('Usuario de prueba');
@@ -45,8 +45,8 @@ describe('T3580 vista: filtro, textos y estados [REQ-USR23-001, REQ-USR23-002, R
   it('la aceptacion nula se muestra «Anterior al flujo de aprobación» y el conteo va al final con total y mostrados', () => {
     expect(acceptedText(null)).toBe(NO_APPROVAL_FLOW);
     expect(NO_APPROVAL_FLOW).toBe('Anterior al flujo de aprobación');
-    expect(countText(35, 20)).toBe('35 usuarios coinciden. Mostrando 20.');
-    expect(countText(1, 1)).toBe('1 usuario coincide. Mostrando 1.');
+    expect(countText(35, 20)).toBe('Mostrando 20 de 35 usuarios'); // 024: «Mostrando N de TOTAL»
+    expect(countText(1, 1)).toBe('Mostrando 1 de 1 usuario');
   });
   it('el panel renderiza el buscador, el filtro y el estado inicial, sin edad ni correo', () => {
     const html = renderToStaticMarkup(h(UsersPanel, { self: self('SUPER_ADMIN'), onSessionLost: () => undefined }));
@@ -60,7 +60,7 @@ describe('T3580 vista: filtro, textos y estados [REQ-USR23-001, REQ-USR23-002, R
     const render = (locked: boolean): string => renderToStaticMarkup(h(UserDetail, { item: parseUserPage({ ...page, items: [{ ...page.items[0], locked }] })!.items[0]!, canAct: true, onSessionLost: () => undefined, onChanged: () => undefined, onRemoved: () => undefined }));
     expect(render(true)).toContain('Desbloquear cuenta');
     expect(render(false)).not.toContain('Desbloquear cuenta');
-    expect(render(false)).toContain('Revocar sesiones');
+    expect(render(false)).toContain('Cerrar sesión en todo dispositivo');
   });
 });
 
@@ -124,8 +124,8 @@ describe('T3580 cliente: formas del contrato y peticiones [REQ-USR23-001, REQ-US
     expect((await resetQuota(REF, 'SCENES')).kind).toBe('NOT_FOUND');
     answer(403, 'application/problem+json');
     expect((await requestDeactivationGrant(REF)).kind).toBe('FORBIDDEN');
-    answer(409, 'application/problem+json', '{"code":"ERR-ACCOUNT-OWNS-SHARED-PETS"}');
-    expect(await deactivateUser(REF, { stepUpGrantId: 'grant-12345678', confirmUsername: 'x', reason: 'OTHER' })).toEqual({ kind: 'CONFLICT', code: 'ERR-ACCOUNT-OWNS-SHARED-PETS' });
+    answer(409, 'application/problem+json', '{"code":"ERR-USR24-LAST-SUPER-ADMIN"}');
+    expect(await deactivateUser(REF, { stepUpGrantId: 'grant-12345678', confirmUsername: 'x', reason: 'OTHER' })).toEqual({ kind: 'CONFLICT', code: 'ERR-USR24-LAST-SUPER-ADMIN' });
     answer(422, 'application/problem+json');
     expect((await resetQuota(REF, 'SCENES')).kind).toBe('INVALID');
     answer(429, 'application/problem+json');

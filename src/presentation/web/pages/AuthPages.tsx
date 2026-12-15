@@ -4,7 +4,7 @@
  * contraseña nueva (INV-AUTH2-001) con confirmación, correo obligatorio (023) y solo la declaración «Soy mayor de edad (18+)» (D23-23: sin fecha de nacimiento en el registro; es opcional en «Mi cuenta»); el inicio de sesión no la aplica (REQ-AUTH2-002). El campo de
  * inicio de sesión acepta usuario o correo (REQ-LOG-001); el usuario del registro admite mayúsculas y no exige dígitos (REQ-LOG-002).
  *
- * @implements REQ-REG21-001, REQ-ACC19-001, SC-019-005, REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD, REQ-PUL22-001
+ * @implements REQ-REG21-001, REQ-ACC19-001, SC-019-005, REQ-SES15-002, EDGE-015-042, REQ-NAV14-001, REQ-MEN10-001, REQ-LEG10-004, SC-010-007, SC-010-008, REQ-UI-005, REQ-UI-004, REQ-SSO8-003, NFR-008-002, REQ-AUTH2-001, REQ-LOG-001, REQ-LOG-002, INV-AUTH2-001, ERR-AUTH-INVALID-CREDENTIALS, ERR-AUTH-USERNAME-TAKEN, ERR-AUTH-TOO-MANY-ATTEMPTS, ERR-AUTH-WEAK-PASSWORD, REQ-PUL22-001, EDGE-024-039, REQ-UXC24-011
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import { BackLink } from '../components/BackNav.tsx';
@@ -27,7 +27,7 @@ import { createEmailInvitationsApi, type ValidatedInvitationView } from '../emai
 import { INVITE_INVALID_MESSAGE, INVITE_MISMATCH_MESSAGE, inviteFragmentPath, readInviteToken } from '../invite-link.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import { ApiProblem, EMAIL_IN_USE_MESSAGE } from '../api.ts';
-import { EMAIL_HINT, EMAIL_LABEL, registrationEmailError } from '../birth-date.ts';
+import { EMAIL_LABEL, registrationEmailError } from '../birth-date.ts';
 import { formValues, validateInput, type FieldErrors, type FormBody } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
 
@@ -80,7 +80,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
                   <Link
                     key={key}
                     to={to}
-                    {...(tabs === key ? { 'aria-current': 'page' as const } : {})}
+                    {...(tabs === key ? { 'aria-current': 'page' as const, onClick: (event: { preventDefault(): void }) => event.preventDefault() } : {})}
                     className={`inline-flex min-h-12 flex-1 items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 ${tabs === key ? 'bg-white text-midnight shadow-sm' : 'text-midnight/60 hover:text-midnight'}`}
                   >
                     {label}
@@ -159,7 +159,7 @@ function GoogleAccess({ lead, inviteToken = null }: { readonly lead: string; rea
       <a
         href={GOOGLE_START_PATH}
         {...(inviteToken === null ? {} : { href: '#google-invite', role: 'button', onClick: (event: { preventDefault(): void }) => { event.preventDefault(); startWithInvite(); } })}
-        className="inline-flex h-14 items-center justify-center gap-3 rounded-2xl border border-midnight/10 bg-white px-8 text-sm font-semibold text-midnight shadow-sm transition hover:bg-clay focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+        className="inline-flex h-14 items-center justify-center gap-3 rounded-2xl border border-midnight/10 bg-white px-8 text-sm font-semibold text-midnight shadow-sm transition hover:bg-admin-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
       >
         {/* Icono de Google local (SVG en línea, decorativo): sin CDN (DIF-19-25, CSP 018). */}
         <svg aria-hidden="true" viewBox="0 0 48 48" width="20" height="20" className="h-5 w-5">
@@ -185,15 +185,39 @@ function ExpiredNotice(): JSX.Element {
   );
 }
 
+function ApprovedNotice(): JSX.Element {
+  return (
+    <div className="mb-4">
+      <StatusBubble variant="success" id="login-notice">
+        Tu cuenta ya fue aprobada. Inicia sesión para entrar.
+      </StatusBubble>
+    </div>
+  );
+}
+
+/** Orden de Neo (HUM 024): al terminar de eliminar la cuenta se confirma con un aviso claro en vez de redirigir en silencio. */
+function DeletedNotice(): JSX.Element {
+  return (
+    <div className="mb-4">
+      <StatusBubble variant="success" id="login-notice">
+        Tu cuenta fue eliminada. Se borraron tu cuenta y tus datos.
+      </StatusBubble>
+    </div>
+  );
+}
+
 export function LoginPage(): JSX.Element {
   const session = useSession();
   const navigate = useNavigate();
   const location = useLocation();
   const titleRef = useRef<HTMLHeadingElement>(null);
   // El motivo llega por estado de navegación (no por query): se captura al montar y se limpia del historial para no repetirse al recargar.
-  const [expired] = useState(() => (location.state as { readonly reason?: unknown } | null)?.reason === 'expired');
+  const [reason] = useState(() => (location.state as { readonly reason?: unknown } | null)?.reason);
+  const expired = reason === 'expired';
+  const approved = reason === 'approved'; // 024-02: llega de «en revisión» con la cuenta ya aprobada (estado en memoria, sin identidad)
+  const deleted = reason === 'deleted';
   useEffect(() => {
-    if (!expired) return;
+    if (!expired && !approved && !deleted) return;
     titleRef.current?.focus();
     navigate(location.pathname, { replace: true, state: null });
     // Solo al montar con el aviso.
@@ -210,7 +234,7 @@ export function LoginPage(): JSX.Element {
     },
   });
   return (
-    <AuthLayout tabs="login" title="Iniciar sesión" subtitle="Accede a tu panel de salud animal." googleLead="O entra con tu cuenta de Google, sin contraseña." titleId="login-title" titleRef={titleRef} {...(stats === null ? {} : { aside: <PublicStatsBlock stats={stats} /> })} {...(expired ? { notice: <ExpiredNotice />, noticeId: 'login-notice' } : {})}>
+    <AuthLayout tabs="login" title="Iniciar sesión" subtitle="Accede a tu panel de salud animal." googleLead="O entra con tu cuenta de Google, sin contraseña." titleId="login-title" titleRef={titleRef} {...(stats === null ? {} : { aside: <PublicStatsBlock stats={stats} /> })} {...(expired ? { notice: <ExpiredNotice />, noticeId: 'login-notice' } : approved ? { notice: <ApprovedNotice />, noticeId: 'login-notice' } : deleted ? { notice: <DeletedNotice />, noticeId: 'login-notice' } : {})}>
       <form noValidate aria-label="Iniciar sesión" onSubmit={(e) => void form.onSubmit(e)} className="grid gap-4">
         <TextField auth="login" icon="user" id="login-username" label="Usuario o correo" name="username" autoComplete="username" placeholder="usuario" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
         <PasswordField auth="login" icon="lock" placeholder="••••••••••••" id="login-password" label="Contraseña" name="password" autoComplete="current-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
@@ -304,7 +328,6 @@ export function TermsAcceptanceField({ id, checked, onChange, errors }: { readon
 
 /** Casilla de Novedades del registro (023 R4, T3764; prototipo aprobado `registro-novedades.html`): texto exacto de REQ-INV23-021; separada de los Terminos y de la Politica; no condiciona el registro. */
 export const NEWSLETTER_CHECKBOX_LABEL = 'Quiero recibir las novedades de Tipi';
-export const NEWSLETTER_CHECKBOX_HINT = 'Opcional. Te escribiremos desde tipi.pet. Puedes darte de baja cuando quieras desde cualquier correo o en Mi cuenta.';
 
 /** Leyenda de campos obligatorios (Neo, 022): explica el asterisco «*» de las etiquetas. */
 export const REQUIRED_LEGEND = 'Los campos marcados con * son obligatorios.';
@@ -459,7 +482,7 @@ export function RegisterPage(): JSX.Element {
           <TextField auth="register" id="register-username" label="Usuario (letras, números, . _ -)" name="username" autoComplete="username" placeholder="user.name" required value={form.values.username ?? ''} onChange={form.onChange} errors={form.errors} />
           <TextField auth="register" id="register-displayName" label="Nombre visible" name="displayName" autoComplete="off" placeholder="Tu nombre" required value={form.values.displayName ?? ''} onChange={form.onChange} errors={form.errors} />
         </div>
-        <TextField auth="register" id="register-email" label={EMAIL_LABEL} hint={EMAIL_HINT} errorIcon required name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
+        <TextField auth="register" id="register-email" label={EMAIL_LABEL} errorIcon required name="email" type="email" autoComplete="email" placeholder="hola@ejemplo.com" value={form.values.email ?? ''} onChange={form.onChange} errors={form.errors} />
         <EmailInUseLink message={form.errors['email']} />
         <PasswordField auth="register" placeholder="Mínimo 10 caracteres" id="register-password" label="Contraseña (10 a 128, con mayúscula, número y símbolo)" name="password" autoComplete="new-password" required value={form.values.password ?? ''} onChange={form.onChange} errors={form.errors} />
         <PasswordStrengthMeter id="register-password" value={form.values.password ?? ''} />
@@ -467,7 +490,7 @@ export function RegisterPage(): JSX.Element {
         <CheckboxField id="register-adultDeclaration" label="Soy mayor de edad (18+)" name="adultDeclaration" required checked={adult} onChange={(_name, checked) => setAdult(checked)} errors={adultErrorsFor(form.errors, adult)} />
         <TermsAcceptanceField id="register-termsAccepted" checked={terms} onChange={setTerms} errors={form.errors} />
         <AiConsentField id="register-aiConsentAccepted" checked={ai} onChange={setAi} />
-        <CheckboxField id="register-newsletterOptIn" label={NEWSLETTER_CHECKBOX_LABEL} name="newsletterOptIn" checked={newsletter} onChange={(_name, checked) => setNewsletter(checked)} errors={{}} hint={NEWSLETTER_CHECKBOX_HINT} />
+        <CheckboxField id="register-newsletterOptIn" label={NEWSLETTER_CHECKBOX_LABEL} name="newsletterOptIn" checked={newsletter} onChange={(_name, checked) => setNewsletter(checked)} errors={{}} />
         <FormError errors={form.errors} message={form.message} />
         <button type="submit" disabled={form.busy} className="group mt-2 flex min-h-12 w-full items-center justify-center gap-3 rounded-[2rem] bg-midnight py-4 text-lg font-bold text-white shadow-xl shadow-midnight/20 transition-all hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
           Registrarme

@@ -23,8 +23,8 @@ describe('T1550 aviso del tope de hogares en la interfaz', () => {
     expect(HOUSEHOLD_LIMIT_NOTICE).not.toMatch(/\d/);
   });
 
-  it('[T3248-A2] concordancia de género: «Sal de alguno antes de crear otro» (Tipi es masculino)', () => {
-    expect(HOUSEHOLD_LIMIT_NOTICE).toContain('Sal de alguno antes de crear otro o de aceptar una invitación.');
-    expect(HOUSEHOLD_LIMIT_NOTICE).not.toMatch(/alguna|otra /);
+  it('[T3248-A2] concordancia de género: «Sal de alguna antes de crear otra» (Manada es femenino)', () => {
+    expect(HOUSEHOLD_LIMIT_NOTICE).toContain('Sal de alguna antes de crear otra o de aceptar una invitación.');
+    expect(HOUSEHOLD_LIMIT_NOTICE).not.toMatch(/alguno|otro/);
   });
 });

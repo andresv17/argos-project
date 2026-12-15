@@ -9,7 +9,7 @@
  *
  * 021 (ajuste de Neo 2026-12-05): en desarrollo (almacén en memoria) la foto puede haber desaparecido tras reiniciar; entonces no se muestra «Ya hay una foto guardada» ni «Ver foto» sino «Aún no hay foto cargada». La lectura real fallida conserva su mensaje claro.
  *
- * @implements REQ-ESC6-001, REQ-ESC6-002, REQ-HOG11-003, EDGE-ESC6-012, EDGE-ESC6-013, SC-ESC6-002, SC-ESC6-004, SC-ESC6-019, SC-011-041, SC-011-042, SC-011-043, SC-011-044
+ * @implements REQ-ESC6-001, REQ-ESC6-002, REQ-HOG11-003, EDGE-ESC6-012, EDGE-ESC6-013, SC-ESC6-002, SC-ESC6-004, SC-ESC6-019, SC-011-041, SC-011-042, SC-011-043, SC-011-044, REQ-UXC24-001
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createSceneApi, SceneApiError } from '../scene-api.ts';
@@ -76,7 +76,7 @@ export function HouseholdPhotoView({ idPrefix, photoState, photoSrc, thumbState,
       <Title id={titleId} ref={fallbackRef} tabIndex={-1} className="text-base font-semibold text-slate-900">
         Foto del Hogar
       </Title>
-      <p className="max-w-prose text-sm text-slate-900">Es opcional: sirve de referencia para dibujar la escena. No subas fotos donde aparezca alguien, en especial menores.</p>
+      <p className="min-w-0 break-words text-sm text-slate-900">Es opcional: sirve de referencia para dibujar la escena. No subas fotos donde aparezca alguien, en especial menores.</p>
       {error === null ? null : (
         <StatusBubble variant="error">
           {error}
@@ -265,7 +265,7 @@ export function HouseholdPhoto({ householdId, idPrefix, canUpload, reload, headi
 /** Nota bajo el editor del avatar: la foto de referencia de la mascota en la escena es su avatar (D6-07 = A); sin avatar se dibuja por especie, raza y sexo (REQ-ESC6-009). */
 export function PetReferenceNote({ hasAvatar }: { readonly hasAvatar: boolean }): JSX.Element {
   return (
-    <p className="rounded-xl border border-slate-300 bg-meadow px-3 py-2 text-sm text-slate-900">
+    <p className="inset-box px-3 py-2 text-sm text-text-primary">
       {hasAvatar
         ? 'Este avatar es la foto de referencia de tu mascota en la escena, solo si consientes el envío de fotos. Cámbialo o quítalo aquí arriba.'
         : 'Esta mascota no tiene avatar: en la escena se dibuja por especie, raza y sexo. Si añades un avatar, será su foto de referencia.'}

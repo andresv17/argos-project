@@ -17,6 +17,10 @@ import { memoryEmailSubscriptionRepository, memoryEmailSuppressionRepository, ty
 import { memoryEmailInvitationRepository, type EmailInvitationMemoryState } from './in-memory-email-invitation-repository.ts';
 import { memorySuggestionGroupRepository, memorySuggestionOperatorRepository, memorySuggestionRepository, type SuggestionMemoryState } from './in-memory-suggestion-repositories.ts';
 import { memoryUserExistenceTraceRepository, type TraceMemoryState } from './in-memory-user-existence-trace.ts';
+import { memoryRegistrationSummaryStateRepository } from './in-memory-registration-summary-024.ts';
+import { memoryUsageCounterRepository } from './in-memory-usage-counter-024.ts';
+import { memoryAdminQuotaResetLogRepository, memoryUserActivityRepository } from './in-memory-admin-users-024.ts';
+import type { QuotaResetLogRow } from '../../../application/ports/admin-quota-reset-log.port.ts';
 import { memoryAiAssistantTurnRepository, memoryAiConsentRepository, memoryAiUsageRepository, type AiMemoryState } from './in-memory-ai-repositories.ts';
 import { memorySceneEmailQuotaRepository, type SceneEmailQuotaMemoryState } from './in-memory-scene-email-quota.ts';
 import { memorySceneConsentRepository, memorySceneRepository, type SceneMemoryState } from './in-memory-scene-repositories.ts';
@@ -160,6 +164,13 @@ export interface MemoryState extends SceneMemoryState, SceneEmailQuotaMemoryStat
   aboutContent?: AboutContentRecord | null;
   /** Decision de aprobacion por cuenta (T1247): instante y `adminId` de quien decidio. */
   userDecisions?: Record<string, { decidedAt: string; decidedBy: string }>;
+  /** 024 Bloque B (#179): historial de reinicios de cuota y `users.last_active_at` por cuenta; opcionales: ausentes = vacios. */
+  adminQuotaResetLog?: QuotaResetLogRow[];
+  userLastActive?: Record<string, string>;
+  /** 024 Bloque F (T4015): `registration_summary_state` (una fila); ausente = sin resumen retenido. */
+  registrationSummary?: { nextDueAt: string | null; pendingCount: number };
+  /** 024 Bloque M (T4133): `usage_daily_counters` (clave `dia|metrica`). */
+  usageDailyCounters?: Map<string, number>;
   /** `platform_parameters` (T1264): clave -> fila; opcional, ausente = vacia. */
   platformParameters?: Record<string, { value: string; description: string; updatedAt: string }>;
   /** Escena del hogar (feature 006): `scenes`, `sceneAttempts`, `sceneConsents` y `sceneQuotaCarry` (opcionales; ausentes = vacías). */
@@ -274,6 +285,12 @@ function userRepository(state: MemoryState): UserRepositoryPort {
       if (index < 0) throw new Error('FOREIGN KEY constraint failed: users');
       const { mustChangePassword: _flag, temporaryPasswordIssuedAt: _issued, ...rest } = state.users[index]!;
       state.users[index] = issuedAt === null ? rest : { ...rest, mustChangePassword: true, temporaryPasswordIssuedAt: issuedAt };
+    },
+    async setFirstPasswordHash(userId, passwordHash) {
+      const index = state.users.findIndex((u) => u.id === userId && u.passwordHash === NO_PASSWORD_SENTINEL);
+      if (index < 0) return false;
+      state.users[index] = { ...state.users[index]!, passwordHash };
+      return true;
     },
     async setBirthDate(userId, birthDate) {
       const index = state.users.findIndex((u) => u.id === userId);
@@ -1042,15 +1059,20 @@ function authIdentityRepository(state: MemoryState): AuthIdentityRepositoryPort 
       all().push(copy(identity));
       return true;
     },
+    async deleteByUserAndProvider(userId, provider) {
+      const before = all().length;
+      state.authIdentities = all().filter((i) => !(i.userId === userId && i.provider === provider));
+      return before - state.authIdentities.length;
+    },
   };
 }
 
 /** Forma coherente de una fila de `oauth_flow_states` (los CHECK de la migración 0017/0013). */
 function isCoherentFlow(f: OAuthFlowStateRecord): boolean {
   // 009 (0018): `pendingSubject` solo puede llevar valor en DELETE (marca de la prueba de titularidad).
-  const authorization = f.phase === 'AUTHORIZATION' && f.state !== null && f.nonce !== null && f.codeVerifier !== null && (f.pendingSubject === null || f.intent === 'DELETE') && f.pendingEmail === null;
+  const authorization = f.phase === 'AUTHORIZATION' && f.state !== null && f.nonce !== null && f.codeVerifier !== null && (f.pendingSubject === null || f.intent === 'DELETE' || f.intent === 'CREATE_PASSWORD') && f.pendingEmail === null;
   const username = f.phase === 'USERNAME' && f.intent === 'LOGIN' && f.state === null && f.nonce === null && f.codeVerifier === null && f.pendingSubject !== null && f.pendingEmail !== null;
-  const bound = f.intent === 'LINK' || f.intent === 'DELETE';
+  const bound = f.intent === 'LINK' || f.intent === 'DELETE' || f.intent === 'CREATE_PASSWORD';
   const originOk = bound === (f.originSessionHash !== null) && (f.originSessionHash === null || f.originSessionHash.length === 64);
   return f.tokenHash.length === 64 && f.expiresAt > f.createdAt && (authorization || username) && bound === (f.userId !== null) && originOk;
 }
@@ -1079,23 +1101,28 @@ function oauthFlowRepository(state: MemoryState): OAuthFlowStateRepositoryPort {
       state.oauthFlows = all().filter((f) => f.expiresAt > nowIsoTimestamp);
       return before - state.oauthFlows.length;
     },
-    async findDeletionProof(userId, originSessionHash, nowIsoTimestamp) {
+    async findDeletionProof(userId, originSessionHash, nowIsoTimestamp, intent = 'DELETE') {
       const proofs = all()
-        .filter((f) => f.intent === 'DELETE' && f.userId === userId && f.originSessionHash === originSessionHash && f.consumedAt !== null && f.pendingSubject !== null && f.expiresAt > nowIsoTimestamp)
+        .filter((f) => f.intent === intent && f.userId === userId && f.originSessionHash === originSessionHash && f.consumedAt !== null && f.pendingSubject !== null && f.expiresAt > nowIsoTimestamp)
         .sort((a, b) => (b.consumedAt! < a.consumedAt! ? -1 : b.consumedAt! > a.consumedAt! ? 1 : a.tokenHash < b.tokenHash ? -1 : 1));
       return copy(proofs[0] ?? null);
     },
-    async markDeletionProof(tokenHash, verifiedSubject) {
-      const index = all().findIndex((f) => f.tokenHash === tokenHash && f.intent === 'DELETE' && f.consumedAt !== null && f.pendingSubject === null);
+    async markDeletionProof(tokenHash, verifiedSubject, intent = 'DELETE') {
+      const index = all().findIndex((f) => f.tokenHash === tokenHash && f.intent === intent && f.consumedAt !== null && f.pendingSubject === null);
       if (index < 0) return false;
       all()[index] = { ...all()[index]!, pendingSubject: verifiedSubject };
       return true;
     },
-    async consumeDeletionProof(tokenHash, nowIsoTimestamp) {
-      const index = all().findIndex((f) => f.tokenHash === tokenHash && f.intent === 'DELETE' && f.consumedAt !== null && f.pendingSubject !== null && f.expiresAt > nowIsoTimestamp);
+    async consumeDeletionProof(tokenHash, nowIsoTimestamp, intent = 'DELETE') {
+      const index = all().findIndex((f) => f.tokenHash === tokenHash && f.intent === intent && f.consumedAt !== null && f.pendingSubject !== null && f.expiresAt > nowIsoTimestamp);
       if (index < 0) return false;
       all().splice(index, 1);
       return true;
+    },
+    async deleteProofsByUser(userId) {
+      const before = all().length;
+      state.oauthFlows = all().filter((f) => !(f.userId === userId && (f.intent === 'DELETE' || f.intent === 'CREATE_PASSWORD')));
+      return before - state.oauthFlows.length;
     },
   };
 }
@@ -1601,6 +1628,10 @@ function repositoriesOver(state: MemoryState): RepositorySet {
     sceneConsents: memorySceneConsentRepository(state),
     sceneEmailQuota: memorySceneEmailQuotaRepository(state),
     userExistenceTrace: memoryUserExistenceTraceRepository(state),
+    adminQuotaResetLog: memoryAdminQuotaResetLogRepository(state),
+    registrationSummaryState: memoryRegistrationSummaryStateRepository(state),
+    usageCounters: memoryUsageCounterRepository(state),
+    userActivity: memoryUserActivityRepository(state),
     aiUsage: memoryAiUsageRepository(state),
     aiConsents: memoryAiConsentRepository(state),
     aiAssistantTurns: memoryAiAssistantTurnRepository(state),

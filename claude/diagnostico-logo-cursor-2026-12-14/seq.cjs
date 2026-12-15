@@ -1,0 +1,20 @@
+const { chromium } = require('/Users/andresvalejo/Documents/Tecnica/Proyecto Argos/node_modules/playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:800}});
+const now=new Date().toISOString();
+const session={user:{id:'11111111-1111-4111-8111-111111111111',username:'prueba',displayName:'Prueba',createdAt:now,email:'p@x.com',preferredLanguage:'es',timezone:'America/Bogota',authMethods:['PASSWORD'],accountStatus:'ACTIVE'},createdAt:now,lastActivityAt:now,idleExpiresAt:new Date(Date.now()+1800000).toISOString(),absoluteExpiresAt:new Date(Date.now()+86400000).toISOString()};
+await p.route(x=>new URL(x).pathname.startsWith('/api/'),r=>{const u=new URL(r.request().url()).pathname;
+ if(u.endsWith('/auth/me'))return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(session)});
+ if(u.includes('suggestions/config')||u.includes('avatar/meta')||u.includes('ai-consent'))return r.fulfill({status:404,contentType:'application/json',body:'{}'});
+ if(u.includes('notifications/summary'))return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({unreadCount:0,total:0,items:[]})});
+ if(u.includes('chip-requests'))return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({items:[],nextCursor:null})});
+ return r.fulfill({status:200,contentType:'application/json',body:'[]'});});
+await p.goto('http://localhost:5173/solicitudes');await p.waitForTimeout(1500);
+p.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,200)));const probe=()=>p.waitForLoadState('domcontentloaded').then(()=>p.evaluate(()=>{const i=document.querySelector('header img[alt="Tipi"]');if(!i)return {noLogo:true,body:document.body.innerText.slice(0,200),path:location.pathname};const bb=i.getBoundingClientRect();const e=document.elementFromPoint(bb.x+bb.width/2,bb.y+bb.height/2);const a=document.activeElement;const sk=document.querySelector('header a[href="#main-content"]');return {el:e.tagName+':'+getComputedStyle(e).cursor,active:a.tagName+'.'+(a.id||a.getAttribute('href')||''),skip:getComputedStyle(sk).position+'/'+Math.round(sk.getBoundingClientRect().width),sel:String(getSelection()),url:location.pathname}}));
+const bb=await p.locator('header img[alt="Tipi"]').boundingBox();const cx=bb.x+bb.width/2,cy=bb.y+bb.height/2;
+await p.mouse.move(cx,cy);await p.mouse.click(cx,cy);
+for(let i=0;i<6;i++){console.log(i,JSON.stringify(await probe()));await p.waitForTimeout(300);}
+p.on('request',r=>{if(r.isNavigationRequest())console.log('NAVREQ',r.url())});p.on('console',m=>{if(/vite|reload/i.test(m.text()))console.log('VITE',m.text().slice(0,100))});p.on('framenavigated',f=>{if(f===p.mainFrame())console.log('NAV',f.url())});p.on('load',()=>console.log('LOAD event'));await p.mouse.click(cx,cy);for(const t of [50,300,1000,2500]){await p.waitForTimeout(t);console.log('t+',t,JSON.stringify(await probe().catch(e=>'ERR '+e.message.slice(0,80))))}console.log('clic2',JSON.stringify(await probe()));
+await p.mouse.dblclick(cx,cy);console.log('dbl',JSON.stringify(await probe()));
+await p.keyboard.press('Tab');console.log('tab',JSON.stringify(await probe()));
+await p.screenshot({path:'/Users/andresvalejo/Documents/Tecnica/Proyecto Argos/claude/diagnostico-logo-cursor-2026-12-14/03-secuencia-1280.png',clip:{x:0,y:0,width:1280,height:140}});
+await b.close()})();

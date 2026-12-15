@@ -1,7 +1,7 @@
 /**
  * Campos de formulario accesibles: etiqueta asociada, error en `aria-describedby` y `aria-invalid`.
  *
- * @implements REQ-PAR17-005, REQ-UI-004, REQ-UI-005, REQ-RSP20-006
+ * @implements REQ-PAR17-005, REQ-UI-004, REQ-UI-005, REQ-RSP20-006, EDGE-024-039
  */
 import { forwardRef, useState, type ReactNode } from 'react';
 import { DateField } from './DateField.tsx';
@@ -35,14 +35,17 @@ interface FieldProps {
   readonly errorIcon?: boolean;
   /** 023 (T3518): con `type="date"`, usa el selector NATIVO del navegador (con `min`/`max`) en lugar del calendario propio `DateField`. */
   readonly nativeDate?: { readonly min: string; readonly max: string };
+  /** 024 (T3977, prototipo aprobado): `false` = sin boton «Mostrar contrasena» (la contrasena nunca se muestra); por defecto `true`. */
+  readonly revealable?: boolean;
+  /** 024 (T3977): deshabilita el campo (formulario enviandose). */
+  readonly disabled?: boolean;
 }
 
 const AUTH_LABEL = 'ml-1 text-[11px] font-semibold tracking-wider text-midnight/60';
 const AUTH_INPUT = {
-  login: 'w-full min-h-12 rounded-2xl border border-midnight/5 bg-clay/30 py-4 pl-12 pr-5 font-medium text-text-primary shadow-sm transition placeholder:text-slate-500 focus:border-forest/30 focus:bg-white focus:ring-4 focus:ring-forest/5',
-  register: 'w-full min-h-12 rounded-xl border border-midnight/5 bg-clay/30 px-5 py-3 text-sm font-medium text-text-primary shadow-sm transition placeholder:text-slate-500 focus:border-forest/30 focus:bg-white',
+  login: 'field rounded-2xl py-4 pl-12 pr-5 font-medium',
+  register: 'field px-5 py-3 text-sm font-medium',
 } as const;
-const AUTH_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60';
 const AUTH_ICON = 'pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-midnight/20 transition-colors group-focus-within:text-forest';
 
 export function TextField({ id, label, name, value, onChange, errors, type = 'text', required = false, autoComplete, step, inputMode, placeholder, auth, icon, tone, labelAddon, hint, errorIcon = false, nativeDate }: FieldProps): JSX.Element {
@@ -88,7 +91,7 @@ export function TextField({ id, label, name, value, onChange, errors, type = 'te
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={describedBy === '' ? undefined : describedBy}
         onChange={(e) => onChange(name, e.target.value)}
-        className={tone === 'dark' ? 'min-h-12 w-full rounded-2xl border-none bg-white/10 px-5 py-4 text-white ring-1 ring-white/20 placeholder:text-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime' : auth === undefined ? 'min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
+        className={tone === 'dark' ? 'min-h-12 w-full rounded-2xl border-none bg-white/10 px-5 py-4 text-white ring-1 ring-white/20 placeholder:text-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime' : auth === undefined ? 'field' : AUTH_INPUT[auth]}
       />
       </div>
       {error === undefined ? null : (
@@ -160,10 +163,12 @@ export function CheckboxField({ id, label, name, checked, onChange, errors, requ
  *
  * @implements REQ-UI-005, REQ-UI-004
  */
-export function PasswordField({ id, label, name, value, onChange, errors, required = false, autoComplete, auth, icon, placeholder }: Omit<FieldProps, 'type' | 'step' | 'inputMode'>): JSX.Element {
+export function PasswordField({ id, label, name, value, onChange, errors, required = false, autoComplete, auth, icon, placeholder, revealable = true, disabled = false, hint }: Omit<FieldProps, 'type' | 'step' | 'inputMode'>): JSX.Element {
   const [visible, setVisible] = useState(false);
   const error = errors[name];
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy = [hint === undefined ? null : hintId, error === undefined ? null : errorId].filter((x): x is string => x !== null).join(' ');
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={id} className={auth === undefined ? 'text-sm font-semibold text-slate-800' : AUTH_LABEL}>
@@ -176,27 +181,35 @@ export function PasswordField({ id, label, name, value, onChange, errors, requir
         <input
           id={id}
           name={name}
-          type={visible ? 'text' : 'password'}
+          type={revealable && visible ? 'text' : 'password'}
+          disabled={disabled}
           value={value}
           required={required}
           {...(autoComplete === undefined ? {} : { autoComplete })}
           {...(placeholder === undefined ? {} : { placeholder })}
           aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={error === undefined ? undefined : errorId}
+          aria-describedby={describedBy === '' ? undefined : describedBy}
           onChange={(e) => onChange(name, e.target.value)}
-          className={auth === undefined ? 'min-h-12 w-full min-w-0 rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60' : `${AUTH_INPUT[auth]} ${AUTH_FOCUS}`}
+          className={auth === undefined ? 'field min-w-0' : AUTH_INPUT[auth]}
         />
         </div>
+        {revealable ? (
         <button
           type="button"
           aria-pressed={visible}
           aria-controls={id}
           onClick={() => setVisible((v) => !v)}
-          className="min-h-12 shrink-0 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary shadow-sm hover:bg-meadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
+          className="min-h-12 shrink-0 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary shadow-sm hover:bg-admin-meadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2"
         >
           Mostrar contraseña
         </button>
+        ) : null}
       </div>
+      {hint === undefined ? null : (
+        <p id={hintId} className="text-sm text-text-muted">
+          {hint}
+        </p>
+      )}
       {error === undefined ? null : (
         <p id={errorId} className="text-sm text-red-800">
           {error}
@@ -237,7 +250,7 @@ export function SelectField({ id, label, name, value, options, onChange, errors,
         aria-invalid={error === undefined ? undefined : true}
         {...(describedBy === '' ? {} : { 'aria-describedby': describedBy })}
         onChange={(e) => onChange(name, e.target.value)}
-        className="min-h-12 w-full rounded-2xl border border-border-strong bg-clay/50 px-4 py-3 text-text-primary placeholder:text-slate-500 focus-visible:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60"
+        className="field"
       >
         {placeholder !== undefined && value === '' ? (
           <option value="" disabled>
@@ -304,7 +317,7 @@ export const Button = forwardRef<HTMLButtonElement, {
   const styles = {
     // B1 (019, feedback de Neo): estándar único de botón = azul midnight en reposo, verde forest al pasar el cursor (el de «Entrar» y el de seleccionar archivo).
     primary: 'bg-midnight text-white shadow-lg shadow-midnight/10 hover:bg-forest',
-    secondary: 'border border-primary bg-white text-primary shadow-sm hover:bg-meadow',
+    secondary: 'border border-primary bg-white text-primary shadow-sm hover:bg-admin-meadow',
     danger: 'bg-danger text-white shadow-lg shadow-midnight/10 hover:bg-red-800',
     // Draft 3 (019): botón lime con texto forest, para tarjetas oscuras.
     accent: 'bg-lime text-forest shadow-lg shadow-lime/20 hover:bg-white',

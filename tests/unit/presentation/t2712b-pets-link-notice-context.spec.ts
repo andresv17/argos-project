@@ -12,7 +12,8 @@ const between = (from: string, to: string): string => page.slice(page.indexOf(fr
 describe('T2712b el aviso no sobrevive al cambio de contexto [REQ-UXM20-002]', () => {
   it('[REQ-UXM20-002] onSelectContext limpia el aviso solo si el contexto cambia', () => {
     const body = between('const onSelectContext', '// 012 (T1636)');
-    expect(body).toContain('if (id !== contextId)');
-    expect(body).toMatch(/if \(id !== contextId\) \{[^}]*setNotice\(null\)/s);
+    // HUM 024: el clic en el contexto activo sale antes (no reinicia nada); el aviso se limpia solo cuando el contexto cambia.
+    expect(body).toContain('if (id === contextId) return;');
+    expect(body.indexOf('if (id === contextId) return;')).toBeLessThan(body.indexOf('setNotice(null)'));
   });
 });

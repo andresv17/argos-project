@@ -23,7 +23,7 @@ export function useCarePhotoApi(injected?: CarePhotoApi | null): CarePhotoApi | 
   return useMemo(() => (injected !== undefined ? injected : CARE_PHOTO_UI_ENABLED ? createCarePhotoApi(undefined, '/api', prepareCarePhoto) : null), [injected]);
 }
 
-const PICK_CLASS = 'inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary shadow-sm hover:bg-meadow focus-within:ring-2 focus-within:ring-terracota focus-within:ring-offset-2';
+const PICK_CLASS = 'inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary shadow-sm hover:bg-admin-meadow focus-within:ring-2 focus-within:ring-terracota focus-within:ring-offset-2';
 
 /** Lee un archivo como `data:` URI para la vista previa (la CSP solo admite `self` y `data:` en `img-src`). */
 function useDataUrl(file: File | null): string | null {

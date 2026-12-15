@@ -8,9 +8,9 @@
 import type { Ref } from 'react';
 
 export const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-export const FIELD_CLASS = `min-h-12 w-full min-w-0 rounded-xl border border-slate-500 bg-slate-50 px-3 text-base text-text-primary ${FOCUS_RING}`;
+export const FIELD_CLASS = 'field min-w-0 text-base';
 export const BUTTON_BASE = `inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border px-5 text-sm font-semibold ${FOCUS_RING}`;
-export const PRIMARY_BUTTON = `${BUTTON_BASE} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
+export const PRIMARY_BUTTON = `${BUTTON_BASE} border-midnight bg-midnight text-white shadow-sm hover:bg-forest`;
 export const OUTLINE_BUTTON = `${BUTTON_BASE} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
 
 interface BaseProps {

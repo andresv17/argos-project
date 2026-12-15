@@ -9,7 +9,7 @@ import { countrySelectLabelOf, visibleCountries, type CountryItem } from '../cou
 import { useDetectedCountry } from '../use-detected-country.ts';
 import { countrySelectAnnouncement, countrySelectReducer, initialCountrySelectState, type CountrySelectState } from '../country-select-state.ts';
 
-const FIELD = 'min-h-12 w-full rounded-2xl border border-slate-400 bg-white px-3 py-2 pr-14 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const FIELD = 'field min-h-12 pr-14 text-base';
 const OPTION = 'flex min-h-12 cursor-pointer items-center break-words px-3 py-2 text-base text-slate-900';
 
 export interface CountrySelectViewProps {

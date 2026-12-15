@@ -270,7 +270,7 @@ export function UndoMedicationDialog({ checked, error, busy, onChecked, onConfir
         >
           {t.UNDO_CONFIRM}
         </button>
-        <button id="pub-undo-cancel" type="button" onClick={onCancel} className={`min-h-12 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-meadow ${FOCUS_RING}`}>
+        <button id="pub-undo-cancel" type="button" onClick={onCancel} className={`min-h-12 rounded-full border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-admin-meadow ${FOCUS_RING}`}>
           {t.UNDO_CANCEL}
         </button>
       </div>

@@ -68,7 +68,7 @@ describe('validación en cliente derivada de los contratos', () => {
     expect(formValues({ recordedAt: '2026-01-10', weightKg: '32.85', notes: '' }, ['weightKg'])).toEqual({ recordedAt: '2026-01-10', weightKg: 32.85 });
   });
 
-  it('[T3248-A1] concordancia de género: «el Tipi base» (Tipi es masculino)', () => {
-    expect(humanSchemaMessage('baseHouseholdId')).toBe('Revisa el Tipi base: falta o no tiene un formato válido.');
+  it('[T3248-A1] concordancia de género: «la Manada base» (Manada es femenino)', () => {
+    expect(humanSchemaMessage('baseHouseholdId')).toBe('Revisa la Manada base: falta o no tiene un formato válido.');
   });
 });

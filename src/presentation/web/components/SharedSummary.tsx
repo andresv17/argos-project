@@ -349,7 +349,7 @@ export function summaryHeading(scope: ShareScopeName, pets: ReadonlyArray<{ read
     case 'HOUSEHOLD':
       return {
         multi: true,
-        title: `Resumen clínico · ${HP.s} compartido · ${pets.length} mascotas`,
+        title: `Resumen clínico · ${HP.s} compartida · ${pets.length} mascotas`,
       };
     case 'PETS':
       return {

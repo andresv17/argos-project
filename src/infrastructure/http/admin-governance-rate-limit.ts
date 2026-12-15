@@ -12,7 +12,7 @@ import { ADMIN_GOVERNANCE_STEPUP_LIMIT, ADMIN_PERSON_ID_WRITE_LIMIT, ADMIN_SOLO_
 import { DEFAULT_MAX_TRACKED, setBounded } from './bounded-map.ts';
 import { CareRateLimitedError } from './care-rate-limit.ts';
 
-export type GovernanceRateScope = 'STEP_UP' | 'PERSON_ID' | 'SOLO_ACTION' | 'SOLO_CANCEL' | 'USER_DEACTIVATE' | 'USER_PASSWORD_RESET' | 'USER_SESSIONS_REVOKE' | 'USER_UNLOCK' | 'USER_QUOTA_RESET';
+export type GovernanceRateScope = 'STEP_UP' | 'PERSON_ID' | 'SOLO_ACTION' | 'SOLO_CANCEL' | 'USER_DEACTIVATE' | 'USER_PASSWORD_RESET' | 'USER_SESSIONS_REVOKE' | 'USER_UNLOCK' | 'USER_QUOTA_RESET' | 'USER_QUOTA_RESETS_READ' | 'USAGE_STATS_READ';
 
 const LIMITS: Readonly<Record<GovernanceRateScope, { readonly maxAttempts: number; readonly windowMinutes: number }>> = { STEP_UP: ADMIN_GOVERNANCE_STEPUP_LIMIT, PERSON_ID: ADMIN_PERSON_ID_WRITE_LIMIT, SOLO_ACTION: ADMIN_SOLO_ACTION_LIMIT, SOLO_CANCEL: ADMIN_SOLO_CANCEL_LIMIT, USER_DEACTIVATE: ADMIN_USER_DEACTIVATE_LIMIT,
   // 023 (hallazgos trinity MEDIA-1 y B-1): las cuatro acciones mutantes de la gestion de usuarios comparten el cupo de la baja (10/15 min) con cubo propio por accion y administrador.
@@ -20,6 +20,9 @@ const LIMITS: Readonly<Record<GovernanceRateScope, { readonly maxAttempts: numbe
   USER_SESSIONS_REVOKE: ADMIN_USER_DEACTIVATE_LIMIT,
   USER_UNLOCK: ADMIN_USER_DEACTIVATE_LIMIT,
   USER_QUOTA_RESET: ADMIN_USER_DEACTIVATE_LIMIT,
+  // 024 (trinity MEDIA-1, admin-users 0.2.0 `listUserQuotaResets` declara 429): lectura del historial de reinicios; limite holgado (120/min por administrador e IP), solo lectura.
+  USER_QUOTA_RESETS_READ: { maxAttempts: 120, windowMinutes: 1 },
+  USAGE_STATS_READ: { maxAttempts: 60, windowMinutes: 1 },
 };
 
 export class AdminGovernanceRateLimiter {

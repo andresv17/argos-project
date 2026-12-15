@@ -88,7 +88,7 @@ export function sqliteEmailInvitationRepository(db: SqliteDatabase): EmailInvita
        email_hash = @z
      WHERE inviter_user_id = @u OR consumed_by_user_id = @u`,
   );
-  const retire = db.prepare("UPDATE email_invitations SET status = 'REVOKED', email_ciphertext = NULL, email_key_version = NULL WHERE status = 'PENDING' AND email_hash_version <> ?");
+  const retire = db.prepare("UPDATE email_invitations SET status = 'REVOKED', email_ciphertext = NULL, email_key_version = NULL WHERE status = 'PENDING' AND email_hash_version <> ? AND email_hash_version <> ?");
   const purge = db.prepare(
     `DELETE FROM email_invitations WHERE id IN (
        SELECT i.id FROM email_invitations i WHERE i.expires_at <= ?
@@ -143,8 +143,8 @@ export function sqliteEmailInvitationRepository(db: SqliteDatabase): EmailInvita
     async anonymizeForUser(userId, pseudonym) {
       return Number(anonymize.run({ u: userId, p: pseudonym, z: ZERO_HASH }).changes);
     },
-    async retireOtherKeyVersions(currentVersion) {
-      return Number(retire.run(currentVersion).changes);
+    async retireOtherKeyVersions(currentVersion, keepVersion = currentVersion) {
+      return Number(retire.run(currentVersion, keepVersion).changes);
     },
     async listInvitersOfConsumers(userIds) {
       if (userIds.length === 0) return [];

@@ -12,6 +12,7 @@
  *
  * @implements REQ-IAD22-001, REQ-IAD22-002, REQ-IAD22-003, REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-006, REQ-IAD22-007, REQ-IAD22-009, REQ-IAD22-010, REQ-IAD22-011, REQ-IAD22-012, INV-022-002, INV-022-004, INV-022-005, INV-022-006, EDGE-022-016, EDGE-022-003, EDGE-022-013, SC-022-006, EDGE-023-014, ERR-AI-MONTHLY-QUOTA-EXCEEDED, REQ-ADM23-006, REQ-ADM23-011, REQ-CUP23-001, SC-023-002
  */
+import { recordUsage } from './usage-recorder.ts';
 import { monthOf, nextPeriodStartDay, periodStartDay, shiftIsoTimestampDays } from '../../domain/ai/ai-days.ts';
 import { localGuard } from '../../domain/ai/ai-guard.ts';
 import { AI_ANSWER_MAX_OUTPUT_TOKENS, AI_CONVERSATION_MAX_TURNS, AI_QUESTION_MAX_CHARS, refusalCapFor, validateQuestion, validateTurns } from '../../domain/ai/ai-limits.ts';
@@ -290,6 +291,7 @@ export class AskPetAssistantUseCase {
         // Tope global agotado: la unidad de usuario se devuelve y se confirma ANTES de responder 429 GLOBAL (lanzar dentro revertiria el release).
         return 'GLOBAL' as const;
       }
+      await recordUsage(r, now, 'ASSISTANT_QUERIES_OWNER'); // 024 (Bloque M, T4134): contador agregado, best-effort.
       return 'OK' as const;
     }).then((outcome) => {
       if (outcome === 'GLOBAL') throw new AiQuotaExceededError('GLOBAL', globalResetsAtOf(params, today), params.globalQuotaPeriod);

@@ -206,3 +206,63 @@
 
 ### 2026-12-13 — Architect: deletionReason en admin-users-0.1.3 DRAFT
 - Anadido `deletionReason` nullable a AdminUserSummary (enum = deactivateUser.reason + null); (b)/(d) y change_note actualizados; README del contrato al dia. YAML parsea. Sin commit. Pendiente firma de Neo (T3831).
+
+### 2026-12-14 — Architect: paquete SDD de la Feature 024 (Pulido UX/UI y gestión /admin), DRAFT
+- Creado `specs/024-pulido-ux-gestion-admin/{spec,plan,tasks,data-model,research,quickstart}.md` y `contracts/` (README, 5 OpenAPI DRAFT: admin-users-0.2.0, admin-usage-stats-0.1.0, account-credentials-0.1.0, email-transactional-0.1.5, auth-registration-status-0.1.0 condicional; `errors/error-catalog.json` 0.1.0 DRAFT). 154 tareas T3900..T4210 en 15 bloques (A..O) más gobierno y cierre; cada una con «Prueba local», agente y `Linked PR: pendiente`; ninguna `[x]`; nada APPROVED/LOCKED.
+- Hallazgo de entrada: el inbox regenerado de la carpeta principal (13 `[GH:#N]`, incluye #188..#191) descartó los 5 `[SIN-GH:024-NN]` que sí estaban en la versión commiteada; se incluyeron 024-01..04, y 024-05 queda como alias duplicado de #191. 16 decisiones D24-01..16 pendientes de Neo con recomendación (spec.md). Hallazgos de código: #179 ya tiene paginación por cursor, selector de motivo y `deletionReason` (023); #188 es defecto de presentación (`writable: true` ya en el catálogo); la causa probable de 024-01 es `disabled={... token === null}` (respaldo del paso 1); `ai-parameters-view.ts:64-65` muestra micro-USD.
+- Marcas: [RAMA] en #179, #181, 024-02/03; [TRINITY] en #180, #190, 024-01/02/03 y DEUDA-024. `verify-traceability.sh --feature 024` corre en modo genérico (81 IDs) y falla solo por evidencia de código ausente: falta la rama `OWNED_024` (T3901, `/keymaker`). Sin tocar `src/`, `tests/`, scripts ni la carpeta principal. Commit local por orden expresa de Morpheus (el skill lo prohíbe por defecto); sin push.
+
+### 2026-12-14 — Architect: enmiendas no decisivas [ENMIENDA-024-A] al paquete 024 (tras actas de /mifune, /lock, /rama, /trinity)
+- Aplicadas 12 enmiendas en `spec.md`, `tasks.md`, `data-model.md`, `research.md` y `contracts/` (account-credentials, auth-registration-status, admin-users-0.2.0, admin-usage-stats, README); cada cambio de spec/tasks lleva `[ENMIENDA-024-A]`. Sigue `DRAFT`, sin `[x]`, sin `APPROVED`, sin push.
+- Trinity: roles reales `SUPER_ADMIN`/`OPERATOR` y `SUPPORT` 403 (`OPERATIONS` es grupo real, `admin-role-registry.ts:28`); `reauthGrantId` fuera del cuerpo (intención `CREATE_PASSWORD`, `UPDATE ... WHERE password_hash IS NULL` en la misma transacción); `registration-status` ya no consume con GET; 422/429/no-store/Set-Cookie de borrado/bodyLimit; INV-024-008 reescrito (límite del log de plataforma, CSP sin `unsafe-inline`); `actorRef` = referencia opaca de /admin; INV-024-004 reconoce el 409 de D23-19.
+- Rama: REQ-USR24-009 habla de la fila de traza; respaldo solo exporta mascotas (brecha previa a 024). Mifune: inbox canónico = carpeta principal (13 GH) + 024-01..04 `[sin GH]`; Bloque O en 024 solo T4170..T4172, T4173..T4176 movidas a «Fuera de alcance 024 — deuda propia» (T4177 queda con Dep T4172). Lock: EDGE-024-019/020/022/023/025/026/027/029/031/033/035/036 con prueba en T3913, T3936, T3978, T4138; 021/024/028/030/032/034 como «pendiente de decisión».
+- No tocado (decisión de Neo): D24-04, historial de cuotas tras baja, rol de `last_active_at`, finalidad de política, jurisdicción, solo-Google, HKDF/D24-14, D24-08/09, costo, estadísticas de QR/activos, zona horaria, EDGE-021/024/028/030/032/034.
+
+### 2026-12-14 — Architect: cierre del paquete 024 con las decisiones de Neo [DECISION-NEO-2026-12-14]
+- Aplicadas las 20 decisiones de Neo (Nivel 2) a `spec.md` (nueva sección «Decisiones de Neo» en lugar de «pendientes»), `tasks.md`, `plan.md`, `data-model.md`, `research.md`, `quickstart.md` y `contracts/`. Retirados `email_blocklist`, EDGE-024-006 y EDGE-024-024 (N/A), estado `PENDING_EMAIL` (T3957 y T3958 NO APLICA; T3956 pasa a verificación local con `email.verification_required`).
+- Historial de cuotas: anonimizado en la baja (T3931, `target_ref` anulable). `lastActiveAt` solo SUPER_ADMIN/OPERATOR. Escritura de `last_active_at` conciliada: 1/hora UTC + escritura al cambiar el día civil Bogotá; activos diario y mensual se cuentan al escribir (T3933, T4135). MVP de estadísticas sin QR_SCANS.
+- HKDF dentro de 024: T4170..T4177 (T4173..T4176 revertidos de «Fuera de alcance»); maestra 32 bytes, falla cerrada, enum cerrado, `argos|v1|<propósito>|k<N>`, doble cálculo `IN (h_nueva, h_prev)`. T4175 Terraform solo con orden de Neo y sin retirar secretos legados. Nuevas EDGE-024-037; nuevas tareas T3916 (EDGE-021), T3940 (política: frase genérica + Colombia, sin tocar T3808). Bloque L desbloqueado (T4120 prototipo /sati, T4121 validación de Neo). `DEUDA-024-RESPALDO-CUENTA` registrada como deuda propia.
+- Issues #192..#195 (024-01..04) sustituyen las marcas `[sin GH]`; solo Bloque O y la deuda del respaldo quedan sin Issue. Marcas `[ENMIENDA-024-A]` eliminadas. Sin `[x]`, sin APPROVED/LOCKED, sin push. Contratos siguen DRAFT (firma de Neo). `verify-traceability.sh --feature 024` falla solo por evidencia de código ausente (igual que antes).
+
+## 2026-12-14 — [ENMIENDA-MOUSE-024] correcciones estructurales del acta de /mouse
+- REQ-CTA24-004 -> T3917 (Bloque A, #192). INV-024-009 -> T3963 (Bloque C, #193, por la bandera de aviso). EDGE-024-028 -> T3962 (Bloque C, #193). T3957/T3958 retiradas del listado (nota en tasks.md y spec.md); sin renumerar.
+- Dep ampliadas: T3915 (+T3917), T3961 (+T3962, T3963). Total de tareas: 157. Sin [x], sin contratos, sin push.
+
+## 2026-12-14 — [DECISION-NEO-2026-12-14] EDGE-024-021 = B (Architect)
+- Neo (Nivel 2) eligió la opción B: se mantiene la sucesión de REQ-OWN12-008(c); 409 solo por hogar compartido ACTIVE.
+- spec.md: nota PENDIENTE sustituida por «EDGE-024-021 = B»; líneas 78, 99 (REQ-CTA24-004) y 229-ss (EDGE-024-021) reescritas a la regla B. Tabla D24 sin fila sobre este tema (nada que corregir).
+- tasks.md: T3916 desbloqueada (regla B + prueba); T3917 alineada. Sin [x], sin APPROVED.
+- Gate verify-traceability --feature 024: CUMPLE (136/136).
+
+## 2026-12-14 — [ENMIENDA-NEO-2026-12-14] 024 Bloque B: EDGE-024-026, Cargar más, baja admin con transferencia (Architect)
+- EDGE-024-026 = ARCHITECT: verificado que 023 no lo cubre. Código `ERR-USR24-LAST-SUPER-ADMIN` (409) en `contracts/errors/error-catalog-0.2.1.json` (DRAFT, approval null, [PENDIENTE-FIRMA-NEO]); 0.1.0 APPROVED intacto. Nuevas: REQ-USR24-010, T3941 (Neo firma), T3942 (guarda + prueba local).
+- T3923/T3924: «Cargar más» acumulativo (sin pila de cursores ni Anterior/Siguiente); T3926: copy de revocar sesiones; T3930: historial con «Cargar más». spec REQ-USR24-001/002/004, EDGE-024-002, plan ADR-024-01 alineados.
+- Baja admin forzada con transferencia sin 409 (Neo): REQ-USR24-009, EDGE-024-004, T3931(d), T3936 (ya no aserta 409), T3937 y nueva T3943. Sin [x], sin APPROVED. verify-traceability 024: CUMPLE.
+
+## 2026-12-14 — [ENMIENDA-RAMA-R2-024] 024 Bloque B: decisiones del veredicto /rama R2 (Architect)
+- MEDIA-1: sucesor propio por hogar; asignaciones de terceros se conservan solo si el nuevo propietario es miembro ACTIVE del hogar, si no se retiran. spec REQ-USR24-009/EDGE-024-004; T3943 (prueba dos hogares).
+- BAJA-1: la guarda cuenta personas (identidad SUPER_ADMIN vinculada a cuenta activa); autobaja por vinculación; rol no se retira. H-1 sigue pendiente de Neo. spec EDGE-024-026; T3942.
+- MEDIA-4: nueva T3944 (keymaker): previous mínimo sin id/username y HMAC con clave; no bloquea 024. BAJA-4: notifyPromoted en rama forzada y hook idempotente (T3943). BAJA-3 comparador en T3943.
+- ALTA-1/ALTA-2 (legal) intactas, de Neo/abogado. Sin [x] ni APPROVED. verify-traceability 024: CUMPLE.
+## 2026-12-14 — [ENMIENDA-H1-R3-024] 024: H-1 = A (Architect)
+- spec EDGE-024-026: quitado «H-1 pendiente»; regla H-1 = A (delegado SUPER pasa a DISABLED y se borran sesiones admin en la misma transacción; raíz intacta; última SUPER_ADMIN protegida); guarda por identidad.
+- tasks T3942: guarda por identidad + H-1 = A, cita t3942-guarda-identidad-baja-admin-024.api.spec.ts. T3943: prueba de dos hogares citada en ese archivo. T3944: se firma en 024 (implementada en 9dd5d73), sin [x].
+- Sin APPROVED ni [x]. Sin tocar src/tests/legal.
+
+## 2026-12-14 — [ENMIENDA-BLOQUE-C-024] D24-09 = B sin tabla (Architect)
+- data-model: retirada registration_tickets (tabla, migracion, purga); cookie firmada v1.<userId>.<exp>.<HMAC> + regla de sesion; registration_summary_state se conserva (no existe en src), pasa a 0081/0085.
+- tasks T3950 (pendiente aprobacion visual de Neo), T3952, T3960, T4171, T4172; spec EDGE-024-038 (riesgo aceptado purga de sesiones). Clave HKDF interina desde auditHmacSecret. Sin [x] ni APPROVED. verify-traceability 024: CUMPLE.
+
+## 2026-12-14 — [ENMIENDA-BLOQUE-D-024] Contratos DRAFT del Bloque D (024)
+- Creados `account-credentials-0.1.1.openapi.yaml` (+`POST /account/password/create/reauth`, intención `CREATE_PASSWORD`, 409 GOOGLE-NOT-LINKED documentado) y `error-catalog-0.2.2.json` (+`ERR-CRD24-GOOGLE-NOT-LINKED` 409). Ambos DRAFT, `approval: null`; 0.1.0 y 0.2.1 intactos.
+- 413 de cuerpo >1024 B: se confirma el genérico `ERR-SCHEMA-VALIDATION-FAILED` con status 413 (precedente emergency/email-lists); sin código nuevo.
+- spec.md (EDGE-024-031) y tasks.md (T3974, T3975, T3977, T3981) citan 0.1.1/0.2.2 con `[PENDIENTE-FIRMA-NEO]`. Gates: ruby yaml/json OK; `verify-traceability --feature 024` CUMPLE.
+
+## 2026-12-14 — Bloque D: alineación [DECISION-NEO-2026-12-14-D]
+- H1=(a) aviso GOOGLE_UNLINKED único best-effort post-commit sin reintento/outbox; H3=(a) solo correo local. Firmas account-credentials-0.1.1 y error-catalog-0.2.2 APPROVED.
+- spec.md (EDGE-024-032, REQ-CRD24-004, línea 80, EDGE-024-031) y tasks.md (T3974, T3975, T3977, T3978, T3981, nota de bloque) alineados; T3978 declara fallo de auditoría, no «fallo de resolución».
+- Gates: ruby yaml/json OK; verify-traceability --feature 024 CUMPLE. Sin [x] marcados.
+
+## 2026-12-14 — Reverso del carné (D24-17, orden de Neo iter 45)
+- spec.md: D24-17, REQ-CAR24-003..005, INV-024-010 (enmienda de REQ-CAR23-003/INV-023-005 solo para el PNG). research.md: R-CAR24-DATOS (mapa de origen, contratos, riesgo).
+- Sin enmienda de contratos APPROVED (basta DTO interno); sin DRAFT; dirección y condición no existen (decisión D24-17-a de Neo); DEUDA-LEGAL-PRIVACIDAD-024 extendida (anotación en entorno-y-lecciones a cargo de morpheus).

@@ -9,7 +9,8 @@ import type { ApplicationDeps } from './use-case-support.ts';
 export async function purgeUserExistenceTrace(deps: Pick<ApplicationDeps, 'uow' | 'clock'>): Promise<number> {
   try {
     const now = deps.clock.nowIsoTimestamp();
-    return await deps.uow.runInTransaction((r) => r.userExistenceTrace.purgeDue(now));
+    // 024 (Bloque B, T3927): el historial de reinicios de cuota (36 meses desde `reset_at`) se purga en el mismo barrido.
+    return await deps.uow.runInTransaction(async (r) => (await r.userExistenceTrace.purgeDue(now)) + (await r.adminQuotaResetLog.purgeDue(now)));
   } catch (error) {
     // Sin datos personales: solo el tipo del error; la siguiente pasada reintenta.
     console.error('[maintenance] purgeUserExistenceTrace fallo; se reintenta en la siguiente pasada', error instanceof Error ? error.name : typeof error);

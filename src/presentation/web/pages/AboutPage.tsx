@@ -2,7 +2,7 @@
  * Página pública «Acerca de» (`/acerca-de`, feature 010, T1431; REQ-ACE10-001, D10-07, EDGE-010-004). Esta página no consulta la sesión ni envía credenciales y no redirige
  * a login con una cookie caducada; la elección de marco con sesión la hace `AboutRoute` (019). La lectura de `GET /api/about` es un efecto del cliente. Foto responsiva con `alt` accesible, estado vacío y Markdown renderizado sin inyectar HTML.
  *
- * @implements REQ-ACE10-001, REQ-ACE10-002, EDGE-010-004, D10-07, SC-010-027
+ * @implements REQ-ACE10-001, REQ-ACE10-002, EDGE-010-004, D10-07, SC-010-027, EDGE-024-015, REQ-ABO24-002, SC-024-009
  */
 import { useEffect, useState } from 'react';
 import { readAboutSwr } from '../about-cache.ts';
@@ -29,17 +29,27 @@ export function parsePublicAbout(body: unknown): PublicAbout | null {
   return { bodyMarkdown, photoUrl, photoAlt };
 }
 
+/**
+ * 024 (T4081, REQ-ABO24-002, EDGE-024-015): ante `onError` (imagen eliminada o URL rota) el contenedor completo (foto y pie) se oculta; no se reutiliza el fallback de Escenas ni el icono de imagen rota.
+ * El `key` por URL reinicia el fallo cuando llega una foto nueva.
+ */
+export function AboutPhoto({ url, alt }: { readonly url: string; readonly alt: string }): JSX.Element | null {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    // 020 (T2777, REQ-MED20-005, Q20-02): el texto de la foto también se muestra como pie visible; sin pie (vacío) no hay <figcaption>.
+    <figure className="m-0 grid min-w-0 gap-2">
+      <img src={url} alt={alt} decoding="async" onError={() => setFailed(true)} className="h-auto max-h-[28rem] w-full rounded-2xl object-cover" />
+      {alt.trim() === '' ? null : <figcaption className="text-sm text-text-muted [overflow-wrap:anywhere]">{alt}</figcaption>}
+    </figure>
+  );
+}
+
 /** Contenido publicado (foto con `alt` tal cual, vacío = decorativa, H-ARCH-ACE-ALT, + texto). Exportado para probar el marcado sin efectos. */
 export function AboutContent({ about }: { readonly about: PublicAbout }): JSX.Element {
   return (
       <div className="grid gap-4 [&>*]:min-w-0">
-        {about.photoUrl !== null ? (
-          // 020 (T2777, REQ-MED20-005, Q20-02): el texto de la foto también se muestra como pie visible; sin pie (vacío) no hay <figcaption>.
-          <figure className="m-0 grid min-w-0 gap-2">
-            <img src={about.photoUrl} alt={about.photoAlt} decoding="async" className="h-auto max-h-[28rem] w-full rounded-2xl object-cover" />
-            {about.photoAlt.trim() === '' ? null : <figcaption className="text-sm text-text-muted [overflow-wrap:anywhere]">{about.photoAlt}</figcaption>}
-          </figure>
-        ) : null}
+        {about.photoUrl !== null ? <AboutPhoto key={about.photoUrl} url={about.photoUrl} alt={about.photoAlt} /> : null}
         <div className="about-text grid min-w-0 gap-3 text-base leading-relaxed [overflow-wrap:anywhere] [&>*]:min-w-0 [&_a]:rounded-sm [&_a:focus]:outline-none [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-terracota [&_a:focus-visible]:ring-offset-2 [&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6">
           <AboutMarkdownView source={about.bodyMarkdown} headingOffset={1} />
         </div>

@@ -23,9 +23,10 @@ import {
   normalizeInviteEmail,
   type EmailInvitationContextKind,
 } from '../../domain/invitations/email-invitation.ts';
+import { hashInviteEmail } from '../../domain/invitations/email-invitation.ts';
 import type { EmailInvitationRecord } from '../ports/email-invitation.port.ts';
 import type { InviteEmailCipherPort } from '../ports/invite-email-cipher.port.ts';
-import { emailHashOf, inviteKeyOf, matchesEmailHash } from './invite-key.ts';
+import { emailHashOf, inviteKeyOf, matchesEmailHash, previousInviteKeyOf } from './invite-key.ts';
 import { EmailSendError } from '../ports/email-sender.port.ts';
 import { readEmailSendingMode } from './transactional-email.ts';
 import type { RepositorySet } from '../ports/repositories.port.ts';
@@ -122,6 +123,14 @@ export class EmailInvitationService {
     return emailHashOf(this.deps, email);
   }
 
+  /** Busca una invitacion vigente del mismo invitador y correo con `hash IN (h_nueva, h_prev)` (024, T4174): la `_PREV` cubre las filas firmadas antes de derivar la clave por HKDF. */
+  async findActiveDuplicate(r: RepositorySet, inviterUserId: string, email: string, now: string): Promise<EmailInvitationRecord | null> {
+    const found = await r.emailInvitations.findActiveByInviterAndEmail(inviterUserId, this.emailHash(email), now);
+    if (found !== null) return found;
+    const previous = previousInviteKeyOf(this.deps);
+    return previous === null ? null : r.emailInvitations.findActiveByInviterAndEmail(inviterUserId, hashInviteEmail(email, previous.secret, previous.version), now);
+  }
+
   /** Inserta la fila `PENDING` con un token nuevo. Devuelve lo necesario para entregar, o `null` si el correo ya tiene cuenta (la fila igual se escribió: neutralidad). */
   async issue(r: RepositorySet, input: { readonly inviterUserId: string; readonly email: string; readonly context: InvitationContext | null; readonly params: EmailInvitationParameters; readonly now: string }): Promise<PendingDelivery | null> {
     const cipher = requireCipher(this.deps); // falla cerrado ANTES de escribir nada: nunca una invitacion sin ciphertext
@@ -177,7 +186,7 @@ export async function issueForIntegration(deps: ApplicationDeps, r: RepositorySe
   const params = await readEmailInvitationParameters(r);
   const service = new EmailInvitationService(deps);
   const active = await r.emailInvitations.countActiveByInviter(input.inviterUserId, input.now);
-  const duplicate = await r.emailInvitations.findActiveByInviterAndEmail(input.inviterUserId, service.emailHash(input.email), input.now);
+  const duplicate = await service.findActiveDuplicate(r, input.inviterUserId, input.email, input.now);
   if (deps.email === undefined || params.invitationsBlocked || active >= params.maxActive || duplicate !== null) return null;
   return service.issue(r, { ...input, params });
 }
@@ -218,7 +227,7 @@ export class SendEmailInvitationUseCase {
       this.ipLimiter.consume(clientIp, params.ipPerHour);
       if ((await r.emailInvitations.countActiveByInviter(userId, now)) >= params.maxActive) throw new DomainErrorV46('ERR-INV23-LIMIT-REACHED');
       // Ya hay una vigente del mismo invitador para el mismo correo: respuesta idéntica sin segunda fila ni segundo correo (solo ve lo suyo).
-      if ((await r.emailInvitations.findActiveByInviterAndEmail(userId, this.service.emailHash(email), now)) !== null) return null;
+      if ((await this.service.findActiveDuplicate(r, userId, email, now)) !== null) return null;
       return this.service.issue(r, { inviterUserId: userId, email, context: null, params, now });
     });
     this.service.deliverAfterResponse(delivery);

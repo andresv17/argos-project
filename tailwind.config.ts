@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import plugin from 'tailwindcss/plugin';
 
 /**
  * Design tokens de `ui_blueprint.md` v1.1 (sección 1). Valores HEX verificados por contraste WCAG 2.1 (59 pares, 0 fallos).
@@ -16,6 +17,7 @@ const config: Config = {
         // Paleta oficial Tipi (D10-02, REQ-TIP10-003): ÚNICO lugar de los valores. Regla de Neo (Terracota, opción a): `terracota` solo en acentos
         // decorativos, títulos grandes (>= 24 px, o 18.66 px en negrita), íconos grandes y el anillo de foco; NUNCA en texto normal, enlaces ni botones con etiqueta normal.
         primary: { DEFAULT: FOREST, hover: '#16302A' },
+        // `cream` queda SOLO como color de TEXTO sobre fondos oscuros (botón primario y distintivos); como superficie quedó retirada en 024 (T4063/T4065 lo vigila).
         cream: '#EFE8D8',
         terracota: '#C4552D',
         // Feature 019 (REQ-VIS19-002, ui_blueprint v3.0 V2; D19-T1/D19-T2 con los valores por defecto): paleta de los drafts de Superdesign. Un solo lugar para los hex.
@@ -39,7 +41,12 @@ const config: Config = {
         'text-muted': '#475569',
         'border-strong': '#64748b',
         danger: '#b91c1c',
-        pastel: { mint: '#DCE8DD', cream: '#fbf5dc', sky: '#dbeafe' },
+        pastel: { mint: '#DCE8DD', sky: '#dbeafe' },
+        // Feature 024 (Bloque H, T4062; tokens aprobados de claude/prototipos-024-bloque-h/tokens.md): superficies sin crema. Panel blanco con borde `border-panel`; cuadro interior `surface-sunken`; aviso ámbar consolidado.
+        'surface-sunken': '#F1F5F9',
+        'border-panel': '#CBD5E1',
+        'border-disabled': '#94A3B8',
+        aviso: { bg: '#FFFBEB', border: '#B45309', text: '#451A03' },
         owner: {
           1: '#1d4ed8',
           2: '#047857',
@@ -97,7 +104,36 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // Feature 024 (T4062): UNA sola fuente de las clases de superficie, campo y aviso (REQ-UXS24-002, REQ-UXS24-003). Los componentes solo componen estas clases.
+    plugin(({ addComponents, theme }) => {
+      const color = (path: string): string => String(theme(`colors.${path}`));
+      addComponents({
+        // Panel: blanco, borde 1 px decorativo.
+        '.panel-box': { backgroundColor: color('surface-solid'), border: `1px solid ${color('border-panel')}`, borderRadius: '1rem' },
+        // Cuadro interior neutro frío sobre un panel blanco (contraseña temporal, detalle, nota).
+        '.inset-box': { backgroundColor: color('surface-sunken'), border: `1px solid ${color('border-panel')}`, borderRadius: '0.75rem' },
+        // Caja de confirmación: blanca con borde de 2 px que se distingue sin color (WCAG 1.4.11).
+        '.confirm-box': { backgroundColor: color('surface-solid'), border: `2px solid ${color('border-strong')}`, borderRadius: '0.75rem' },
+        // Campo de texto: blanco, borde 1 px, 48 px de alto, foco terracota de 3 px, error con borde de 2 px (más icono y texto en el mensaje), deshabilitado frío.
+        '.field': {
+          minHeight: '3rem',
+          width: '100%',
+          backgroundColor: color('surface-solid'),
+          color: color('text-primary'),
+          border: `1px solid ${color('border-strong')}`,
+          borderRadius: '0.75rem',
+          padding: '0.5rem 0.75rem',
+          '&::placeholder': { color: color('text-muted') },
+          '&:focus-visible': { outline: `3px solid ${color('terracota')}`, outlineOffset: '2px' },
+          '&[aria-invalid="true"]': { border: `2px solid ${color('danger')}` },
+          '&:disabled': { backgroundColor: color('surface-sunken'), borderColor: color('border-disabled'), color: color('text-muted'), cursor: 'not-allowed' },
+        },
+        // Aviso ámbar (advertencia): borde de 2 px, fondo ámbar muy claro y texto casi negro; siempre con icono y título (doble codificación).
+        '.aviso': { backgroundColor: color('aviso.bg'), border: `2px solid ${color('aviso.border')}`, borderRadius: '0.75rem', color: color('aviso.text') },
+      });
+    }),
+  ],
 };
 
 export default config;

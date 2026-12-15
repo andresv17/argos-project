@@ -1,6 +1,6 @@
 /**
  * Calendario propio de `DateField` (Feature 017, Bloque J2, `[GH:#126]`, AD-17-44; acta /sati Bloque J §3.3): diálogo modal en un portal a `document.body` (hoja inferior bajo 640 px, tarjeta
- * centrada de 21 rem desde 640 px) con la grilla `role="grid"` del patrón APG «Date Picker Dialog», semana desde el lunes, selectores de Mes y Año, «Elegir hoy» y «Cerrar», foco atrapado y el resto
+ * centrada de 23,5 rem desde 640 px) con la grilla `role="grid"` del patrón APG «Date Picker Dialog», semana desde el lunes, selectores de Mes y Año, «Elegir hoy» y «Cerrar», foco atrapado y el resto
  * de la página inerte mientras está abierto. Reemplaza al `<input type="date">` nativo, cuyo popup no tenía API de cierre (H-17-D2). Elegir un día NO cierra aquí: avisa con `onPick` y quien lo monta
  * (`DateField`) cierra y devuelve el foco en la misma ejecución. La lógica de fechas y de teclado es pura (`date-calendar.ts`).
  * Celdas de día: 44×48 px a 320 px y 48×48 desde 360 px (D-J1, aceptada por Neo); botones y selects de 48 px.
@@ -128,7 +128,7 @@ export function CalendarPanel({ label, value, todayIso, min, max, onPick, onClos
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="max-h-[100dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-1 shadow-xl sm:w-[21rem] sm:rounded-2xl sm:p-3"
+        className="max-h-[100dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-1 shadow-xl sm:w-[23.5rem] sm:max-w-full sm:rounded-2xl sm:p-3"
         onKeyDown={handleRootKey}
       >
         <h2 id={titleId} className="px-2 pb-2 pt-2 text-base font-semibold text-text-primary">

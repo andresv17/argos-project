@@ -49,7 +49,8 @@ export async function registerActiveAccount(
   decidedAt: string = '2026-11-23T10:00:00.000Z',
 ): Promise<{ registered: Awaited<ReturnType<RegisteringApi['call']>>; cookie: string }> {
   const registered = await api.call('POST', '/api/auth/register', { body: { adultDeclaration: true, termsAccepted: true, ...body }, contract: false }); // la conformidad del alta la prueban T1245/T1246; el arnés solo necesita la cuenta y la sesión
-  if (registered.cookie !== null) return { registered, cookie: registered.cookie };
+  // 024-02: el alta emite el ticket «en revisión» (`argos_reg_ticket`), que NO es una sesión; solo una cookie `argos_session` cuenta como sesión.
+  if (registered.cookie !== null && registered.cookie.startsWith('argos_session=')) return { registered, cookie: registered.cookie };
   await activateAccount(sqliteRunner(api.db), 'sqlite', body.username, decidedAt);
   const login = await api.call('POST', '/api/auth/login', { body: { username: body.username, password: body.password } });
   if (login.cookie === null) throw new Error(`registerActiveAccount: el inicio de sesión de ${body.username} no devolvió cookie (estado ${login.status})`);

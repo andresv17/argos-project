@@ -14,6 +14,7 @@
  * @implements EDGE-018-010, SC-017-014, SC-017-017, SC-017-020, REQ-BUG17-005, REQ-BUG17-010, INV-BUG17-005, EDGE-017-012, EDGE-009-045, REQ-LIM9-003, REQ-LIM9-006, INV-LIM9-002, EDGE-009-028, EDGE-009-042, REQ-FAL7-006, EDGE-007-014, REQ-ESC6-013, REQ-ESC6-014, REQ-ESC6-027, REQ-ESC6-036, INV-ESC6-003, INV-ESC6-004, INV-ESC6-005, INV-ESC6-012, EDGE-ESC6-003, EDGE-ESC6-004, EDGE-ESC6-005, EDGE-ESC6-006, EDGE-ESC6-009, EDGE-ESC6-021, EDGE-ESC6-024, EDGE-ESC6-025, EDGE-ESC6-026, EDGE-ESC6-027, EDGE-ESC6-028, EDGE-ESC6-031, SC-ESC6-017, SC-ESC6-018, SC-ESC6-020, SC-ESC6-032, SC-ESC6-059, SC-ESC6-062, SC-ESC6-063, SC-ESC6-068, SC-ESC6-069, SC-ESC6-070, SC-ESC6-071
  */
 
+import { recordUsage } from './usage-recorder.ts';
 import { isPrincipalOfPet } from '../../domain/access/pet-ownership.ts';
 import { avatarObjectKey, householdPhotoObjectKey, sceneImageObjectKey } from '../../domain/media/media-keys.ts';
 import { buildImagePrompt } from '../../domain/scene/build-image-prompt.ts';
@@ -324,6 +325,7 @@ export class RunSceneGenerationUseCase {
       if (previous !== null) await r.mediaQueue.enqueue(sceneImageObjectKey(scene.id, previous), 'DELETE', now);
       await r.mediaQueue.remove(key);
       await this.audit(r, scene, attempt, 'SCENE_PUBLISHED', 'OK');
+      await recordUsage(r, now, 'SCENES_GENERATED'); // 024 (Bloque M, T4134): contador agregado, best-effort.
       // 016 REQ-EMI16-004: solo la escena DEL HOGAR avisa a los demás miembros; el solicitante del intento es el autor (misma transacción que la publicación).
       if (current.householdId !== null) await notifySceneChanged(deps, r, { householdId: current.householdId, attemptId: attempt.id, actorUserId: attempt.actorUserId, now });
       return { outcome: 'PUBLISHED', previous } as const;

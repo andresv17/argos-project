@@ -53,9 +53,9 @@ import {
 
 const FOCUS_RING = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON = `inline-flex min-h-12 min-w-12 w-full items-center justify-center rounded-full border px-5 text-sm font-semibold sm:w-auto ${FOCUS_RING}`;
-const PRIMARY = `${BUTTON} border-midnight bg-midnight text-cream shadow-sm hover:bg-forest`;
+const PRIMARY = `${BUTTON} border-midnight bg-midnight text-white shadow-sm hover:bg-forest`;
 const OUTLINE = `${BUTTON} border-midnight bg-white text-midnight hover:bg-admin-meadow`;
-const FIELD = `w-full rounded-lg border border-slate-500 bg-white px-3 py-2 text-base text-text-primary ${FOCUS_RING}`;
+const FIELD = 'field text-base';
 const BUSY_TEXT = { enable: 'Habilitando…', execute: 'Ejecutando…', cancel: 'Cancelando…' } as const;
 
 export type SoloBusy = keyof typeof BUSY_TEXT | null;
@@ -148,7 +148,7 @@ function EnableForm(props: SoloViewProps & { readonly again: boolean }): JSX.Ele
             </p>
             <p data-testid="solo-reason-count" className="text-sm text-text-muted">{`${reason.length} / ${REASON_MAX}`}</p>
           </div>
-          <p className="rounded-lg border border-amber-500 bg-amber-50 px-3 py-2 text-sm text-text-primary">
+          <p className="aviso px-3 py-2 text-sm">
             <span aria-hidden="true">! </span>
             {SOLO_ENABLE_NOTE}
           </p>
@@ -172,7 +172,7 @@ export function SoloArbitrationView(props: SoloViewProps): JSX.Element {
   const status = busy !== null ? BUSY_TEXT[busy] : message !== null && message.kind === 'ok' ? message.text : announce;
   const loadFailure = load === 'error' ? SOLO_LOAD_FAILED : load === 'ratelimited' ? SOLO_LOAD_RATE_LIMITED : load === 'notfound' ? SOLO_NOT_FOUND : null;
   return (
-    <section aria-labelledby="solo-title" data-testid="solo-panel" className="mt-4 scroll-mt-24 rounded-2xl border border-slate-300 bg-cream p-5">
+    <section aria-labelledby="solo-title" data-testid="solo-panel" className="mt-4 scroll-mt-24 panel-box p-5">
       <h4 id="solo-title" ref={props.headingRef} tabIndex={-1} className="break-words text-base font-semibold text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota">
         {SOLO_PANEL_TITLE}
       </h4>

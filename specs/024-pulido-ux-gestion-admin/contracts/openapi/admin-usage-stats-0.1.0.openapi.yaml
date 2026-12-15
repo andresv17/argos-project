@@ -1,0 +1,91 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: "Argos API - delta 024 (Estadisticas agregadas de uso; GH #181)"
+  version: 0.1.0
+  description: >
+    Contrato NUEVO, DRAFT (Architect 2026-12-14). Un solo endpoint de LECTURA para /admin con totales agregados por metrica y dia. NO hay endpoints de escritura: los contadores se incrementan desde los casos de
+    uso por un puerto interno (best-effort, sin bloquear la operacion principal). Sin identificadores de persona en ninguna respuesta (INV-024-003). El alcance de metricas es el de D24-06 (pendiente de Neo).
+    El estado lo fija solo Neo.
+  x-sdd-status: APPROVED
+  x-sdd-metadata:
+    version: 0.1.0
+    status: APPROVED
+    approval: "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14, T4131."
+    supersedes: null
+    change_type: MINOR
+    change_note: "0.1.0 DRAFT (Architect 2026-12-14, GH #181). +GET /admin/stats/usage. Roles reales (SUPER_ADMIN y OPERATOR; SUPPORT 403), 429 y no-store en todas las respuestas. Firma pendiente de Neo (T4131)."
+    traceability: [REQ-EST24-001, REQ-EST24-003, REQ-EST24-004, REQ-EST24-005, INV-024-003, EDGE-024-017, EDGE-024-033, EDGE-024-035, EDGE-024-036]
+servers:
+  - url: /api
+security:
+  - adminSession: []
+paths:
+  /admin/stats/usage:
+    get:
+      operationId: getUsageStats
+      x-sdd-change: NEW
+      summary: Totales agregados de uso por metrica en un rango de fechas
+      description: >
+        [Trinity T24-02] Roles SUPER_ADMIN y OPERATOR (grupo OPERATIONS, `src/infrastructure/http/admin-role-registry.ts:28`; los roles reales son SUPER_ADMIN | OPERATOR | SUPPORT, `src/domain/admin/platform-role.ts:13`; no existe `ADMIN`). SUPPORT recibe 403, con prueba negativa por rol. Rango civil `America/Bogota`, extremos incluidos, maximo 366 dias; `from` > `to` o rango mayor responde 422 `ERR-EST24-RANGE-INVALID`. Solo totales: no se
+        devuelven filas por persona ni listados nominales. `Cache-Control: no-store`.
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: granularity, in: query, schema: { type: string, enum: [DAY, TOTAL], default: TOTAL } }
+      responses:
+        '200':
+          description: Totales por metrica
+          headers:
+            Cache-Control: { schema: { type: string, enum: [no-store] } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UsageStats' }
+        '401': { description: "Sin sesion de administrador", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } } } }
+        '403': { description: "ERR-ACC-FORBIDDEN (SUPPORT u otro rol sin permiso)", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } } } }
+        '422': { description: "ERR-EST24-RANGE-INVALID (from > to, fechas no ISO o rango de 367 dias o mas; 366 se acepta)", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } } } }
+        '429': { description: "ERR-RATE-LIMITED", headers: { Cache-Control: { description: 'no-store', schema: { type: string, enum: [no-store] } }, Retry-After: { schema: { type: integer, minimum: 1 } } } }
+components:
+  securitySchemes:
+    adminSession: { type: apiKey, in: cookie, name: argos_admin_session }
+  schemas:
+    UsageMetric:
+      type: string
+      enum: [LOGINS, EMAILS_TRANSACTIONAL, EMAILS_NOTIFICATION, EMAILS_LIST, SCENES_GENERATED, ASSISTANT_QUERIES_OWNER, ASSISTANT_QUERIES_VET, LINKS_VET, LINKS_CARE, LINKS_QR, PETS_CREATED, HOUSEHOLDS_CREATED, CARE_ACTIONS, ACTIVE_USERS_DAILY, ACTIVE_USERS_MONTHLY]
+    UsageTotal:
+      type: object
+      additionalProperties: false
+      required: [metric, total]
+      properties:
+        metric: { $ref: '#/components/schemas/UsageMetric' }
+        total: { type: integer, minimum: 0 }
+    UsageDayRow:
+      type: object
+      additionalProperties: false
+      required: [day, totals]
+      properties:
+        day: { type: string, format: date }
+        totals:
+          type: array
+          maxItems: 15
+          items: { $ref: '#/components/schemas/UsageTotal' }
+    UsageStats:
+      type: object
+      additionalProperties: false
+      required: [from, to, totals, days]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        totals:
+          type: array
+          maxItems: 15
+          items: { $ref: '#/components/schemas/UsageTotal' }
+        days:
+          type: array
+          maxItems: 366
+          description: "Vacio si granularity=TOTAL."
+          items: { $ref: '#/components/schemas/UsageDayRow' }
+x-sdd-derived:
+  - "(a) ACTIVE_USERS_DAILY y ACTIVE_USERS_MONTHLY se cuentan al escribir users.last_active_at (cambio de dia o mes civil America/Bogota; una persona cuenta una vez por dia y por mes) y se guardan solo como numero (REQ-EST24-003); en el rango TOTAL el mensual se reporta como el maximo del rango. Los escaneos de QR (QR_SCANS) quedan fuera del MVP (backlog)."
+  - "(b) Retencion 24 meses; fuera de ella la fila no existe y el total cuenta 0."
+  - "(c) El portal de usuarios no tiene ninguna ruta que lea este recurso (INV-024-003)."

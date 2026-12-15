@@ -15,7 +15,7 @@ import { StatusBubble } from './StatusBubble.tsx';
 
 export type { PasswordAdminRow } from './admin-password-api.ts';
 
-const DANGER_OUTLINE = `inline-flex min-h-12 min-w-12 w-full items-center justify-center rounded-full border border-danger bg-white px-5 text-sm font-semibold text-danger hover:bg-admin-cream sm:w-auto ${FOCUS_RING}`;
+const DANGER_OUTLINE = `inline-flex min-h-12 min-w-12 w-full items-center justify-center rounded-full border border-danger bg-white px-5 text-sm font-semibold text-danger hover:bg-surface-sunken sm:w-auto ${FOCUS_RING}`;
 const DANGER = `inline-flex min-h-12 min-w-12 w-full items-center justify-center rounded-full border border-danger bg-danger px-5 text-sm font-semibold text-white hover:bg-red-800 sm:w-auto ${FOCUS_RING}`;
 
 export interface PasswordAdminListViewProps {

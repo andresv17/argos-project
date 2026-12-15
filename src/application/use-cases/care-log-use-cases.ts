@@ -5,6 +5,7 @@
  *
  * @implements REQ-CAR12-003, REQ-CAR12-004, REQ-CAR12-007, REQ-CAR12-009, SC-012-029, SC-012-030, SC-012-031, SC-012-032, SC-012-033, SC-012-034, SC-012-038, SC-012-076, ERR-CAR12-ALREADY-LOGGED, ERR-CAR12-OUT-OF-WINDOW
  */
+import { recordUsage } from './usage-recorder.ts';
 import { DomainError } from '../../generated/v38/index.ts';
 import { assertCanRevert, assertLogWindow, assertSkipNote, decideExistingEntry, parseCareLogLimit, type CareLogStatus } from '../../domain/care/care-log.ts';
 import { bogotaInstantMs, isoWeekday } from '../../domain/care/care-time.ts';
@@ -111,6 +112,7 @@ export class CreateCareLogEntryUseCase {
       };
       try {
         await repositories.careLog.insert(row);
+        await recordUsage(repositories, now, 'CARE_ACTIONS'); // 024 (Bloque M, T4134): contador agregado, best-effort.
       } catch (error) {
         if (isUniqueViolationOf(error, OCCURRENCE_UNIQUE)) throw new DomainError('ERR-CAR12-ALREADY-LOGGED');
         throw error;

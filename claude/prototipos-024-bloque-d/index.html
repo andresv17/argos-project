@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo T3970 · Mi cuenta: contraseña local y desvincular Google (Bloque D, 024)</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="top"><p class="tag">Prototipo T3970 [DESIGN] · pendiente de aprobación de Neo · no es la aplicación</p>
+<h1>Mi cuenta: crear contraseña y desvincular Google</h1>
+<p class="sub">Bloque D (GH #180; REQ-CRD24-001..004, D24-13, EDGE-024-007/008/030/031/032). Cuenta solo-Google y cuenta de correo local, re-autenticación con Google, desvincular con contraseña actual, avisos por correo y textos de «Crea tu contraseña» en el restablecimiento. Nombres y correos son de ejemplo.</p></header>
+<main id="main" class="wrap">
+<section class="rev" aria-labelledby="h-rev"><h2 id="h-rev">Panel de revisión (solo del prototipo, no existe en la app)</h2>
+<p>Elige el tipo de cuenta, la pantalla y su estado. Los botones del propio prototipo también avanzan el recorrido. Las contraseñas nunca se muestran: no hay botón de ojo y el campo siempre es de tipo contraseña.</p>
+<div class="grp" role="group" aria-labelledby="g-cta"><span class="lbl" id="g-cta">Cuenta</span><span id="chips-cta" class="grp" style="margin-top:0"></span></div>
+<div class="grp" role="group" aria-labelledby="g-pan"><span class="lbl" id="g-pan">Pantalla</span><span id="chips-pan" class="grp" style="margin-top:0"></span></div>
+<div class="grp" role="group" aria-labelledby="g-est"><span class="lbl" id="g-est">Estado</span><span id="chips-estado" class="grp" style="margin-top:0"></span></div></section>
+<div class="cols">
+<div class="stage"><div class="auth wide"><div class="brand"><span class="name">Tipi</span><a class="back" href="#main" data-go="cuenta/reposo">Mi cuenta</a></div><div id="pantalla"></div></div></div>
+<aside class="notes" aria-labelledby="h-notas"><h2 id="h-notas">Qué decide cada estado</h2><ul id="notas"></ul></aside>
+</div>
+<p id="live" class="sr" role="status" aria-live="polite"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const I={
+ check:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3.2 3L13 4.5"/></svg>',
+ x:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5"/></svg>',
+ warn:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5v3M8 11.5v.1"/></svg>',
+ clock:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
+ mail:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="1.5" y="3" width="13" height="10" rx="2"/><path d="M2 4.5l6 4.5 6-4.5"/></svg>',
+ info:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5v.1"/></svg>',
+ dot:'<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="5.5"/></svg>',
+ g:'<svg class="g-mark" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.6 9.2c0-.6-.1-1.2-.2-1.8H9v3.4h4.8a4.1 4.1 0 01-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z"/><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 5.9-2.2L12 13.6c-.8.5-1.8.9-3 .9-2.3 0-4.3-1.6-5-3.7H1v2.300A9 9 0 009 18z"/><path fill="#FBBC05" d="M4 10.800a5.400 5.400 0 010-3.600V4.900H1a9 9 0 000 8.200l3-2.300z"/><path fill="#EA4335" d="M9 3.600c1.300 0 2.500.5 3.400 1.300l2.600-2.600A9 9 0 001 4.900l3 2.300c.7-2.100 2.700-3.600 5-3.600z"/></svg>'
+};
+const MAIL='mara.v@ejemplo.com',GM='mara.vel@gmail.com';
+/* Tipos de cuenta (solo ejemplo; el estado real lo calcula el servidor) */
+const CTAS=[
+ ['google','Solo Google'],
+ ['sin-correo','Con contraseña, correo local sin verificar'],
+ ['completa','Con contraseña y correo local verificado'],
+ ['local','Solo correo local (sin Google)'],
+ ['pendiente','Solo Google + correo local por confirmar']
+];
+const ACC={
+ google:{pass:false,local:null,google:true},
+ 'sin-correo':{pass:true,local:'pend',google:true},
+ completa:{pass:true,local:'ok',google:true},
+ local:{pass:true,local:'ok',google:false},
+ pendiente:{pass:false,local:'pend',google:true}
+};
+const SCREENS=[['cuenta','Mi cuenta'],['crear','Crear contraseña'],['desv','Desvincular Google'],['reset','Restablecer'],['avisos','Avisos por correo']];
+const STATES={
+ cuenta:[['reposo','Con datos'],['cargando','Cargando'],['error','Error al cargar']],
+ crear:[['paso1','Paso 1: confirmar con Google'],['redirigiendo','Abriendo Google'],['reauth-error','Confirmación vencida'],['paso2','Paso 2: elegir contraseña'],['errores','Errores de validación'],['enviando','Guardando'],['ya-tiene','409 ya tiene contraseña'],['servidor','Error del servidor'],['exito','Éxito']],
+ desv:[['confirmar','Confirmar con contraseña'],['enviando','Desvinculando'],['clave-mal','Contraseña incorrecta'],['sin-correo','409 sin correo local verificado'],['sin-clave','409 sin contraseña'],['aviso-falla','Falla el aviso (no desvincula)'],['exito','Éxito'],['reauth-viejo','Sesión de Google invalidada']],
+ reset:[['solicitud','Solicitar enlace'],['solicitud-ok','Respuesta neutra'],['form','Crea tu contraseña'],['errores','Errores de validación'],['enviando','Guardando'],['exito','Éxito'],['vencido','Enlace vencido o usado']],
+ avisos:[['creada','PASSWORD_CREATED'],['desvinc','GOOGLE_UNLINKED']]
+};
+const S={cta:'google',screen:'cuenta',state:'reposo'};
+const acc=()=>ACC[S.cta];
+const badge=(c,ic,t)=>'<span class="badge '+c+'">'+ic+t+'</span>';
+function head(t,lead){return '<h1 id="t" class="t" tabindex="-1">'+t+'</h1>'+(lead?'<p class="lead">'+lead+'</p>':'');}
+function box(kind,ic,title,body,extra){const r=(kind==='err'||kind==='warn')?' role="alert"':' role="status"';return '<div class="box box-'+(kind==='warn'?'err':kind)+'"'+r+'>'+ic+'<div><h2>'+title+'</h2>'+(body?'<p>'+body+'</p>':'')+(extra||'')+'</div></div>';}
+function pw(id,label,opts={}){const e=opts.err,d=[];if(opts.hint)d.push(id+'-h');if(e)d.push(id+'-e');
+ return '<div class="f"><label class="l" for="'+id+'">'+label+' <span class="star" aria-hidden="true">*</span></label><input id="'+id+'" name="'+id+'" type="password" autocomplete="'+(opts.ac||'new-password')+'" required'+(e?' aria-invalid="true"':'')+(d.length?' aria-describedby="'+d.join(' ')+'"':'')+(opts.dis?' disabled':'')+(opts.val?' value="'+esc(opts.val)+'"':'')+'>'
+ +(opts.hint?'<p class="hint" id="'+id+'-h">'+opts.hint+'</p>':'')+(e?'<p class="err" id="'+id+'-e">'+I.warn+'<span>'+e+'</span></p>':'')+'</div>';}
+const RULES='<ul class="meter" aria-label="Requisitos de la contraseña"><li class="no">'+I.dot+'10 a 128 caracteres</li><li class="no">'+I.dot+'Una mayúscula, un número y un símbolo</li></ul>';
+const RULES_OK='<ul class="meter" aria-label="Requisitos de la contraseña"><li class="ok">'+I.check+'10 a 128 caracteres: cumple</li><li class="ok">'+I.check+'Una mayúscula, un número y un símbolo: cumple</li></ul>';
+/* ---------- Mi cuenta ---------- */
+function cuenta(st){
+ const a=acc();
+ let h='<section class="card" aria-labelledby="t" aria-busy="'+(st==='cargando')+'">'+head('Mi cuenta','Cómo entras a ARGOS y qué avisos te enviamos.');
+ if(st==='cargando')return h+'<p class="lead" role="status"><span class="spin" aria-hidden="true"></span> Consultando tu cuenta…</p><span class="skel"></span><span class="skel"></span><span class="skel" style="width:60%"></span></section>';
+ if(st==='error')return h+box('err',I.warn,'No pudimos cargar tu cuenta','Es un fallo temporal y no cambió nada. Intenta de nuevo.','<div style="margin-top:.75rem"><button class="btn btn-o" data-go="cuenta/reposo">Intentar de nuevo</button></div>')+'</section>';
+ if(a.local==='pend')h+=box('info',I.mail,'Falta confirmar tu correo local','Te enviamos un enlace a <span class="mail">'+MAIL+'</span>. Mientras no lo confirmes, no podrás desvincular Google.','<div style="margin-top:.75rem"><button class="btn btn-o" data-go="cuenta/reposo" data-live="Enlace reenviado a '+MAIL+'">Reenviar enlace</button></div>');
+ h+='<ul class="rows">';
+ /* correo local */
+ h+='<li class="row"><div class="top-r"><h2>Correo local</h2>'+(a.local==='ok'?badge('s-ok',I.check,'Verificado'):a.local==='pend'?badge('s-warn',I.clock,'Por confirmar'):badge('s-pend',I.dot,'Sin correo local'))+'</div><p>'+(a.local?'<span class="mail">'+MAIL+'</span>':'Hoy entras solo con Google. El correo de Google no cuenta como correo local.')+'</p></li>';
+ /* contraseña */
+ h+='<li class="row"><div class="top-r"><h2>Contraseña</h2>'+(a.pass?badge('s-ok',I.check,'Creada'):badge('s-pend',I.dot,'Sin crear'))+'</div>';
+ if(a.pass)h+='<p>Puedes entrar con tu usuario y contraseña.</p>';
+ else h+='<p>Crea una contraseña para entrar también sin Google. Antes te pediremos confirmar con Google.</p><div class="acts"><button class="btn btn-p" data-go="crear/paso1">Crear contraseña</button></div>';
+ h+='</li>';
+ /* google */
+ h+='<li class="row"><div class="top-r"><h2>Google</h2>'+(a.google?badge('s-ok',I.check,'Vinculado'):badge('s-pend',I.dot,'No vinculado'))+'</div>';
+ if(!a.google)h+='<p>Esta cuenta no tiene Google vinculado. No hay nada que desvincular.</p>';
+ else{
+  h+='<p>Vinculado a <span class="mail">'+GM+'</span>.</p>';
+  const okD=a.pass&&a.local==='ok';
+  if(okD)h+='<div class="acts"><button class="btn btn-d" data-go="desv/confirmar">Desvincular Google</button></div>';
+  else{
+   const why=!a.pass?'Primero crea una contraseña: sin ella te quedarías sin forma de entrar.':'Agrega y verifica primero un correo local en tu cuenta.';
+   h+='<div class="acts"><button class="btn" aria-disabled="true" data-go="'+(!a.pass?'desv/sin-clave':'desv/sin-correo')+'" aria-describedby="why-d">Desvincular Google</button></div><p class="dis-why" id="why-d">'+I.info+'<span>'+why+'</span></p>';
+  }
+ }
+ h+='</li></ul><p class="sub-note">Cuando creas una contraseña o desvinculas Google, enviamos un aviso de seguridad a tu correo principal.</p></section>';
+ return h;
+}
+/* ---------- Crear contraseña ---------- */
+function stepper(n){const L=['Confirmar con Google','Elegir contraseña'];return '<ol class="steps" aria-label="Pasos">'+L.map((t,i)=>'<li'+(i+1===n?' aria-current="step"':'')+(i+1<n?' class="done"':'')+'>'+(i+1<n?I.check:'')+'Paso '+(i+1)+': '+t+'</li>').join('')+'</ol>';}
+function crear(st){
+ if(st==='exito')return '<section class="card" aria-labelledby="t">'+head('Contraseña creada')+box('ok',I.check,'Ya puedes entrar con tu contraseña','Cerramos tus otras sesiones por seguridad. Esta sigue abierta. Te enviamos un aviso a <span class="mail">'+MAIL+'</span>.')+'<div class="alt"><button class="btn btn-p" data-go="cuenta/reposo">Volver a Mi cuenta</button></div></section>';
+ if(st==='ya-tiene')return '<section class="card" aria-labelledby="t">'+head('Crear contraseña')+box('err',I.warn,'Tu cuenta ya tiene contraseña','La creaste en otra pestaña o dispositivo. No cambiamos nada. Si no la recuerdas, usa «Olvidé mi contraseña».')+'<div class="alt"><button class="btn btn-p" data-go="cuenta/reposo">Volver a Mi cuenta</button></div></section>';
+ let h='<section class="card" aria-labelledby="t" aria-busy="'+(st==='enviando'||st==='redirigiendo')+'">'+head('Crear contraseña','Para tu seguridad, primero confirma que eres tú con Google.');
+ if(['paso1','redirigiendo','reauth-error'].includes(st)){
+  h+=stepper(1);
+  if(st==='reauth-error')h+=box('err',I.warn,'La confirmación con Google venció','Tienes 15 minutos para terminar después de confirmar. Vuelve a confirmar para continuar.');
+  h+='<p class="body" style="margin-top:1rem;font-size:.875rem;max-width:60ch">Te llevaremos a Google para confirmar la cuenta <span class="mail">'+GM+'</span>. No compartimos tu contraseña con Google ni al revés.</p>';
+  h+='<div class="alt"><button class="btn btn-p" data-go="crear/redirigiendo"'+(st==='redirigiendo'?' disabled':'')+'>'+(st==='redirigiendo'?'<span class="spin" aria-hidden="true"></span> Abriendo Google…':I.g+' Confirmar con Google')+'</button>'+(st==='redirigiendo'?'<button class="btn btn-o" data-go="crear/paso2">Simular regreso de Google</button>':'<button class="btn btn-o" data-go="cuenta/reposo">Cancelar</button>')+'</div>';
+  return h+'</section>';
+ }
+ const E={errores:{n:'Usa entre 10 y 128 caracteres, con una mayúscula, un número y un símbolo.',c:'Las contraseñas no coinciden.'}};
+ const e=st==='errores'?E.errores:{};const dis=st==='enviando';
+ h+=stepper(2);
+ if(st==='errores')h+='<div class="box box-err" role="alert" id="resumen" tabindex="-1">'+I.warn+'<div><h2>Revisa 2 campos antes de continuar</h2><ul><li><a href="#np">Nueva contraseña: usa 10 a 128 caracteres con mayúscula, número y símbolo</a></li><li><a href="#cp">Repite la contraseña: no coincide</a></li></ul></div></div>';
+ if(st==='servidor')h+=box('err',I.warn,'No pudimos guardar tu contraseña','No se guardó nada y tu confirmación con Google sigue vigente unos minutos. Intenta de nuevo.');
+ h+='<form class="form" id="frm" novalidate><p class="req"><span class="star" aria-hidden="true">*</span> Campo obligatorio</p>'
+  +pw('np','Nueva contraseña',{hint:'10 a 128 caracteres, con una mayúscula, un número y un símbolo.',err:e.n,dis,val:st==='errores'?'corta':(st==='enviando'||st==='servidor'?'Clave-segura-24':'')})
+  +(st==='enviando'||st==='servidor'?RULES_OK:RULES)
+  +pw('cp','Repite la contraseña',{err:e.c,dis,val:st==='errores'?'otra':(st==='enviando'||st==='servidor'?'Clave-segura-24':'')})
+  +'<button class="btn btn-p btn-block" type="submit"'+(dis?' disabled':'')+'>'+(dis?'<span class="spin" aria-hidden="true"></span> Guardando…':'Crear contraseña')+'</button></form>'
+  +'<div class="alt"><button class="btn btn-o" data-go="cuenta/reposo"'+(dis?' disabled':'')+'>Cancelar</button></div></section>';
+ return h;
+}
+/* ---------- Desvincular ---------- */
+function desv(st){
+ if(st==='exito')return '<section class="card" aria-labelledby="t">'+head('Google desvinculado')+box('ok',I.check,'Ya no entras con Google','Desde ahora entras con tu usuario y contraseña. Te enviamos un aviso a <span class="mail">'+MAIL+'</span> por si no fuiste tú.')+'<div class="alt"><button class="btn btn-p" data-go="cuenta/reposo">Volver a Mi cuenta</button></div></section>';
+ if(st==='sin-correo'||st==='sin-clave'){
+  const sc=st==='sin-correo';
+  return '<section class="card" aria-labelledby="t">'+head('No se puede desvincular todavía')
+   +box('err',I.warn,sc?'Agrega y verifica primero un correo local en tu cuenta':'Primero crea una contraseña','',sc?'<p style="margin-top:.25rem">Sin un correo local verificado no podríamos avisarte ni ayudarte a recuperar el acceso. Revisa el enlace que enviamos a <span class="mail">'+MAIL+'</span> o pide uno nuevo en Mi cuenta.</p>':'<p style="margin-top:.25rem">Google es hoy tu única forma de entrar. Si lo desvinculas te quedarías sin acceso.</p>')
+   +'<div class="alt">'+(sc?'<button class="btn btn-p" data-go="cuenta/reposo">Ir a Mi cuenta</button>':'<button class="btn btn-p" data-go="crear/paso1">Crear contraseña</button>')+'<button class="btn btn-o" data-go="cuenta/reposo">Volver</button></div></section>';
+ }
+ if(st==='reauth-viejo')return '<section class="card" aria-labelledby="t">'+head('Desvincular Google')+box('err',I.warn,'Esa confirmación con Google ya no sirve','Al desvincular, las confirmaciones con Google anteriores dejan de valer (EDGE-024-031). Si quieres volver a usar Google, tendrás que vincularlo de nuevo.')+'<div class="alt"><button class="btn btn-p" data-go="cuenta/reposo">Volver a Mi cuenta</button></div></section>';
+ const dis=st==='enviando';
+ let h='<section class="card" aria-labelledby="t" aria-busy="'+dis+'">'+head('Desvincular Google','Dejarás de entrar con <span class="mail">'+GM+'</span>.');
+ h+=box('info',I.info,'Qué pasa al desvincular','',"<ul><li>Entras solo con tu usuario y contraseña.</li><li>Te enviamos un aviso a <span class='mail'>"+MAIL+"</span>.</li><li>Si tu correo principal era el de Google, vuelve a ser tu correo local.</li></ul>");
+ if(st==='aviso-falla')h+=box('err',I.warn,'No desvinculamos tu cuenta','No pudimos preparar el aviso de seguridad, así que por precaución no cambiamos nada. Intenta de nuevo en un momento.');
+ h+='<form class="form" id="frm" novalidate>'+pw('cur','Contraseña actual',{ac:'current-password',hint:'La pedimos para confirmar que eres tú.',err:st==='clave-mal'?'La contraseña no es correcta.':null,dis,val:st==='clave-mal'||dis?'Clave-segura-24':''})
+  +'<div class="alt" style="margin-top:0"><button class="btn btn-dp" type="submit"'+(dis?' disabled':'')+'>'+(dis?'<span class="spin" aria-hidden="true"></span> Desvinculando…':'Desvincular Google')+'</button><button class="btn btn-o" type="button" data-go="cuenta/reposo"'+(dis?' disabled':'')+'>Cancelar</button></div></form></section>';
+ return h;
+}
+/* ---------- Restablecer ---------- */
+function reset(st){
+ const logo='';
+ if(st==='solicitud'||st==='solicitud-ok'){
+  let h='<section class="card" aria-labelledby="t">'+head('Olvidé mi contraseña','Escribe tu correo y te enviamos un enlace si podemos ayudarte.');
+  if(st==='solicitud-ok')h+=box('ok',I.check,'Revisa tu correo','Si existe una cuenta con ese correo, te enviamos un enlace. Vence en 1 hora y sirve una sola vez. Este mensaje es el mismo siempre.');
+  h+='<form class="form" id="frm" novalidate><div class="f"><label class="l" for="em">Correo <span class="star" aria-hidden="true">*</span></label><input id="em" type="email" autocomplete="email" required value="'+(st==='solicitud-ok'?MAIL:'')+'"></div><button class="btn btn-p btn-block" type="submit">Enviar enlace</button></form></section>';
+  return h;
+ }
+ if(st==='vencido')return '<section class="card" aria-labelledby="t">'+head('Este enlace ya no sirve')+box('err',I.warn,'Venció o ya se usó','Pide uno nuevo desde «Olvidé mi contraseña». Por seguridad cada enlace sirve una sola vez.')+'<div class="alt"><button class="btn btn-p" data-go="reset/solicitud">Pedir otro enlace</button></div></section>';
+ if(st==='exito')return '<section class="card" aria-labelledby="t">'+head('Contraseña creada')+box('ok',I.check,'Ya puedes entrar con usuario y contraseña','Cerramos tus otras sesiones por seguridad y te enviamos un aviso a <span class="mail">'+MAIL+'</span>. Puedes seguir entrando con Google si quieres.')+'<div class="alt"><button class="btn btn-p" data-go="cuenta/reposo">Iniciar sesión</button></div></section>';
+ const e=st==='errores',dis=st==='enviando';
+ let h='<section class="card" aria-labelledby="t" aria-busy="'+dis+'">'+head('Crea tu contraseña','Tu cuenta entra con Google y todavía no tiene contraseña. Elige una para entrar también con tu usuario.');
+ if(e)h+='<div class="box box-err" role="alert" id="resumen" tabindex="-1">'+I.warn+'<div><h2>Revisa 2 campos antes de continuar</h2><ul><li><a href="#np">Nueva contraseña: usa 10 a 128 caracteres con mayúscula, número y símbolo</a></li><li><a href="#cp">Repite la contraseña: no coincide</a></li></ul></div></div>';
+ h+='<form class="form" id="frm" novalidate><p class="req"><span class="star" aria-hidden="true">*</span> Campo obligatorio</p>'
+  +pw('np','Contraseña',{hint:'10 a 128 caracteres, con una mayúscula, un número y un símbolo.',err:e?'Usa entre 10 y 128 caracteres, con una mayúscula, un número y un símbolo.':null,dis,val:e?'corta':dis?'Clave-segura-24':''})
+  +pw('cp','Repite la contraseña',{err:e?'Las contraseñas no coinciden.':null,dis,val:e?'otra':dis?'Clave-segura-24':''})
+  +'<button class="btn btn-p btn-block" type="submit"'+(dis?' disabled':'')+'>'+(dis?'<span class="spin" aria-hidden="true"></span> Guardando…':'Crear contraseña')+'</button></form></section>';
+ return h;
+}
+/* ---------- Avisos por correo ---------- */
+function avisos(st){
+ const c=st==='creada';
+ return '<section class="card" aria-labelledby="t">'+head(c?'Aviso: creaste una contraseña':'Aviso: desvinculaste Google','Así lo ve tu correo. Texto de ejemplo, sin contraseña, sin enlace con token y sin identificador de Google.')
+ +'<div class="mail-prev"><div class="hd"><strong>Para:</strong> '+MAIL+'<br><strong>Asunto:</strong> '+(c?'Creaste una contraseña en Tipi':'Desvinculaste Google de tu cuenta de Tipi')+'</div><div class="bd"><h2>'+(c?'Se creó una contraseña para tu cuenta':'Google ya no está vinculado a tu cuenta')+'</h2><p>'+(c?'Hola Mara. Hoy creaste una contraseña para entrar con tu usuario. Cerramos tus otras sesiones por seguridad.':'Hola Mara. Hoy desvinculaste Google de tu cuenta. Desde ahora entras con tu usuario y contraseña.')+'</p><p>Fecha y hora: 14 dic 2026, 10:42 (hora de Colombia).</p><p><strong>¿No fuiste tú?</strong> Restablece tu contraseña desde «Olvidé mi contraseña» y escríbenos a soporte de Tipi.</p></div></div>'
+ +'<div class="priv"><h2>Cuándo se envía</h2><p>'+(c?'Después de guardar la contraseña, en la misma operación que cierra las otras sesiones. También llega al correo local si existe y es distinto del principal.':'Se resuelve el destinatario antes de quitar la identidad y se envía al terminar. Si no se puede resolver el destinatario, no se desvincula.')+'</p></div></section>';
+}
+const NOTAS={
+ 'cuenta/reposo':['Cada fila usa insignia con icono y texto: color, símbolo y palabra dicen lo mismo.','«Crear contraseña» solo existe si no hay contraseña (REQ-CRD24-002). «Desvincular Google» solo se habilita con contraseña y correo local verificado (D24-13).','Si falta algo, el botón queda con aria-disabled y la razón visible debajo, en lugar de desaparecer: se puede enfocar y leer con lector de pantalla. Al activarlo lleva al texto del 409.','Alerta «Falta confirmar tu correo local» con «Reenviar enlace» (flujo de 023) cuando hay correo local por confirmar.'],
+ 'cuenta/cargando':['Consultando la cuenta: texto con rueda y esqueleto, aria-busy; sin movimiento con «reducir animaciones».'],
+ 'cuenta/error':['Error propio, no culpa a la persona, con «Intentar de nuevo»; no se muestra ninguna acción sensible mientras no se sepa el estado.'],
+ 'crear/paso1':['Re-autenticación previa con Google (REQ-CRD24-002). No se muestra ni se guarda ninguna contraseña en este paso. La prueba vive en el servidor, no viaja en el cuerpo.'],
+ 'crear/redirigiendo':['Botón deshabilitado con rueda y texto. «Simular regreso de Google» solo existe en el prototipo.'],
+ 'crear/reauth-error':['La prueba dura 900 s y es de un solo uso: si venció o es de otra intención, se pide confirmar de nuevo.'],
+ 'crear/paso2':['Dos campos de contraseña, sin botón para ver el texto. Requisitos escritos arriba del botón, no solo al fallar.'],
+ 'crear/errores':['Resumen con role=alert y enlaces a cada campo; cada campo repite su error con icono y texto, borde rojo grueso.'],
+ 'crear/enviando':['Todo el formulario deshabilitado y aria-busy; botón con rueda y «Guardando…».'],
+ 'crear/ya-tiene':['EDGE-024-008: 409 ERR-CRD24-PASSWORD-ALREADY-SET. No sobrescribe nada; la salida es volver a Mi cuenta.'],
+ 'crear/servidor':['Error del servidor: no se guardó nada; se puede reintentar sin repetir la confirmación con Google mientras siga vigente.'],
+ 'crear/exito':['Aviso verde con check y texto: cerró las otras sesiones y se envió PASSWORD_CREATED. Nunca repite la contraseña.'],
+ 'desv/confirmar':['Confirmación con la contraseña actual (REQ-CRD24-003). Botón rojo con texto, ancho completo en 320 px. Se dice qué pasa antes de pulsar.'],
+ 'desv/enviando':['Todo deshabilitado; no se puede cancelar a medias.'],
+ 'desv/clave-mal':['Error en el campo, con icono y texto, sin revelar nada más.'],
+ 'desv/sin-correo':['EDGE-024-030: 409 ERR-CRD24-NO-LOCAL-EMAIL. Texto exacto de la decisión de Neo: «Agrega y verifica primero un correo local en tu cuenta».'],
+ 'desv/sin-clave':['409 ERR-CRD24-LAST-ACCESS-METHOD. El texto lo redacta Sati (la spec no fija la frase): pide crear contraseña primero. Pendiente de visto de Neo.'],
+ 'desv/aviso-falla':['EDGE-024-032: falla cerrado; si no se resuelve el destinatario, no se desvincula. El copy dice que no cambió nada.'],
+ 'desv/exito':['Éxito en verde con check: avisa que se envió GOOGLE_UNLINKED.'],
+ 'desv/reauth-viejo':['EDGE-024-031: segundo intento con una prueba de Google ya invalidada devuelve 409 con código propio.'],
+ 'reset/solicitud':['Respuesta pública neutra (INV-023-012, INV-024-004): la pantalla no dice si la cuenta existe ni cómo entra.'],
+ 'reset/solicitud-ok':['Mismo mensaje para cualquier correo, también para cuentas sin correo verificado (EDGE-024-007) o inexistentes.'],
+ 'reset/form':['«Crea tu contraseña» solo aparece al abrir un enlace emitido a una cuenta solo-Google; el título y el texto cambian respecto a «Restablecer contraseña».'],
+ 'reset/errores':['Mismo patrón de errores que Mi cuenta.'],
+ 'reset/enviando':['Formulario deshabilitado con rueda y texto.'],
+ 'reset/exito':['Se enviará PASSWORD_CREATED, no PASSWORD_CHANGED (REQ-CRD24-001).'],
+ 'reset/vencido':['Enlace de un solo uso: vencido o ya usado, salida accionable a pedir otro.'],
+ 'avisos/creada':['PASSWORD_CREATED al correo principal (REQ-CRD24-004). Sin contraseña ni token.'],
+ 'avisos/desvinc':['GOOGLE_UNLINKED al correo principal resuelto antes de desvincular. Sin identificador de Google.']
+};
+const RENDER={cuenta,crear,desv,reset,avisos};
+function chips(){
+ $('chips-cta').innerHTML=CTAS.map(([v,l])=>'<button class="chip" data-g="cta" data-v="'+v+'" aria-pressed="'+(S.cta===v)+'">'+l+'</button>').join('');
+ $('chips-pan').innerHTML=SCREENS.map(([v,l])=>'<button class="chip" data-g="screen" data-v="'+v+'" aria-pressed="'+(S.screen===v)+'">'+l+'</button>').join('');
+ $('chips-estado').innerHTML=STATES[S.screen].map(([v,l])=>'<button class="chip" data-g="state" data-v="'+v+'" aria-pressed="'+(S.state===v)+'">'+l+'</button>').join('');
+}
+function render(focus){
+ chips();
+ $('pantalla').innerHTML=RENDER[S.screen](S.state);
+ const k=S.screen+'/'+S.state;
+ $('notas').innerHTML=(NOTAS[k]||(S.screen==='cuenta'?NOTAS['cuenta/reposo']:[])).map(t=>'<li>'+esc(t)+'</li>').join('');
+ const f=$('frm');if(f)f.addEventListener('submit',onsubmit);
+ if(focus){const r=$('resumen')||$('t');if(r)r.focus({preventScroll:true});}
+}
+function go(path,live){const [s,st]=path.split('/');S.screen=s;S.state=st;render(true);if(live)$('live').textContent=live;}
+function onsubmit(ev){
+ ev.preventDefault();
+ const np=$('np'),cp=$('cp'),cur=$('cur');
+ if(S.screen==='crear'||(S.screen==='reset'&&np)){
+  const ok=np.value.length>=10&&/[A-Z]/.test(np.value)&&/\d/.test(np.value)&&/[^A-Za-z0-9]/.test(np.value)&&np.value===cp.value;
+  go(S.screen+'/'+(ok?'exito':'errores'));
+ }else if(S.screen==='desv')go('desv/'+(cur.value.length>=10?'exito':'clave-mal'));
+ else if(S.screen==='reset')go('reset/solicitud-ok');
+}
+document.addEventListener('click',e=>{
+ const g=e.target.closest('[data-go]');
+ if(g){e.preventDefault();go(g.dataset.go,g.dataset.live);return;}
+ const b=e.target.closest('.chip');if(!b)return;
+ const k=b.dataset.g,v=b.dataset.v;
+ if(k==='cta'){S.cta=v;}
+ else if(k==='screen'){S.screen=v;S.state=STATES[v][0][0];}
+ else S.state=v;
+ render(false);
+ $('live').textContent='Mostrando '+S.screen+', estado '+S.state;
+});
+render(false);
+</script>
+</body></html>

@@ -4,7 +4,7 @@
  * Vistas: lista (la ultima resaltada), version abierta (anterior, siguiente y todas), estado vacio y «No encontramos esa version». Sin formulario ni bloque de suscripcion: el alta de la lista NOVEDADES vive solo en Mi cuenta (preferencias de correo) y en el registro; la baja, en el correo (D23-26).
  * Texto plano: nada se inyecta como HTML. Abrir la lista (o una version) marca la version como vista (`novedades-seen.ts`).
  *
- * @implements REQ-NOV23-001, REQ-NOV23-004, EDGE-023-012
+ * @implements REQ-NOV23-001, REQ-NOV23-004, EDGE-023-012, REQ-NOV24-001
  */
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -24,13 +24,13 @@ export const NOVEDADES_TEXT = {
   empty: 'Cuando publiquemos algo nuevo, lo vas a ver aquí. Vuelve pronto.',
   notFoundTitle: 'No encontramos esa versión',
   notFound: 'Esa versión no existe o ya no está en la lista.',
-  all: 'Ver todas las novedades',
+  all: 'Volver a Novedades',
   older: 'Versión anterior',
   newer: 'Versión siguiente',
 } as const;
 
 const LINK = 'inline-flex min-h-11 w-fit items-center rounded-block font-semibold text-primary underline underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
-const BUTTON = 'inline-flex min-h-12 items-center justify-center rounded-panel border border-primary bg-white px-5 py-2 text-center text-base font-semibold text-primary shadow-sm hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
+const BUTTON = 'inline-flex min-h-12 items-center justify-center rounded-full border border-primary bg-white px-5 py-2 text-center text-base font-semibold text-primary shadow-sm hover:bg-admin-meadow focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const BUTTON_PRIMARY = 'inline-flex min-h-12 items-center justify-center rounded-panel bg-midnight px-5 py-2 text-center text-base font-semibold text-white shadow-lg shadow-midnight/10 hover:bg-forest focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2';
 const HERO = 'relative isolate grid gap-3 overflow-hidden rounded-hero bg-hero-gradient p-card text-white shadow-hero md:p-12';
 const PANEL = 'grid min-w-0 gap-3 rounded-panel border border-hairline bg-white p-card text-text-primary shadow-glass';

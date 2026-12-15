@@ -22,7 +22,8 @@ export interface EmailVerificationRepositoryPort {
   /** Marca como consumidos los tokens sin consumir de la cuenta (rotacion al reenviar o al cambiar el correo); devuelve cuantos. */
   invalidateForUser(userId: string, now: string): Promise<number>;
   /** Rotacion de la clave (C-4): consume los tokens sin consumir firmados con otra version; devuelve cuantos. */
-  retireOtherKeyVersions(currentVersion: number, now: string): Promise<number>;
+  /** 024 (T4174): `keepVersion` conserva tambien los tokens firmados con la `_PREV` durante la transicion. */
+  retireOtherKeyVersions(currentVersion: number, now: string, keepVersion?: number): Promise<number>;
   /** Compare-and-set de un solo uso: sin consumir y vigente -> consumido; `false` si ya no estaba vigente. */
   consume(id: string, now: string): Promise<boolean>;
   /** La cuenta tiene o tuvo algun token emitido (se registro con la verificacion activa). */

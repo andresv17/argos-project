@@ -83,6 +83,12 @@ export const EMAIL_OPERATION_ADMIN_KEYS = [
   'email.admin_notice.min_interval_minutes',
   'email.novedades.max_recipients_per_send',
 ] as const;
+/**
+ * Clave de 024 (Bloque N, T4152, REQ-COS24-001, D24-07): costo por correo en micro-USD (entero 0..1 000 000, defecto 0 = sin tarifa). Solo alimenta la estimacion de costo mensual de /admin; la interfaz la muestra en USD (INV-024-007).
+ * Entra al catalogo cerrado por la via normal de claves (sin contrato nuevo, contracts/README.md); fila ausente o ilegible = defecto (INV-CFG9-003).
+ */
+export const EMAIL_COST_ADMIN_KEYS = ['email.cost_micro_usd_per_email'] as const;
+export const EMAIL_COST_MICRO_USD_RANGE = { min: 0, max: 1_000_000 } as const;
 export const EMAIL_SENDING_MODES = ['ALL', 'CRITICAL_ONLY', 'PAUSED'] as const;
 
 /**
@@ -134,6 +140,8 @@ export const ADMIN_PARAMETER_KEYS = [
   ...EMAIL_VERIFICATION_ADMIN_KEYS,
   // Feature 023 (T3772, enmienda admin 1.16.0 APPROVED): modo de envio y limites del correo de Tipi (8 claves; el catalogo llega a 52).
   ...EMAIL_OPERATION_ADMIN_KEYS,
+  // Feature 024 (T4152, Bloque N): tarifa por correo para el costo mensual estimado (defecto 0).
+  ...EMAIL_COST_ADMIN_KEYS,
 ] as const;
 export type AdminParameterKey = (typeof ADMIN_PARAMETER_KEYS)[number];
 
@@ -309,6 +317,14 @@ const EMAIL_OPERATION_SPECS: Readonly<Record<(typeof EMAIL_OPERATION_ADMIN_KEYS)
   'email.novedades.max_recipients_per_send': operationInteger('email.novedades.max_recipients_per_send', 500, 1, 5000, 'Destinatarios maximos de un envio del aviso de Novedades'),
 };
 
+/** 024 (T4152): entero canonico 0..1 000 000 micro-USD por correo, defecto 0; ilegible = defecto (INV-CFG9-003). */
+const EMAIL_COST_SPECS: Readonly<Record<(typeof EMAIL_COST_ADMIN_KEYS)[number], AdminParameterSpec>> = {
+  'email.cost_micro_usd_per_email': (() => {
+    const ok = canonicalInRange(EMAIL_COST_MICRO_USD_RANGE.min, EMAIL_COST_MICRO_USD_RANGE.max);
+    return { key: 'email.cost_micro_usd_per_email', valueType: 'INTEGER', defaultValue: '0', constraints: { min: EMAIL_COST_MICRO_USD_RANGE.min, max: EMAIL_COST_MICRO_USD_RANGE.max }, writable: true, description: 'Costo estimado por correo enviado (micro-USD; la interfaz lo muestra en USD)', isCanonical: ok, isEffective: ok };
+  })(),
+};
+
 /** Claves de 1.15.1: enteros canonicos en rango; fila ausente o ilegible = defecto (INV-CFG9-003). */
 const DELTA_1151_SPECS: Readonly<Record<(typeof DELTA_1151_ADMIN_KEYS)[number], AdminParameterSpec>> = {
   'scene.global_period_quota_max': sceneDelta('scene.global_period_quota_max', 'Cupo global de imágenes de escena por período'),
@@ -427,6 +443,7 @@ export const ADMIN_PARAMETER_CATALOG: Readonly<Record<AdminParameterKey, AdminPa
   ...EMAIL_INVITATION_SPECS,
   ...EMAIL_VERIFICATION_SPECS,
   ...EMAIL_OPERATION_SPECS,
+  ...EMAIL_COST_SPECS,
 };
 export const isAdminParameterKey = (value: string): value is AdminParameterKey => (ADMIN_PARAMETER_KEYS as readonly string[]).includes(value);
 

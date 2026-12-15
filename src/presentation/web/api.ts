@@ -37,7 +37,7 @@ export type RawTransport = (path: string, init: { readonly method: string; reado
  */
 export function createRawTransport(baseUrl = ''): RawTransport {
   return async (path, init) => {
-    if (init.method !== 'POST') throw new Error('createRawTransport solo admite POST');
+    if (init.method !== 'POST' && init.method !== 'DELETE') throw new Error('createRawTransport solo admite POST y DELETE');
     // El cliente consume el cuerpo de un error para tipar `error`; el middleware conserva una copia intacta de la respuesta para quien llama.
     const client = createWebApi(baseUrl);
     let kept: Response | undefined;
@@ -46,7 +46,7 @@ export function createRawTransport(baseUrl = ''): RawTransport {
         kept = response.clone();
       },
     });
-    await (client as unknown as { POST(path: string, options: object): Promise<unknown> }).POST(path, {
+    await (client as unknown as Record<'POST' | 'DELETE', (path: string, options: object) => Promise<unknown>>)[init.method](path, {
       headers: init.headers,
       parseAs: 'stream',
       ...(init.body === undefined ? {} : { body: init.body, bodySerializer: (body: unknown) => body }),

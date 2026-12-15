@@ -38,7 +38,7 @@ export function AiConsentBanner({ api: injected }: { readonly api?: AiConsentApi
       .finally(() => setBusy(false));
   };
   return (
-    <aside aria-label="Funciones de inteligencia artificial" data-ai-consent-banner className="grid gap-3 rounded-block border border-hairline bg-accent-soft p-4">
+    <aside aria-label="Funciones de inteligencia artificial" data-ai-consent-banner className="grid gap-3 inset-box p-4">
       <p className="text-sm text-slate-800">{AI_BANNER_TEXT}</p>
       {open ? (
         <AiNoticePanel idPrefix="ai-banner" busy={busy} error={error} onAccept={accept} onClose={() => setOpen(false)} />

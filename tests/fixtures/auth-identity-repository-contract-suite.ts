@@ -293,5 +293,66 @@ export function defineAuthIdentityRepositoryContractSuite(adapterName: string, c
       }))).toBe(true);
       expect(await uow.runInTransaction((r) => r.oauthFlows.findDeletionProof(ANDRES.id, ORIGIN_HASH, '2026-11-21T12:05:00.000Z'))).toMatchObject({ tokenHash: del.tokenHash, pendingSubject: 'sub-1' });
     });
+
+    it('[REQ-CRD24-003, T3975] deleteByUserAndProvider quita solo las identidades de GOOGLE de ESE usuario y devuelve cuantas borro; sin identidades devuelve 0', async () => {
+      const uow = await prepare();
+      const result = await uow.runInTransaction(async (r) => {
+        await r.authIdentities.insertIfAbsent(identity('sub-1', ANDRES.id));
+        await r.authIdentities.insertIfAbsent(identity('sub-2', MARIA.id));
+        const removed = await r.authIdentities.deleteByUserAndProvider(ANDRES.id, 'GOOGLE');
+        const again = await r.authIdentities.deleteByUserAndProvider(ANDRES.id, 'GOOGLE');
+        return [removed, again, await r.authIdentities.listByUser(ANDRES.id), await r.authIdentities.listByUser(MARIA.id)];
+      });
+      expect(result).toEqual([1, 0, [], [identity('sub-2', MARIA.id)]]);
+    });
+
+    it('[REQ-CRD24-002, T24-01] la prueba CREATE_PASSWORD es de su propia intencion: una prueba DELETE no se ve, marca ni consume como CREATE_PASSWORD (ni al reves) y el consumo es de un solo uso', async () => {
+      const uow = await prepare();
+      const create = authorization('c', { intent: 'CREATE_PASSWORD', userId: ANDRES.id, originSessionHash: ORIGIN_HASH });
+      const del = authorization('d', { intent: 'DELETE', userId: ANDRES.id, originSessionHash: ORIGIN_HASH });
+      const midway = '2026-11-21T12:05:00.000Z';
+      const result = await uow.runInTransaction(async (r) => {
+        await r.oauthFlows.insert(create);
+        await r.oauthFlows.insert(del);
+        await r.oauthFlows.consume(create.tokenHash, NOW, 'AUTHORIZATION');
+        await r.oauthFlows.consume(del.tokenHash, NOW, 'AUTHORIZATION');
+        const wrongMark = await r.oauthFlows.markDeletionProof(create.tokenHash, 'sub-1', 'DELETE');
+        const marked = await r.oauthFlows.markDeletionProof(create.tokenHash, 'sub-1', 'CREATE_PASSWORD');
+        const asDelete = await r.oauthFlows.findDeletionProof(ANDRES.id, ORIGIN_HASH, midway);
+        const asCreate = await r.oauthFlows.findDeletionProof(ANDRES.id, ORIGIN_HASH, midway, 'CREATE_PASSWORD');
+        const wrongConsume = await r.oauthFlows.consumeDeletionProof(create.tokenHash, midway, 'DELETE');
+        const consumed = await r.oauthFlows.consumeDeletionProof(create.tokenHash, midway, 'CREATE_PASSWORD');
+        const twice = await r.oauthFlows.consumeDeletionProof(create.tokenHash, midway, 'CREATE_PASSWORD');
+        return { wrongMark, marked, asDelete, asCreate, wrongConsume, consumed, twice };
+      });
+      expect([result.wrongMark, result.marked, result.asDelete, result.wrongConsume, result.consumed, result.twice]).toEqual([false, true, null, false, true, false]);
+      expect(result.asCreate).toMatchObject({ tokenHash: create.tokenHash, intent: 'CREATE_PASSWORD', pendingSubject: 'sub-1' });
+    });
+
+    it('[EDGE-024-031, T3975] deleteProofsByUser borra las pruebas DELETE y CREATE_PASSWORD de ese usuario (marcadas o en curso) y deja las de otros usuarios y las intenciones LOGIN/LINK', async () => {
+      const uow = await prepare();
+      const mine = [authorization('a', { intent: 'DELETE', userId: ANDRES.id, originSessionHash: ORIGIN_HASH }), authorization('b', { intent: 'CREATE_PASSWORD', userId: ANDRES.id, originSessionHash: ORIGIN_HASH })];
+      const keep = [authorization('c', { intent: 'CREATE_PASSWORD', userId: MARIA.id, originSessionHash: ORIGIN_HASH }), authorization('d', { intent: 'LINK', userId: ANDRES.id, originSessionHash: ORIGIN_HASH }), authorization('e')];
+      const result = await uow.runInTransaction(async (r) => {
+        for (const flow of [...mine, ...keep]) await r.oauthFlows.insert(flow);
+        const removed = await r.oauthFlows.deleteProofsByUser(ANDRES.id);
+        return [removed, ...(await Promise.all([...mine, ...keep].map((flow) => r.oauthFlows.findByTokenHash(flow.tokenHash))))];
+      });
+      expect(result[0]).toBe(2);
+      expect(result.slice(1).map((flow) => flow !== null)).toEqual([false, false, true, true, true]);
+    });
+
+    it('[EDGE-024-029, T24-01] setFirstPasswordHash solo cambia la cuenta con el centinela (1 fila): la segunda vez, una cuenta con contrasena o un usuario inexistente devuelven false y no sobrescriben', async () => {
+      const uow = await prepare();
+      const result = await uow.runInTransaction(async (r) => {
+        await r.users.insert({ ...account({ id: 'a0000000-0000-4000-8000-0000000000f4', username: 'sin.clave', displayName: 'Sin clave', createdAt: '2026-11-01T00:00:00.000Z' }, { email: 'sin@example.test', passwordHash: '!no-password!' }) });
+        const first = await r.users.setFirstPasswordHash('a0000000-0000-4000-8000-0000000000f4', 'hash-nuevo');
+        const second = await r.users.setFirstPasswordHash('a0000000-0000-4000-8000-0000000000f4', 'hash-otro');
+        const withPassword = await r.users.setFirstPasswordHash(ANDRES.id, 'hash-ajeno');
+        const missing = await r.users.setFirstPasswordHash('a0000000-0000-4000-8000-0000000000ff', 'x');
+        return [first, second, withPassword, missing, (await r.users.findById('a0000000-0000-4000-8000-0000000000f4'))?.passwordHash, (await r.users.findById(ANDRES.id))?.passwordHash];
+      });
+      expect(result).toEqual([true, false, false, false, 'hash-nuevo', 'h-x']);
+    });
   });
 }
