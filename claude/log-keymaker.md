@@ -469,3 +469,37 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 - terraform fmt -check OK; terraform validate OK (init -backend=false en copia del scratchpad; sin plan ni apply).
 - Gates etapa 1: tsc 0; vitest 12 archivos tocados/afines verdes; oracles CUMPLE; traceability 024 CUMPLE.
 - PENDIENTE (Neo): crear la version 1 de argos-master-key y el apply ANTES del despliegue; PHONE_HMAC_KEY es opcional en deploy-argos.yml pero MEDIA-1 la exige en produccion.
+
+## 2026-12-14 MEDIA-1 deploy (PHONE_HMAC_KEY)
+- deploy-argos.yml: sin version numerica de argos-phone-hmac-key aborta (exit 1) mientras master-key.ts tenga MIGRATION_WINDOW_OPEN = true (grep en el checkout); mensaje nombra PHONE_HMAC_KEY y el comando gcloud secrets versions add (sin valor). Cerrada la ventana vuelve a opcional.
+- deploy-argos-workflow.spec.ts: nueva asercion de aborto (43 tests verdes) + t4172 (3). Nada debilitado: solo se anade.
+
+## 2026-12-14 HUM-1 (orden de Neo, Nivel 2): eliminar cuenta sin exigir respaldo
+- account-deletion-readiness.ts: el boton solo exige contrasena y frase; AccountPage.tsx avisa que se pierde todo y sugiere respaldo; la via Google ya no deshabilita por respaldo.
+- Backend sin cambios (INV-024-001): la via con contrasena exige token; la SPA lo pide al enviar si no se descargo respaldo (descarta el archivo).
+- AuthPages.tsx: aviso «Tu cuenta fue eliminada.» en /login (reason 'deleted'). Pruebas t3913, t3913b (nueva), t1220 ajustadas.
+
+## 2026-12-14 HUM-2: «Cerrar sesión en todo dispositivo»
+- UsersPanel.tsx/users-view.ts: boton, titulo y confirmacion renombrados; se eliminan el parrafo «Revocar sesiones y desbloquear...» y REVOKE_HELP (con su aria-describedby). Pruebas t3923 y t3580 ajustadas.
+
+## 2026-12-14 HUM-3: historial de reinicios con nombre del administrador
+- admin-users-use-cases.ts: QuotaResetItemView + actorName (perfil.displayName, o usuario de credencial; nunca correo). users-api.ts parsea actorName; UsersPanel usa resetActorLabel (users-view.ts).
+- DESVIACION a informar: el contrato admin-users 0.2.0 (APPROVED, additionalProperties:false) NO se modifico; la respuesta lleva un campo aditivo actorName. Requiere enmienda de /architect. Pruebas t3923 y t3936 (+1 caso).
+
+## 2026-12-14 HUM-4: backfill historico de usage_daily_counters
+- Migraciones NUEVAS aditivas: SQLite 0087_usage_daily_backfill_024.sql y PG 0083_usage_daily_backfill_024.sql (paridad). Dia civil Bogota (UTC-5) desde la fecha de creacion; ON CONFLICT DO NOTHING (sin doble conteo, repetible).
+- Rellena: HOUSEHOLDS_CREATED, PETS_CREATED, LINKS_VET, LINKS_CARE, CARE_ACTIONS, SCENES_GENERATED, LINKS_QR (activated_at vigente), LOGINS (sessions.created_at), EMAILS_NOTIFICATION (notification_email_dispatch). Sin origen: ACTIVE_USERS_*, EMAILS_TRANSACTIONAL/LIST, ASSISTANT_QUERIES_* (ai_usage mezcla ventanas).
+- Pruebas: t4132b (nueva), conteos en postgres-pool y sqlite-repositories. PG no ejecutado contra un servidor real (solo lectura de texto y paridad).
+
+## 2026-12-14 HUM-5: carne digital sin tres textos
+- PetCardDownload.tsx / pet-card-view.ts: eliminados privacyNote, cardOffNote y noQrNote (y sus renders). Se conserva el cableado de qrCardOff en PetsPage (sin efecto visual). Pruebas t3674-ficha ajustadas.
+
+## 2026-12-14 HUM-6: HelpCard
+- Diagnostico en la app real (Playwright, 320/1024): no hay recorte por overflow; el tope max-w-[65ch] partia las lineas muy antes del borde (texto «cortado», p. ej. «…información»). Se quita (w-full max-w-none) y las descripciones pasan de text-base a text-sm. Prueba t4037 ajustada.
+
+## 2026-12-14 HUM-7: clic en la pestaña activa
+- Controladores de pestañas por URL ya no escriben si es la misma pestaña (probado, t4200). Corregido: PetsPage.onSelectContext salia a reiniciar modo/error aun en el mismo contexto (ahora retorna antes); AuthPages: pestañas Iniciar sesion/Crear cuenta no navegan a su propia ruta. t2712b ajustada.
+- Hallazgo ajeno: t2462 y t3607 fallan por UsageStatsPanel.tsx / usage-stats-view.ts (bloque M, no tocados por mi); queda para oracle/morpheus.
+
+## 2026-12-14 fix bloque M (keymaker)
+- UsageStatsPanel: type=date nativo -> DateField propio (T2462). usage-stats-view STATS_INTRO: la cadena ofensora era «Bogotá» (T3607 /Bogot/i), no «nómina»; ahora «huso horario de Colombia (UTC−5)». Gates OK.

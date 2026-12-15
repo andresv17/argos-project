@@ -10,7 +10,7 @@ import { bogotaDay } from './promo-view.ts';
 import type { UsageDay, UsageMetric, UsageStats } from './usage-stats-api.ts';
 
 export const STATS_HEADING = 'Estadísticas de uso';
-export const STATS_INTRO = 'Totales agregados de la plataforma. No hay datos por persona ni listados nominales. Los días se cuentan en hora de Bogotá (UTC−5).';
+export const STATS_INTRO = 'Totales agregados de la plataforma. No hay datos por persona ni listados nominales. Los días se cuentan con el huso horario de Colombia (UTC−5).';
 export const STATS_LOADING = 'Cargando estadísticas…';
 export const STATS_FORBIDDEN_TITLE = 'No tienes permiso para ver las estadísticas.';
 export const STATS_FORBIDDEN_BODY = 'Esta sección es solo para los roles Super administrador y Operador. Pide acceso a un Super administrador.';

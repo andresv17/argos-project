@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { systemClock, type Clock } from './admin-clock.ts';
+import { DateField } from '../web/components/DateField.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 import { fetchUsageStats, USAGE_METRICS, type UsageMetric, type UsageStats } from './usage-stats-api.ts';
 import {
@@ -218,16 +219,10 @@ export function UsageStatsPanel({ onSessionLost: onSessionLostProp, clock = syst
         }}
       >
         <div className="grid gap-1">
-          <label htmlFor="stats-from" className="text-sm font-semibold text-text-primary">
-            Desde
-          </label>
-          <input id="stats-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-describedby="stats-range-hint" {...(invalid ? { 'aria-invalid': 'true' as const } : {})} className="field text-base" />
+          <DateField id="stats-from" label="Desde" name="from" value={from} onChange={(_name, value) => setFrom(value)} errors={{}} />
         </div>
         <div className="grid gap-1">
-          <label htmlFor="stats-to" className="text-sm font-semibold text-text-primary">
-            Hasta
-          </label>
-          <input id="stats-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-describedby="stats-range-hint" {...(invalid ? { 'aria-invalid': 'true' as const } : {})} className="field text-base" />
+          <DateField id="stats-to" label="Hasta" name="to" value={to} onChange={(_name, value) => setTo(value)} errors={{}} />
         </div>
         <div className="self-end">
           <button type="submit" className={PRIMARY}>
