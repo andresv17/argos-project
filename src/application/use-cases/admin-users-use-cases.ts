@@ -338,6 +338,11 @@ export interface QuotaResetItemView {
   readonly valueBefore: number;
   readonly valueAfter: number;
   readonly actorRef: string;
+  /**
+   * Nombre visible (perfil) o usuario del administrador que reinicio la cuota (HUM 024, orden de Neo); `null` si no tiene ninguno de los dos.
+   * Campo de lectura ADITIVO del DTO interno: nunca el correo. El contrato admin-users 0.2.0 (APPROVED) no se modifica; la enmienda queda a /architect.
+   */
+  readonly actorName: string | null;
 }
 export interface QuotaResetPageView {
   readonly items: readonly QuotaResetItemView[];
@@ -374,8 +379,14 @@ export class ListUserQuotaResetsUseCase {
       const rows = await r.adminQuotaResetLog.listByTarget(ref, after, limit + 1);
       const page = rows.slice(0, limit);
       const last = page[page.length - 1];
+      const names = new Map<string, string | null>();
+      for (const actorRef of new Set(page.map((row) => row.actorRef))) {
+        const profile = await r.adminProfiles.find(actorRef);
+        const shown = profile?.displayName?.trim() ?? '';
+        names.set(actorRef, shown !== '' ? shown : ((await r.adminCredentials.findByAdminId(actorRef))?.username ?? null));
+      }
       return {
-        items: page.map((row) => ({ id: row.id, feature: row.feature, resetAt: row.resetAt, valueBefore: row.valueBefore, valueAfter: row.valueAfter, actorRef: row.actorRef })),
+        items: page.map((row) => ({ id: row.id, feature: row.feature, resetAt: row.resetAt, valueBefore: row.valueBefore, valueAfter: row.valueAfter, actorRef: row.actorRef, actorName: names.get(row.actorRef) ?? null })),
         nextCursor: rows.length > limit && last !== undefined ? encodeResetCursor({ resetAt: last.resetAt, id: last.id }) : null,
       };
     });

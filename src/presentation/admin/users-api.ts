@@ -41,6 +41,8 @@ export interface QuotaResetItem {
   readonly valueBefore: number;
   readonly valueAfter: number;
   readonly actorRef: string;
+  /** Nombre visible o usuario del administrador (HUM 024); `null` si el servidor no lo envía o no tiene. */
+  readonly actorName: string | null;
 }
 export interface QuotaResetPage {
   readonly items: readonly QuotaResetItem[];
@@ -129,9 +131,9 @@ export function parseQuotaResetPage(body: unknown): QuotaResetPage | null {
   const out: QuotaResetItem[] = [];
   for (const raw of items) {
     if (typeof raw !== 'object' || raw === null) return null;
-    const { id, feature, resetAt, valueBefore, valueAfter, actorRef } = raw as Record<string, unknown>;
+    const { id, feature, resetAt, valueBefore, valueAfter, actorRef, actorName } = raw as Record<string, unknown>;
     if (typeof id !== 'string' || !FEATURES.includes(feature as QuotaFeature) || !isInstant(resetAt) || !isCount(valueBefore) || !isCount(valueAfter) || typeof actorRef !== 'string') return null;
-    out.push({ id, feature: feature as QuotaFeature, resetAt, valueBefore, valueAfter, actorRef });
+    out.push({ id, feature: feature as QuotaFeature, resetAt, valueBefore, valueAfter, actorRef, actorName: typeof actorName === 'string' && actorName.trim() !== '' ? actorName.trim() : null });
   }
   return { items: out, nextCursor: nextCursor as string | null };
 }

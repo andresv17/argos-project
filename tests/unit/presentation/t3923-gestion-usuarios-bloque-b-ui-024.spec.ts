@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SelfView } from '../../../src/presentation/admin/administrators-view.ts';
 import { QuotaHistory, UserDetail, UsersPanel } from '../../../src/presentation/admin/UsersPanel.tsx';
 import { fetchQuotaResets, fetchUsers, parseQuotaResetPage, parseUserPage } from '../../../src/presentation/admin/users-api.ts';
-import { BAJA_TRANSFER, LAST_SUPER_ADMIN, REVOKE_CONFIRM_BODY, countText, historyCountText, lastActiveText, mergeUnique, sessionsRevokedDone } from '../../../src/presentation/admin/users-view.ts';
+import { BAJA_TRANSFER, LAST_SUPER_ADMIN, REVOKE_CONFIRM_BODY, resetActorLabel, countText, historyCountText, lastActiveText, mergeUnique, sessionsRevokedDone } from '../../../src/presentation/admin/users-view.ts';
 
 /**
  * T3923 / T3924 / T3926 / T3930 / T3933 (Feature 024, Bloque B, [GH:#179]; prototipo `claude/prototipos-024-bloque-b/` aprobado por Neo): «Cargar más» acumulativo (20 por pulsacion, un solo cursor), «Última vez activo»
@@ -110,6 +110,15 @@ describe('T3930 historial de reinicios de cuota en el detalle [REQ-USR24-004]', 
     expect((await fetchQuotaResets(REF, null)).kind).toBe('OK');
     expect((await fetchQuotaResets(REF, 'k1')).kind).toBe('OK');
     expect(urls).toEqual([`/api/admin/users/${REF}/quota-resets?limit=10`, `/api/admin/users/${REF}/quota-resets?limit=10&cursor=k1`]);
+  });
+  it('[HUM 024] el historial muestra el nombre o usuario del administrador, no el identificador opaco', () => {
+    const named = { ...body, items: [{ ...body.items[0], actorName: ' ana.admin ' }] };
+    expect(parseQuotaResetPage(named)?.items[0]?.actorName).toBe('ana.admin');
+    expect(parseQuotaResetPage(body)?.items[0]?.actorName).toBeNull();
+    expect(resetActorLabel('ana.admin')).toBe('Reiniciada por el administrador ana.admin');
+    expect(resetActorLabel(null)).not.toMatch(/[0-9a-f]{8}/);
+    expect(panelSource).toContain('resetActorLabel(row.actorName)');
+    expect(panelSource).not.toContain('actorRef.slice');
   });
   it('el detalle de SUPER_ADMIN/OPERATOR incluye la seccion; SUPPORT no; una cuenta dada de baja explica por que no hay historial', () => {
     const item = parseUserPage({ items: [user(1)], nextCursor: null, total: 1 })!.items[0]!;

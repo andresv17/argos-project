@@ -41,6 +41,7 @@ import {
   LAST_ACTIVE_LABEL,
   LAST_SUPER_ADMIN,
   REVOKE_CONFIRM_BODY,
+  resetActorLabel,
   CHANNEL_LABEL,
   FEATURE_LABEL,
   FILTER_OPTIONS,
@@ -737,7 +738,7 @@ export function QuotaHistory({ userRef, status, username, refreshKey, onSessionL
                   Uso antes: {row.valueBefore} · Uso después: {row.valueAfter}
                 </p>
                 <p className="text-sm text-text-muted">
-                  Reiniciada por el administrador <span className="tabular-nums">{row.actorRef.slice(0, 8)}</span>
+                  {resetActorLabel(row.actorName)}
                 </p>
               </li>
             ))}

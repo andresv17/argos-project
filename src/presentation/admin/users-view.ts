@@ -74,6 +74,8 @@ export const USERNAME_MISMATCH = 'Escribe exactamente el nombre de usuario de la
 
 export const quotaResetDone = (feature: QuotaFeature, username: string): string => `Cuota de ${FEATURE_LABEL[feature]} reiniciada para ${username}.`;
 export const sessionsRevokedDone = (username: string): string => `Sesión de ${username} cerrada en todo dispositivo. Sus enlaces de restablecimiento quedaron anulados. Su contraseña y el estado de la cuenta no cambiaron.`;
+/** Quién reinició la cuota (HUM 024): nombre visible o usuario del administrador, nunca el identificador opaco. */
+export const resetActorLabel = (actorName: string | null): string => (actorName === null ? 'Reiniciada por un administrador' : `Reiniciada por el administrador ${actorName}`);
 export const unlockedDone = (username: string): string => `Cuenta de ${username} desbloqueada. Sus sesiones no se tocaron.`;
 export const deactivatedDone = (username: string): string => `Baja registrada: ${username} ya no existe. Canal: Dado de baja. Su nombre queda reservado 30 días.`;
 

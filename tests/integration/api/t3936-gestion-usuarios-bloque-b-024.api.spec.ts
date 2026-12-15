@@ -37,6 +37,7 @@ interface ResetItem {
   valueBefore: number;
   valueAfter: number;
   actorRef: string;
+  actorName: string | null;
 }
 async function approved(h: Gov, username: string): Promise<string> {
   expect((await h.api.call('POST', '/api/auth/register', { body: registration(username, `${username}@outlook.com`), contract: false })).status).toBe(201);
@@ -55,11 +56,20 @@ describe('T3929/T3930 historial de reinicios de cuota [REQ-USR24-003, REQ-USR24-
     expect([res.status, res.headers['cache-control']]).toEqual([200, 'no-store']);
     const body = res.json as { items: ResetItem[]; nextCursor: string | null };
     expect(body.nextCursor).toBeNull();
-    expect(body.items).toEqual([{ id: expect.any(String), feature: 'ASSISTANT', resetAt: '2026-11-05T12:00:00.000Z', valueBefore: 3, valueAfter: 0, actorRef: g.root.adminId }]);
-    expect(Object.keys(body.items[0]!).sort()).toEqual(['actorRef', 'feature', 'id', 'resetAt', 'valueAfter', 'valueBefore']);
+    expect(body.items).toEqual([{ id: expect.any(String), feature: 'ASSISTANT', resetAt: '2026-11-05T12:00:00.000Z', valueBefore: 3, valueAfter: 0, actorRef: g.root.adminId, actorName: null }]);
+    expect(Object.keys(body.items[0]!).sort()).toEqual(['actorName', 'actorRef', 'feature', 'id', 'resetAt', 'valueAfter', 'valueBefore']);
     expect(res.text).not.toMatch(/maria|email|@|username/i);
     const stored = g.api.db.prepare('SELECT target_ref AS t, actor_ref AS a, purge_after AS p FROM admin_quota_reset_log').all();
     expect(stored).toEqual([{ t: maria, a: g.root.adminId, p: '2029-11-05T12:00:00.000Z' }]);
+  });
+
+  it('[HUM 024] el historial devuelve el nombre visible del administrador que reinicio (perfil), sin correo', async () => {
+    g = await bootGov();
+    const maria = idOf(g, 'maria.v');
+    g.api.db.prepare("INSERT INTO admin_profiles (admin_id, display_name, language, notify_pending_registrations, notify_open_disputes, avatar_version, version, created_at, updated_at) VALUES (?, 'Ana Admin', 'es', 0, 0, 0, 1, '2026-11-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z')").run(g.root.adminId);
+    expect((await resetQuota(g, g.root, maria)).status).toBe(200);
+    const items = ((await history(g, g.root, maria)).json as { items: ResetItem[] }).items;
+    expect(items[0]).toMatchObject({ actorRef: g.root.adminId, actorName: 'Ana Admin' });
   });
 
   it('un reinicio sin efecto previo registra 0 -> 0; un reinicio rechazado (feature invalida o sin confirm) no escribe fila', async () => {
