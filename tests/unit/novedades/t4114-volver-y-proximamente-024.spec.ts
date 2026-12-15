@@ -49,7 +49,7 @@ describe('T4114 seccion «Proximamente» (REQ-NOV24-002)', () => {
     }
     for (const item of next!.items) {
       expect(item, item).not.toMatch(/\b\d{4}-\d{2}-\d{2}\b|\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b|\b(mañana|esta semana|el próximo mes|pronto el)\b/i);
-      expect(item, item).toMatch(/^Cuando esté (disponible|activo)/);
+      expect(item, item).not.toMatch(/^(Cuando esté|Estamos trabajando)/);
     }
   });
 });
