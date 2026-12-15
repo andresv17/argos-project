@@ -32,7 +32,7 @@ export function scrollToTop(): void {
  * (react-router trata navegar a la ruta actual como un no-op). Mismo destino = mismo pathname y misma búsqueda, sin fragmento.
  */
 export function isSameRoute(to: string, current: { readonly pathname: string; readonly search: string }): boolean {
-  const target = new URL(withoutFragment(to), 'http://argos.invalid');
+  const target = new URL(withoutFragment(to), 'http://tipi.invalid');
   return target.pathname === current.pathname && target.search === current.search;
 }
 

@@ -2,7 +2,7 @@
  * Bloque «Correo de Tipi» de /admin → Parámetros (023, Bloque F, R6, T3772; `admin-parameters` 1.16.0): modo de envío, restablecimiento, baja, aviso a administradores y destinatarios de Novedades.
  * Vive como subbloque colapsable dentro de «Parámetros generales» porque el prototipo aprobado de Parámetros tiene seis tarjetas (oráculos t3618); una tarjeta propia pide prototipo de `/sati`. Misma estructura que los editores de «Asistente IA»: una fila por clave con `If-Match`; el efecto es inmediato en el portal.
  *
- * @implements REQ-INV23-029, EDGE-023-030
+ * @implements REQ-INV23-029, EDGE-023-030, REQ-PAR24-001, SC-024-006
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ParameterHelp, PromoFieldView } from './PromoParameterEditors.tsx';

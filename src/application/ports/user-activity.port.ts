@@ -2,7 +2,7 @@
  * Ultima actividad por cuenta (024, Bloque B, T3933, #179; columna `users.last_active_at`; D24-16, REQ-USR24-007, REQ-USR24-008, INV-024-002). Solo la lee `/admin` (SUPER_ADMIN y OPERATOR); nunca una API del usuario.
  * Todo es `Promise` (INV-ARCH-005).
  *
- * @implements REQ-USR24-007, REQ-USR24-008, INV-024-002
+ * @implements REQ-USR24-007, REQ-USR24-008, INV-024-002, SC-024-003
  */
 import type { ActivityWriteWindow } from '../../domain/admin/user-activity.ts';
 

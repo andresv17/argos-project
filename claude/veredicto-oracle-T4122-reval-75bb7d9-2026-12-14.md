@@ -1,0 +1,6 @@
+# Veredicto /oracle — T4122 revalidación corta de 75bb7d9 (2026-12-14)
+Resultado: PASS (0 CRIT, 0 ALTA, 0 MEDIA, 0 BAJA bloqueante, 2 INFO)
+Gates etapa 1: tsc OK; vitest 7 suites / 82 tests OK (t3674 render/vista/ficha, lote-13dic-item9, t1407, t2618, res10); verify-oracles 0 débiles (1303 archivos); verify-traceability --feature 024 CUMPLE.
+Verificaciones: (1) celdas span a ancho completo, microchip y edad con mismo tamaño (prueba nueva lo afirma, incl. no invadir columna QR); (2) scale = qrBox/dim fraccionario, bordes redondeados a píxel (sin huecos/solapes), dim incluye zona de silencio; (3) cellPx único = min de fitFont de todas las celdas, una sola línea base por modo; (4) etiquetas y títulos alineados (& , Propietaria, Email, pin), filas siempre visibles; (5) prueba QR acota al frente (y dentro de faceTop..frontBottom), 75% y margen derecho; (6) NAME_MIN_PX 32 solo actúa con nombres que no caben a 36 px; contrato pet.schema maxLength 50; (7) sin cambios en specs, src/generated, legal, privacy-content; (8) pruebas t3674 con aserciones concretas, no débiles.
+INFO-1: la prueba de margen no comprueba el borde izquierdo del QR (minX); simétrico por construcción.
+INFO-2: etiqueta «Propietaria» fija en femenino por la captura de Neo; si el responsable es varón queda inexacta (decisión de producto, no bloquea).

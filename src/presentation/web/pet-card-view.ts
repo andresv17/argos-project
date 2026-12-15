@@ -6,7 +6,7 @@
  * Reglas (prototipo aprobado por Neo, T3671): un dato ausente no se dibuja (sin huecos ni «—»); sin foto se pinta la inicial; el nombre baja de tamaño por tramos y nunca se trunca;
  * el QR solo existe con un SVG de emergencia seguro (QR-1: lo aporta quien lo conoce, justo tras activar o regenerar) y NUNCA en una mascota fallecida; sin datos del dueño en el frente ni en el QR (el reverso del PNG los lleva solo con su interruptor, T4122).
  *
- * @implements REQ-CAR23-001, REQ-CAR23-002, REQ-CAR23-003, REQ-CAR23-004, EDGE-023-010
+ * @implements REQ-CAR23-001, REQ-CAR23-002, REQ-CAR23-003, REQ-CAR23-004, EDGE-023-010, INV-024-010, REQ-CAR24-003, REQ-CAR24-004, REQ-CAR24-005
  */
 import { parseQrModules } from './emergency-view.ts';
 import { SEX_LABEL, SPECIES_LABEL, type ComputedAge, type PetProfile } from './view-model.ts';

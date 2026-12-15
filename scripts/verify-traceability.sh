@@ -411,7 +411,18 @@ const EXCLUDED_BY_DECISION = new Map(
                             'EXCLUIDO por decision de Neo (Nivel 2, 2026-12-11): ID de proceso [GOV]/[HUM] sin ancla en src/; verificado por actas, gates de etapa y firma de Neo.',
                           ]),
                         ]
-                      : [],
+                      : feature === '024'
+                        ? [
+                            // Cierre 024 (orden de Neo, Nivel 2, 2026-12-14). EDGE-024-006 y EDGE-024-024: RETIRADOS por D24-04 = A (sin bloqueo de correo tras baja).
+                            // NFR-024-001/002/003/005 y SC-024-014: lista cerrada de IDs de proceso [GOV]/[HUM] sin ancla en src/ (igual que NFR-023-001..004).
+                            ['EDGE-024-006', 'RETIRADO por D24-04 = A (Neo, 2026-12-14): no hay bloqueo de correo tras la baja; ID conservado solo para trazabilidad.'],
+                            ['EDGE-024-024', 'RETIRADO por D24-04 = A (Neo, 2026-12-14): sin bloqueo de correo no hay bypass por alta con Google; ID conservado solo para trazabilidad.'],
+                            ...['NFR-024-001', 'NFR-024-002', 'NFR-024-003', 'NFR-024-005', 'SC-024-014'].map((id) => [
+                              id,
+                              'EXCLUIDO por decision de Neo (Nivel 2, 2026-12-14): ID de proceso [GOV]/[HUM] sin ancla en src/; verificado por gates de etapa, actas y firma de Neo.',
+                            ]),
+                          ]
+                        : [],
 );
 const current = new Set([...candidates].filter((id) => !retired.has(id) && !superseded.has(id) && !EXCLUDED_BY_DECISION.has(id)).sort());
 

@@ -14,7 +14,7 @@ import { NOTIFICATION_TARGET_KINDS, NOTIFICATION_TYPE_CATEGORY } from '../../../
 const read = (p: string): string => readFileSync(p, 'utf8');
 
 describe('t4092 logo como enlace (REQ-NAV24-001)', () => {
-  it('PublicHeader (vistas con token y públicas) envuelve el logo en un enlace a / sin Referer', () => {
+  it('PublicHeader (vistas con token y públicas) envuelve el logo en un enlace a / sin Referer [REQ-NAV24-001]', () => {
     const html = renderToStaticMarkup(h(PublicHeader, {}));
     expect(html).toMatch(/<a href="\/"[^>]*referrerPolicy="no-referrer"|<a href="\/"[^>]*referrerpolicy="no-referrer"/i);
     expect(html).not.toMatch(/href="\/[^"]+"/);
@@ -30,7 +30,7 @@ describe('t4092 logo como enlace (REQ-NAV24-001)', () => {
 
 describe('t4096 destinos de notificación y scroll exacto (REQ-NAV24-002..004)', () => {
   const UUID = '3f2b8c1e-5a4d-4e6f-8a9b-0c1d2e3f4a5b';
-  it('la matriz web coincide con el mapeo de rutas (QR abre la pestaña QR con ancla)', () => {
+  it('la matriz web coincide con el mapeo de rutas (QR abre la pestaña QR con ancla) [REQ-NAV24-002, REQ-NAV24-004]', () => {
     expect(resolveNotificationTarget({ kind: 'PET_QR', ref: UUID })).toEqual({ kind: 'ROUTE', path: `/?pet=${UUID}&tab=qr#contactos-qr` });
     expect(resolveNotificationTarget({ kind: 'ACCOUNT_NOTIFICATIONS', ref: null })).toEqual({ kind: 'ROUTE', path: '/cuenta#notificaciones' });
     expect(WEB_NOTIFICATION_DESTINATIONS.find((d) => d.kind === 'PET_QR')?.types).toContain('QR_CONTACT_LEFT');
@@ -44,7 +44,7 @@ describe('t4096 destinos de notificación y scroll exacto (REQ-NAV24-002..004)',
     const end = src.indexOf('>', at);
     return src.slice(start, end + 1);
   };
-  it('todo destino con título reserva scroll-mt en ESE título bajo la barra fija de escritorio (lg:scroll-mt-24)', () => {
+  it('todo destino con título reserva scroll-mt en ESE título bajo la barra fija de escritorio (lg:scroll-mt-24) [SC-024-010]', () => {
     let checked = 0;
     for (const dest of WEB_NOTIFICATION_DESTINATIONS) {
       if (dest.source === null || dest.titleId === null) continue;

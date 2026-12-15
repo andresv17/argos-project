@@ -80,7 +80,7 @@ describe('T4065 superficies sin crema (REQ-UXS24-001, REQ-UXS24-002)', () => {
 });
 
 describe('T4065 contraste de los tokens (NFR-024-004, WCAG 2.1)', () => {
-  it('texto sobre blanco y sobre el cuadro hundido >= 4,5:1; borde de control y foco >= 3:1; aviso >= 4,5:1', () => {
+  it('texto sobre blanco y sobre el cuadro hundido >= 4,5:1; borde de control y foco >= 3:1; aviso >= 4,5:1 [NFR-024-004]', () => {
     const white = tone('surface-solid');
     const sunken = tone('surface-sunken');
     expect(contrast(tone('text-primary'), white)).toBeGreaterThanOrEqual(4.5);

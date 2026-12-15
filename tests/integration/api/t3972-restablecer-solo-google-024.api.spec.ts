@@ -35,7 +35,7 @@ async function boot(): Promise<{ a: Api; sender: MemoryEmailSender }> {
 }
 
 describe('T3972 solicitud para cuentas solo-Google [REQ-CRD24-001, EDGE-024-007, INV-024-004]', () => {
-  it('con correo verificado recibe el enlace de un solo uso; sin verificar o inexistente, nada sale; las tres respuestas son identicas', async () => {
+  it('con correo verificado recibe el enlace de un solo uso; sin verificar o inexistente, nada sale; las tres respuestas son identicas [EDGE-024-007, REQ-CRD24-001]', async () => {
     const { a, sender } = await boot();
     const verified = await request(a, 'gabo@ejemplo.com');
     const unverified = await request(a, 'luna@ejemplo.com');
@@ -52,7 +52,7 @@ describe('T3972 solicitud para cuentas solo-Google [REQ-CRD24-001, EDGE-024-007,
 });
 
 describe('T3973 confirmacion para quien no tenia contrasena [REQ-CRD24-001, REQ-CRD24-004]', () => {
-  it('fija la primera contrasena, permite el acceso con usuario y contrasena, cierra todas las sesiones y envia PASSWORD_CREATED (sin token ni contrasena)', async () => {
+  it('fija la primera contrasena, permite el acceso con usuario y contrasena, cierra todas las sesiones y envia PASSWORD_CREATED (sin token ni contrasena) [REQ-CRD24-004]', async () => {
     const { a, sender } = await boot();
     await request(a, 'gabo@ejemplo.com');
     await flush();

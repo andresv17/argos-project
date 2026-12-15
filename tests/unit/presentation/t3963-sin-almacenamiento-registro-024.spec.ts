@@ -14,7 +14,7 @@ const code = (file: string): string => readFileSync(file, 'utf8').replace(/\/\*[
 describe('T3963 [INV-024-009] sin almacenamiento del navegador en el flujo de registro', () => {
   const touched = ['registration-status-api.ts', 'pages/AccountStatusPage.tsx', 'pages/AuthPages.tsx'].map((f) => join(ROOT, f));
 
-  it.each(touched)('%s no usa localStorage, sessionStorage, IndexedDB ni document.cookie', (file) => {
+  it.each(touched)('%s no usa localStorage, sessionStorage, IndexedDB ni document.cookie [INV-024-009]', (file) => {
     expect(code(file)).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/);
   });
 

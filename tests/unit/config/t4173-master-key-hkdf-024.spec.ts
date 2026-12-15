@@ -47,7 +47,7 @@ describe('T4173 vectores y derivación [C3, C8]', () => {
     expect(deriveSecret(MASTER, 'invite', 3).equals(hkdfReference(MASTER, Buffer.from(HKDF_SALT), Buffer.from('argos|v1|invite|k3'), 32))).toBe(true);
     expect(deriveSecret(MASTER, 'invite', 3)).toHaveLength(32);
   });
-  it('los 9 propósitos dan claves distintas por pares y distintas de la maestra; cambiar k o la maestra cambia la clave', () => {
+  it('los 9 propósitos dan claves distintas por pares y distintas de la maestra; cambiar k o la maestra cambia la clave [INV-024-006]', () => {
     expect(SECRET_PURPOSES).toHaveLength(9);
     expect(SECRET_PURPOSES).toContain('registration-ticket');
     const hexes = SECRET_PURPOSES.map((p) => deriveSecret(MASTER, p, 1).toString('hex'));
@@ -56,7 +56,7 @@ describe('T4173 vectores y derivación [C3, C8]', () => {
     expect(deriveSecret(MASTER, 'audit', 2).equals(deriveSecret(MASTER, 'audit', 1))).toBe(false);
     expect(deriveSecret(Buffer.alloc(32, 8), 'audit', 1).equals(deriveSecret(MASTER, 'audit', 1))).toBe(false);
   });
-  it('rechaza un propósito fuera del enum, k fuera de 1..999 y una maestra que no mide 32 bytes', () => {
+  it('rechaza un propósito fuera del enum, k fuera de 1..999 y una maestra que no mide 32 bytes [REQ-SEC24-001]', () => {
     expect(() => deriveSecret(MASTER, 'otro' as SecretPurpose, 1)).toThrow(/enum cerrado/);
     for (const k of [0, -1, 1000, 1.5, Number.NaN]) expect(() => deriveSecret(MASTER, 'audit', k), String(k)).toThrow(/Version de proposito/);
     expect(() => deriveSecret(Buffer.alloc(31), 'audit', 1)).toThrow(/32 bytes/);
@@ -78,7 +78,7 @@ describe('T4173 maestra: formato y falla cerrada [C2, C7]', () => {
     }
     expect(decodeMasterKey('a'.repeat(43))).toBeNull(); // los 4 bits finales no son cero: no es canonico
   });
-  it('en produccion o con correo conectado, sin maestra la aplicación aborta (no cae a legados)', () => {
+  it('en produccion o con correo conectado, sin maestra la aplicación aborta (no cae a legados) [EDGE-024-037, REQ-SEC24-003]', () => {
     expect(() => loadMasterKeyConfig({ emailConnected: false }, { NODE_ENV: 'production' })).toThrow(/ARGOS_MASTER_KEY ausente/);
     expect(() => loadMasterKeyConfig({ emailConnected: true }, { NODE_ENV: 'development' })).toThrow(/ARGOS_MASTER_KEY ausente/);
     expect(() => loadMasterKeyConfig({ emailConnected: false }, { NODE_ENV: 'production', ARGOS_AUDIT_HMAC_SECRET: 'ab'.repeat(32) })).toThrow(/ausente/);

@@ -4,7 +4,8 @@ import { createIdentityApi, type Api, type ApiResponse } from './api-harness.ts'
 /**
  * T3962 (024-02, #193; EDGE-024-028, D24-09 = B): doble consumo del ticket «en revisión» entre pestañas. El GET no consume (idempotente); el consumo ocurre solo al iniciar sesión con éxito
  * (la respuesta borra la cookie) y la otra pestaña recibe después el 404 indistinto con `Set-Cookie` de borrado, y degrada al botón «Iniciar sesión».
- * REQ-ACC24-001, REQ-ACC24-002, EDGE-024-028, INV-024-004.
+ * T3960 (EDGE-024-038, riesgo aceptado, D24-09 = B sin tabla): tras la purga de sesiones el ticket emitido antes puede volver a validar una vez más.
+ * REQ-ACC24-001, REQ-ACC24-002, REQ-ACC24-003, EDGE-024-028, EDGE-024-038, INV-024-004.
  */
 let api: Api | null = null;
 afterEach(async () => {
@@ -18,7 +19,7 @@ const cookies = (r: ApiResponse): string[] => ([] as string[]).concat((r.headers
 const poll = (a: Api, cookie: string) => a.call('GET', URL, { contract: false, cookie });
 
 describe('T3962 [EDGE-024-028] doble consumo entre pestañas', () => {
-  it('dos GET seguidos no consumen; el inicio de sesión sí: borra la cookie y la otra pestaña recibe el 404 indistinto', async () => {
+  it('dos GET seguidos no consumen; el inicio de sesión sí: borra la cookie y la otra pestaña recibe el 404 indistinto [EDGE-024-028]', async () => {
     api = await createIdentityApi();
     const created = await api.call('POST', '/api/auth/register', { body: BODY, contract: false });
     const ticket = cookies(created).find((c) => c.startsWith('argos_reg_ticket='))!.split(';')[0]!;
@@ -53,5 +54,22 @@ describe('T3962 [EDGE-024-028] doble consumo entre pestañas', () => {
     expect(bad.status).toBe(401);
     expect(cookies(bad).some((c) => c.startsWith('argos_reg_ticket='))).toBe(false);
     expect((await poll(api, ticket)).json).toEqual({ accountStatus: 'PENDING' });
+  });
+
+  it('EDGE-024-038 (riesgo aceptado, T3960): con el ticket emitido antes de la purga, tras iniciar sesión da 404 (consumido); al purgarse la sesión de la persona vuelve a validar «aprobada» una vez más, sin cambiar el estado ni escribir nada', async () => {
+    api = await createIdentityApi();
+    const created = await api.call('POST', '/api/auth/register', { body: BODY, contract: false });
+    const ticket = cookies(created).find((c) => c.startsWith('argos_reg_ticket='))!.split(';')[0]!;
+    api.db.prepare("UPDATE users SET account_status = 'ACTIVE', decided_at = ? WHERE username = ?").run('2026-12-14T10:00:00.000Z', BODY.username);
+    expect((await api.call('POST', '/api/auth/login', { body: { username: BODY.username, password: BODY.password }, contract: false })).status).toBe(200);
+    // Con la sesión viva (actividad >= emisión) el valor viejo de la cookie ya está consumido: 404 indistinto.
+    expect((await poll(api, ticket)).status).toBe(404);
+
+    // Purga de sesiones: se borra la sesión de la persona (misma sentencia que la retención de `sessions`) antes de que venza la cookie del ticket.
+    api.db.prepare('DELETE FROM sessions').run();
+    const again = await poll(api, ticket);
+    expect([again.status, again.json]).toEqual([200, { accountStatus: 'APPROVED' }]);
+    expect(api.db.prepare('SELECT COUNT(*) FROM sessions').pluck().get()).toBe(0); // solo revela el estado de la propia solicitud; no crea sesión
+    expect(cookies(again)).toEqual([]);
   });
 });

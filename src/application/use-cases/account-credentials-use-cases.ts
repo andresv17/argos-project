@@ -10,7 +10,7 @@
  *   reutilizando `verifyCurrentPassword` (el MISMO contador de fallos por usuario que `changePassword` y `deleteAccount`; el 429 se evalua ANTES del hash, T24-05). Resuelve el destinatario del aviso ANTES de quitar la identidad (falla cerrada,
  *   EDGE-024-032), quita la identidad, devuelve el correo principal al local, invalida las pruebas de Google del usuario (EDGE-024-031), audita y envia `GOOGLE_UNLINKED` post-commit. Las sesiones vigentes se conservan.
  *
- * @implements REQ-CRD24-002, REQ-CRD24-003, REQ-CRD24-004, REQ-CRD24-005, EDGE-024-008, EDGE-024-009, EDGE-024-029, EDGE-024-030, EDGE-024-031, EDGE-024-032, INV-024-005, ERR-CRD24-PASSWORD-ALREADY-SET, ERR-CRD24-REAUTH-REQUIRED, ERR-CRD24-LAST-ACCESS-METHOD, ERR-CRD24-NO-LOCAL-EMAIL
+ * @implements REQ-CRD24-002, REQ-CRD24-003, REQ-CRD24-004, REQ-CRD24-005, EDGE-024-008, EDGE-024-009, EDGE-024-029, EDGE-024-030, EDGE-024-031, EDGE-024-032, INV-024-005, ERR-CRD24-PASSWORD-ALREADY-SET, ERR-CRD24-REAUTH-REQUIRED, ERR-CRD24-LAST-ACCESS-METHOD, ERR-CRD24-NO-LOCAL-EMAIL, SC-024-004
  */
 import { validateChangePasswordInput, type ChangePasswordInput } from '../../generated/index.ts';
 import { DomainError } from '../../generated/index.ts';
@@ -49,7 +49,7 @@ export class StartCreatePasswordReauthUseCase {
 function parseCreateInput(input: unknown): string {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'El cuerpo debe ser un objeto.', 'newPassword');
   const body = input as Record<string, unknown>;
-  for (const key of Object.keys(body)) if (key !== 'newPassword') throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', `Campo no permitido: ${key}.`, key);
+  for (const key of Object.keys(body)) if (key !== 'newPassword') throw new DomainError('ERR-SCHEMA-VALIDATION-FAILED', 'Campo no permitido.', key);
   return assertMatchesAnnotatedSchema<ChangePasswordInput>('ChangePasswordInput', validateChangePasswordInput, { currentPassword: 'x', newPassword: body['newPassword'] }).newPassword;
 }
 

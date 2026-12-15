@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { systemClock, type Clock } from './admin-clock.ts';
-import { DateField } from '../web/components/DateField.tsx';
+import { DateField } from './DateField.tsx';
 import { StatusBubble } from './StatusBubble.tsx';
 import { fetchUsageStats, USAGE_METRICS, type UsageMetric, type UsageStats } from './usage-stats-api.ts';
 import {

@@ -29,7 +29,7 @@ function spyOnReads(): string[] {
             const member: unknown = Reflect.get(inner, method);
             if (typeof method !== 'string' || typeof member !== 'function') return member;
             return (...args: unknown[]) => {
-              if (name !== 'sessions') log.push(`${name}.${method}`);
+              if (name !== 'sessions' && name !== 'userActivity' && name !== 'usageCounters') log.push(`${name}.${method}`);
               return member.apply(inner, args);
             };
           },

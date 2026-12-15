@@ -9,7 +9,7 @@
  *
  * 021 (ajuste de Neo 2026-12-05): en desarrollo (almacén en memoria) la foto puede haber desaparecido tras reiniciar; entonces no se muestra «Ya hay una foto guardada» ni «Ver foto» sino «Aún no hay foto cargada». La lectura real fallida conserva su mensaje claro.
  *
- * @implements REQ-ESC6-001, REQ-ESC6-002, REQ-HOG11-003, EDGE-ESC6-012, EDGE-ESC6-013, SC-ESC6-002, SC-ESC6-004, SC-ESC6-019, SC-011-041, SC-011-042, SC-011-043, SC-011-044
+ * @implements REQ-ESC6-001, REQ-ESC6-002, REQ-HOG11-003, EDGE-ESC6-012, EDGE-ESC6-013, SC-ESC6-002, SC-ESC6-004, SC-ESC6-019, SC-011-041, SC-011-042, SC-011-043, SC-011-044, REQ-UXC24-001
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createSceneApi, SceneApiError } from '../scene-api.ts';

@@ -3,7 +3,7 @@
  * textos aprobados `D9-18`). Son públicas, sin sesión y sin marco de aplicación: no consultan mascotas, hogares ni escena. Sin formulario, botón ni campo: solo avisa de la purga automática a los 30 días.
  * El foco entra en el encabezado al abrir (WCAG 2.4.3).
  *
- * @implements REQ-APR9-001, REQ-APR9-002, NFR-009-001; SC-009-001, SC-009-002
+ * @implements REQ-APR9-001, REQ-APR9-002, NFR-009-001; SC-009-001, SC-009-002, EDGE-024-010
  */
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';

@@ -29,7 +29,7 @@ const rawTotal = (h: Gov, metric: string, day?: string): number =>
 const NEW_PET = { name: 'Lucía', species: 'CANINE', breed: 'Mestiza', birthDate: '2024-03-01', sex: 'FEMALE', avatarUrl: null };
 
 describe('T4138 reglas puras (dia civil de Bogota, rango, retencion, activos) [EDGE-024-034, EDGE-024-035, REQ-EST24-005]', () => {
-  it('el dia civil es el de America/Bogota (UTC-5)', () => {
+  it('el dia civil es el de America/Bogota (UTC-5) [EDGE-024-034, EDGE-024-035, REQ-EST24-005]', () => {
     expect(bogotaDay('2026-11-05T04:59:00.000Z')).toBe('2026-11-04');
     expect(bogotaDay('2026-11-05T05:00:00.000Z')).toBe('2026-11-05');
   });
@@ -64,7 +64,7 @@ describe('T4138 reglas puras (dia civil de Bogota, rango, retencion, activos) [E
 });
 
 describe('T4133/T4134 conteo e instrumentacion [REQ-EST24-001, REQ-EST24-002, EDGE-024-017, EDGE-024-033]', () => {
-  it('inicios de sesion y mascotas creadas suben su contador del dia; el incremento concurrente es exacto', async () => {
+  it('inicios de sesion y mascotas creadas suben su contador del dia; el incremento concurrente es exacto [EDGE-024-033, REQ-EST24-001, REQ-EST24-002]', async () => {
     g = await bootGov();
     const day = '2026-11-05';
     const logins = rawTotal(g, 'LOGINS', day);
@@ -96,7 +96,7 @@ describe('T4133/T4134 conteo e instrumentacion [REQ-EST24-001, REQ-EST24-002, ED
 });
 
 describe('T4135 usuarios activos por conteo en la escritura [REQ-EST24-003, EDGE-024-034, EDGE-024-036]', () => {
-  it('dos accesos el mismo dia cuentan 1; el dia civil siguiente cuenta otro; el mes solo cambia con el mes', async () => {
+  it('dos accesos el mismo dia cuentan 1; el dia civil siguiente cuenta otro; el mes solo cambia con el mes [EDGE-024-036, REQ-EST24-003]', async () => {
     g = await bootGov();
     g.api.db.prepare('UPDATE users SET last_active_at = NULL').run();
     g.api.db.prepare('DELETE FROM usage_daily_counters').run();
@@ -117,7 +117,7 @@ describe('T4135 usuarios activos por conteo en la escritura [REQ-EST24-003, EDGE
 });
 
 describe('T4136 GET /api/admin/stats/usage [REQ-EST24-004, INV-024-003, SC-024-012, ERR-EST24-RANGE-INVALID]', () => {
-  it('SUPER_ADMIN y OPERATOR leen totales; SUPPORT 403; sin sesion 404; no-store; solo metrica y total', async () => {
+  it('SUPER_ADMIN y OPERATOR leen totales; SUPPORT 403; sin sesion 404; no-store; solo metrica y total [REQ-EST24-004, SC-024-012]', async () => {
     g = await bootGov();
     const operator = await addAdmin(g, 'OPERATOR', 'op');
     const support = await addAdmin(g, 'SUPPORT', 'sp');

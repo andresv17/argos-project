@@ -14,9 +14,10 @@
  *   (`MIGRATION_WINDOW_OPEN = false`) es un cambio de codigo, decision de Neo, tras completar la migracion (DEUDA-024-HKDF-RESIDUAL).
  * Los mensajes de error nombran solo la variable, nunca su valor.
  *
- * @implements REQ-SEC24-001, REQ-SEC24-002, INV-024-006, EDGE-024-018, EDGE-024-037
+ * @implements REQ-SEC24-001, REQ-SEC24-002, INV-024-006, EDGE-024-018, EDGE-024-037, REQ-SEC24-003, SC-024-013
  */
 import { hkdfSync } from 'node:crypto';
+import { redactSecrets } from '../http/cloud-logging.ts';
 
 /** Enum CERRADO de propositos (C1): los 8 secretos derivables de Terraform mas el ticket de registro. */
 export const SECRET_PURPOSES = ['audit', 'share-ip', 'phone', 'scene-quota', 'invite', 'invite-email-enc', 'unsubscribe', 'suppression', 'registration-ticket'] as const;
@@ -67,7 +68,7 @@ export function missingLegacySecrets(env: Readonly<Record<string, string | undef
 }
 
 /** Falla cerrada de arranque: en produccion, con la ventana abierta, sin todas las legadas junto a la maestra el servidor no arranca; el motivo (solo nombres) se registra con `report`. */
-export function assertLegacySecretsPresent(env: Readonly<Record<string, string | undefined>> = process.env, report: (message: string) => void = (m) => console.error(m), windowOpen: boolean = MIGRATION_WINDOW_OPEN): void {
+export function assertLegacySecretsPresent(env: Readonly<Record<string, string | undefined>> = process.env, report: (message: string) => void = (m) => console.error(redactSecrets(m, env['DATABASE_URL'])), windowOpen: boolean = MIGRATION_WINDOW_OPEN): void {
   const missing = missingLegacySecrets(env, windowOpen);
   if (missing.length === 0) return;
   const reason = `Ventana de migracion HKDF abierta: con ${MASTER_KEY_ENV} en produccion tambien se exigen las variables legadas (${missing.join(', ')} ausentes); sin ellas se perderian supresiones, invitaciones y hashes. La aplicacion no arranca.`;

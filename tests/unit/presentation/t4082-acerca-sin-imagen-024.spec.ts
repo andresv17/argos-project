@@ -19,7 +19,7 @@ const web = readFileSync('src/presentation/web/pages/AboutPage.tsx', 'utf8');
 const admin = readFileSync('src/presentation/admin/AboutPanel.tsx', 'utf8');
 
 describe('t4082 Acerca de sin imagen (024)', () => {
-  it('[REQ-ABO24-002] sin imagen no se dibuja figura, imagen ni pie', () => {
+  it('[REQ-ABO24-002] sin imagen no se dibuja figura, imagen ni pie [SC-024-009]', () => {
     const html = render(null);
     expect(html).not.toContain('<figure');
     expect(html).not.toContain('<img');

@@ -8,7 +8,7 @@
  *
  * 024 (T3942, EDGE-024-026, REQ-USR24-010): 409 `ERR-USR24-LAST-SUPER-ADMIN` si la cuenta objetivo es la del propio actor o la ultima persona SUPER_ADMIN efectiva; el chequeo toma el candado de la guarda de delegados en la MISMA transaccion de la baja.
  *
- * @implements REQ-USR24-010, REQ-USR24-009, EDGE-024-004, REQ-USR23-008, REQ-USR23-004, INV-023-001, INV-023-002, EDGE-023-006
+ * @implements REQ-USR24-010, REQ-USR24-009, EDGE-024-004, REQ-USR23-008, REQ-USR23-004, INV-023-001, INV-023-002, EDGE-023-006, EDGE-024-025, EDGE-024-026, EDGE-024-027, EDGE-024-021
  */
 import { DEACTIVATION_REASONS, type DeactivationReason } from '../../domain/account/user-existence-trace.ts';
 import { DomainError } from '../../generated/index.ts';

@@ -15,7 +15,7 @@ const KEY = 'email.cost_micro_usd_per_email' as const;
 const spec = ADMIN_PARAMETER_CATALOG[KEY];
 
 describe('T4152 catálogo: email.cost_micro_usd_per_email [REQ-COS24-001]', () => {
-  it('es la última del catálogo cerrado (53), entera, escribible, defecto 0, rango 0..1 000 000', () => {
+  it('es la última del catálogo cerrado (53), entera, escribible, defecto 0, rango 0..1 000 000 [REQ-COS24-001]', () => {
     expect([...EMAIL_COST_ADMIN_KEYS]).toEqual([KEY]);
     expect(ADMIN_PARAMETER_KEYS).toHaveLength(53);
     expect(ADMIN_PARAMETER_KEYS.at(-1)).toBe(KEY);

@@ -107,7 +107,7 @@ function traceRepositories(repositories: RepositorySet, log: string[]): Reposito
           const member: unknown = Reflect.get(inner, method);
           if (typeof method !== 'string' || typeof member !== 'function') return member;
           return (...args: unknown[]) => {
-            if (name !== 'sessions') log.push(`${name}.${method}`); // la sesión la lee el middleware de autenticación, no el caso de uso
+            if (name !== 'sessions' && name !== 'userActivity' && name !== 'usageCounters') log.push(`${name}.${method}`); // la sesión la lee el middleware de autenticación, no el caso de uso
             return member.apply(inner, args);
           };
         },

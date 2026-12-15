@@ -378,7 +378,7 @@ export async function transferPetOnForcedAccountDeletion(
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const state = await repositories.pets.findOwnershipForUpdate(petId);
     if (state === null) throw notFound();
-    if (state.ownerUserId !== leavingUserId) return; // ya no es suya (carrera): nada que transferir
+    if (!isPrincipalOfPet(leavingUserId, state)) return; // ya no es suya (carrera): nada que transferir
     const now = deps.clock.nowIsoTimestamp();
     const rows = await materializeExpiredInvitations(repositories, await repositories.coOwners.listByPet(petId), now);
     if (!hooked) await deps.sceneHooks?.onPetOwnershipTransferred(repositories, { petId, previousOwnerUserId: leavingUserId, newOwnerUserId, now });

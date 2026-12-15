@@ -31,7 +31,7 @@ describe('T4154 entradas desde los parámetros vigentes', () => {
     const withRate = params.map((x) => (x.key === 'email.cost_micro_usd_per_email' ? p(x.key, '2000') : x));
     expect(estimateMonthlyUserCost(buildCostInputs({ ...ctx, params: withRate }, d)).items.find((i) => i.key === 'emails')?.microUsd).toBe(20_000);
   });
-  it('editar un tope sin guardar cambia el total y volver a los vigentes lo restituye', () => {
+  it('editar un tope sin guardar cambia el total y volver a los vigentes lo restituye [REQ-COS24-003]', () => {
     const base = currentDrafts(params);
     const total = (d: typeof base): number => estimateMonthlyUserCost(buildCostInputs(ctx, d)).totalMicroUsd;
     const edited = { ...base, scene: '20' };
@@ -49,7 +49,7 @@ describe('T4154 entradas desde los parámetros vigentes', () => {
 
 describe('T4154 tarjeta renderizada', () => {
   const html = renderToStaticMarkup(createElement(CostEstimateCard, { params, limits, existingUsers: 12 }));
-  it('muestra USD, el campo N con defecto 100, el tope de existentes y la nota de tokens; sin micro ni NaN', () => {
+  it('muestra USD, el campo N con defecto 100, el tope de existentes y la nota de tokens; sin micro ni NaN [REQ-COS24-002]', () => {
     expect(html).toContain('Costo mensual estimado');
     expect(html).toContain('value="100"');
     expect(html).toContain('12 cuentas activas');

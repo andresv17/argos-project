@@ -3,7 +3,7 @@
  * o `PAUSED`), restablecimiento de contraseña (vigencia y límites por IP y por correo), baja en un clic, aviso a administradores y destinatarios del aviso de Novedades. Sin correos ni identificadores en
  * pantalla. El servidor sigue siendo la autoridad: las validaciones previas espejan su rango (el que informa en `constraints`).
  *
- * @implements REQ-INV23-029, EDGE-023-030, REQ-CFG9-001
+ * @implements REQ-INV23-029, EDGE-023-030, REQ-CFG9-001, EDGE-024-012
  */
 import type { ParameterConstraints, ParameterKey } from './parameters-api.ts';
 import { microToUsdField, parseUsdToMicro, usdAmount } from './scene-limits-view.ts';

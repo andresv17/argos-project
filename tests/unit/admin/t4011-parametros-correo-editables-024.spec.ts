@@ -20,7 +20,7 @@ const noop = (): void => undefined;
 const card = (params: readonly ParameterView[]): string => renderToStaticMarkup(createElement(EmailParametersCard, { params, onSaved: noop, onPrecondition: noop, onSessionLost: noop }));
 
 describe('T4011 las 6 claves en el panel [REQ-PAR24-001]', () => {
-  it('estan en el panel tras las 8 de 023, con rotulo y fila editable (formulario con Guardar) cada una', () => {
+  it('estan en el panel tras las 8 de 023, con rotulo y fila editable (formulario con Guardar) cada una [REQ-PAR24-001] [SC-024-006]', () => {
     expect([...EMAIL_DELIVERY_KEYS]).toEqual([...KEYS]);
     expect(EMAIL_PANEL_KEYS.slice(-7, -1)).toEqual([...KEYS]);
     const html = card(KEYS.map((k) => view(k)));
@@ -34,7 +34,7 @@ describe('T4011 las 6 claves en el panel [REQ-PAR24-001]', () => {
     expect(html).toContain('Guardar');
   });
 
-  it('enteros con los limites del catalogo: dentro pasa; fuera, con ceros a la izquierda, decimales o vacio, no', () => {
+  it('enteros con los limites del catalogo: dentro pasa; fuera, con ceros a la izquierda, decimales o vacio, no [EDGE-024-012]', () => {
     const table: Array<[(typeof KEYS)[number], number, number]> = [
       ['invitations.email.ttl_days', 1, 30],
       ['invitations.email.max_active_per_user', 1, 100],
@@ -79,7 +79,7 @@ describe('T4011 las 6 claves en el panel [REQ-PAR24-001]', () => {
 });
 
 describe('T4011 descripciones claras [REQ-PAR24-003]', () => {
-  it('cada parametro general y de correo tiene descripcion no tecnica; se pinta bajo el titulo', () => {
+  it('cada parametro general y de correo tiene descripcion no tecnica; se pinta bajo el titulo [REQ-PAR24-003]', () => {
     const all = Object.keys(PARAMETER_HELP);
     for (const key of [...KEYS, 'album.max_photos_per_pet', 'care.absence_min_inactive_days', 'public.stats_threshold', 'public.promo_sources', 'email.sending_mode', 'email.admin_notice.enabled']) expect(all, key).toContain(key);
     for (const [key, text] of Object.entries(PARAMETER_HELP)) {

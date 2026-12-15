@@ -47,7 +47,7 @@ async function approved(h: Gov, username: string): Promise<string> {
 }
 
 describe('T3929/T3930 historial de reinicios de cuota [REQ-USR24-003, REQ-USR24-004, EDGE-024-003]', () => {
-  it('cada reinicio exitoso escribe una fila (valores antes y despues, actor opaco) y la lista la devuelve sin correo, usuario ni texto libre', async () => {
+  it('cada reinicio exitoso escribe una fila (valores antes y despues, actor opaco) y la lista la devuelve sin correo, usuario ni texto libre [REQ-USR24-003, REQ-USR24-004]', async () => {
     g = await bootGov();
     const maria = idOf(g, 'maria.v');
     g.api.db.prepare("INSERT INTO ai_usage (scope, subject_key, day, kind, count) VALUES ('OWNER', ?, '2026-11-05', 'CALL', 3)").run(maria);
@@ -129,7 +129,7 @@ describe('T3931 baja administrativa: historial anonimizado y sin senales nuevas 
     return h.call(h.root, 'POST', `/api/admin/users/${id}/deactivate`, { stepUpGrantId: (grant.json as { grantId: string }).grantId, confirm: true, confirmUsername: username, reason: 'OWNER_REQUEST' });
   };
 
-  it('en la misma transaccion de la baja target_ref queda NULL; se conservan funcion, instante, valores y actor; ninguna fila contiene users.id ni dato personal; purge_after sigue siendo reset_at + 36 meses', async () => {
+  it('en la misma transaccion de la baja target_ref queda NULL; se conservan funcion, instante, valores y actor; ninguna fila contiene users.id ni dato personal; purge_after sigue siendo reset_at + 36 meses [INV-024-004]', async () => {
     g = await bootGov();
     const id = await approved(g, 'baja.cuotas');
     g.api.db.prepare("INSERT INTO ai_usage (scope, subject_key, day, kind, count) VALUES ('OWNER', ?, '2026-11-05', 'CALL', 4)").run(id);
@@ -250,6 +250,19 @@ describe('T3931 baja administrativa: historial anonimizado y sin senales nuevas 
     expect(g.api.db.prepare('SELECT count(*) FROM users WHERE id = ?').pluck().get(lucia)).toBe(0);
   });
 
+  it('EDGE-024-023: dos reinicios simultaneos del mismo usuario se serializan: el historial encadena antes y despues sin filas duplicadas y la cuota queda en 0', async () => {
+    g = await bootGov();
+    const maria = idOf(g, 'maria.v');
+    g.api.db.prepare("INSERT INTO ai_usage (scope, subject_key, day, kind, count) VALUES ('OWNER', ?, '2026-11-05', 'CALL', 5)").run(maria);
+    const results = await Promise.all([resetQuota(g, g.root, maria), resetQuota(g, g.root, maria)]);
+    expect(results.map((r) => r.status)).toEqual([200, 200]);
+    const rows = g.api.db.prepare("SELECT value_before AS b, value_after AS a FROM admin_quota_reset_log WHERE target_ref = ? ORDER BY rowid").all(maria);
+    // Serializados: el primero ve 5 -> 0 y el segundo ya ve 0 -> 0 (nunca dos veces 5 -> 0 ni un valor intermedio).
+    expect(rows).toEqual([{ b: 5, a: 0 }, { b: 0, a: 0 }]);
+    expect(g.api.db.prepare("SELECT COALESCE(SUM(count), 0) FROM ai_usage WHERE subject_key = ?").pluck().get(maria)).toBe(0);
+    expect(g.api.db.prepare("SELECT COUNT(DISTINCT id) FROM admin_quota_reset_log").pluck().get()).toBe(2);
+  });
+
   it('EDGE-024-027: dos bajas del mismo usuario (la segunda es 404 indistinto) y un reinicio sobre una cuenta dada de baja se rechaza sin escribir historial', async () => {
     g = await bootGov();
     const id = await approved(g, 'baja.doble');
@@ -273,7 +286,7 @@ describe('T3931 baja administrativa: historial anonimizado y sin senales nuevas 
 });
 
 describe('T3933 users.last_active_at [REQ-USR24-007, REQ-USR24-008, EDGE-024-005, INV-024-002]', () => {
-  it('EDGE-024-005: las cuentas existentes quedan sin dato (sin relleno) y /admin muestra lastActiveAt null', async () => {
+  it('EDGE-024-005: las cuentas existentes quedan sin dato (sin relleno) y /admin muestra lastActiveAt null [REQ-USR24-007, REQ-USR24-008]', async () => {
     g = await bootGov();
     clearActivity(g);
     expect(lastActive(g, 'maria.v')).toBeNull();

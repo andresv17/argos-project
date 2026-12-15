@@ -3,7 +3,7 @@
  * FIRMADO con HMAC-SHA256 (clave de propósito propio derivada por HKDF-SHA256 de `ARGOS_AUDIT_HMAC_SECRET`, `info = argos|v1|registration-ticket`; sin secreto nuevo ni tabla). El estado se lee de `users`.
  * Valor: `v1.<userId>.<expiraEnSegundos>.<firma base64url>`. Vigencia 14 días. No es una sesión: solo autoriza `GET /api/auth/registration-status` (INV-024-004).
  *
- * @implements REQ-ACC24-001, REQ-ACC24-002, INV-024-004, INV-ARCH-005
+ * @implements REQ-ACC24-001, REQ-ACC24-002, INV-024-004, INV-ARCH-005, EDGE-024-028, EDGE-024-038
  */
 
 import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';

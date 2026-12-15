@@ -81,7 +81,13 @@ const ADMIN_NOVEDADES = parseYaml(readFileSync('specs/023-invitaciones-carne-nov
 const ADMIN_NOVEDADES_OPS = Object.entries(ADMIN_NOVEDADES.paths)
   .filter(([path]) => path.startsWith('/admin/'))
   .flatMap(([path, item]) => Object.keys(item).filter((m) => METHODS.has(m.toUpperCase())).map((m) => ({ method: m.toUpperCase(), path: `/api${path}` })));
-const MATRIX_KEYS = [...ADMIN_NOVEDADES_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_QUOTA_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...SUGGESTIONS_ADMIN_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...MATRIX.map((o) => `${o.method} ${shape(o.path)}`), ...DISPUTE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...GOVERNANCE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PROMO_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...SCENE_LIMITS_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ABOUT_PHOTO_DELETE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_PROFILE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_NOTIFICATIONS_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PENDING_CONTRACT_021_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_USERS_OPS.map((o) => `${o.method} ${shape(o.path)}`)].sort();
+// Feature 024 (T3930, T4136): el historial de reinicios de cuota por usuario (`admin-users-0.2.0`) y las estadisticas de uso (`admin-usage-stats-0.1.0`) viven en contratos propios (sin editar la 011): sus rutas /admin/* se suman a lo declarado.
+const readAdmin024 = (file: string) => parseYaml(readFileSync(`specs/024-pulido-ux-gestion-admin/contracts/openapi/${file}`, 'utf8')) as { paths: Record<string, Record<string, unknown>> };
+const ADMIN_024 = { paths: { ...readAdmin024('admin-users-0.2.0.openapi.yaml').paths, ...readAdmin024('admin-usage-stats-0.1.0.openapi.yaml').paths } };
+const ADMIN_024_OPS = Object.entries(ADMIN_024.paths)
+  .filter(([path]) => path.startsWith('/admin/'))
+  .flatMap(([path, item]) => Object.keys(item).filter((m) => METHODS.has(m.toUpperCase())).map((m) => ({ method: m.toUpperCase(), path: `/api${path}` })));
+const MATRIX_KEYS = [...ADMIN_024_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_NOVEDADES_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_QUOTA_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...SUGGESTIONS_ADMIN_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...MATRIX.map((o) => `${o.method} ${shape(o.path)}`), ...DISPUTE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...GOVERNANCE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PROMO_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...SCENE_LIMITS_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ABOUT_PHOTO_DELETE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_PROFILE_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_NOTIFICATIONS_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...PENDING_CONTRACT_021_OPS.map((o) => `${o.method} ${shape(o.path)}`), ...ADMIN_USERS_OPS.map((o) => `${o.method} ${shape(o.path)}`)].sort();
 
 /** Lee el árbol de `printRoutes` (`├── /about (GET, HEAD, PUT)`, hijos con sangría) y devuelve `METODO /ruta/completa` de las rutas bajo /api/admin, sin el comodín de respaldo. */
 function mountedAdminRoutes(tree: string): string[] {
@@ -135,12 +141,14 @@ describe('T1525 prueba meta: las rutas /api/admin/* montadas coinciden con el re
     expect(ADMIN_QUOTA_OPS.map((o) => `${o.method} ${o.path}`).sort()).toEqual(['POST /api/admin/ai/quota/reset', 'POST /api/admin/suggestions/quota/reset']); // 023 D: admin-parameters 1.15.0
     for (const op of ADMIN_QUOTA_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
     for (const op of SUGGESTIONS_ADMIN_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
+    expect(ADMIN_024_OPS.map((o) => `${o.method} ${o.path}`).sort()).toEqual(['GET /api/admin/stats/usage', 'GET /api/admin/users/{userRef}/quota-resets']); // 024: admin-users 0.2.0 + admin-usage-stats 0.1.0
+    for (const op of ADMIN_024_OPS) expect([op.method, op.path, text.includes(op.path)]).toEqual([op.method, op.path, true]);
   });
 
   it('[REQ-ADM11-003][H-7] ninguna ruta /api/admin/* literal de infrastructure/http/ queda fuera de la matriz (salvo el respaldo con comodín que responde el 404 uniforme)', () => {
     const literal = /\bapp\.(?:get|post|put|patch|delete|all)(?:<[^>]*>)?\(\s*[`'"](\/api\/admin[^`'"]*)[`'"]/g;
     const orphans: string[] = [];
-    const known = new Set([...MATRIX, ...DISPUTE_OPS, ...GOVERNANCE_OPS, ...PROMO_OPS, ...SCENE_LIMITS_OPS, ...ADMIN_PROFILE_OPS, ...ADMIN_NOTIFICATIONS_OPS, ...PENDING_CONTRACT_021_OPS, ...SUGGESTIONS_ADMIN_OPS, ...ADMIN_USERS_OPS, ...ADMIN_QUOTA_OPS, ...ADMIN_NOVEDADES_OPS].map((o) => shape(o.path)));
+    const known = new Set([...MATRIX, ...DISPUTE_OPS, ...GOVERNANCE_OPS, ...PROMO_OPS, ...SCENE_LIMITS_OPS, ...ADMIN_PROFILE_OPS, ...ADMIN_NOTIFICATIONS_OPS, ...PENDING_CONTRACT_021_OPS, ...SUGGESTIONS_ADMIN_OPS, ...ADMIN_USERS_OPS, ...ADMIN_QUOTA_OPS, ...ADMIN_NOVEDADES_OPS, ...ADMIN_024_OPS].map((o) => shape(o.path)));
     for (const file of sourceFiles('src/infrastructure/http')) {
       for (const m of readFileSync(file, 'utf8').matchAll(literal)) {
         // Una ruta con plantilla (`${action}`) no se puede leer del literal: la cubre la primera prueba (rutas montadas).

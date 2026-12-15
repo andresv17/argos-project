@@ -52,7 +52,7 @@ async function userApi(): Promise<Api> {
 }
 
 describe('T3995 callback de usuario [REQ-OAU24-001, REQ-OAU24-003, REQ-OAU24-004, INV-024-008]', () => {
-  it('«Elige tu usuario» y el acceso con sesion: pantalla Tipi, cabeceras exactas y cookie argos_session Strict', async () => {
+  it('«Elige tu usuario» y el acceso con sesion: pantalla Tipi, cabeceras exactas y cookie argos_session Strict [REQ-OAU24-001, REQ-OAU24-003, REQ-OAU24-004] [REQ-OAU24-002, SC-024-005]', async () => {
     const a = await userApi();
     const start = async () => {
       const r = await a.call('GET', '/api/auth/google/start', { csrf: false });

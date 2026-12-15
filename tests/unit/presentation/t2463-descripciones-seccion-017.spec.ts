@@ -37,7 +37,7 @@ const purposeOf = (html: string): string => /<(section|aside) aria-labelledby="[
 const beforeCard = (html: string, cardMarker: string): boolean => /-(?:purpose|help)-title/.test(html) && html.search(/-(?:purpose|help)-title/) < html.indexOf(cardMarker);
 
 describe('T2463 (a) CarePurpose = HelpCard con el Anexo 1 (REQ-UXC17-005, 024 REQ-UXC24-005)', () => {
-  it('[REQ-UXC17-005] [D1] CarePurpose es un envoltorio: mismo marcado exacto que HelpCard con HELP_CARE', () => {
+  it('[REQ-UXC17-005] [D1] CarePurpose es un envoltorio: mismo marcado exacto que HelpCard con HELP_CARE [REQ-UXC24-005]', () => {
     const wrapped = renderToStaticMarkup(h(CarePurpose, { idPrefix: 'care' }, h('p', null, 'Nota')));
     const direct = renderToStaticMarkup(h(HelpCard, { idPrefix: 'care', ...HELP_CARE }, h('p', null, 'Nota')));
     expect(wrapped).toBe(direct);
@@ -46,7 +46,7 @@ describe('T2463 (a) CarePurpose = HelpCard con el Anexo 1 (REQ-UXC17-005, 024 RE
 });
 
 describe('T2463 (b) Compartir: arriba, Anexo 2 (REQ-UXC17-005, REQ-UXC24-007)', () => {
-  it('[D1][D2] ficha: HelpCard antes de la tarjeta de trabajo, h3 «Para qué sirve compartir con tu veterinario», visible sin <details> ni title', () => {
+  it('[D1][D2] ficha: HelpCard antes de la tarjeta de trabajo, h3 «Para qué sirve compartir con tu veterinario», visible sin <details> ni title [REQ-UXC24-007]', () => {
     const html = renderToStaticMarkup(h(ShareLinksView, shareProps({})));
     expect(purposeOf(html)).toContain(`>${HELP_SHARE.title}</h3>`);
     expect(HELP_SHARE.title).toBe('Para qué sirve compartir con tu veterinario');

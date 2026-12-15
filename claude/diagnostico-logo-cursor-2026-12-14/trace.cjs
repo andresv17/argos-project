@@ -1,0 +1,21 @@
+const { chromium } = require('/Users/andresvalejo/Documents/Tecnica/Proyecto Argos/node_modules/playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:800}});
+const now=new Date().toISOString();
+const session={user:{id:'11111111-1111-4111-8111-111111111111',username:'prueba',displayName:'Prueba',createdAt:now,email:'p@x.com',preferredLanguage:'es',timezone:'America/Bogota',authMethods:['PASSWORD'],accountStatus:'ACTIVE'},createdAt:now,lastActivityAt:now,idleExpiresAt:new Date(Date.now()+1800000).toISOString(),absoluteExpiresAt:new Date(Date.now()+86400000).toISOString()};
+await p.route(x=>new URL(x).pathname.startsWith('/api/'),r=>{const u=new URL(r.request().url()).pathname;
+ if(u.endsWith('/auth/me'))return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(session)});
+ if(u.includes('suggestions/config')||u.includes('avatar/meta')||u.includes('ai-consent'))return r.fulfill({status:404,contentType:'application/json',body:'{}'});
+ if(u.includes('notifications/summary'))return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({unreadCount:0,total:0,items:[]})});
+ if(u.includes('chip-requests'))return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({items:[],nextCursor:null})});
+ return r.fulfill({status:200,contentType:'application/json',body:'[]'});});
+await p.addInitScript(()=>{
+ const d=Object.getOwnPropertyDescriptor(History.prototype,'scrollRestoration');
+ Object.defineProperty(History.prototype,'scrollRestoration',{...d,set(v){sessionStorage.setItem('TRACE',(sessionStorage.getItem('TRACE')||'')+'\n'+new Error('scrollRestoration='+v).stack);d.set.call(this,v)}});
+ window.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');sessionStorage.setItem('CLICK',(sessionStorage.getItem('CLICK')||'')+'\n'+e.target.tagName+' a='+(a&&a.getAttribute('href'))+' prevented='+e.defaultPrevented)},false);
+});
+await p.goto('http://localhost:5173/');await p.waitForTimeout(2000);
+const bb=await p.locator('header img[alt="Tipi"]').boundingBox();const cx=bb.x+bb.width/2,cy=bb.y+bb.height/2;
+p.on('request',r=>{if(r.isNavigationRequest())console.log('NAVREQ',r.url())});
+await p.mouse.click(cx,cy);await p.waitForTimeout(2500);
+console.log(await p.evaluate(()=>sessionStorage.getItem('CLICK')+'\n---TRACE'+sessionStorage.getItem('TRACE')));
+await b.close()})();

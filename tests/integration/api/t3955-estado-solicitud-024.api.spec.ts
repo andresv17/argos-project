@@ -21,7 +21,7 @@ const status = (a: Api, cookie?: string) => a.call('GET', URL, { contract: false
 const setStatus = (a: Api, value: string): void => void a.db.prepare('UPDATE users SET account_status = ?, decided_at = ? WHERE username = ?').run(value, value === 'PENDING' ? null : '2026-12-14T10:00:00.000Z', BODY.username);
 
 describe('T3955 [REQ-ACC24-001] registro: emisión del ticket', () => {
-  it('el 201 emite la cookie HttpOnly, SameSite=Strict, Path propio y 14 días; el cuerpo no trae identidad y no hay sesión', async () => {
+  it('el 201 emite la cookie HttpOnly, SameSite=Strict, Path propio y 14 días; el cuerpo no trae identidad y no hay sesión [REQ-ACC24-001]', async () => {
     api = await createIdentityApi();
     const r = await api.call('POST', '/api/auth/register', { body: BODY, contract: false });
     expect(r.status).toBe(201);
@@ -51,7 +51,7 @@ describe('T3955 [REQ-ACC24-001] [REQ-ACC24-002] estados para el portador', () =>
     ['PENDING', 'PENDING'],
     ['ACTIVE', 'APPROVED'],
     ['REJECTED', 'REJECTED'],
-  ] as const)('cuenta %s responde 200 { accountStatus: %s } con no-store y Vary: Cookie, sin identidad; el GET es idempotente', async (db, expected) => {
+  ] as const)('cuenta %s responde 200 { accountStatus: %s } con no-store y Vary: Cookie, sin identidad; el GET es idempotente [REQ-ACC24-002]', async (db, expected) => {
     api = await createIdentityApi();
     const cookie = ticketOf(await api.call('POST', '/api/auth/register', { body: BODY, contract: false }));
     setStatus(api, db);
@@ -68,7 +68,7 @@ describe('T3955 [REQ-ACC24-001] [REQ-ACC24-002] estados para el portador', () =>
 });
 
 describe('T3955 [REQ-ACC24-002] [INV-024-004] [EDGE-024-010] ausencia de enumeración', () => {
-  it('sin cookie, con cookie alterada, de otra firma o con basura: el MISMO 404 (cuerpo y cabeceras) con Set-Cookie de borrado', async () => {
+  it('sin cookie, con cookie alterada, de otra firma o con basura: el MISMO 404 (cuerpo y cabeceras) con Set-Cookie de borrado [EDGE-024-010]', async () => {
     api = await createIdentityApi();
     const good = ticketOf(await api.call('POST', '/api/auth/register', { body: BODY, contract: false }));
     const tampered = `${good.slice(0, -2)}${good.endsWith('AA') ? 'BB' : 'AA'}`;

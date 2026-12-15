@@ -1,35 +1,25 @@
 # Inbox de Requerimientos — Feature 024 (Pulido UX/UI y Gestión /admin)
 
-> **Origen:** GitHub Project #5 (`andresv17`) + adiciones directas de Neo (2026-12-13) | **Total ítems:** 14 (9 con `[GH:#N]` + 5 nuevos `[SIN-GH:024-NN]` pendientes de crear en GitHub) | **Generado:** 2026-12-12T01:28:09.847Z | **Actualizado:** 2026-12-13
-> **Instrucción para Architect / Morpheus:** Lee cada requerimiento de este archivo como entrada funcional equivalente al prompt de Neo. Al redactar `tasks.md`, conserva la etiqueta `[GH:#N]` (o `[SIN-GH:024-NN]` hasta que se cree el issue en GitHub) en el encabezado de cada bloque o User Story (o en las tareas `Txxx`) para habilitar la sincronización automática con GitHub Projects.
+> **Origen:** GitHub Project #5 (`andresv17`) | **Total ítems:** 13 | **Generado:** 2026-12-14T15:04:24.855Z
+> **Instrucción para Architect / Morpheus:** Lee cada requerimiento de este archivo como entrada funcional equivalente al prompt de Neo. Al redactar `tasks.md`, conserva la etiqueta `[GH:#N]` en el encabezado de cada bloque o User Story (o en las tareas `Txxx`) para habilitar la sincronización automática con GitHub Projects.
 
 ## Resumen
 
-| ID | Prioridad | Fase / Milestone | Área | Estado | Título |
-| --- | --- | --- | --- | --- | --- |
-| [SIN-GH:024-01] | P1 | Fase 1 (M1) | auth-admin, ux-ui | Todo | [024] Bug: No se habilita el botón para eliminar cuenta desde perfil tras ingresar contraseña y «ELIMINAR MI CUENTA» |
-| [GH:#179] | P1 | Fase 1 (M1) | auth-admin | Todo | [024] Admin: Paginación, textos claros, motivos de baja, historial de reinicios de cuota y trazabilidad en Gestión de usuarios |
-| [SIN-GH:024-02] | P2 | Fase 2 (M2) | auth-admin, ux-ui | Todo | [024] Auth/UX: Redirigir a login desde «Cuenta en revisión» cuando la cuenta ya fue aprobada |
-| [SIN-GH:024-03] | P2 | Fase 2 (M2) | auth-admin, security | Todo | [024] Auth: Correo de confirmación de cuenta previo a aprobación de admin (evaluar fricción) |
-| [GH:#180] | P2 | Fase 2 (M2) | auth-admin, security | Todo | [024] Auth: Contraseña local para cuentas solo-Google, desvincular Google y alertas de correo pendientes |
-| [GH:#178] | P2 | Fase 3 (M3) | ux-ui, auth-admin | Todo | [024] UX/UI: Logo de Tipi como enlace en páginas públicas/compartidas y scroll exacto desde notificaciones (web y /admin) |
-| [SIN-GH:024-04] | P2 | Fase 3 (M3) | ux-ui | Todo | [024] Bug/UX: Calendario (selector de fecha) sale ligeramente cortado a la derecha al abrirlo |
-| [SIN-GH:024-05] | P2 | Fase 3 (M3) | ux-ui, auth-admin | Todo | [024] UX/UI: Alinear cajas de texto restantes al estilo de Superdesign (eliminar fondo color crema) |
-| [GH:#177] | P2 | Fase 3 (M3) | ux-ui | Todo | [024] Bug/UX: Corregir cuadro con «?» cuando no hay imagen de «Acerca de» en /admin y web |
-| [GH:#175] | P2 | Fase 3 (M3) | ux-ui | Todo | [024] UX/UI: Ajustes de copy, saltos de línea en formularios y visualización de USD |
-| [GH:#176] | P2 | Fase 3 (M3) | ux-ui | Todo | [024] UX/UI: Actualizar textos guía de secciones de Tipi (Cuidador, Compartir, Propietarios, Registro y QR) |
-| [GH:#183] | P2 | Fase 3 (M3) | ux-ui | Todo | [024] UX/UI: Actualizar diseño visual del carné digital de la mascota |
-| [GH:#181] | P2 | Fase 4 (M4) | auth-admin | Todo | [024] Admin: Panel de estadísticas agregadas de uso de la plataforma |
-| [GH:#182] | P2 | Fase 4 (M4) | auth-admin | Todo | [024] Admin: Cálculo dinámico de costo mensual estimado por usuario según topes y tarifas |
-
-## Fases y Milestones sugeridos
-
-| Fase / Milestone | Objetivo | Ítems incluidos | Dependencias / Notas |
-| --- | --- | --- | --- |
-| **Fase 1 (M1) — Estabilidad y Bloqueadores P1** | Resolver bug crítico de baja de cuenta y completar mejoras P1 de Gestión de usuarios en `/admin` | `[SIN-GH:024-01]`, `[GH:#179]` | Ejecutar primero por prioridad P1. En `[GH:#179]` revisar alineación con el diseño `TEST_ACCOUNT` / reserva 30 d de Feature 023 (`T3830–T3833`). |
-| **Fase 2 (M2) — Flujo de Acceso, Registro y Correo** | Cerrar ciclo de registro/aprobación, evaluar confirmación por correo y completar flujos de cuentas Google | `[SIN-GH:024-02]`, `[SIN-GH:024-03]`, `[GH:#180]` | `[SIN-GH:024-03]` tiene `needs-decision`: validar fricción antes de implementar. Reutiliza infraestructura de correo entregada en Feature 023. |
-| **Fase 3 (M3) — Pulido UX/UI, Navegación y Copy** | Corregir bugs visuales, unificar navegación/scroll de notificaciones (web y `/admin`) y actualizar textos y carné | `[GH:#178]`, `[SIN-GH:024-04]`, `[SIN-GH:024-05]`, `[GH:#177]`, `[GH:#175]`, `[GH:#176]`, `[GH:#183]` | `[GH:#183]` depende de la imagen/plantilla final que entregue Neo. |
-| **Fase 4 (M4) — Analítica y Costos en `/admin`** | Incorporar métricas agregadas de uso y estimador dinámico de costo mensual por usuario | `[GH:#181]`, `[GH:#182]` | Sin impacto en portal de usuarios; reaprovecha parámetros y tarifas vigentes de `/admin → Parámetros`. |
+| ID | Prioridad | Área | Estado | Título |
+| --- | --- | --- | --- | --- |
+| [GH:#179] | P1 | - | Todo | [024] Admin: Paginación, textos claros, motivos de baja, historial de reinicios de cuota y trazabilidad en Gestión de usuarios |
+| [GH:#175] | P2 | - | Todo | [024] UX/UI: Ajustes de copy, saltos de línea en formularios y visualización de USD |
+| [GH:#176] | P2 | - | Todo | [024] UX/UI: Actualizar textos guía de secciones de Tipi (Cuidador, Compartir, Propietarios, Registro y QR) |
+| [GH:#177] | P2 | - | Todo | [024] Bug/UX: Corregir cuadro con «?» cuando no hay imagen de «Acerca de» en /admin y web |
+| [GH:#178] | P2 | - | Todo | [024] UX/UI: Logo de Tipi como enlace en páginas públicas/compartidas y scroll exacto desde notificaciones |
+| [GH:#180] | P2 | - | Todo | [024] Auth: Contraseña local para cuentas solo-Google, desvincular Google y alertas de correo pendientes |
+| [GH:#181] | P2 | - | Todo | [024] Admin: Panel de estadísticas agregadas de uso de la plataforma |
+| [GH:#182] | P2 | - | Todo | [024] Admin: Cálculo dinámico de costo mensual estimado por usuario según topes y tarifas |
+| [GH:#183] | P2 | - | Todo | [024] UX/UI: Actualizar diseño visual del carné digital de la mascota |
+| [GH:#188] | - | - | Todo | [024] Admin/Bug: Hacer editables los 6 parámetros de invitaciones y verificación de correo en /admin → Parámetros |
+| [GH:#189] | - | - | Todo | [024] UX/UI: Ajustes en Novedades («Volver a Novedades» y regla para «Próximamente») |
+| [GH:#190] | - | - | Todo | [024] Auth/UX: Corregir pantalla intermedia «Continuando en ARGOS» en callback de Google OAuth |
+| [GH:#191] | - | - | Todo | [024] UX/UI: Auditar y eliminar cuadros con fondo color crema (bg-cream / bg-pastel-cream) para alinearlos al ADN superdesign |
 
 ---
 
@@ -61,6 +51,7 @@ Evolucionar `/admin → Gestión de usuarios` para mejorar rendimiento, claridad
   - ¿Qué ve un usuario dado de baja cuando intenta iniciar sesión hoy, y qué debería ver?
   - ¿Se bloquea (o debería bloquearse) el correo electrónico si fue dado de baja desde `/admin`?
 - Agregar un **selector de motivo de baja** al dar de baja en `/admin` (ej.: *solicitud de usuario*, *limpieza / usuario de test*, *mal comportamiento*).
+- **Baja administrativa con hogares compartidos (forzada / sin bloqueo):** actualmente, al intentar dar de baja a un usuario desde `/admin`, la operación se bloquea si el usuario tiene hogares compartidos. Cuando la baja la ejecuta un administrador, debe **omitir esa restricción**, eliminar el perfil del usuario y limpiar/eliminar sus interacciones o membresías existentes en hogares compartidos (con confirmación clara en `/admin` de los hogares/interacciones afectados, sin bloquear la baja).
 
 ### 5. Guardar última vez activo (solo uso interno en `/admin`)
 - Registrar y persistir la **última vez activo** de cada usuario para futuros desarrollos de red social.
@@ -70,11 +61,16 @@ Evolucionar `/admin → Gestión de usuarios` para mejorar rendimiento, claridad
   - **NO** mencionarlo en ningún punto hacia el usuario (ni en UI, ni en avisos, ni en políticas/textos visibles, ni siquiera decir que no se guarda ni hacer referencia alguna).
   - *Nota:* Más adelante se definirá cómo podría usarse en web dado que el portal está enfocado en mascotas y no en personas.
 
+### 6. No eliminar listado de usuarios aceptados en `/admin`
+- Cuando un usuario es dado de baja desde portal /admin, se borra el registro de usuarios aceptados, lo cual no debería pasar pues no tiene que ver uno con el otro. Se puede saber a quien se aceptó aunque se elimine al día siguiente.
+
+
 ## Criterios de aceptación
 - [ ] Gestión de usuarios pagina de a 20 registros en servidor bajo demanda.
 - [ ] «Revocar sesiones» tiene copy y feedback claros.
 - [ ] Reinicios de cuota persistidos y visibles en la ubicación acordada de `/admin`.
 - [ ] Definido comportamiento de login/bloqueo de correo en usuarios dados de baja e implementado selector de motivo de baja.
+- [ ] La baja de usuario desde `/admin` no se bloquea cuando el usuario tiene hogares compartidos: elimina el perfil y limpia sus membresías/interacciones compartidas existentes.
 - [ ] Última vez activo visible solo en `/admin → Gestión de usuarios`, con cero referencias en vistas/textos orientados al usuario.
 
 ---
@@ -190,13 +186,12 @@ Cuando la imagen de la sección **«Acerca de»** no está cargada, se ha elimin
 
 ---
 
-### [GH:#178] [024] UX/UI: Logo de Tipi como enlace en páginas públicas/compartidas y scroll exacto desde notificaciones (web y /admin)
-- **Prioridad:** P2 | **Fase / Milestone:** Fase 3 (M3) | **Área:** ux-ui, auth-admin | **Estado:** Todo | **Labels:** enhancement, area:ux-ui
+### [GH:#178] [024] UX/UI: Logo de Tipi como enlace en páginas públicas/compartidas y scroll exacto desde notificaciones
+- **Prioridad:** P2 | **Área:** - | **Estado:** Todo | **Labels:** enhancement, area:ux-ui
 - **URL:** https://github.com/andresv17/argos-project/issues/178
-- **Actualizado:** 2026-12-13 (Neo: se extiende el scroll exacto de notificaciones al portal `/admin`)
 
 ## Objetivo
-Mejorar la navegación de entrada a Tipi desde páginas públicas/compartidas y el destino exacto de las notificaciones de la plataforma tanto en el **portal web** como en el **portal `/admin`**.
+Mejorar la navegación de entrada a Tipi desde páginas públicas/compartidas y el destino exacto de las notificaciones de la plataforma.
 
 ## Alcance detallado
 1. **Logo de Tipi como vínculo en toda página:**
@@ -204,18 +199,16 @@ Mejorar la navegación de entrada a Tipi desde páginas públicas/compartidas y 
    - Objetivo: si un lector externo siente curiosidad, puede acceder fácilmente a Tipi.
    - Nota de seguridad: verificar que en enlaces públicos/compartidos no se filtren tokens en la cabecera `Referer` ni se rompa el aislamiento de la vista.
 
-2. **Scroll exacto al título desde notificaciones con datos o acción (portal web y `/admin`):**
+2. **Scroll exacto al título desde notificaciones con datos o acción:**
    - Toda notificación que sea más que un aviso informativo (es decir, que implique un dato o acción relevante asociada) debe:
-     1. Navegar a la pestaña, sección y subpestaña correspondientes.
+     1. Navegar a la pestaña y subpestaña correspondientes.
      2. Hacer scroll exacto apuntando al **título de la sección** (teniendo en cuenta la barra superior fija en escritorio para no taparlo, p. ej. `scroll-mt`).
-   - **Portal web — referencia de comportamiento esperado:** el flujo `QR_CONTACT_LEFT` → pestaña QR → scroll al título **«Contactos del QR»**.
-   - **Portal `/admin` (nuevo alcance 2026-12-13):** replicar el mismo comportamiento en las notificaciones del portal admin para que al seleccionar una notificación se navegue a la sección/pestaña correspondiente de `/admin` y se haga scroll exacto al destino (igual que en el portal web).
+   - Referencia de comportamiento esperado: el flujo `QR_CONTACT_LEFT` → pestaña QR → scroll al título **«Contactos del QR»**.
 
 ## Criterios de aceptación
 - [ ] Auditoría de todos los layouts/encabezados confirma que el logo de Tipi es un enlace funcional en páginas internas, públicas y compartidas.
-- [ ] Tabla/matriz de todos los tipos de notificación (portal web **y `/admin`**) identificando cuáles son solo informativas y cuáles redirigen con ancla + scroll al título.
-- [ ] Cada notificación aplicable en portal web **y `/admin`** navega a la pestaña/sección/subpestaña y deja el título de la sección visible debajo del header fijo.
-- [ ] Pruebas unitarias cubriendo el mapeo de rutas/anclas y el scroll destino de notificaciones en ambos portales.
+- [ ] Tabla/matriz de todos los tipos de notificación identificando cuáles son solo informativas y cuáles redirigen con ancla + scroll al título.
+- [ ] Cada notificación aplicable navega a la pestaña/subpestaña y deja el título de la sección visible debajo del header fijo.
 
 ---
 
@@ -254,6 +247,10 @@ Revisado el código actual de la rama `023-invitaciones-carne-novedades`:
 - [ ] «Desvincular Google» solo está habilitado/permitido en backend y UI cuando existe contraseña local configurada.
 - [ ] Se envía alerta de seguridad al correo principal al crear contraseña local y al desvincular Google.
 - [ ] Pruebas unitarias/integración cubriendo ambos flujos, guardas de último método de acceso y envíos de correo.
+
+5. **Impedir reutilizar la contraseña anterior al cambiar o restablecer contraseña:**
+   - Al cambiar contraseña desde «Mi cuenta» o al restablecerla por «Olvidé mi contraseña», validar contra el hash vigente que la nueva contraseña sea distinta a la anterior (devolviendo error claro de validación en dominio/API y UI).
+   - Aplicar la misma regla en los tests unitarios e integración correspondientes.
 
 ---
 
@@ -324,105 +321,118 @@ Actualizar el diseño visual del PNG descargable del **carné digital de la masc
 
 ---
 
-## Nuevos Requerimientos Agregados por Neo (2026-12-13, pendientes de issue en GitHub)
+### [GH:#188] [024] Admin/Bug: Hacer editables los 6 parámetros de invitaciones y verificación de correo en /admin → Parámetros
+- **Prioridad:** - | **Área:** - | **Estado:** Todo | **Labels:** bug, area:auth-admin
+- **URL:** https://github.com/andresv17/argos-project/issues/188
 
-### [SIN-GH:024-01] [024] Bug: No se habilita el botón para eliminar cuenta desde perfil tras ingresar contraseña y «ELIMINAR MI CUENTA»
-- **Prioridad:** P1 | **Fase / Milestone:** Fase 1 (M1) | **Área:** auth-admin, ux-ui | **Estado:** Todo | **Labels:** bug, area:auth-admin, area:ux-ui
-- **Origen:** Reporte directo de Neo (2026-12-13)
+## Problema detectado en Feature 023 (producción 2026-12-13)
+En `src/presentation/admin/ParametersPanel.tsx` (`others.map(...)`), las 6 claves de invitaciones y verificación de correo:
+- `invitations.email.ttl_days`
+- `invitations.email.max_active_per_user`
+- `invitations.email.ip_limit_per_hour`
+- `email.sending_paused`
+- `email.verification_required` («Exigir verificar el correo de los registros nuevos»)
+- `email.verification.ttl_hours`
 
-## Problema
-En la sección de perfil / «Mi cuenta», al intentar eliminar la cuenta ingresando la contraseña actual y escribiendo exactamente el texto de confirmación **`ELIMINAR MI CUENTA`**, el botón para confirmar la eliminación **permanece deshabilitado** y no permite completar el flujo.
+se renderizan únicamente como `<Chips>` de solo lectura (sin control editable ni botón guardar), a pesar de que en el backend (`src/domain/platform/admin-parameter-catalog.ts`) todas están declaradas con `writable: true`.
 
-## Alcance detallado
-1. Auditar la condición de habilitación del botón en la UI de eliminación de cuenta (validación de contraseña, comparación de texto exacto, espacios/recorte, mayúsculas/minúsculas, estado de carga/error, cuentas locales vs. Google).
-2. Reproducir el escenario reportado y corregir el bloqueo para que el botón se habilite correctamente cuando se cumplen los requisitos.
-3. Verificar que no se debiliten las guardas de seguridad del backend ni la confirmación explícita.
+## Alcance en Feature 024
+1. Integrar estas 6 claves con controles editables (enteros con límites y booleanos) dentro de `EmailParametersPanel.tsx` / `ParametersPanel.tsx` en `/admin → Parámetros`, manteniendo validaciones y confirmación coherentes.
+2. Verificar guardado, recarga y permisos de `SUPER_ADMIN` en pruebas unitarias/UI (320 px y 1280 px).
 
-## Criterios de aceptación
-- [ ] Con contraseña no vacía y el texto exacto `ELIMINAR MI CUENTA`, el botón de eliminar cuenta se habilita y ejecuta el flujo completo.
-- [ ] Se mantiene deshabilitado si falta la contraseña o el texto de confirmación no coincide.
-- [ ] Pruebas unitarias/UI cubriendo el caso de cuenta local (y sin regresión en cuenta solo-Google).
+## Relacionado
+- Incluye también revisar deuda menor de 023 en verificación de correo: `DEUDA-023-VERIFICAR-COOLDOWN-UI` (`AccountEmailVerification.tsx:72`).
+3. **Mejorar la descripción de Parámetros generales:** revisar y redactar descripciones claras en lenguaje no técnico para los parámetros generales de `/admin → Parámetros` (qué hace cada uno y qué efecto tiene cambiarlo).
+4. **Aviso resumen al vencer el enfriamiento de solicitudes pendientes:** si durante los `min_interval_minutes` de enfriamiento entraron solicitudes nuevas, enviar el correo resumen automáticamente al cumplirse el intervalo (sin esperar a que llegue otro registro posterior).
 
 ---
 
-### [SIN-GH:024-02] [024] Auth/UX: Redirigir a login desde «Cuenta en revisión» cuando la cuenta ya fue aprobada
-- **Prioridad:** P2 | **Fase / Milestone:** Fase 2 (M2) | **Área:** auth-admin, ux-ui | **Estado:** Todo | **Labels:** enhancement, area:auth-admin, area:ux-ui
-- **Origen:** Reporte directo de Neo (2026-12-13)
+### [GH:#189] [024] UX/UI: Ajustes en Novedades («Volver a Novedades» y regla para «Próximamente»)
+- **Prioridad:** - | **Área:** - | **Estado:** Todo | **Labels:** enhancement, area:ux-ui, needs-decision
+- **URL:** https://github.com/andresv17/argos-project/issues/189
 
 ## Objetivo
-Al registrarse se muestra la página de **«cuenta en revisión»**. Si la cuenta **ya fue aprobada**, permanecer en esa pantalla confunde al usuario: debe redirigir automáticamente a la pantalla de **inicio de sesión (`/login`)** (o al flujo correspondiente).
+Pulir la vista de detalle de `/novedades` y definir el contenido faltante de **«Próximamente»** en la versión `1.4.0`, dejando establecida la regla operativa para futuras versiones.
 
 ## Alcance detallado
-1. Revisar el flujo de la página «cuenta en revisión» al recargar, reingresar con enlace o consultar estado tras la aprobación en `/admin`.
-2. Si el estado de la cuenta ya es aprobado (sin filtrar información sensible ni enumeración de cuentas), redirigir al usuario a **login** (con mensaje claro opcional de que su cuenta ya fue aprobada).
-3. Validar que si la cuenta sigue pendiente o fue rechazada, el comportamiento actual se mantenga sin filtrar estados internos indebidos.
+1. **Cambiar texto del botón inferior al abrir una novedad (`src/presentation/web/pages/NovedadesPage.tsx`):**
+   - Actualmente `NOVEDADES_TEXT.all` muestra **«Ver todas las novedades»**.
+   - Cambiarlo a **«Volver a Novedades»**.
+   - Revisar si el estado `not-found` debe usar el mismo texto o mantenerse consistente.
+
+2. **Sección «Próximamente» en `1.4.0` (`content/novedades.json`):**
+   - Actualmente la entrada `1.4.0` solo incluye `Qué hay de nuevo` y no tiene sección `Próximamente` (a diferencia de `1.3.0`).
+   - **Entrada requerida de Neo:** consultar a Neo qué ítems deben incluirse en `Próximamente` para `1.4.0` antes de implementar/publicar.
+
+3. **Regla permanente para futuras versiones (024 en adelante):**
+   - Si al preparar las novedades de una nueva versión no está descargada o definida la información de la siguiente feature, el equipo **debe preguntar a Neo** qué poner en la sección `Próximamente` antes de cerrar la entrega.
 
 ## Criterios de aceptación
-- [ ] Si una cuenta ya aprobada cae en la vista de «cuenta en revisión», redirige a login.
-- [ ] No se expone estado de cuentas ajenas (se preserva neutralidad/seguridad en respuestas públicas).
-- [ ] Pruebas unitarias/integración cubriendo estados pendiente y aprobada.
+- [ ] Al abrir cualquier tarjeta de `/novedades`, el botón inferior dice **«Volver a Novedades»**.
+- [ ] `content/novedades.json` (`1.4.0`) incluye la sección `Próximamente` con el contenido aprobado por Neo.
+- [ ] Regla documentada en el flujo/checklist de Novedades para consultar a Neo cuando no exista data de la siguiente feature.
+- [ ] Pruebas unitarias/UI de `NovedadesPage` actualizadas.
 
 ---
 
-### [SIN-GH:024-03] [024] Auth: Correo de confirmación de cuenta previo a aprobación de admin (evaluar fricción)
-- **Prioridad:** P2 | **Fase / Milestone:** Fase 2 (M2) | **Área:** auth-admin, security | **Estado:** Todo | **Labels:** enhancement, area:auth-admin, area:security, needs-decision
-- **Origen:** Reporte directo de Neo (2026-12-13)
+### [GH:#190] [024] Auth/UX: Corregir pantalla intermedia «Continuando en ARGOS» en callback de Google OAuth
+- **Prioridad:** - | **Área:** - | **Estado:** Todo | **Labels:** bug, area:ux-ui, area:auth-admin
+- **URL:** https://github.com/andresv17/argos-project/issues/190
 
-## Objetivo
-Evaluar e implementar (según decisión de producto) un paso de **confirmación de correo electrónico** al registrarse: al enviar el formulario de registro, llega un correo pidiendo confirmar la dirección; solo tras hacer clic en el enlace de confirmación la solicitud pasa a la cola de **aprobación de admin**.
+## Contexto técnico (hallazgo en código)
+Durante el callback de Google OAuth (`/api/auth/google/callback` en `src/infrastructure/http/routes/google-auth.routes.ts:62-64` y su equivalente en `src/infrastructure/http/routes/admin.routes.ts:65-66`), el servidor responde una página HTML mínima (`landingPage(path)`) con `<meta http-equiv="refresh" content="0;url=${path}">` en lugar de un `302` directo.
+
+- **Por qué aparece:** cuando el navegador tarda en completar la redirección (por ejemplo, red móvil lenta o cambio de pestaña/ventana durante el login), alcanza a renderizarse el HTML de transición (`Continuando en ARGOS...` + botón/enlace `Continuar`).
+- **Por qué se usó:** evita filtrar `code`/`state` en `Referer` (`no-referrer`, sin script inline) y realiza una navegación de primer nivel hacia `/` para compatibilidad con la cookie de sesión `SameSite=Strict` tras volver desde `accounts.google.com`.
+- **Por qué aún dice ARGOS:** `google-auth.routes.ts:63` tiene `<title>ARGOS</title>` y `<p>Continuando en ARGOS...</p>`, y `admin.routes.ts:66` tiene `<title>ARGOS</title>`, textos heredados de Feature 008/009 antes del rebranding a **Tipi**.
 
 ## Alcance detallado
-1. **Análisis previo de fricción (`needs-decision`):** evaluar pros y contras (evita correos inválidos/typo y cuentas spam en la cola de admin vs. añade un paso extra antes de la revisión y puede bajar conversión si el usuario no abre su correo). Entregar recomendación clara a Neo antes de codificar.
-2. Si Neo aprueba el flujo:
-   - Enviar correo de confirmación con token de un solo uso y expiración (reutilizando la infraestructura de correo de Feature 023).
-   - No enviar la solicitud a aprobación de `/admin` hasta confirmar el correo (o distinguir claramente el estado *«pendiente de confirmar correo»*).
-   - Permitir reenvío controlado del correo de confirmación (con rate limiting y respuestas neutrales).
-   - Actualizar copy de la pantalla posterior al registro.
+1. **Eliminar toda referencia visible a «ARGOS» en el callback:**
+   - Actualizar `<title>` y el copy de `google-auth.routes.ts` y `admin.routes.ts` a **Tipi** (p. ej., `<title>Tipi</title>` y copy acorde a Tipi).
+2. **Evaluar si la pantalla intermedia es evitable o debe rediseñarse con identidad Tipi:**
+   - **Opción A (preferida si es viable sin romper seguridad):** verificar si un `302` directo o ajuste equivalente conserva la sesión `SameSite=Strict` en móvil y desktop (respetando `ADR-008-03` y `no-referrer`) para evitar que el usuario vea una pantalla intermedia.
+   - **Opción B (si se define que debe mantenerse esa pantalla):** diseñarla acorde a **Tipi** usando la esencia y el ADN visual definidos por **superdesign** (`.claude/skills/superdesign/SKILL.md` / tokens del sistema de diseño de Tipi), manteniendo compatibilidad con las restricciones de seguridad del callback (sin scripts inline ni recursos externos que filtren `Referer`).
 
 ## Criterios de aceptación
-- [ ] Dictamen breve de fricción/UX y seguridad presentado y aprobado por Neo antes de implementar.
-- [ ] Si se aprueba: el enlace de confirmación valida el correo con token seguro de un solo uso y recién entonces habilita la solicitud en `/admin` para aprobación.
-- [ ] Pruebas unitarias/integración de envío, expiración, reuso de token y paso a cola de admin.
+- [ ] Cero menciones visibles a «ARGOS» en `<title>` o cuerpo HTML de los callbacks de Google Auth y Admin.
+- [ ] Evaluado y resuelto si se elimina la pantalla intermedia o, si se mantiene, presentada con diseño acorde a **Tipi** siguiendo la esencia y ADN visual de **superdesign** (sin scripts inline ni enlaces externos).
+- [ ] Pruebas de integración/contrato del callback de Google OAuth actualizadas y pasando (incluyendo envío de cookie de sesión y cabeceras `no-referrer` / `no-store`).
 
 ---
 
-### [SIN-GH:024-04] [024] Bug/UX: Calendario (selector de fecha) sale ligeramente cortado a la derecha al abrirlo
-- **Prioridad:** P2 | **Fase / Milestone:** Fase 3 (M3) | **Área:** ux-ui | **Estado:** Todo | **Labels:** bug, area:ux-ui
-- **Origen:** Reporte directo de Neo (2026-12-13)
+### [GH:#191] [024] UX/UI: Auditar y eliminar cuadros con fondo color crema (bg-cream / bg-pastel-cream) para alinearlos al ADN superdesign
+- **Prioridad:** - | **Área:** - | **Estado:** Todo | **Labels:** bug, area:ux-ui, area:auth-admin
+- **URL:** https://github.com/andresv17/argos-project/issues/191
 
 ## Problema
-Al abrir el componente de **calendario / selector de fecha** (`DateField` / popover), el cuadro del calendario aparece **ligeramente cortado en el borde derecho**, impidiendo ver el contenido completo.
+Todavía existen cuadros, paneles y cajas de confirmación con fondo **color crema** (`bg-cream` / `bg-pastel-cream`) que rompen con el ADN visual definido por **superdesign** (`.claude/skills/superdesign/SKILL.md` / sistema de diseño de Tipi).
+
+Por ejemplo, en `/admin → Gestión de usuarios`, al intentar **dar de baja a un usuario** (o en la caja de confirmación / revalidación de identidad en `UsersPanel.tsx:380`), el cuadro aparece en color crema (`bg-cream`).
+
+## Inventario inicial detectado en `src/presentation/`
+Además del caso reportado en `UsersPanel.tsx`, una búsqueda rápida en código detecta múltiples cuadros/contenedores con `bg-cream` o `bg-pastel-cream`:
+- `src/presentation/admin/UsersPanel.tsx` (líneas 380, 490, 530 — `confirmBox` de baja/acciones, contraseña temporal, etc.)
+- `src/presentation/admin/RegistrationsPanel.tsx` (línea 235)
+- `src/presentation/admin/PromptParameterEditor.tsx` (línea 49)
+- `src/presentation/admin/GroupDeleteButton.tsx` (línea 50)
+- `src/presentation/admin/SuggestionsPanel.tsx` (línea 180)
+- `src/presentation/admin/SceneLimitsPanel.tsx` (línea 79)
+- `src/presentation/admin/SoloArbitrationPanel.tsx` (línea 175)
+- `src/presentation/web/components/LegalLayout.tsx` (línea 15)
+- `src/presentation/web/components/ShareLinks.tsx` (línea 117 — `bg-pastel-cream`)
+
+*(Realizar auditoría completa de todos los cuadros/paneles/diálogos en `web` y `admin` —incluyendo el flujo de revalidación de identidad y variantes `bg-amber-50` / `bg-admin-cream` cuando se usen como tarjetas interiores— para asegurar que no quede ningún cuadro heredado en crema).*
 
 ## Alcance detallado
-1. Identificar el componente compartido de calendario y las pantallas donde se usa (p. ej. formularios de mascota, «Mi cuenta», filtros).
-2. Ajustar el posicionamiento/alineación horizontal del popover (p. ej. `right-0` o cálculo dinámico respecto al viewport / contenedor padre, y revisar `overflow-hidden`/`overflow-x-clip` en contenedores ancestros).
-3. Verificar visualización completa a **320 px, 1024 px y 1280 px**, incluyendo cuando el campo está cerca del borde derecho de la pantalla o dentro de un modal/tarjeta.
+1. **Auditoría completa de UI (`src/presentation/web/` y `src/presentation/admin/`):**
+   - Localizar todos los cuadros, tarjetas, modales y cajas de confirmación/revalidación que usen `bg-cream`, `bg-pastel-cream` o tonos crema heredados.
+2. **Alineación al ADN visual `superdesign`:**
+   - Reemplazar esos fondos/bordes crema por las superficies, bordes, radios y jerarquía visual del sistema de diseño de Tipi (`superdesign`).
+   - Verificar contraste y accesibilidad (especialmente en acciones destructivas como dar de baja / eliminar / revalidar identidad).
 
 ## Criterios de aceptación
-- [ ] El calendario se muestra completo (sin recorte en el borde derecho ni izquierdo) a 320, 1024 y 1280 px.
-- [ ] Revisado en las vistas principales donde aparece el selector de fecha.
-- [ ] Verificación visual/test de posicionamiento actualizado.
-
----
-
-### [SIN-GH:024-05] [024] UX/UI: Alinear cajas de texto restantes al estilo de Superdesign (eliminar fondo color crema)
-- **Prioridad:** P2 | **Fase / Milestone:** Fase 3 (M3) | **Área:** ux-ui, auth-admin | **Estado:** Todo | **Labels:** enhancement, area:ux-ui, area:auth-admin
-- **Origen:** Reporte directo de Neo (2026-12-13)
-
-## Problema
-Algunas cajas de texto (`input` / `textarea` / campos de formulario y modales) aún tienen un formato que no se ajusta a lo sugerido por **Superdesign** y mantienen el fondo **color crema**. Ejemplos reportados:
-- Al querer **dar de baja a un usuario** (`/admin → Gestión de usuarios`).
-- Cuando se pide **reverificar identidad** (step-up / confirmación de seguridad).
-- Cuando se tienen **solicitudes de registro al aprobar** (`/admin → Solicitudes`).
-
-## Alcance detallado
-1. Auditar de forma transversal todos los `input`, `textarea` y `select`/cajas de texto de la aplicación (especialmente `/admin`, modales de confirmación y flujos de reverificación de identidad) para detectar clases o tokens residuales de fondo crema.
-2. Ajustar esos campos al estilo/tokens definidos por **Superdesign** (fondo, borde, foco, estado deshabilitado y contraste WCAG AA), reutilizando el componente o clases compartidas para evitar futuras regresiones.
-3. Verificar visualmente los tres casos reportados y el resto de formularios auditados a **320 px, 1024 px y 1280 px**.
-
-## Criterios de aceptación
-- [ ] Los tres flujos reportados (baja de usuario, reverificación de identidad y aprobación de solicitudes de registro) ya no muestran cajas de texto color crema y siguen el estilo de Superdesign.
-- [ ] Barrido del resto de formularios/modales confirma cero cajas de texto residuales fuera del estándar de Superdesign.
-- [ ] Contraste, estados de foco y visualización a 320, 1024 y 1280 px verificados con pruebas/capturas actualizadas.
+- [ ] Auditados y migrados todos los cuadros con fondo crema (`bg-cream` / `bg-pastel-cream`) en `admin` y `web` (incluida la confirmación/revalidación al dar de baja un usuario).
+- [ ] Todos los cuadros migrados respetan los tokens de superficie, borde y contraste del ADN **superdesign** de Tipi.
+- [ ] Verificación visual en desktop y móvil + pruebas unitarias/UI pasando.
 
 ---

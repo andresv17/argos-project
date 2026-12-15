@@ -54,6 +54,6 @@ describe('T3263: compilador de contratos 022 (v44)', () => {
   });
 
   it('[REQ-IAD22-001] las compilaciones de 001/002 conservan v44 y v45 (lista de directorios ajenos)', () => {
-    expect(readFileSync(join(ROOT, 'scripts/compile-contracts.sh'), 'utf8').match(/v42 v43 v44 v45 v46; do/g)?.length).toBe(2);
+    expect(readFileSync(join(ROOT, 'scripts/compile-contracts.sh'), 'utf8').match(/v42 v43 v44 v45 v46 v47; do/g)?.length).toBe(2);
   });
 });

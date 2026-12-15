@@ -6,7 +6,7 @@
  *   (planificador autorizado `browserRenewal`) y anuncia a lectores solo al empezar y al terminar (region `sr-only`; el numero visible NO es live).
  * - Verificado: «Verificado» y sin boton. Sin correo local no se muestra nada.
  *
- * @implements REQ-AUT23-015, EDGE-023-031, INV-023-004, SC-023-015
+ * @implements REQ-AUT23-015, EDGE-023-031, INV-023-004, SC-023-015, REQ-PAR24-002, SC-024-006
  */
 import { useEffect, useMemo, useState } from 'react';
 import { browserRenewal } from '../browser-scheduler.ts';

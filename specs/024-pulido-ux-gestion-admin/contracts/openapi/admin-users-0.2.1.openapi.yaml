@@ -8,11 +8,11 @@ info:
     Anade UNA propiedad opcional a `QuotaResetItem` (respuesta de `GET /admin/users/{userRef}/quota-resets`): `actorName`, el nombre del administrador que reinicio la cuota,
     para que el historial muestre ese nombre y no la referencia opaca `actorRef`. No cambia rutas, parametros, paginacion, errores, roles ni cabeceras; `actorRef` se conserva tal cual.
     Regulariza la implementacion de Keymaker (5784a69), que emitio `actorName` bajo `additionalProperties: false` sin enmienda. El estado lo fija solo Neo.
-  x-sdd-status: DRAFT
+  x-sdd-status: APPROVED
   x-sdd-metadata:
     version: 0.2.1
-    status: DRAFT
-    approval: null
+    status: APPROVED
+    approval: "APPROVED por Neo (Andrés Vallejo, Nivel 2), 2026-12-14."
     supersedes: "0.2.0 (APPROVED, sin editar)"
     change_type: MINOR
     change_note: "0.2.1 DRAFT (Architect 2026-12-14, GH #179). +QuotaResetItem.actorName (string, opcional, maxLength 120, nullable). Sin otro cambio. Firma pendiente de Neo."

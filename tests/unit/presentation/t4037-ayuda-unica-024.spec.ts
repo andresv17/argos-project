@@ -43,7 +43,7 @@ describe('T4035 componente unico de ayuda (REQ-UXC24-005)', () => {
 });
 
 describe('T4036 textos del Anexo, palabra por palabra (REQ-UXC24-006..010)', () => {
-  it('Anexo 1 (Modo cuidador)', () => expect([...HELP_CARE.paragraphs]).toEqual(quoted(1)));
+  it('Anexo 1 (Modo cuidador) [REQ-UXC24-006, REQ-UXC24-008, REQ-UXC24-009]', () => expect([...HELP_CARE.paragraphs]).toEqual(quoted(1)));
   it('Anexo 2 (Compartir, con la IA de veterinario)', () => {
     expect([...HELP_SHARE.paragraphs]).toEqual(quoted(2));
     expect(HELP_SHARE.paragraphs.at(-1)).toContain('IA de veterinario');

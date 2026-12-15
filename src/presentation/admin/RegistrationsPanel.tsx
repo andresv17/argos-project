@@ -3,7 +3,7 @@
  * paginadas por cursor, ordenadas por fecha de solicitud (el orden lo fija el servidor), con usuario, método y fecha. Aprobar y rechazar piden confirmación en línea (sin ventana modal:
  * el foco pasa al bloque de confirmación y vuelve al botón de origen al cancelar). Sin correo ni `sub`. No toca la UX de usuarios.
  *
- * @implements REQ-APR9-005, NFR-009-001; SC-009-006, SC-009-008
+ * @implements REQ-APR9-005, NFR-009-001; SC-009-006, SC-009-008, REQ-UXS24-001, REQ-UXS24-002, REQ-UXS24-003, SC-024-008
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBubble } from './StatusBubble.tsx';

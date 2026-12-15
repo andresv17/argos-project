@@ -116,7 +116,7 @@ describe('T4013 funciones puras', () => {
 });
 
 describe('T4013 cuenta atras del contenedor [REQ-PAR24-002]', () => {
-  it('decrementa cada segundo, llega a cero y reactiva el boton; anuncia solo al empezar y al terminar', async () => {
+  it('decrementa cada segundo, llega a cero y reactiva el boton; anuncia solo al empezar y al terminar [REQ-PAR24-002]', async () => {
     let props = render();
     expect(props.cooldownSeconds).toBe(0);
     expect(props.announcement).toBeNull();

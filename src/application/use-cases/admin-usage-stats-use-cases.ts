@@ -3,7 +3,7 @@
  * Bogota; rango maximo de 366 dias (422 `ERR-EST24-RANGE-INVALID`). El rol (SUPER_ADMIN y OPERATOR; SUPPORT = 403) lo aplica la puerta unica de `/admin`. Sin identificadores de persona.
  * En el rango TOTAL el mensual de usuarios activos se reporta como el MAXIMO del rango (no se suma entre meses, contrato x-sdd-derived (a)); el resto se suma.
  *
- * @implements REQ-EST24-004, INV-024-003, SC-024-012, EDGE-024-035
+ * @implements REQ-EST24-004, INV-024-003, SC-024-012, EDGE-024-035, ERR-EST24-RANGE-INVALID
  */
 import { DomainError } from '../../generated/v47/index.ts';
 import { parseUsageRange } from '../../domain/admin/usage-stats.ts';

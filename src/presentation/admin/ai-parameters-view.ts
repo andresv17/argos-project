@@ -3,7 +3,7 @@
  * del servidor (que sigue siendo la autoridad): enteros canónicos dentro del rango que informa el servidor, tope mensual en DÓLARES ENTEROS (decisión 5), modelo con el patrón de código
  * `gemini-*` sin «..» (D22-10, anti-SSRF) y embeddings con el suyo. Modelo, embeddings y tope vacíos se muestran como «Sin fijar» (los decide Neo).
  *
- * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, REQ-CFG9-001, REQ-CUP23-002, REQ-ADM23-007
+ * @implements REQ-IAD22-004, REQ-IAD22-005, REQ-IAD22-008, INV-022-005, REQ-CFG9-001, REQ-CUP23-002, REQ-ADM23-007, REQ-UXC24-004
  */
 import type { ParameterConstraints, ParameterKey, ParameterView } from './parameters-api.ts';
 import { microToUsdField, parseUsdToMicro, usdAmount } from './scene-limits-view.ts';

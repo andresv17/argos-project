@@ -530,3 +530,45 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 
 ## 2026-12-14 — AppShell: scroll arriba al cambiar de pathname
 - Efecto en AppShell (prevPathname + window.scrollTo(0,0), omitido con #ancla; solo pathname, no search). t4201 lo afirma.
+
+## 2026-12-14 — Bump 1.5.0 y Novedades 1.5.0 publicadas (orden de Neo)
+- package.json 1.4.0 -> 1.5.0 (solo version). Pines: tests/unit/version-unica-015.spec.ts (1.5.0, v1.5.0 en pies) y hash SHA-256 de package.json en t778 (11fe8aec...). t3767 usa fixture propio, sin cambio.
+- content/novedades.json: entrada 1.5.0 (15 items nuevos incl. los 4 condicionales entregados; Próximamente de Fundaciones/Adopción); 1.4.0 intacta.
+- Pruebas dirigidas 9 archivos / 81 tests verdes; tsc, verify-oracles, verify-traceability 024 CUMPLE. Sin test:gate.
+
+## 2026-12-14 Keymaker — Novedades 1.5.0 recortada (orden de Neo)
+- content/novedades.json: 8 ítems en «Qué hay de nuevo», 3 breves en «Próximamente»; sin pines que cambiar.
+- Pruebas dirigidas Novedades/t3715/t3767/t3768 OK; tsc, oracles y trazabilidad 024 CUMPLE. Commit 46f1a52.
+
+## 2026-12-14 Keymaker — Novedades Próximamente naturales (orden de Neo)
+- content/novedades.json: quitado "Cuando esté…" (1.3.0, 1.4.0) y "Estamos trabajando en…" (1.5.0); frases naturales.
+- Pin t4114 ajustado (ya no exige prefijo "Cuando esté"; prohíbe ambos giros).
+- Gates: tsc, verify-oracles, verify-traceability 024 CUMPLE; vitest novedades + t3715 UI + t3767 unit OK.
+
+## 2026-12-14 Keymaker — Evidencia estricta 024 (orden de Neo, rigor SDD completo)
+- Anclados 101 IDs (53 -> 154/163) añadiendo IDs a líneas @implements existentes en 36 archivos de src/ y a títulos it() en ~31 specs de tests/ (sin tocar lógica, gate, spec, tasks, contracts ni generated).
+- Quedan 9 sin ancla, para decisión de Neo: EDGE-024-006, EDGE-024-024 (retirados por D24-04), EDGE-024-023 y EDGE-024-038 (sin prueba/implementación real), NFR-024-001/002/003/005 y SC-024-014 (proceso [GOV]/[HUM]).
+- Gates: tsc OK; verify-oracles CUMPLE (0 débiles); vitest dirigido 31 archivos 282/282; trazabilidad estricta 024 FALLA solo por los 9 IDs listados. Sin commit.
+
+## 2026-12-14 — EDGE-024-023 (T3936) y EDGE-024-038 (T3960)
+- `ResetUserQuotaUseCase`: ya serializado por la unidad de trabajo (SQLite cola + `BEGIN IMMEDIATE`; PG `pg_advisory_xact_lock`); solo se anotó `@implements EDGE-024-023` (sin cambio de lógica).
+- Prueba de concurrencia real (dos `resetQuota` con `Promise.all`) en t3936-gestion-usuarios-bloque-b-024.api.spec.ts: historial 5->0 y 0->0, cuota 0.
+- Prueba EDGE-024-038 en t3962-doble-consumo-ticket-024.api.spec.ts: tras purgar la sesión el ticket vuelve a validar APPROVED (comportamiento = spec). tsc 0, oráculos 0 débiles, traza estricta 024 CUMPLE.
+
+## 2026-12-14 22:49 — T4205 test:gate Feature 024
+- Corrida única de `npm run test:gate`: exit 1; vitest 15 archivos / 20 tests fallidos, 14922 pasados, 742 saltados.
+- Acta: claude/acta-keymaker-T4205-2026-12-14.md; salida: claude/acta-keymaker-T4205-testgate-024-2026-12-14.txt.
+- Sin cambios de código, sin commit, sin [x] en tasks.md. Reportado a Morpheus.
+
+## 2026-12-14 — T4205 triaje de fallos del test:gate (keymaker, sin commit)
+- G1 (admin importaba web/DateField): copia propia en admin/ (DateField, CalendarDialog, date-segments, date-calendar, civil-days; reloj = systemClock); UsageStatsPanel la usa. G3: `reload-at-top.ts` base URL `tipi.invalid`. G9: master-key.ts `report` por defecto con redactSecrets. G10: account-credentials-use-cases.ts mensaje fijo (la clave queda en el 3er argumento).
+- Specs dirigidos de G1/G3/G9/G10 + calendario + master-key: 12 archivos, 170 tests en verde; `npx tsc --noEmit` = 0.
+- No corregidos (la prueba esta desfasada o no se pedia tocar): G2 t1525 (falta registrar contrato admin-usage-stats-0.1.0 y admin-users 0.2.x en la prueba), G4 (offset -46 -> -47 por `email.cost_micro_usd_per_email`), G5 (spy cuenta userActivity.touch/usageCounters.increment), G6/G7/G8/G11 (ver reporte). No se corrio test:gate (la autorizacion llego solo por el coordinador).
+
+## 2026-12-14 — T4205 corrida r2 del test:gate (keymaker, sin commit)
+- Orden de Neo: G2/G4/G5/G7 pruebas actualizadas (t1525 lee admin-users-0.2.0 y admin-usage-stats-0.1.0; offset -47; spies excluyen userActivity/usageCounters; t3263 con v47). G8: co-ownership-use-cases.ts:381 usa isPrincipalOfPet (sin excepcion semgrep). G6: t556 x2 toman la cookie argos_session (el login emite tambien el borrado del ticket). G11: backup-chaos hace una peticion autenticada de calentamiento antes de la linea base (last_active_at/contadores 024).
+- Dirigidos + tsc 0 en verde; gate r2: EXIT=1. 1170 archivos pasan, 5 saltados; 14942 tests pasan, 0 fallan. Unica causa: cobertura de ramas 94.91% (13397/14115) < 95% (faltan 13 ramas). Salida: claude/acta-keymaker-T4205-testgate-024-2026-12-14-r2.txt
+
+## 2026-12-14 — T4205 corrida r3 VERDE (keymaker, sin commit)
+- Specs nuevos de ramas: t4205-credenciales-ramas-024.spec.ts (account-credentials 12 -> 1 ramas sin cubrir) y t4205-guarda-baja-ramas-024.spec.ts (admin-user-deactivation 7 -> 0). tsc 0.
+- `npm run test:gate` r3: EXIT=0; 1172 archivos / 14953 tests pasados, 0 fallidos; ramas 95.04 % (13445/14146). Acta actualizada.

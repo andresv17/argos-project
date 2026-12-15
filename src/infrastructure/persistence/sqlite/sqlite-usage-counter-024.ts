@@ -1,7 +1,7 @@
 /**
  * Repositorio SQLite de `usage_daily_counters` (migracion 0086; 024 Bloque M, T4133). El incremento es un `UPSERT` que suma, dentro del `BEGIN IMMEDIATE` de la unidad de trabajo.
  *
- * @implements REQ-EST24-001, REQ-EST24-002, REQ-EST24-005, INV-024-003, INV-ARCH-005
+ * @implements REQ-EST24-001, REQ-EST24-002, REQ-EST24-005, INV-024-003, INV-ARCH-005, EDGE-024-033
  */
 import type { UsageCounterRepository, UsageCounterRow, UsageMetric } from '../../../application/ports/usage-counter.port.ts';
 import type { SqliteDatabase } from './sqlite-database.ts';

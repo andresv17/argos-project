@@ -3,7 +3,7 @@
  * - El registro ya NO pide la fecha: es opcional en «Mi cuenta», solo para estadisticas, y no se muestra a nadie. El valor no se guarda en ningun almacenamiento del navegador.
  * - Funciones puras: el dia civil (`America/Bogota`, igual que el servidor) llega como parametro; la regla de 29 de febrero replica la del servidor (cumple el 1 de marzo en anio no bisiesto).
  *
- * @implements REQ-AUT23-001, REQ-AUT23-003, REQ-AUT23-014, NFR-023-004
+ * @implements REQ-AUT23-001, REQ-AUT23-003, REQ-AUT23-014, NFR-023-004, REQ-UXC24-002, REQ-UXC24-003
  */
 
 import { civilFromDays, daysFromCivil } from './civil-days.ts';

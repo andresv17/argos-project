@@ -13,7 +13,7 @@ const DIR = new URL('../../../src/presentation/admin/', import.meta.url);
 const MICRO_WORDING = /micro[\s-](usd|d[oó]lar)/i;
 
 describe('T4032 cero «micro» visible en /admin [REQ-UXC24-004, INV-024-007]', () => {
-  it('las etiquetas, ayudas y unidades de los parámetros de IA hablan en USD', () => {
+  it('las etiquetas, ayudas y unidades de los parámetros de IA hablan en USD [REQ-UXC24-004] [SC-024-007]', () => {
     for (const [key, field] of Object.entries(AI_FIELD)) {
       expect(`${field.heading} ${field.label} ${field.help}`, key).not.toMatch(MICRO_WORDING);
     }

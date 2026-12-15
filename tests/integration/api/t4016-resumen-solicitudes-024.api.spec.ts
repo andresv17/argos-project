@@ -36,7 +36,7 @@ const register = async (a: Api, username: string): Promise<void> => {
 };
 
 describe('T4016 resumen de solicitudes al vencer el intervalo [REQ-PAR24-004, EDGE-024-014]', () => {
-  it('dos solicitudes dentro del intervalo: la primera avisa al instante, la segunda se retiene y el barrido envia el resumen al vencer, sin otro registro', async () => {
+  it('dos solicitudes dentro del intervalo: la primera avisa al instante, la segunda se retiene y el barrido envia el resumen al vencer, sin otro registro [EDGE-024-014, REQ-PAR24-004]', async () => {
     const { a, sender } = await boot();
     await register(a, 'ana.ruiz');
     expect(sender.sent).toHaveLength(1);

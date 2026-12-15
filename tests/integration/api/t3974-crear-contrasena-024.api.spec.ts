@@ -63,7 +63,7 @@ async function reauthenticate(a: Api, oidc: FakeGoogleOidc, session: string, pat
 }
 
 describe('T3974 crear contrasena en cuenta solo-Google (REQ-CRD24-002, T24-01)', () => {
-  it('con re-autenticacion reciente fija la primera contrasena, permite entrar con usuario y contrasena, cierra las otras sesiones y envia PASSWORD_CREATED', async () => {
+  it('con re-autenticacion reciente fija la primera contrasena, permite entrar con usuario y contrasena, cierra las otras sesiones y envia PASSWORD_CREATED [SC-024-004]', async () => {
     const { a, oidc, sender } = await boot();
     const { session } = await bornWithGoogle(a);
     const other = await googleLogin(a);

@@ -2,7 +2,7 @@
  * Barra superior de las vistas públicas (draft 9 de Superdesign, 019 feedback G1): logo Tipi sobre franja blanca translúcida con filete inferior. Sin menú ni enlaces (las vistas públicas no navegan);
  * el logo es fondo CSS local con nombre accesible «Tipi» (sin `<img>`: la ficha de emergencia y el resumen compartido no admiten imágenes).
  *
- * @implements REQ-PUB19-001
+ * @implements REQ-PUB19-001, REQ-NAV24-001
  */
 import { BRAND_NAME } from '../brand.ts';
 import { BetaBadge } from './BetaBadge.tsx';

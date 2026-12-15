@@ -3,7 +3,7 @@
  *
  * 024 (Bloque B, #179; prototipo `claude/prototipos-024-bloque-b/` aprobado por Neo): «Mostrando N de TOTAL», «Última vez activo» (solo SUPER_ADMIN y OPERATOR), historial de reinicios de cuota y copy de «Cerrar sesión en todo dispositivo».
  *
- * @implements REQ-USR24-001, REQ-USR24-002, REQ-USR24-004, REQ-USR24-007, REQ-USR24-009, REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-006, REQ-USR23-008, D23-05
+ * @implements REQ-USR24-001, REQ-USR24-002, REQ-USR24-004, REQ-USR24-007, REQ-USR24-009, REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-006, REQ-USR23-008, D23-05, EDGE-024-002, SC-024-002, REQ-USR24-006
  */
 import type { DeactivationReason, DeletionChannel, QuotaFeature, StatusFilter, UserItem, UserStatus } from './users-api.ts';
 

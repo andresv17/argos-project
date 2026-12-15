@@ -26,7 +26,7 @@ const ACCOUNT_AND_BACKUP = ['src/application/use-cases/backup-use-cases.ts', ...
 const LEGAL_AND_EMAIL = [...only(files('src/domain/legal')), ...only(files('src/domain/email')), ...only(files('src/presentation/web/content/legal'))];
 
 describe('T3935 aislamiento de la ultima actividad [REQ-USR24-008, INV-024-002, SC-024-003]', () => {
-  it('el portal de usuarios (src/presentation/web/**) no contiene el simbolo', () => {
+  it('el portal de usuarios (src/presentation/web/**) no contiene el simbolo [SC-024-003]', () => {
     expect(PORTAL.length).toBeGreaterThan(50);
     expect(PORTAL.filter((p) => SYMBOL.test(read(p)))).toEqual([]);
   });

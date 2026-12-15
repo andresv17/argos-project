@@ -8,7 +8,7 @@
  * - El destino es SIEMPRE una constante cerrada del servidor: la funcion solo acepta los literales de `OAUTH_LANDING_DESTINATIONS`, nunca texto de la peticion (Trinity T24-08).
  * - Limite explicito (INV-024-008): la URL con `code` y `state` queda en el log de peticion de la plataforma (Cloud Run); la app no los registra.
  *
- * @implements REQ-OAU24-001, REQ-OAU24-002, REQ-OAU24-003, INV-024-008, ADR-008-03, EDGE-008-006, EDGE-024-011
+ * @implements REQ-OAU24-001, REQ-OAU24-002, REQ-OAU24-003, INV-024-008, ADR-008-03, EDGE-008-006, EDGE-024-011, REQ-OAU24-004, SC-024-005
  */
 
 import type { FastifyReply } from 'fastify';

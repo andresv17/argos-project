@@ -30,7 +30,7 @@ describe('condición de habilitación del botón (REQ-CTA24-001, REQ-CTA24-002; 
     }
   });
 
-  it('[REQ-CTA24-002] el permiso del token de respaldo (que la SPA renueva al enviar) sigue durando 10 minutos exactos', () => {
+  it('[REQ-CTA24-002] el permiso del token de respaldo (que la SPA renueva al enviar) sigue durando 10 minutos exactos [EDGE-024-001]', () => {
     expect(BACKUP_PERMISSION_TTL_MS).toBe(600_000);
     expect(backupExpiresAt(T0)).toBe(T0 + 600_000);
     expect(backupExpiresAt(null)).toBeNull();

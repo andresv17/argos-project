@@ -232,7 +232,7 @@ export async function resetSuggestionCounters(r: RepositorySet, userId: string, 
 
 const QUOTA_KEY = { SCENES: 'scenes', ASSISTANT: 'assistant', SUGGESTIONS: 'suggestions' } as const;
 
-/** `resetUserQuota`: cuerpo cerrado `{ feature, confirm: true }`. Solo SUPER_ADMIN. @implements REQ-USR23-007 */
+/** `resetUserQuota`: cuerpo cerrado `{ feature, confirm: true }`. Solo SUPER_ADMIN. Serializacion por usuario (EDGE-024-023): la lectura de `valueBefore`, el reinicio y la fila de historial van en UNA `runInTransaction`, que el adaptador serializa (SQLite: cola + `BEGIN IMMEDIATE`; PostgreSQL: `pg_advisory_xact_lock`). @implements REQ-USR23-007, EDGE-024-023 */
 export class ResetUserQuotaUseCase {
   constructor(private readonly deps: ApplicationDeps) {}
 

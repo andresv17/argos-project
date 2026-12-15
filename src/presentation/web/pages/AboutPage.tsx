@@ -2,7 +2,7 @@
  * Página pública «Acerca de» (`/acerca-de`, feature 010, T1431; REQ-ACE10-001, D10-07, EDGE-010-004). Esta página no consulta la sesión ni envía credenciales y no redirige
  * a login con una cookie caducada; la elección de marco con sesión la hace `AboutRoute` (019). La lectura de `GET /api/about` es un efecto del cliente. Foto responsiva con `alt` accesible, estado vacío y Markdown renderizado sin inyectar HTML.
  *
- * @implements REQ-ACE10-001, REQ-ACE10-002, EDGE-010-004, D10-07, SC-010-027
+ * @implements REQ-ACE10-001, REQ-ACE10-002, EDGE-010-004, D10-07, SC-010-027, EDGE-024-015, REQ-ABO24-002, SC-024-009
  */
 import { useEffect, useState } from 'react';
 import { readAboutSwr } from '../about-cache.ts';

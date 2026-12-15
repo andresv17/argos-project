@@ -7,7 +7,7 @@
  * 024 (Bloque B, #179; prototipo `claude/prototipos-024-bloque-b/` aprobado por Neo): lista acumulativa «Cargar más» (20 por pulsación, solo el último cursor, «Mostrando N de TOTAL»), columna «Última vez activo» solo para
  * SUPER_ADMIN y OPERATOR («Sin dato» si nula), historial de reinicios de cuota en el detalle con «Cargar más» y copy real de «Cerrar sesión en todo dispositivo».
  *
- * @implements REQ-USR24-001, REQ-USR24-002, REQ-USR24-004, REQ-USR24-007, REQ-USR24-009, REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-007, REQ-USR23-008, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, NFR-023-004
+ * @implements REQ-USR24-001, REQ-USR24-002, REQ-USR24-004, REQ-USR24-007, REQ-USR24-009, REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-007, REQ-USR23-008, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, NFR-023-004, REQ-UXS24-001, REQ-UXS24-002, REQ-UXS24-003, SC-024-008, SC-024-002
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SelfView } from './administrators-view.ts';

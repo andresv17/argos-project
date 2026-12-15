@@ -14,7 +14,7 @@
  * - 009 (T1246, REQ-APR9-001, REQ-APR9-002, EDGE-009-005, EDGE-009-038): el registro crea la cuenta `PENDING` y NO abre sesión (devuelve `{ accountStatus }`); el login con credenciales
  *   válidas de una cuenta `PENDING` o `REJECTED` devuelve el estado sin sesión (con credenciales inválidas rige el mismo fallo uniforme); la guarda de sesión exige `ACTIVE`.
  *
- * @implements STATE-ACCT9-001, REQ-APR9-001, REQ-APR9-002, ERR-ACCOUNT-PENDING, ERR-ACCOUNT-REJECTED, EDGE-009-005, REQ-AUTH2-001, REQ-AUTH2-002, REQ-LOG-001, REQ-LOG-002, INV-LOG-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005, REQ-AUT23-008, SC-023-001, REQ-AUTH-001
+ * @implements STATE-ACCT9-001, REQ-APR9-001, REQ-APR9-002, ERR-ACCOUNT-PENDING, ERR-ACCOUNT-REJECTED, EDGE-009-005, REQ-AUTH2-001, REQ-AUTH2-002, REQ-LOG-001, REQ-LOG-002, INV-LOG-002, REQ-AUTH-003, REQ-AUTH-004, INV-AUTH2-002, INV-AUTH-006, INV-ARCH-001, INV-ARCH-002, INV-ARCH-005, REQ-AUT23-008, SC-023-001, REQ-AUTH-001, REQ-ACC24-003, REQ-ACC24-004, REQ-USR24-005
  */
 
 import { scheduleAdminPendingNotice } from './admin-pending-notice.ts';

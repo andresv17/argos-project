@@ -18,7 +18,7 @@ const view = (entries: readonly NovedadEntry[], slug: string | undefined): strin
 const textsOf = (entry: NovedadEntry): string[] => entry.sections.flatMap((s) => [s.heading, ...s.items]);
 
 describe('T4114 «Volver a Novedades» (REQ-NOV24-001)', () => {
-  it('REQ-NOV24-001: el texto del boton es «Volver a Novedades»', () => {
+  it('REQ-NOV24-001: el texto del boton es «Volver a Novedades» [SC-024-011]', () => {
     expect(NOVEDADES_TEXT.all).toBe('Volver a Novedades');
   });
   it('REQ-NOV24-001: el detalle de una version lo muestra apuntando a /novedades y no queda el texto anterior', () => {

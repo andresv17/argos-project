@@ -30,7 +30,7 @@ const panelSource = readFileSync('src/presentation/admin/UsersPanel.tsx', 'utf8'
 afterEach(() => vi.unstubAllGlobals());
 
 describe('T3923/T3924 «Cargar más» acumulativo [REQ-USR24-001, EDGE-024-002, SC-024-002]', () => {
-  it('con 25 usuarios: la primera consulta pide 20, «Cargar más» pide solo con el ultimo cursor y acumula 25 sin duplicar; una consulta de red por pulsacion', async () => {
+  it('con 25 usuarios: la primera consulta pide 20, «Cargar más» pide solo con el ultimo cursor y acumula 25 sin duplicar; una consulta de red por pulsacion [EDGE-024-002, SC-024-002]', async () => {
     const urls: string[] = [];
     vi.stubGlobal('fetch', async (url: string) => {
       urls.push(url);
@@ -84,7 +84,7 @@ describe('T3933 «Última vez activo» [REQ-USR24-007, INV-024-002]', () => {
 });
 
 describe('T3926 copy de «Cerrar sesión en todo dispositivo» [REQ-USR24-002, D24-01 = A]', () => {
-  it('etiqueta, confirmacion y resultado dicen el efecto real (sesiones y enlaces; ni contrasena ni bloqueo)', () => {
+  it('etiqueta, confirmacion y resultado dicen el efecto real (sesiones y enlaces; ni contrasena ni bloqueo) [REQ-USR24-002]', () => {
     expect(REVOKE_CONFIRM_BODY).toContain('enlaces de restablecimiento');
     expect(sessionsRevokedDone('marcela_r')).toContain('Su contraseña y el estado de la cuenta no cambiaron.');
     const html = renderToStaticMarkup(h(UserDetail, { item: parseUserPage({ items: [user(1)], nextCursor: null, total: 1 })!.items[0]!, canAct: true, onSessionLost: () => undefined, onChanged: () => undefined, onRemoved: () => undefined }));

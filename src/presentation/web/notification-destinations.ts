@@ -2,7 +2,7 @@
  * Matriz de destinos de las notificaciones (024, T4093/T4094; REQ-NAV24-002, REQ-NAV24-003, REQ-NAV24-004). Dato puro: cada `target.kind` del portal web con su ruta, pestaña, ancla y el `id` del TÍTULO al que se hace scroll.
  * Es la fuente que verifican las suites del scroll (`scroll-mt` bajo la barra fija en escritorio); el mapeo real de rutas sigue en `notification-routes.ts`.
  *
- * @implements REQ-NAV24-002, REQ-NAV24-003, REQ-NAV24-004
+ * @implements REQ-NAV24-002, REQ-NAV24-003, REQ-NAV24-004, EDGE-024-016, SC-024-010
  */
 export interface WebNotificationDestination {
   /** `target.kind` del contrato. `null` en `INFORMATIVE`: sin destino con ancla. */

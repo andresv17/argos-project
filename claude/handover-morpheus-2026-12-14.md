@@ -1,38 +1,39 @@
 # Handover Morpheus — 2026-12-14 (cierre de sesión por orden de Neo)
 
 ## Estado físico
-- **Rama de trabajo:** `024-pulido-ux-gestion-admin` en el worktree `~/argos-wt-024` (fuera del repo). HEAD `34d7e20` + este handover. **Sin push, sin PR** (la rama no existe en `origin`).
-- **Carpeta principal:** `main` @ `687b5e6` (= `origin/main`, con PR #185 de 023 y PR #187 de cierre 023 ya mergeados). Tiene WIP sin commitear de Neo (`.claude/settings.json`, hook de Logos, `superdesign`, `Carné/`, inbox 024/025) y mis líneas de bitácora de esta sesión (`claude/log-morpheus.md`, `claude/registro-proceso-argos.md`). Las bitácoras de la rama 024 viven en el worktree: leer ambas al despertar.
-- **Logos:** canal `OFF` (Neo lo cerró). No tocar `logos.json` hasta orden explícita.
-- **Procesos vivos:** ninguno (verificado con `ps`). Subagente `ab4e515` detenido por mí (reenviaba un informe duplicado).
-- Worktree `~/argos-wt-cierre-023` (rama `docs/cierre-023`, ya mergeada en #187) puede retirarse con `git worktree remove`; no lo hice.
+- **Carpeta de trabajo única:** `/Users/andresvalejo/Documents/Tecnica/Proyecto Argos`, rama `024-pulido-ux-gestion-admin` @ `2b0fc7f`. **Sin push, sin PR, sin `test:gate`.** Regla permanente de Neo: **no se crean worktrees** (el de `argos-wt-024` se eliminó; trabajo a medias de M web guardado en `claude/wip-m-web-keymaker-2026-12-14/`, ya aplicado después en `f92df4e`).
+- `main` @ `687b5e6` (= `origin/main`). `.env` y `data/argos.sqlite` locales intactos.
+- **Logos:** el canal quedó en `PAUSE_NEO` (la espera salió con código 2). No lo he reanudado ni apagado; solo Neo lo reactiva («Morpheus: enciende la Logos»).
+- **Procesos:** sin `logos.py wait`, sin `vitest`. Solo quedan helpers de Chrome del navegador de Playwright usado por los agentes (no son del proyecto).
+- **Árbol sin commitear (de Neo y bitácoras, no tocar):** `.claude/settings.json`, `claude/entorno-y-lecciones.md`, `claude/inbox-feature-024.md`, `claude/inbox-feature-025.md` (con las deudas 025 anotadas), `claude/log-keymaker.md`, `claude/log-morpheus.md`, `claude/registro-proceso-argos.md`, `.claude/hooks/logos-stop-guard.mjs`, `.claude/skills/superdesign/`, `Carné/` (referencia, no subir), y varias actas de oráculo/trinity/sati en `claude/`.
 
 ## Mapa de progreso Feature 024 (gates de etapa 1; sin `test:gate`)
-| Bloque | Issue | Estado |
-|---|---|---|
-| Gobierno, T3901 (rama `OWNED_024`), contratos compilados `v47` | — | hecho; mouse PASS (r2) |
-| A — eliminar cuenta | #192 | `/oracle` **PASS** (T3915) |
-| B — gestión de usuarios admin | #179 | `/oracle` **PASS** (T3939): baja forzada con transferencia, guarda última SUPER_ADMIN (H-1 = A), historial de cuotas anonimizado, `last_active_at`, UI «Cargar más» |
-| C — acceso y registro | #193, #194 | `/oracle` **PASS CON CONDICIONES** (T3961): cookie firmada sin tabla (D24-09 = B) |
-| D — credenciales (#180) | #180 | `/oracle` **PASS** (T3981): crear contraseña, desvincular Google, UI Mi cuenta (T3977) |
-| E — callback Google | #190 | `/oracle` **PASS** (T3997); spike T3992: B (pantalla Tipi). **Pendiente Neo**, ver abajo |
-| F..O | #175, #176, #177, #178, #183, #188, #189, #191, #181, #182, 024-04 (#195), O (HKDF) | **no iniciados** |
-
-Commits clave: `dfe0ffc` (T3908 v47), `a1a9221`, `4265931`, `bf04898`, `9dd5d73` (Bloque B), `2ed100d..7b2c78a` (C), `205aa9b`, `9571f7e`, `3c21cf4` (D), `77fd1d0`, `9a9b36e`, `ac8e24c` (E). Contratos APPROVED por Neo: `admin-users-0.2.0`, `admin-usage-stats-0.1.0`, `account-credentials-0.1.0` y `0.1.1`, `email-transactional-0.1.5`, `auth-registration-status-0.1.0`, `error-catalog` 0.1.0 / 0.2.1 / 0.2.2.
+Todo lo de abajo está en `REVIEW` (agentes no firman `[x]`) y con `/oracle` PASS o PASS CON CONDICIONES ya cerradas:
+- **E** callback c/d (`778575e`, delta `google-callback-failure-0.1.0` firmado por Neo `8d6440e`), **F** (`9192017`, `e03e069`), **G** (`cd2be7e`, `21c6b3f`), **H** color y calendario, **I** «Acerca de» (`ccba4fe`), **J** logo y scroll (`10323c4`, `d26a107`), **K** Próximamente, **L** carné CR80 con reverso como la referencia (`3357c3f`, `75bb7d9`), **M** estadísticas (`f92df4e`), **N** costo mensual (`7194efc`, `be4b920`, `b327426`), **O** HKDF T4173 (`63dc51b`) y T4174 parcial (`4f7c3b1`).
+- Vocabulario «Manada/Manadas» restaurado (`3ea0917`); registro sin hint de novedades (REQ-UXC24-011).
+- **Hallazgos HUM de Neo, puntos 1..7:** `db159af`, `f5e4d82`, `5784a69`, `17e4aea`, `0b77095`, `f4c26ba`, `a5dfa10`; correcciones `2c37dd4`.
+- **Pestañas y scroll:** solo las pestañas SUPERIORES de la barra de la app suben al inicio sin recargar (`3219603`) y al cambiar de pestaña superior arrancan arriba (`6c913c8`); las internas (ficha, Manadas, Cuenta, contexto, login) conservan scroll estable (`aabb244`). /admin queda como estaba (recarga y sube). Cursor de mano global (`61a3086`).
+- **Versión 1.5.0** y Novedades depuradas (`80bd8ac`, `46f1a52`, `5c50686`, `a5a93e1`, `391e253`, `be0291f`, `2b0fc7f`): 1.4.0 incluye asistente IA y sugerencias como novedades; «Próximamente» en frases naturales; 1.5.0 con 6 ítems.
+- **Contratos:** `admin-users-0.2.1` (`actorName`) en **DRAFT sin firmar** (`7166226`).
+- **Lista `[HUM]`:** `claude/checklist-HUM-024.md` (60 puntos).
 
 ## Pendiente de Neo (Nivel 2)
-1. **Bloque E:** aprobar prototipo (`claude/prototipos-024-bloque-e/`, puntos a–e: pantalla sin cambios, barra de carga sí/no, texto y botón del fallo, estilo del fallo, `role="status"` fuera de `<main>`) y **confirmar T3993** (opción B respaldada por el spike). Informe entregado en el chat (Logos estaba OFF).
-2. **Firmas `[x]`** de las tareas en REVIEW de los bloques A..E y las pruebas manuales `[HUM]` (Mi cuenta, registro, «cuenta en revisión», callback). Las únicas `[x]` hoy: T3921, T3941, T3951, T3971, T4131 (firmas de Neo). Un `[x]` se coló por un commit mío y fue revertido (`3575d43`).
-3. **T4175** (Terraform `argos-master-key`): requiere orden explícita de Neo. Es **obligatorio antes de desplegar 024** (el arranque falla cerrado sin maestra).
-4. Decidir si se sube la rama 024 y se abre PR (T4207) tras `[HUM]` y `test:gate` único de cierre.
+1. **Firmar** el DRAFT `specs/024-pulido-ux-gestion-admin/contracts/openapi/admin-users-0.2.1.openapi.yaml` (o pedir 0.3.0).
+2. **Reiniciar `npm run dev`:** el pie de página sigue mostrando `v1.4.0` porque Vite fija `__APP_VERSION__` al arrancar; `/api/version` ya responde 1.5.0.
+3. **Novedades de 1.4.0:** decidir si se quita «Puedes verificar tu correo cuando quieras desde Mi cuenta», y si los dos ítems de «Próximamente» de 1.4.0 (carné, eliminar cuenta) se dejan o se quita la sección (ajustar `t4114`). Pendiente confirmar si el ítem «mascotas en adopción» de «Próximamente» 1.5.0 se queda.
+4. **Logo:** confirmar que el cursor de texto tras el primer clic quedó resuelto (la barra superior ahora solo sube al inicio, sin la pantalla «Cargando…»); sati diagnosticó la causa en `claude/diagnostico-logo-cursor-2026-12-14/`.
+5. **Pruebas `[HUM]` pendientes** y firmas `[x]` de lo que está en REVIEW.
+6. **Antes de desplegar:** cargar versiones de `argos-master-key` (T4172 ya está como código, sin `terraform apply`) y de `argos-phone-hmac-key` (el deploy aborta sin ella mientras `MIGRATION_WINDOW_OPEN`); T4175 solo con orden de Neo. Ejecutar la migración PG 0081/0083 en una base desechable o staging.
+7. **Cierre de 024 (orden de Neo, no antes):** `test:gate` único tras sus `[HUM]`, `entorno-y-lecciones.md` commiteado, PR y push los ejecuta Neo en un solo PR (T4207). `npm run test:gate` y bump ya no son parte del "antes" (bump hecho a 1.5.0 por orden suya).
+
+## Deudas abiertas
+- `DEUDA-024-HKDF-RESIDUAL`: `audit`, `share-ip`, `scene-quota` siguen con secreto legado (para 025). «Emergencia activa» solo tras escaneo del QR → 025 (en `claude/inbox-feature-025.md`).
+- `DEUDA-LEGAL-PRIVACIDAD-024` (extendida con el reverso del carné con datos del responsable y alertas médicas; `/rama` antes de T4208). `privacy-content.ts` dice «(opcional)» en fecha de nacimiento (legal, no tocado).
+- Dirección y condición del carné salen siempre vacías (no existen en el modelo).
+- Pruebas `t4201`/`t4200` son de inspección de fuente, no de comportamiento (BAJA del oráculo).
 
 ## Reglas vigentes de Neo
-- **Sin `git push`, sin PR, sin `terraform apply`, sin `npm run test:gate` completo antes de `[HUM]`.** Bloques intermedios solo con gates de etapa 1 (`tsc`, vitest dirigido, `verify-oracles`, `verify-traceability --feature 024`).
-- **No tocar `legal/**` ni `privacy-content.ts`** (orden expresa: sin revisión legal por meses; no mencionar T3808). Hallazgos legales → `DEUDA-LEGAL-PRIVACIDAD-024` en `claude/entorno-y-lecciones.md` (ALTA-1 reserva 36 vs 30 días, ALTA-2 baja forzada, MEDIA-2/3, cookie `argos_reg_ticket`, retención de `email_verification_tokens`).
-- Agentes no marcan `[x]` ni estampan APPROVED. Resolver internamente lo técnico/seguridad que no cambie contratos ni alcance; escalar solo Nivel 2.
-- `DEUDA-024-RESPALDO-CUENTA` (respaldo solo exporta mascotas), `DEUDA-024-CONSOLIDAR-SECRETS-GCP` (HKDF en Bloque O, T4170..T4177; T4175 solo con orden), `DEUDA-023-VERIFICAR-COOLDOWN-UI` (T4012, Bloque F), `DEUDA-023-AUDIT-HMAC` (T3944 la cubre parcialmente), MEDIA de trinity en C (clave del ticket comparte raíz con auditoría hasta migrar al maestro).
-- Pendiente de `/link` (no hecho): enmascarar `code`/`state` del callback en Cloud Logging (INFO-1 de Bloque E).
-- Esperas: `ps -p <PID>`, nunca `pgrep -f` sobre el propio patrón. Pruebas por archivo, sin carpetas enteras. Lanzar `wait` de Logos solo con `run_in_background`.
+- Sin `git push`, PR, `terraform apply`, `test:gate` completo antes de `[HUM]`; no tocar `legal/**`. Agentes no marcan `[x]` ni estampan APPROVED. Sin worktrees. **No cambiar vocabulario visible por cuenta propia.** Si Neo pregunta algo, no lo tomes como orden: pregunta antes de cambiar.
 
 ## Despertar
-Abrir Claude Code en la carpeta principal y escribir «morpheus wake up». Leer este handover, `claude/registro-proceso-argos.md` (principal y worktree) y `~/argos-wt-024/claude/log-morpheus.md`/`log-keymaker.md`. Retomar por las decisiones 1–4 de Neo y, con su visto bueno al Bloque E, seguir con el **Bloque F** (#188, #175, #176, #177, #178…) con `/keymaker`, auditorías por bloque y `/oracle`.
+Abrir Claude Code en la carpeta principal y escribir «morpheus wake up». Leer este handover y `claude/registro-proceso-argos.md`. Retomar por las decisiones 1–7 de Neo.

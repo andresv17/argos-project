@@ -75,7 +75,7 @@ async function readyAccount(a: Api, oidc: FakeGoogleOidc, options: { verified?: 
 }
 
 describe('T3975 desvincular Google (REQ-CRD24-003, REQ-CRD24-005, INV-024-005)', () => {
-  it('con contrasena y correo local verificado: 204, la identidad se va, el principal vuelve al local, se conservan las sesiones, se invalidan las pruebas y sale GOOGLE_UNLINKED sin datos de Google', async () => {
+  it('con contrasena y correo local verificado: 204, la identidad se va, el principal vuelve al local, se conservan las sesiones, se invalidan las pruebas y sale GOOGLE_UNLINKED sin datos de Google [INV-024-005, REQ-CRD24-005] [EDGE-024-009]', async () => {
     const { a, oidc, sender } = await boot();
     const { session, userId } = await readyAccount(a, oidc);
     a.db.prepare("UPDATE users SET primary_email_source = 'GOOGLE' WHERE id = ?").run(userId);

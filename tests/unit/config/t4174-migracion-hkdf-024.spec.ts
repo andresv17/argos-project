@@ -34,7 +34,7 @@ const PROD = { NODE_ENV: 'production' } as const;
 describe('T4174 baja y supresión: vigente derivada, legado en _PREV [MEDIA-2, EDGE-024-018]', () => {
   const env = { ...PROD, ARGOS_UNSUBSCRIBE_HMAC_SECRET: LEGACY_UNSUB, ARGOS_SUPPRESSION_HMAC_SECRET: LEGACY_SUPP };
   const lists = loadEmailListsConfig({ emailConnected: true, auditSecret: AUDIT, inviteSecret: 'x'.repeat(40), master: MASTER }, env);
-  it('la vigente sale del maestro con propósitos distintos y versión etiquetada; el legado es la anterior', () => {
+  it('la vigente sale del maestro con propósitos distintos y versión etiquetada; el legado es la anterior [EDGE-024-018] [SC-024-013]', () => {
     expect(lists.unsubscribeKey.secret).toBe(derivedKeyring(MASTER, 'unsubscribe').current.hex);
     expect(lists.suppressionKey.secret).toBe(derivedKeyring(MASTER, 'suppression').current.hex);
     expect(lists.unsubscribeKey.secret).not.toBe(lists.suppressionKey.secret);
@@ -49,7 +49,7 @@ describe('T4174 baja y supresión: vigente derivada, legado en _PREV [MEDIA-2, E
     const fresh = signUnsubscribeToken(lists.unsubscribeKey, 'user-1', 'NOVEDADES');
     expect(verifyUnsubscribeToken(lists.unsubscribeKey, fresh, lists.previousUnsubscribeKey)?.userId).toBe('user-1');
   });
-  it('una dirección suprimida con la clave legada se encuentra con h_prev (sigue suprimida) y su hash difiere del vigente', () => {
+  it('una dirección suprimida con la clave legada se encuentra con h_prev (sigue suprimida) y su hash difiere del vigente [REQ-SEC24-002]', () => {
     const address = 'rebote@ejemplo.com';
     const stored = hashSuppressedAddress({ secret: LEGACY_SUPP, version: 1 }, address);
     expect(hashSuppressedAddress(lists.suppressionKey, address)).not.toBe(stored);

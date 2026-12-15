@@ -2,7 +2,7 @@
  * Textos de ayuda de las cinco secciones de la ficha (024, Bloque G, `[GH:#176]`; REQ-UXC24-006..010): copia literal de los Anexos 1, 2, 3, 4 y 5 de `specs/024-pulido-ux-gestion-admin/spec.md`.
  * Los títulos de Propietarios, Registro y QR fueron aprobados por Neo con el prototipo T4034 (decisión c). Lo consume el componente único `HelpCard`.
  *
- * @implements REQ-UXC24-005, REQ-UXC24-006, REQ-UXC24-007, REQ-UXC24-008, REQ-UXC24-009, REQ-UXC24-010
+ * @implements REQ-UXC24-005, REQ-UXC24-006, REQ-UXC24-007, REQ-UXC24-008, REQ-UXC24-009, REQ-UXC24-010, SC-024-007
  */
 export interface HelpCopy {
   readonly title: string;

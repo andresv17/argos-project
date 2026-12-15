@@ -37,7 +37,7 @@ describe('T3580 secciones y roles [REQ-USR23-011]', () => {
 });
 
 describe('T3580 vista: filtro, textos y estados [REQ-USR23-001, REQ-USR23-002, REQ-USR23-003]', () => {
-  it('REQ-USR23-001, REQ-USR23-002, REQ-USR23-003: filtro solo Todos, Activos e Inactivos (sin «Pendiente»); motivos codificados del contrato', () => {
+  it('REQ-USR23-001, REQ-USR23-002, REQ-USR23-003: filtro solo Todos, Activos e Inactivos (sin «Pendiente»); motivos codificados del contrato [REQ-USR24-006]', () => {
     expect(FILTER_OPTIONS.map((o) => [o.value, o.label])).toEqual([['ALL', 'Todos'], ['ACTIVE', 'Activos'], ['INACTIVE', 'Inactivos']]);
     expect(REASON_OPTIONS.map((o) => o.value)).toEqual(['ABUSE', 'DUPLICATE_ACCOUNT', 'OWNER_REQUEST', 'LEGAL_REQUEST', 'TEST_ACCOUNT', 'OTHER']); // admin-users 0.1.3
     expect(REASON_OPTIONS.find((o) => o.value === 'TEST_ACCOUNT')?.label).toBe('Usuario de prueba');

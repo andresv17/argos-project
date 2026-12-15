@@ -16,7 +16,7 @@ const base: PetCardInput = {
 };
 
 describe('T3674 pet-card-view: filas e interruptores (REQ-CAR23-002)', () => {
-  it('REQ-CAR23-002, REQ-CAR23-004: por defecto: fecha de nacimiento si, microchip no', () => {
+  it('REQ-CAR23-002, REQ-CAR23-004: por defecto: fecha de nacimiento si, microchip no [REQ-CAR24-002]', () => {
     const m = buildPetCardModel(base);
     expect(m.rows.map((r) => r.label)).toEqual(['Edad', 'Nació', 'Sexo']);
     expect(m.rows.find((r) => r.label === 'Nació')?.value).toBe('12 ago 2023');

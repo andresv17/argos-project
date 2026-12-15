@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe('T3674 drawPetCard con contexto falso (REQ-CAR23-001, REQ-CAR23-003)', () => {
-  it('orden de Neo: el QR va en el FRENTE (fillRect por modulo, sin Image ni drawImage); el reverso no lleva QR ni insignias', () => {
+  it('orden de Neo: el QR va en el FRENTE (fillRect por modulo, sin Image ni drawImage); el reverso no lleva QR ni insignias [REQ-CAR23-003]', () => {
     vi.stubGlobal('Image', () => { throw new Error('new Image() prohibido (leccion 2026-11-28)'); });
     const model = buildPetCardModel({ ...input, qrSvg: SVG });
     const { ctx, calls } = fakeCtx();
