@@ -328,10 +328,10 @@ export function PetsPage(): JSX.Element {
       if (first === undefined) return;
       id = first.id;
     }
-    if (id !== contextId) {
-      urlTab.reset();
-      setNotice(null); // T2712b (REQ-UXM20-002): el aviso «Ficha de X en Mis mascotas» tampoco sobrevive al cambio de contexto (vista de un Tipi)
-    }
+    // HUM 024: un clic en la pestaña de contexto en la que ya estás no reinicia nada (ni el modo ni el error ni la pestaña de la ficha).
+    if (id === contextId) return;
+    urlTab.reset();
+    setNotice(null); // T2712b (REQ-UXM20-002): el aviso «Ficha de X en Mis mascotas» tampoco sobrevive al cambio de contexto (vista de un Tipi)
     setContextId(id);
     setMode('VIEW');
     setError(null);

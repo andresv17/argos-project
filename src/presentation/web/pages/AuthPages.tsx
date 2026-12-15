@@ -80,7 +80,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
                   <Link
                     key={key}
                     to={to}
-                    {...(tabs === key ? { 'aria-current': 'page' as const } : {})}
+                    {...(tabs === key ? { 'aria-current': 'page' as const, onClick: (event: { preventDefault(): void }) => event.preventDefault() } : {})}
                     className={`inline-flex min-h-12 flex-1 items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 ${tabs === key ? 'bg-white text-midnight shadow-sm' : 'text-midnight/60 hover:text-midnight'}`}
                   >
                     {label}
