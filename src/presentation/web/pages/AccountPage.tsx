@@ -40,7 +40,7 @@ import { GOOGLE_LINK_FIELD, googleLinkFeedback, startGoogleLink } from '../googl
 import { useSession } from '../session.tsx';
 import { EMAIL_FORMAT_MESSAGE, EMAIL_LABEL, isEmailShaped } from '../birth-date.ts';
 import { readSelfEmails, resolvePrimaryEmail, setPrimaryEmail, type PrimaryEmailSource } from '../self-emails.ts';
-import { backupExpiresAt, deletionReadiness, type DeletionReadiness } from '../account-deletion-readiness.ts';
+import { BACKUP_PERMISSION_TTL_MS, backupExpiresAt, deletionReadiness, type DeletionReadiness } from '../account-deletion-readiness.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import { formValues, validateInput, type FieldErrors } from '../validation.ts';
 import { nextFocusIndex, type Schemas } from '../view-model.ts';
@@ -304,16 +304,16 @@ export function DeleteAccountView(props: DeleteAccountViewProps): JSX.Element {
           Zona de peligro: eliminar la cuenta
         </h2>
       </DangerHeading>
-      <p className="max-w-prose text-sm">Se eliminan tu cuenta y tus datos. No se puede deshacer. Antes debes descargar un respaldo; el permiso dura 10 minutos y sirve una sola vez.</p>
+      <p className="max-w-prose text-sm">Se eliminan tu cuenta y todos tus datos: perderás todo y no se puede deshacer. Te sugerimos descargar un respaldo antes de continuar.</p>
       <div className="grid gap-2">
-        <p className="text-sm font-semibold">Paso 1: descarga tu respaldo</p>
+        <p className="text-sm font-semibold">Paso 1 (recomendado): descarga tu respaldo</p>
         <div>
           <Button variant="secondary" onClick={onDownload} disabled={downloading}>
             {downloading ? 'Descargando…' : 'Descargar respaldo'}
           </Button>
         </div>
         <FormError message={exportError} />
-        {backupReady ? <StatusBubble variant="success">Respaldo descargado. Ya puedes confirmar la eliminación (el permiso dura 10 minutos).</StatusBubble> : null}
+        {backupReady ? <StatusBubble variant="success">Respaldo descargado. Guárdalo en un lugar seguro antes de eliminar tu cuenta.</StatusBubble> : null}
       </div>
       <form noValidate aria-label="Eliminar cuenta" onSubmit={onSubmit} className="grid gap-3">
         <p className="text-sm font-semibold">Paso 2: confirma</p>
@@ -348,9 +348,12 @@ function DangerZone(): JSX.Element {
     schema: 'DeleteAccountInput',
     initial: { confirmationPhrase: '', password: '' },
     send: async (body) => {
-      await unwrap(api.POST('/account/deletion', { params: CSRF_PARAMS, body: { ...body, ...(token === null ? {} : { backupConfirmationToken: token }) } as Schemas['DeleteAccountInput'] }));
+      // El servidor exige el token efímero del respaldo (INV-024-001): si la persona no descargó el respaldo (o venció), se pide uno al enviar y se descarta el archivo.
+      const vigente = token !== null && issuedAt !== null && browserRenewal.now() < issuedAt + BACKUP_PERMISSION_TTL_MS;
+      const permission = vigente ? token : (await requestBackupExport(api)).token;
+      await unwrap(api.POST('/account/deletion', { params: CSRF_PARAMS, body: { ...body, backupConfirmationToken: permission } as Schemas['DeleteAccountInput'] }));
       dropSession();
-      navigate('/login', { replace: true });
+      navigate('/login', { replace: true, state: { reason: 'deleted' } });
     },
   });
   // 024 (T3912): al vencer el permiso de 10 minutos se descarta el token y se avisa; el servidor sigue siendo quien decide (INV-024-001).
@@ -359,8 +362,8 @@ function DangerZone(): JSX.Element {
     if (expiresAt === null) return undefined;
     return browserRenewal.scheduler.after(() => setNow(browserRenewal.now()), Math.max(0, expiresAt - browserRenewal.now()));
   }, [issuedAt]);
-  const readiness = deletionReadiness({ phrase: form.values.confirmationPhrase ?? '', password: form.values.password ?? '', backupIssuedAtMs: token === null ? null : issuedAt, now });
-  const expired = readiness.missing.includes('backup-expired');
+  const readiness = deletionReadiness({ phrase: form.values.confirmationPhrase ?? '', password: form.values.password ?? '' });
+  const expired = token !== null && issuedAt !== null && now >= issuedAt + BACKUP_PERMISSION_TTL_MS;
   const download = async (): Promise<void> => {
     setExportError(null);
     setDownloading(true);
@@ -431,7 +434,7 @@ export function DeleteGoogleView(props: DeleteGoogleViewProps): JSX.Element {
         </h2>
       </DangerHeading>
       <p className="max-w-prose text-sm">Tu cuenta se creó con Google, por eso entras con Google y no tienes una contraseña en Tipi.</p>
-      <p className="max-w-prose text-sm">Se eliminan tu cuenta y tus datos. No se puede deshacer. Antes debes descargar un respaldo; el permiso dura 10 minutos y sirve una sola vez.</p>
+      <p className="max-w-prose text-sm">Se eliminan tu cuenta y todos tus datos: perderás todo y no se puede deshacer. Te sugerimos descargar un respaldo antes de continuar.</p>
       <div className="grid gap-2">
         <p className="text-sm font-semibold">Paso 1: confirma que eres tú con Google</p>
         <p id="delete-google-reauth-help" className="max-w-prose text-sm">
@@ -447,7 +450,7 @@ export function DeleteGoogleView(props: DeleteGoogleViewProps): JSX.Element {
         )}
       </div>
       <div className="grid gap-2">
-        <p className="text-sm font-semibold">Paso 2: descarga tu respaldo</p>
+        <p className="text-sm font-semibold">Paso 2 (recomendado): descarga tu respaldo</p>
         <div>
           <Button variant="secondary" onClick={onDownload}>
             Descargar respaldo
@@ -455,7 +458,7 @@ export function DeleteGoogleView(props: DeleteGoogleViewProps): JSX.Element {
         </div>
         <FormError message={backupError} />
         {backupReady ? (
-          <StatusBubble variant="success">Respaldo descargado. Ya puedes confirmar la eliminación.</StatusBubble>
+          <StatusBubble variant="success">Respaldo descargado. Guárdalo en un lugar seguro antes de eliminar tu cuenta.</StatusBubble>
         ) : null}
       </div>
       <form noValidate aria-label="Eliminar cuenta con Google" onSubmit={onSubmit} className="grid gap-3">
@@ -482,10 +485,10 @@ export function DeleteGoogleView(props: DeleteGoogleViewProps): JSX.Element {
           </div>
         ) : null}
         <p id="delete-google-submit-help" className="max-w-prose text-sm">
-          {backupReady ? 'La eliminación es definitiva.' : 'Para eliminar, primero descarga el respaldo del paso 2.'}
+          {backupReady ? 'La eliminación es definitiva.' : 'La eliminación es definitiva y perderás todo. Si aún no descargaste el respaldo, hazlo antes de continuar.'}
         </p>
         <div>
-          <Button type="submit" variant="danger" disabled={busy || !backupReady} describedBy="delete-google-submit-help">
+          <Button type="submit" variant="danger" disabled={busy} describedBy="delete-google-submit-help">
             Eliminar mi cuenta
           </Button>
         </div>
@@ -550,7 +553,7 @@ function DeleteGoogleSection(): JSX.Element {
       .deleteAccount({ confirmationPhrase: phrase, ...(token === null ? {} : { backupConfirmationToken: token }) })
       .then(() => {
         dropSession();
-        navigate('/login', { replace: true });
+        navigate('/login', { replace: true, state: { reason: 'deleted' } });
       })
       .catch((error: unknown) => {
         const next = fail(error);

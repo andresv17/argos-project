@@ -9,19 +9,19 @@ import { BACKUP_PERMISSION_TTL_MS, DELETION_PHRASE, DELETION_READY_HINT, backupE
 import { DeleteAccountView, type DeleteAccountViewProps } from '../../../src/presentation/web/pages/AccountPage.tsx';
 
 const T0 = 1_800_000_000_000;
-const ok = { phrase: DELETION_PHRASE, password: 'una-clave', backupIssuedAtMs: T0, now: T0 + 1000 };
+const ok = { phrase: DELETION_PHRASE, password: 'una-clave' };
 
-describe('condición de habilitación del botón (REQ-CTA24-001, REQ-CTA24-002)', () => {
-  it('[REQ-CTA24-001][SC-024-001] con respaldo vigente, contraseña y frase exacta el botón queda habilitado', () => {
+describe('condición de habilitación del botón (REQ-CTA24-001, REQ-CTA24-002; HUM 024: sin exigir el respaldo)', () => {
+  it('[REQ-CTA24-001][SC-024-001] con contraseña y frase exacta el botón queda habilitado, sin descargar el respaldo', () => {
     expect(deletionReadiness(ok)).toEqual({ ready: true, missing: [], hint: DELETION_READY_HINT });
   });
 
-  it('[REQ-CTA24-002] si falta un requisito se deshabilita y el texto dice cuál falta', () => {
-    expect(deletionReadiness({ ...ok, backupIssuedAtMs: null })).toMatchObject({ ready: false, missing: ['backup'], hint: 'Falta descargar el respaldo del paso 1.' });
+  it('[REQ-CTA24-002] si falta un requisito se deshabilita y el texto dice cuál falta; el respaldo nunca figura', () => {
     expect(deletionReadiness({ ...ok, password: '' })).toMatchObject({ ready: false, missing: ['password'], hint: 'Falta escribir tu contraseña actual.' });
     expect(deletionReadiness({ ...ok, phrase: '' })).toMatchObject({ ready: false, missing: ['phrase'] });
-    const all = deletionReadiness({ phrase: '', password: '', backupIssuedAtMs: null, now: T0 });
-    expect(all.missing).toEqual(['backup', 'password', 'phrase']);
+    const all = deletionReadiness({ phrase: '', password: '' });
+    expect(all.missing).toEqual(['password', 'phrase']);
+    expect(all.hint).not.toMatch(/respaldo/i);
   });
 
   it('[REQ-CTA24-001] la frase con minúsculas, espacios de más o recorte distinto NO habilita (como el guarda del servidor)', () => {
@@ -30,14 +30,10 @@ describe('condición de habilitación del botón (REQ-CTA24-001, REQ-CTA24-002)'
     }
   });
 
-  it('[REQ-CTA24-002] el permiso vence a los 10 minutos exactos y el aviso lo dice', () => {
+  it('[REQ-CTA24-002] el permiso del token de respaldo (que la SPA renueva al enviar) sigue durando 10 minutos exactos', () => {
     expect(BACKUP_PERMISSION_TTL_MS).toBe(600_000);
     expect(backupExpiresAt(T0)).toBe(T0 + 600_000);
     expect(backupExpiresAt(null)).toBeNull();
-    expect(deletionReadiness({ ...ok, now: T0 + 600_000 - 1 }).ready).toBe(true);
-    const expired = deletionReadiness({ ...ok, now: T0 + 600_000 });
-    expect(expired).toMatchObject({ ready: false, missing: ['backup-expired'] });
-    expect(expired.hint).toContain('venció');
   });
 });
 
@@ -49,7 +45,7 @@ const base: DeleteAccountViewProps = {
   downloading: false,
   backupReady: false,
   exportError: null,
-  readiness: deletionReadiness({ phrase: '', password: '', backupIssuedAtMs: null, now: T0 }),
+  readiness: deletionReadiness({ phrase: '', password: '' }),
   onChange: () => undefined,
   onDownload: () => undefined,
   onSubmit: () => undefined,
@@ -65,19 +61,21 @@ describe('vista de la zona de peligro con contraseña (REQ-CTA24-002, REQ-CTA24-
     expect(isDisabled(button)).toBe(true);
     expect(button).toContain('aria-describedby="deletion-submit-help"');
     expect(markup).toContain('id="deletion-submit-help"');
-    expect(markup).toContain('Falta descargar el respaldo del paso 1.');
+    expect(markup).not.toContain('Falta descargar el respaldo');
+    expect(markup).toContain('perderás todo');
+    expect(markup).toContain('Te sugerimos descargar un respaldo');
     expect(markup).toContain('Falta escribir tu contraseña actual.');
   });
 
-  it('[REQ-CTA24-001][SC-024-001] con los tres requisitos el botón no está disabled', () => {
+  it('[REQ-CTA24-001][SC-024-001] con contraseña y frase el botón no está disabled aunque no haya respaldo', () => {
     const readiness = deletionReadiness(ok);
-    const markup = render({ readiness, backupReady: true, values: { confirmationPhrase: DELETION_PHRASE, password: 'una-clave' } });
+    const markup = render({ readiness, values: { confirmationPhrase: DELETION_PHRASE, password: 'una-clave' } });
     expect(isDisabled(submitButton(markup))).toBe(false);
     expect(markup).toContain(DELETION_READY_HINT);
   });
 
   it('[REQ-CTA24-003] mientras el envío está en curso (busy) el botón queda deshabilitado aun con todo listo', () => {
-    expect(isDisabled(submitButton(render({ readiness: deletionReadiness(ok), backupReady: true, busy: true })))).toBe(true);
+    expect(isDisabled(submitButton(render({ readiness: deletionReadiness(ok), busy: true })))).toBe(true);
   });
 
   it('[EDGE-024-019] un fallo de la descarga se anuncia con role="alert" y el botón de descarga NO queda bloqueado (reintento manual)', () => {

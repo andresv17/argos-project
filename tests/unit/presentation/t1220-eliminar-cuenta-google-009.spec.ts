@@ -87,7 +87,7 @@ describe('perfil de una cuenta sin contraseña (REQ-DEL9-002, SC-009-046)', () =
 });
 
 describe('vista de la eliminación con Google (accesibilidad)', () => {
-  it('[REQ-DEL9-001][INV-DEL9-001] tres pasos: confirmar con Google, descargar el respaldo y escribir la frase; el envío exige el respaldo', () => {
+  it('[REQ-DEL9-001][INV-DEL9-001] tres pasos: confirmar con Google, descargar el respaldo (recomendado) y escribir la frase; el envío NO exige el respaldo (orden de Neo, HUM 024)', () => {
     const markup = view();
     expect(markup).toContain('aria-labelledby="delete-google-title"');
     expect(markup).toContain('Paso 1');
@@ -95,8 +95,9 @@ describe('vista de la eliminación con Google (accesibilidad)', () => {
     expect(markup).toContain('Paso 3');
     expect(markup).toContain('Confirmar con Google');
     expect(markup).toContain('Descargar respaldo');
-    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>[^<]*Eliminar mi cuenta/);
-    expect(view({ backupReady: true })).not.toMatch(/<button[^>]*disabled=""[^>]*>[^<]*Eliminar mi cuenta/);
+    expect(markup).not.toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>[^<]*Eliminar mi cuenta/);
+    expect(markup).toContain('Te sugerimos descargar un respaldo');
+    expect(view({ busy: true })).toMatch(/<button[^>]*disabled=""[^>]*>[^<]*Eliminar mi cuenta/);
   });
 
   it('[REQ-DEL9-001] controles de 48 px (min-h-12) y campo de la frase con etiqueta asociada', () => {
