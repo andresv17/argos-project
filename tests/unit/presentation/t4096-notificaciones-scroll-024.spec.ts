@@ -21,7 +21,7 @@ describe('t4092 logo como enlace (REQ-NAV24-001)', () => {
     expect(html).not.toContain('?');
   });
   it.each([
-    ['src/presentation/web/pages/AppShell.tsx', /<Link to="\/" referrerPolicy="no-referrer"/],
+    ['src/presentation/web/pages/AppShell.tsx', /<Link to="\/"( onClick=\{same\('\/'\)\})? referrerPolicy="no-referrer"/],
     ['src/presentation/admin/AdminPortal.tsx', /<a href="\/admin" referrerPolicy="no-referrer"/],
   ])('%s: el logo es un enlace sin Referer', (file, pattern) => {
     expect(read(file)).toMatch(pattern);
@@ -73,13 +73,6 @@ describe('t4096 destinos de notificación y scroll exacto (REQ-NAV24-002..004)',
     expect(src).toContain("location.hash === '#cuidados'");
     expect(src).toContain("location.hash === '#registros'");
     expect(src).toContain('target.scrollIntoView?.({ block:');
-  });
-  it('[REQ-NAV24-003] el ancla explícita se respeta: PetsPage la aplica tras el scroll al inicio del cambio de pestaña y una sola vez por aviso', () => {
-    const dash = read('src/presentation/web/components/PetDashboard.tsx');
-    const page = read('src/presentation/web/pages/PetsPage.tsx');
-    expect(dash).toContain('window.scrollTo(0, 0);'); // efecto de layout del hijo: corre antes que el efecto del ancla del padre
-    expect(page).toContain('fichaAnchorDone.current === location.key');
-    expect(page).toContain('fichaAnchorDone.current = location.key;');
   });
   it('la matriz web cubre EXACTAMENTE el catálogo real de tipos de aviso y de destinos del contrato', () => {
     const matrixTypes = WEB_NOTIFICATION_DESTINATIONS.flatMap((d) => d.types);

@@ -20,6 +20,7 @@ import { ImageLightbox } from './ImageLightbox.tsx';
 import { AvatarExternalLink, PetAvatar } from './PetAvatar.tsx';
 import { RecordActions } from './RecordActions.tsx';
 import { RING, RegistroPanel, type ActionsFor } from './RegistroPanel.tsx';
+import { planTabScroll } from '../tab-scroll.ts';
 import type { ConsultPolicy } from '../consult-policy.ts';
 import { MULTI_OWNER_LINK_TEXT, MULTI_OWNER_NOTICE_TEXT } from '../co-ownership-gating.ts';
 import type { FormBody } from '../validation.ts';
@@ -239,8 +240,15 @@ export function PetDashboard({ dashboard, activeTab, onTabChange, onAddRecord, o
     const changed = lastTab.current !== activeTab;
     lastTab.current = activeTab;
     if (!changed) return;
-    // 024 (orden de Neo): cambiar de pestaña sube al inicio de la página. Un aviso con ancla explícita (#cuidados/#registros) lo reaplica PetsPage después (su efecto corre tras este).
-    window.scrollTo(0, 0);
+    const doc = document.documentElement;
+    const wanted = lastScrollY.current + window.innerHeight;
+    const plan = planTabScroll({ previousScrollY: lastScrollY.current, currentScrollY: window.scrollY, previousHeight: wanted, naturalHeight: doc.scrollHeight });
+    if (plan.minHeight !== null) {
+      wantedHeight.current = wanted;
+      appliedPad.current = Math.ceil(wanted - doc.scrollHeight);
+      panel.style.paddingBottom = `${wanted - doc.scrollHeight}px`; // espaciador AL FINAL del panel (no min-height: en una rejilla estiraria las filas y abriria huecos entre título y contenido)
+    }
+    if (Math.abs(window.scrollY - lastScrollY.current) > 0.5) window.scrollTo(0, lastScrollY.current);
   }, [activeTab]);
   const tabIdOf = (section: PetSection): ActiveTab => (section === 'registro' ? lastSub.current : section);
 

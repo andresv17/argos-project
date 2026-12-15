@@ -27,7 +27,6 @@ import { createEmailInvitationsApi, type ValidatedInvitationView } from '../emai
 import { INVITE_INVALID_MESSAGE, INVITE_MISMATCH_MESSAGE, inviteFragmentPath, readInviteToken } from '../invite-link.ts';
 import { useContractForm } from '../use-contract-form.ts';
 import { ApiProblem, EMAIL_IN_USE_MESSAGE } from '../api.ts';
-import { reloadAtTop } from '../reload-at-top.ts';
 import { EMAIL_LABEL, registrationEmailError } from '../birth-date.ts';
 import { formValues, validateInput, type FieldErrors, type FormBody } from '../validation.ts';
 import type { Schemas } from '../view-model.ts';
@@ -81,7 +80,7 @@ export function AuthLayout({ title, subtitle, titleId, titleRef, notice, noticeI
                   <Link
                     key={key}
                     to={to}
-                    {...(tabs === key ? { 'aria-current': 'page' as const, onClick: (event: { preventDefault(): void }) => { event.preventDefault(); reloadAtTop(to); } } : {})}
+                    {...(tabs === key ? { 'aria-current': 'page' as const, onClick: (event: { preventDefault(): void }) => event.preventDefault() } : {})}
                     className={`inline-flex min-h-12 flex-1 items-center justify-center rounded-xl px-6 py-3 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-terracota focus-visible:ring-offset-2 ${tabs === key ? 'bg-white text-midnight shadow-sm' : 'text-midnight/60 hover:text-midnight'}`}
                   >
                     {label}

@@ -11,7 +11,6 @@
  * @implements REQ-TAB17-001, REQ-TAB17-002, REQ-TAB17-003, EDGE-017-001, SC-017-004, EDGE-017-030
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { reloadAtTop, withoutFragment } from './reload-at-top.ts';
 
 export type TabScreen = 'pet' | 'households' | 'admin' | 'account';
 export interface TabState {
@@ -49,8 +48,6 @@ export interface TabHistory {
 export interface TabEnv {
   readonly location: TabLocation;
   readonly history: TabHistory;
-  /** HUM 024: un clic en la pestaña ya activa navega al mismo URL (recarga, como una página web normal). Opcional: sin él (pruebas) no hace nada. */
-  readonly navigate?: ((url: string) => void) | undefined;
 }
 export interface TabController {
   current(): TabState;
@@ -234,22 +231,14 @@ export function createUrlTabController(options: { readonly screen: TabScreen; re
     restore: sync,
     onPopState: sync,
     selectTab(tab) {
-      if (allow === null || state.pending || !allow.tabs.includes(tab)) return;
-      if (tab === state.tab) {
-        env.navigate?.(withoutFragment(`${env.location.pathname}${env.location.search}`));
-        return;
-      }
+      if (allow === null || state.pending || !allow.tabs.includes(tab) || tab === state.tab) return;
       const sub = screen === 'pet' && tab === 'registro' ? (lastSub !== null && allow.subs.includes(lastSub) ? lastSub : DEFAULT_PET_SUB) : null;
       env.history.pushState(null, '', buildTabUrl({ ...env.location, hash: hashOf() }, screen, { tab, sub }));
       state = { tab, sub, pending: false };
       remember();
     },
     selectSub(sub) {
-      if (screen !== 'pet' || allow === null || state.pending || state.tab !== 'registro' || !allow.subs.includes(sub)) return;
-      if (sub === state.sub) {
-        env.navigate?.(withoutFragment(`${env.location.pathname}${env.location.search}`));
-        return;
-      }
+      if (screen !== 'pet' || allow === null || state.pending || state.tab !== 'registro' || !allow.subs.includes(sub) || sub === state.sub) return;
       env.history.replaceState(null, '', buildTabUrl(env.location, screen, { tab: 'registro', sub }));
       state = { tab: 'registro', sub, pending: false };
       remember();
@@ -283,7 +272,6 @@ function browserEnv(): TabEnv {
       pushState: (data, unused, url) => window.history.pushState(data, unused, url),
       replaceState: (_data, unused, url) => window.history.replaceState(window.history.state, unused, url),
     },
-    navigate: reloadAtTop,
   };
 }
 
@@ -333,10 +321,8 @@ export function useUrlTabState(screen: TabScreen, allowance: TabAllowance | null
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
   const selectTab = useCallback((tab: string): void => {
-    const before = ctrl.current().tab;
     ctrl.selectTab(tab);
     publish(ctrl.current());
-    if (ctrl.current().tab !== before && typeof window.scrollTo === 'function') window.scrollTo(0, 0); // 024: cambiar de pestaña sube al inicio (un ancla explícita de aviso la reaplica la pantalla después)
   }, []);
   const selectSub = useCallback((sub: string): void => {
     ctrl.selectSub(sub);
