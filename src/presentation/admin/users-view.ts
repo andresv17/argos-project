@@ -1,7 +1,7 @@
 /**
  * Textos y formato de la Gestión de usuarios de /admin (023, Bloque C, T3580; prototipo `claude/prototipos-023-usuarios/usuarios.html` firmado por Neo en T3571). Sin edad, correo ni fecha de nacimiento (D23-23).
  *
- * 024 (Bloque B, #179; prototipo `claude/prototipos-024-bloque-b/` aprobado por Neo): «Mostrando N de TOTAL», «Última vez activo» (solo SUPER_ADMIN y OPERATOR), historial de reinicios de cuota y copy de «Revocar sesiones».
+ * 024 (Bloque B, #179; prototipo `claude/prototipos-024-bloque-b/` aprobado por Neo): «Mostrando N de TOTAL», «Última vez activo» (solo SUPER_ADMIN y OPERATOR), historial de reinicios de cuota y copy de «Cerrar sesión en todo dispositivo».
  *
  * @implements REQ-USR24-001, REQ-USR24-002, REQ-USR24-004, REQ-USR24-007, REQ-USR24-009, REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-006, REQ-USR23-008, D23-05
  */
@@ -49,7 +49,7 @@ export const LIST_EMPTY = 'Ningún usuario coincide con la búsqueda.';
 export const LOAD_FAILED = 'No se pudieron cargar los usuarios.';
 export const ACTION_FAILED = 'No se pudo completar la acción. Inténtalo de nuevo.';
 export const ACCOUNT_GONE = 'La cuenta ya no existe. Se actualizó la lista.';
-export const READ_ONLY_NOTICE = 'Con tu rol solo puedes consultar. Reiniciar cuotas, emitir clave temporal, revocar sesiones, desbloquear y dar de baja corresponde al superadministrador.';
+export const READ_ONLY_NOTICE = 'Con tu rol solo puedes consultar. Reiniciar cuotas, emitir clave temporal, cerrar sesión en todo dispositivo, desbloquear y dar de baja corresponde al superadministrador.';
 export const INACTIVE_NOTICE = 'La cuenta ya no existe. Solo se conserva este registro mínimo (usuario, fechas y canal) hasta 36 meses después de la baja. No hay correo, fecha de nacimiento ni mascotas.';
 export const NOT_LOCKED = 'La cuenta no está bloqueada: no hay nada que desbloquear.';
 export const GOOGLE_ONLY = 'Esta cuenta entra con Google y no tiene contraseña local: no se puede emitir una clave temporal.';
@@ -60,7 +60,6 @@ export const LAST_SUPER_ADMIN = 'No puedes dar de baja tu propia cuenta ni la ú
 /** REQ-USR24-009: la baja administrativa ya no se bloquea por hogares compartidos; transfiere la propiedad. */
 export const BAJA_TRANSFER = 'Si comparte un hogar con otras personas, la propiedad del hogar y de sus mascotas pasa al miembro activo más antiguo (con prioridad al administrador del hogar); sin miembros activos, se borran.';
 /** REQ-USR24-002 (D24-01 = A, [ENMIENDA-NEO-2026-12-14]): el efecto real de `revokeUserSessions` (sesiones y enlaces de restablecimiento; ni contrasena ni bloqueo). */
-export const REVOKE_HELP = 'Cierra todas sus sesiones y anula sus enlaces de restablecimiento de contraseña. No cambia su contraseña ni bloquea la cuenta.';
 export const REVOKE_CONFIRM_BODY = 'Se cierran todas sus sesiones, en todos los dispositivos, y se anulan los enlaces de restablecimiento de contraseña que tenga pendientes. Su contraseña no cambia y la cuenta no se bloquea: podrá volver a entrar con la clave de siempre. Queda en la auditoría.';
 export const LAST_ACTIVE_LABEL = 'Última vez activo';
 export const NO_DATA = 'Sin dato';
@@ -74,7 +73,7 @@ export const historyCountText = (shown: number, total: number | null): string =>
 export const USERNAME_MISMATCH = 'Escribe exactamente el nombre de usuario de la cuenta, respetando mayúsculas y minúsculas.';
 
 export const quotaResetDone = (feature: QuotaFeature, username: string): string => `Cuota de ${FEATURE_LABEL[feature]} reiniciada para ${username}.`;
-export const sessionsRevokedDone = (username: string): string => `Sesiones de ${username} revocadas. Sus enlaces de restablecimiento quedaron anulados. Su contraseña y el estado de la cuenta no cambiaron.`;
+export const sessionsRevokedDone = (username: string): string => `Sesión de ${username} cerrada en todo dispositivo. Sus enlaces de restablecimiento quedaron anulados. Su contraseña y el estado de la cuenta no cambiaron.`;
 export const unlockedDone = (username: string): string => `Cuenta de ${username} desbloqueada. Sus sesiones no se tocaron.`;
 export const deactivatedDone = (username: string): string => `Baja registrada: ${username} ya no existe. Canal: Dado de baja. Su nombre queda reservado 30 días.`;
 

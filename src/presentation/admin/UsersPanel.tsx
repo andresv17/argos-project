@@ -1,11 +1,11 @@
 /**
  * Gestión de usuarios de /admin (023, Bloque C, T3580, [GH:#164]; prototipo `claude/prototipos-023-usuarios/usuarios.html` firmado por Neo en T3571). Búsqueda por nombre, filtro Activos / Inactivos / Todos (sin «Pendiente»), lista paginada por
  * cursor con el conteo al final y detalle con fechas (aceptación «Anterior al flujo de aprobación» cuando no hay aprobación registrada), cuotas y, SOLO para el superadministrador, las acciones: reiniciar cuota, clave temporal (se muestra una vez),
- * revocar sesiones, desbloquear (acciones distintas) y baja con reverificación (step-up de 5 minutos y un solo uso), motivo codificado y nombre de usuario reescrito. Nunca correo, fecha de nacimiento ni edad (D23-23). El servidor autoriza cada
+ * cerrar sesión en todo dispositivo, desbloquear (acciones distintas) y baja con reverificación (step-up de 5 minutos y un solo uso), motivo codificado y nombre de usuario reescrito. Nunca correo, fecha de nacimiento ni edad (D23-23). El servidor autoriza cada
  * operación; ocultar acciones por rol es comodidad.
  *
  * 024 (Bloque B, #179; prototipo `claude/prototipos-024-bloque-b/` aprobado por Neo): lista acumulativa «Cargar más» (20 por pulsación, solo el último cursor, «Mostrando N de TOTAL»), columna «Última vez activo» solo para
- * SUPER_ADMIN y OPERATOR («Sin dato» si nula), historial de reinicios de cuota en el detalle con «Cargar más» y copy real de «Revocar sesiones».
+ * SUPER_ADMIN y OPERATOR («Sin dato» si nula), historial de reinicios de cuota en el detalle con «Cargar más» y copy real de «Cerrar sesión en todo dispositivo».
  *
  * @implements REQ-USR24-001, REQ-USR24-002, REQ-USR24-004, REQ-USR24-007, REQ-USR24-009, REQ-USR23-001, REQ-USR23-002, REQ-USR23-003, REQ-USR23-007, REQ-USR23-008, REQ-USR23-009, REQ-USR23-010, REQ-USR23-011, NFR-023-004
  */
@@ -41,7 +41,6 @@ import {
   LAST_ACTIVE_LABEL,
   LAST_SUPER_ADMIN,
   REVOKE_CONFIRM_BODY,
-  REVOKE_HELP,
   CHANNEL_LABEL,
   FEATURE_LABEL,
   FILTER_OPTIONS,
@@ -515,16 +514,12 @@ export function UserDetail({ item, canAct, canSeeActivity = false, onSessionLost
             <h4 id="user-access-title" className="text-lg font-semibold text-midnight">
               Acceso a la cuenta
             </h4>
-            <p className="mt-1 text-sm text-text-muted">Revocar sesiones y desbloquear son acciones distintas: una no hace la otra.</p>
-            <p id="user-revoke-help" className="mt-1 text-sm text-text-muted">
-              {REVOKE_HELP}
-            </p>
             <div className="mt-3 grid min-w-0 gap-2 sm:flex sm:flex-wrap">
               <button type="button" className={OUTLINE} onClick={() => { setNotice(null); setTemporaryPassword(null); setPanel('pw'); }}>
                 Emitir clave temporal
               </button>
-              <button type="button" aria-describedby="user-revoke-help" className={OUTLINE} onClick={() => { setNotice(null); setPanel('rev'); }}>
-                Revocar sesiones
+              <button type="button" className={OUTLINE} onClick={() => { setNotice(null); setPanel('rev'); }}>
+                Cerrar sesión en todo dispositivo
               </button>
               {item.locked ? (
                 <button type="button" className={OUTLINE} onClick={() => { setNotice(null); setPanel('unl'); }}>
@@ -549,7 +544,7 @@ export function UserDetail({ item, canAct, canSeeActivity = false, onSessionLost
                 </div>
               </div>
             ) : null}
-            {panel === 'rev' ? confirmBox('rev', `¿Revocar las sesiones de ${item.username}?`, REVOKE_CONFIRM_BODY, 'Sí, revocar sesiones', doRevoke) : null}
+            {panel === 'rev' ? confirmBox('rev', `¿Cerrar la sesión de ${item.username} en todo dispositivo?`, REVOKE_CONFIRM_BODY, 'Sí, cerrar sesión en todo dispositivo', doRevoke) : null}
             {panel === 'unl' ? confirmBox('unl', `¿Desbloquear la cuenta de ${item.username}?`, 'Se borran los intentos fallidos y la persona puede volver a entrar. No cierra sesiones. Queda en la auditoría.', 'Sí, desbloquear', doUnlock) : null}
           </div>
           <div role="group" aria-labelledby="user-risk-title" className="mt-5 min-w-0 rounded-2xl border-2 border-danger p-3">

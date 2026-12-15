@@ -5,11 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SelfView } from '../../../src/presentation/admin/administrators-view.ts';
 import { QuotaHistory, UserDetail, UsersPanel } from '../../../src/presentation/admin/UsersPanel.tsx';
 import { fetchQuotaResets, fetchUsers, parseQuotaResetPage, parseUserPage } from '../../../src/presentation/admin/users-api.ts';
-import { BAJA_TRANSFER, LAST_SUPER_ADMIN, REVOKE_CONFIRM_BODY, REVOKE_HELP, countText, historyCountText, lastActiveText, mergeUnique, sessionsRevokedDone } from '../../../src/presentation/admin/users-view.ts';
+import { BAJA_TRANSFER, LAST_SUPER_ADMIN, REVOKE_CONFIRM_BODY, countText, historyCountText, lastActiveText, mergeUnique, sessionsRevokedDone } from '../../../src/presentation/admin/users-view.ts';
 
 /**
  * T3923 / T3924 / T3926 / T3930 / T3933 (Feature 024, Bloque B, [GH:#179]; prototipo `claude/prototipos-024-bloque-b/` aprobado por Neo): «Cargar más» acumulativo (20 por pulsacion, un solo cursor), «Última vez activo»
- * solo para SUPER_ADMIN y OPERATOR («Sin dato» si nulo), historial de reinicios con «Cargar más» y copy real de «Revocar sesiones». Vistas con `renderToStaticMarkup`; el recorrido a 320/1024/1280 px es de Neo ([HUM]).
+ * solo para SUPER_ADMIN y OPERATOR («Sin dato» si nulo), historial de reinicios con «Cargar más» y copy real de «Cerrar sesión en todo dispositivo». Vistas con `renderToStaticMarkup`; el recorrido a 320/1024/1280 px es de Neo ([HUM]).
  * @implements REQ-USR24-001, REQ-USR24-002, REQ-USR24-004, REQ-USR24-007, REQ-USR24-009, EDGE-024-002, SC-024-002
  */
 const REF = 'a0000000-0000-4000-8000-0000000000a1';
@@ -83,15 +83,16 @@ describe('T3933 «Última vez activo» [REQ-USR24-007, INV-024-002]', () => {
   });
 });
 
-describe('T3926 copy de «Revocar sesiones» [REQ-USR24-002, D24-01 = A]', () => {
-  it('etiqueta, ayuda, confirmacion y resultado dicen el efecto real (sesiones y enlaces; ni contrasena ni bloqueo)', () => {
-    expect(REVOKE_HELP).toBe('Cierra todas sus sesiones y anula sus enlaces de restablecimiento de contraseña. No cambia su contraseña ni bloquea la cuenta.');
+describe('T3926 copy de «Cerrar sesión en todo dispositivo» [REQ-USR24-002, D24-01 = A]', () => {
+  it('etiqueta, confirmacion y resultado dicen el efecto real (sesiones y enlaces; ni contrasena ni bloqueo)', () => {
     expect(REVOKE_CONFIRM_BODY).toContain('enlaces de restablecimiento');
     expect(sessionsRevokedDone('marcela_r')).toContain('Su contraseña y el estado de la cuenta no cambiaron.');
     const html = renderToStaticMarkup(h(UserDetail, { item: parseUserPage({ items: [user(1)], nextCursor: null, total: 1 })!.items[0]!, canAct: true, onSessionLost: () => undefined, onChanged: () => undefined, onRemoved: () => undefined }));
-    expect(html).toContain('Revocar sesiones');
-    expect(html).toContain(REVOKE_HELP);
-    expect(html).toContain('aria-describedby="user-revoke-help"');
+    expect(html).toContain('Cerrar sesión en todo dispositivo');
+    expect(html).not.toContain('Revocar sesiones');
+    expect(html).not.toContain('user-revoke-help');
+    expect(html).not.toContain('son acciones distintas');
+    expect(html).not.toContain('Cierra todas sus sesiones');
   });
 });
 

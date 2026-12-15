@@ -60,7 +60,7 @@ describe('T3580 vista: filtro, textos y estados [REQ-USR23-001, REQ-USR23-002, R
     const render = (locked: boolean): string => renderToStaticMarkup(h(UserDetail, { item: parseUserPage({ ...page, items: [{ ...page.items[0], locked }] })!.items[0]!, canAct: true, onSessionLost: () => undefined, onChanged: () => undefined, onRemoved: () => undefined }));
     expect(render(true)).toContain('Desbloquear cuenta');
     expect(render(false)).not.toContain('Desbloquear cuenta');
-    expect(render(false)).toContain('Revocar sesiones');
+    expect(render(false)).toContain('Cerrar sesión en todo dispositivo');
   });
 });
 
