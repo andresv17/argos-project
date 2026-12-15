@@ -132,7 +132,6 @@ export const PET_CARD_TEXTS = {
   footLeft: 'tipi.pet',
   footRight: 'Carné digital',
   /** Nota de la ficha cuando el carné sale sin QR (QR-1). */
-  noQrNote: 'El código QR se incluye al activar o regenerar la tarjeta de emergencia.',
 } as const;
 
 /** Días reales del mes (con año bisiesto): el 31 de febrero no es una fecha. */

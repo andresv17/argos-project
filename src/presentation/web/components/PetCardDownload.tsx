@@ -22,7 +22,6 @@ export const PET_CARD_UI = {
   includeBirthDate: 'Incluir la fecha de nacimiento',
   includeOwner: 'Incluir mis datos de contacto en el reverso',
   includeMedicalAlerts: 'Incluir alertas médicas y alergias en el reverso',
-  privacyNote: 'Este archivo incluye datos de contacto o de salud; cualquier persona que lo reciba podrá verlos.',
   download: 'Descargar PNG',
   share: 'Compartir',
   preparing: 'Preparando imagen…',
@@ -36,7 +35,6 @@ export const PET_CARD_UI = {
   photoFailed: 'No pudimos cargar la foto de tu mascota. El carné se dibuja con su inicial. Reintenta para volver a pedir la foto antes de descargarlo.',
   retryPhoto: 'Reintentar foto',
   shareFailed: 'No pudimos compartir el carné. Descárgalo y envíalo desde tu galería.',
-  cardOffNote: 'La tarjeta de emergencia está desactivada. Los carnés que descargaste antes conservan el código QR, pero dejará de funcionar al desactivarse.',
   memorialNote: 'En memoria: el carné no incluye el código QR de emergencia.',
   downloaded: (fileName: string): string => `Listo: guardamos «${fileName}» en tu dispositivo.`,
 } as const;
@@ -49,7 +47,7 @@ export function photoFailureVisible(photoReady: boolean, failedLoading: boolean,
   return photoReady && failedLoading && avatarVersion !== null;
 }
 
-export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false, owner = null, customParameters = null }: { readonly profile: PetProfile; readonly age: ComputedAge | null; readonly qrSvg?: string | null; /** T4122 (D24-17-b): datos del responsable; solo se pasan cuando descarga la titular (principal); otro rol no los recibe y la fila no se dibuja. */ readonly owner?: PetCardOwnerInput | null; /** T4122: registros de la ficha (DIET_CHANGE y ALLERGY) ya leídos por el panel; sin lectura, sin dieta. */ readonly customParameters?: ReadonlyArray<{ readonly category: string; readonly title: string; readonly recordedAt: string }> | null; /** M-02 (Neo): tarjeta de emergencia desactivada; avisa que los PNG ya descargados conservan un QR que ya no funciona. */ readonly qrCardOff?: boolean }): JSX.Element {
+export function PetCardDownload({ profile, age, qrSvg = null, owner = null, customParameters = null }: { readonly profile: PetProfile; readonly age: ComputedAge | null; readonly qrSvg?: string | null; /** T4122 (D24-17-b): datos del responsable; solo se pasan cuando descarga la titular (principal); otro rol no los recibe y la fila no se dibuja. */ readonly owner?: PetCardOwnerInput | null; /** T4122: registros de la ficha (DIET_CHANGE y ALLERGY) ya leídos por el panel; sin lectura, sin dieta. */ readonly customParameters?: ReadonlyArray<{ readonly category: string; readonly title: string; readonly recordedAt: string }> | null; /** M-02 (Neo): estado de la tarjeta de emergencia; HUM 024: ya no muestra aviso (se retiró el texto), se conserva el cableado de PetsPage. */ readonly qrCardOff?: boolean }): JSX.Element {
   const hasChip = typeof profile.microchipId === 'string' && profile.microchipId.trim() !== '';
   const [includeChip, setIncludeChip] = useState(false);
   const [includeBirth, setIncludeBirth] = useState(true);
@@ -175,7 +173,6 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false,
                 {PET_CARD_UI.includeMedicalAlerts}
               </label>
             ) : null}
-            {(includeOwner && hasOwnerData) || (includeAlerts && medicalAlerts !== null) ? <p className="text-sm text-text-muted">{PET_CARD_UI.privacyNote}</p> : null}
           </div>
           <div className="flex flex-wrap gap-3">
             {failed ? (
@@ -223,8 +220,7 @@ export function PetCardDownload({ profile, age, qrSvg = null, qrCardOff = false,
           ) : null}
           {notice === null ? null : <StatusBubble variant={NOTICE_VARIANT[notice.kind]}>{notice.text}</StatusBubble>}
           {!canShare ? <p className="text-sm text-text-muted">{PET_CARD_UI.noShare}</p> : null}
-          {qrCardOff && !deceased ? <p aria-live="polite" className="text-sm text-text-muted">{PET_CARD_UI.cardOffNote}</p> : null}
-          {deceased ? <p className="text-sm text-text-muted">{PET_CARD_UI.memorialNote}</p> : model.qr === null ? <p className="text-sm text-text-muted">{PET_CARD_TEXTS.noQrNote}</p> : null}
+          {deceased ? <p className="text-sm text-text-muted">{PET_CARD_UI.memorialNote}</p> : null}
         </div>
       </div>
     </section>
