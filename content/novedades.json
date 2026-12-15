@@ -29,12 +29,14 @@
   {
     "version": "1.4.0",
     "date": "2026-12-13",
-    "headline": "Fotos en las acciones de cuidado, verificación de tu correo y más seguridad",
-    "summary": "Ahora tu hogar ve la foto de cada acción de cuidado, puedes verificar tu correo desde Mi cuenta y las invitaciones llegan con más protección.",
+    "headline": "Ya llegó el asistente IA, tus sugerencias y las fotos en las acciones de cuidado",
+    "summary": "Ya puedes preguntarle al asistente IA sobre tu mascota, dejar tus sugerencias desde la aplicación y tu hogar ve la foto de cada acción de cuidado.",
     "sections": [
       {
         "heading": "Qué hay de nuevo",
         "items": [
+          "Ya puedes preguntarle al asistente IA lo que quieras saber sobre tu mascota.",
+          "Ya puedes dejar tus sugerencias desde la aplicación.",
           "La foto que adjuntas a una acción de cuidado ahora la ven también las demás personas de tu hogar.",
           "Puedes verificar tu correo cuando quieras desde «Mi cuenta».",
           "Si das de baja una cuenta, ahora puedes indicar el motivo.",
