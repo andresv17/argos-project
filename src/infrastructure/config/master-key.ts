@@ -10,8 +10,8 @@
  * - Falla cerrada (C7): con `NODE_ENV=production` o con correo conectado (`EMAIL_DRIVER=resend`) sin maestra valida la aplicacion NO arranca y NO cae a secretos legados. En desarrollo y pruebas rige una maestra CONSTANTE
  *   (`DEVELOPMENT_MASTER_KEY`), rechazada con `NODE_ENV=production` y sin relacion con ninguna clave de produccion.
  * - Ventana de migracion (MEDIA-1 del veredicto /oracle; orden de Neo, Nivel 2): mientras `MIGRATION_WINDOW_OPEN` sea `true`, en produccion se EXIGEN tambien las variables legadas (`LEGACY_SECRET_ENVS`: auditoria y ticket de registro,
- *   baja, supresion, invitaciones, telefono y cifrado del correo) junto a `ARGOS_MASTER_KEY`: son las claves `_PREV` de la doble verificacion, y sin ellas se perderian supresiones, invitaciones y hashes ya emitidos. Cerrar la ventana
- *   (`MIGRATION_WINDOW_OPEN = false`) es un cambio de codigo, decision de Neo, tras completar la migracion (DEUDA-024-HKDF-RESIDUAL).
+ *   baja, supresion, invitaciones, telefono y cifrado del correo) junto a `ARGOS_MASTER_KEY`: son las claves `_PREV` de la doble verificacion, y sin ellas se perderian supresiones, invitaciones y hashes ya emitidos. La ventana esta
+ *   CERRADA (`MIGRATION_WINDOW_OPEN = false`, orden de Neo 2026-12-15, sin usuarios reales): los 9 propositos, incluidos `audit`, `share-ip` y `scene-quota`, derivan de la maestra y produccion arranca solo con `ARGOS_MASTER_KEY`.
  * Los mensajes de error nombran solo la variable, nunca su valor.
  *
  * @implements REQ-SEC24-001, REQ-SEC24-002, INV-024-006, EDGE-024-018, EDGE-024-037, REQ-SEC24-003, SC-024-013
@@ -48,8 +48,8 @@ export interface MasterKeyConfig {
   readonly source: 'environment' | 'development';
 }
 
-/** Ventana de migracion abierta: el servidor exige los secretos legados ademas de la maestra (se cierra solo por cambio de codigo aprobado por Neo). */
-export const MIGRATION_WINDOW_OPEN = true;
+/** Ventana de migracion CERRADA (orden de Neo, 2026-12-15: sin usuarios reales, 9/9 propositos derivan de la maestra). Abierta, el servidor exigiria los secretos legados ademas de la maestra (se cierra solo por cambio de codigo aprobado por Neo). */
+export const MIGRATION_WINDOW_OPEN = false;
 
 /** Variables legadas que cubren la doble verificacion (el ticket de registro legado usa la clave de auditoria). */
 export const LEGACY_SECRET_ENVS = [

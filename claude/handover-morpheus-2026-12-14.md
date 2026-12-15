@@ -27,7 +27,7 @@ Todo lo de abajo está en `REVIEW` (agentes no firman `[x]`) y con `/oracle` PAS
 7. **Cierre de 024 (orden de Neo, no antes):** `test:gate` único tras sus `[HUM]`, `entorno-y-lecciones.md` commiteado, PR y push los ejecuta Neo en un solo PR (T4207). `npm run test:gate` y bump ya no son parte del "antes" (bump hecho a 1.5.0 por orden suya).
 
 ## Deudas abiertas
-- `DEUDA-024-HKDF-RESIDUAL`: `audit`, `share-ip`, `scene-quota` siguen con secreto legado (para 025). «Emergencia activa» solo tras escaneo del QR → 025 (en `claude/inbox-feature-025.md`).
+- ~~`DEUDA-024-HKDF-RESIDUAL`~~ CERRADA 2026-12-15 (orden de Neo): `audit`, `share-ip`, `scene-quota` migrados a HKDF en 024 (T4174 al 100%); ventana de migración cerrada. «Emergencia activa» solo tras escaneo del QR → 025 (en `claude/inbox-feature-025.md`).
 - `DEUDA-LEGAL-PRIVACIDAD-024` (extendida con el reverso del carné con datos del responsable y alertas médicas; `/rama` antes de T4208). `privacy-content.ts` dice «(opcional)» en fecha de nacimiento (legal, no tocado).
 - Dirección y condición del carné salen siempre vacías (no existen en el modelo).
 - Pruebas `t4201`/`t4200` son de inspección de fuente, no de comportamiento (BAJA del oráculo).

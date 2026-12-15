@@ -8,7 +8,7 @@ import { loadEmailListsConfig } from '../../../src/infrastructure/config/email-l
 import { loadEmergencyServices } from '../../../src/infrastructure/config/emergency-config.ts';
 import { loadInviteEmailEncConfig } from '../../../src/infrastructure/config/invite-email-enc-config.ts';
 import { loadInviteHmacConfig } from '../../../src/infrastructure/config/invite-hmac-config.ts';
-import { LEGACY_SECRET_ENVS, assertLegacySecretsPresent, derivedKeyring, loadMasterKeyConfig, missingLegacySecrets } from '../../../src/infrastructure/config/master-key.ts';
+import { LEGACY_SECRET_ENVS, MIGRATION_WINDOW_OPEN, assertLegacySecretsPresent, derivedKeyring, loadMasterKeyConfig, missingLegacySecrets } from '../../../src/infrastructure/config/master-key.ts';
 import { RegistrationTicketCodec } from '../../../src/infrastructure/http/registration-ticket.ts';
 import { afterEach } from 'vitest';
 import type { EmailInvitationRecord, EmailInvitationRepositoryPort } from '../../../src/application/ports/email-invitation.port.ts';
@@ -169,27 +169,32 @@ describe('T4174 ticket de registro: derivada del maestro y legada durante 14 dí
   });
 });
 
-describe('T4174 MEDIA-1: la ventana de migración exige las legadas junto a la maestra en producción', () => {
+describe('T4174 MEDIA-1: con la ventana ABIERTA se exigen las legadas junto a la maestra en producción (hoy cerrada, orden de Neo 2026-12-15)', () => {
   const full: Record<string, string> = { NODE_ENV: 'production', ARGOS_MASTER_KEY: 'x'.repeat(43), ...Object.fromEntries(LEGACY_SECRET_ENVS.map((name) => [name, 'valor-secreto-legado-no-imprimir'])) };
   it('cubre auditoría/ticket, baja, supresión, invitaciones, teléfono y cifrado', () => {
     expect([...LEGACY_SECRET_ENVS].sort()).toEqual(['ARGOS_AUDIT_HMAC_SECRET', 'ARGOS_INVITE_EMAIL_ENC_KEY', 'ARGOS_INVITE_HMAC_SECRET', 'ARGOS_SUPPRESSION_HMAC_SECRET', 'ARGOS_UNSUBSCRIBE_HMAC_SECRET', 'PHONE_HMAC_KEY']);
   });
   it('con todas presentes arranca; faltando o vacía cualquiera, falla cerrada y registra el motivo solo con nombres', () => {
     const reports: string[] = [];
-    expect(assertLegacySecretsPresent(full, (m) => reports.push(m))).toBeUndefined();
+    expect(assertLegacySecretsPresent(full, (m) => reports.push(m), true)).toBeUndefined();
     expect(reports).toHaveLength(0);
     for (const name of LEGACY_SECRET_ENVS) {
       for (const value of [undefined, '']) {
         const env = { ...full, [name]: value };
         const logged: string[] = [];
-        expect(() => assertLegacySecretsPresent(env, (m) => logged.push(m)), name).toThrow(new RegExp(name));
-        expect(missingLegacySecrets(env)).toEqual([name]);
+        expect(() => assertLegacySecretsPresent(env, (m) => logged.push(m), true), name).toThrow(new RegExp(name));
+        expect(missingLegacySecrets(env, true)).toEqual([name]);
         expect(logged).toHaveLength(1);
         expect(logged[0]).toContain(name);
         expect(logged[0]).not.toContain('valor-secreto-legado-no-imprimir');
       }
     }
-    expect(missingLegacySecrets({ NODE_ENV: 'production', ARGOS_MASTER_KEY: 'x' })).toHaveLength(LEGACY_SECRET_ENVS.length);
+    expect(missingLegacySecrets({ NODE_ENV: 'production', ARGOS_MASTER_KEY: 'x' }, true)).toHaveLength(LEGACY_SECRET_ENVS.length);
+  });
+  it('la ventana está CERRADA por defecto: producción arranca solo con ARGOS_MASTER_KEY, sin exigir secretos legados', () => {
+    expect(MIGRATION_WINDOW_OPEN).toBe(false);
+    expect(missingLegacySecrets({ NODE_ENV: 'production', ARGOS_MASTER_KEY: 'x' })).toEqual([]);
+    expect(assertLegacySecretsPresent({ NODE_ENV: 'production', ARGOS_MASTER_KEY: 'x' }, () => undefined)).toBeUndefined();
   });
   it('fuera de producción o con la ventana cerrada no exige nada (desarrollo y pruebas intactos)', () => {
     expect(missingLegacySecrets({ NODE_ENV: 'development' })).toEqual([]);

@@ -412,3 +412,14 @@ Handover actualizado. Pendiente de Neo: firma admin-users-0.2.1, reiniciar npm r
 - T4202 verde: tsc 0, verify-oracles CUMPLE, traceability estricta CUMPLE 156/156 (keymaker: EDGE-023 serializacion ya existente + prueba; EDGE-038 prueba de purga; retiros EDGE-006/024 y exclusiones NFR-024-001/002/003/005 y SC-024-014 en verify-traceability.sh, orden Neo).
 - T4204: commit decf0e8 solo claude/entorno-y-lecciones.md. Resto del arbol sin commitear (src/tests/scripts 024).
 - T4205: test:gate lanzado en background (una vez). Sin push/PR.
+
+## 2026-12-15 morpheus: inicio de sesion
+- Lei bus, handover 12-14, log, tasks 024, git. HEAD ce416cc (cierre local 024), arbol con T4174 al 100% (HKDF 9/9) sin commit.
+- Acta test:gate T4174 (09:04): EXIT=1, 7 tests fallidos en 2 specs (audit-pseudonym, audit-secret.security) que aun asumian ARGOS_AUDIT_HMAC_SECRET. Specs corregidos por keymaker a las 09:04:54 (despues de la acta). Verifique solo esos 2: 15/15 verdes. Gate completo NO repetido; sin procesos vivos. Logos sin tocar (manual).
+
+## 2026-12-15 morpheus: continuar T4174
+- Neo: continua con lo en vuelo. Keymaker despachado: tsc, oracles, traza 024 y test:gate unico (acta ...-r2.txt). Commit del lote queda pendiente de orden de Neo.
+
+## 2026-12-15 morpheus: oracle T4174
+- oracle etapa 1 T4174: PASS CON CONDICIONES (0 CRIT/ALTA/MEDIA; BAJA 2; INFO 2). Acta claude/veredicto-oracle-T4174-2026-12-15.md. Escalo a Neo: aceptar BAJA-1, orden T4175/T4172, autorizar commit. Sin commit ni [x].
+- 2026-12-15 morpheus: commit local dd6591d feat(024): T4174 HKDF 9/9 (20 archivos; sin push ni PR). Excluidos segun orden: .claude/*, PNG, wip-m-web, handover.main-sin-seguir, revision-sati-carne-T4122 (no listado por Neo). T4174/T4177 siguen REVIEW.

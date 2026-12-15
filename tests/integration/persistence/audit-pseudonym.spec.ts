@@ -20,12 +20,12 @@ function errorOf(env: Record<string, string | undefined>): { variables: readonly
 }
 
 describe('ARGOS_AUDIT_HMAC_SECRET en la configuración (src/infrastructure/config/app-config.ts)', () => {
-  it('[REQ-AUD-001][SC-014] en producción, sin ARGOS_AUDIT_HMAC_SECRET la aplicación no arranca: AppConfigError nombra solo esa variable', () => {
-    expect(errorOf({ NODE_ENV: 'production', COOKIE_SECURE: 'true', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32), ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ...PROD_MEDIA })).toEqual({ variables: ['ARGOS_AUDIT_HMAC_SECRET'], leaked: false });
+  it('[REQ-AUD-001][SC-014] 024 (T4174): en producción, sin ARGOS_AUDIT_HMAC_SECRET la configuración carga: la clave se deriva de ARGOS_MASTER_KEY', () => {
+    expect(errorOf({ NODE_ENV: 'production', COOKIE_SECURE: 'true', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32), ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ...PROD_MEDIA })).toBe('sin error');
   });
 
-  it('[REQ-AUD-001][SC-014] en producción, un secreto vacío, corto (< 32 bytes) o no hexadecimal tampoco arranca, sin copiar el valor al mensaje de error', () => {
-    const invalid = ['', 'mal-secreto', 'ab'.repeat(31), `${'zz'.repeat(32)}`];
+  it('[REQ-AUD-001][SC-014] en producción, un secreto corto (< 32 bytes) o no hexadecimal presente tampoco arranca, sin copiar el valor al mensaje de error', () => {
+    const invalid = ['mal-secreto', 'ab'.repeat(31), `${'zz'.repeat(32)}`];
     expect(invalid.map((v) => errorOf({ NODE_ENV: 'production', COOKIE_SECURE: 'true', ARGOS_ORIGIN_VERIFY_SECRET: 'ab'.repeat(32), ARGOS_ADMIN_EMAILS: 'admin.raiz@example.test', ...PROD_MEDIA, ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: v }))).toEqual(
       invalid.map(() => ({ variables: ['ARGOS_AUDIT_HMAC_SECRET'], leaked: false })),
     );
@@ -36,11 +36,8 @@ describe('ARGOS_AUDIT_HMAC_SECRET en la configuración (src/infrastructure/confi
   });
 
   it('[REQ-AUD-001][INV-ARCH-006] solo con NODE_ENV=test se admite arrancar sin secreto (valor fijo de prueba explícito); en development y sin NODE_ENV falta la variable y no arranca (D-1); un secreto presente e inválido se rechaza también en pruebas', () => {
-    expect([errorOf({ NODE_ENV: 'test' }), errorOf({ NODE_ENV: 'development', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32) }), errorOf({ ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32) })]).toEqual([
-      'sin error',
-      { variables: ['ARGOS_AUDIT_HMAC_SECRET'], leaked: false },
-      { variables: ['ARGOS_AUDIT_HMAC_SECRET'], leaked: false },
-    ]);
+    // 024: sin la variable la configuracion carga en cualquier entorno (la clave se deriva de la maestra).
+    expect([errorOf({ NODE_ENV: 'test' }), errorOf({ NODE_ENV: 'development' }), errorOf({})]).toEqual(['sin error', 'sin error', 'sin error']);
     expect(errorOf({ NODE_ENV: 'test', ARGOS_SCENE_QUOTA_HMAC_SECRET: 'c3'.repeat(32), ARGOS_AUDIT_HMAC_SECRET: 'mal-secreto' })).toEqual({ variables: ['ARGOS_AUDIT_HMAC_SECRET'], leaked: false });
   });
 });

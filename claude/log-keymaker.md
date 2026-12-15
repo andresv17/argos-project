@@ -572,3 +572,11 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 ## 2026-12-14 — T4205 corrida r3 VERDE (keymaker, sin commit)
 - Specs nuevos de ramas: t4205-credenciales-ramas-024.spec.ts (account-credentials 12 -> 1 ramas sin cubrir) y t4205-guarda-baja-ramas-024.spec.ts (admin-user-deactivation 7 -> 0). tsc 0.
 - `npm run test:gate` r3: EXIT=0; 1172 archivos / 14953 tests pasados, 0 fallidos; ramas 95.04 % (13445/14146). Acta actualizada.
+
+## 2026-12-15 — T4174 al 100% (HKDF 9/9) y ventana cerrada (keymaker, sin commit)
+- Orden de Neo: deuda HKDF residual rechazada. `server.ts` deriva `audit`, `share-ip` y `scene-quota` de la maestra (`derivedKeyring`, k1); `app-config.ts` ya no exige `ARGOS_AUDIT_HMAC_SECRET` ni `ARGOS_SCENE_QUOTA_HMAC_SECRET` (si vienen, se valida su formato); `startServer` ya no lee `ARGOS_SHARE_IP_HMAC_SECRET`. `MIGRATION_WINDOW_OPEN = false`.
+- Pruebas: nuevo `tests/unit/config/t4174-hkdf-audit-share-quota-024.spec.ts`; actualizadas deploy-argos-workflow, t4174-migracion, app-config-audit-secret, t2420. Deuda quitada de inbox-feature-025 y handover. T4174 = REVIEW.
+- Etapa 1: tsc 0, verify-oracles CUMPLE, traceability 024 CUMPLE; 8 specs dirigidos 201 tests verdes. Lanzando test:gate -> claude/acta-keymaker-T4174-testgate-024-2026-12-15.txt.
+
+## 2026-12-15 — T4174 gate r2 VERDE (keymaker)
+- test:gate r2 T4174 (orden Morpheus): EXIT=0; 1173 archivos / 14961 tests pasan, 0 fallan, 5 archivos y 742 tests saltados; ramas 95.04% (13449/14150). Etapa 1 previa: tsc 0, oracles CUMPLE, traza 024 CUMPLE. Acta: claude/acta-keymaker-T4174-testgate-024-2026-12-15-r2.txt. Sin commit ni [x].

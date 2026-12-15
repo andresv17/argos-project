@@ -89,12 +89,6 @@ Limitar la cantidad de enlaces de veterinario que un dueño puede generar por d�
 
 ---
 
-## DEUDA-024-HKDF-RESIDUAL — secretos legados pendientes de migración HKDF
-- **Origen:** Feature 024, Bloque O (T4173/T4174). Quedan fuera de la migración: `audit`, `share-ip` y `scene-quota`, que siguen usando su secreto legado.
-- **Alcance:** migrarlos a `deriveSecret(masterKey, purpose, purposeVersion)` con `/trinity`, etiquetando datos nuevos con `(versión de maestra, versión de propósito)` y verificando contra `*_PREV` durante la ventana de migración.
-- **Cuidado:** las búsquedas por hash (IP de enlaces, cuotas de escena) exigen doble consulta clave nueva/`*_PREV` para no perder coincidencias.
-- **Dueño sugerido:** `/trinity` (diseño y auditoría) + `/keymaker` (implementación). Requiere `argos-master-key` ya creada (orden de Neo, T4172).
-
 ## «Emergencia activa» solo tras escaneo del QR
 - **Decisión de Neo (2026-12-14):** abrirlo en la Feature 025.
 - **Qué es:** la insignia «Emergencia activa» aparece únicamente después de que alguien escanea el QR de la mascota.

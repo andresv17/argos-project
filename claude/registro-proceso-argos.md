@@ -5802,3 +5802,11 @@
 - 2026-12-14 keymaker T4205 r2: EXIT=1, 0 tests fallidos; falla solo umbral de ramas 94.91% < 95%. Sin commit ni [x].
 - 2026-12-14 keymaker T4205 r3: test:gate EXIT=0, ramas 95.04 %, 0 fallos; +2 specs t4205-*-024 en tests/unit/application. Sin commit ni [x].
 - 2026-12-14 oracle T4206 cierre 024: PASS CON CONDICIONES (0 CRIT/0 ALTA/1 MEDIA/2 BAJA/3 INFO). Acta claude/veredicto-oracle-cierre-024-2026-12-14.md. Sin commit ni [x].
+- 2026-12-15 keymaker T4174: audit/share-ip/scene-quota migrados a HKDF (9/9), MIGRATION_WINDOW_OPEN=false, DEUDA-024-HKDF-RESIDUAL eliminada; etapa 1 verde; test:gate en curso. Sin commit ni [x].
+- 2026-12-15 morpheus: inicio de sesion; T4174 HKDF 9/9 sin commit; gate T4174 fallo 7 tests por specs viejos de audit, ya corregidos (2 specs verificados 15/15). Espero orden de Neo (commit T4174 / repetir gate).
+- 2026-12-15 morpheus: Neo 'continua con lo que iban'; despache keymaker para repetir test:gate T4174 una vez (acta r2). Sin commit/push/[x].
+
+- 2026-12-15 keymaker: T4174 test:gate r2 EXIT=0, 14961 tests ok, ramas 95.04%; acta ...-r2.txt. Sin commit.
+- 2026-12-15 [oracle] T4174 HKDF 9/9: PASS CON CONDICIONES (tsc 0; oracles 0 debiles; traza 024 CUMPLE 156/156; gate r2 acta EXIT=0, 14961 tests, 0 fallos, ramas 95.04%; 0 CRIT/ALTA/MEDIA, 2 BAJA, 2 INFO). Acta: claude/veredicto-oracle-T4174-2026-12-15.md. Sin commit ni [x].
+- 2026-12-15 morpheus: oracle T4174 PASS CON CONDICIONES (acta claude/veredicto-oracle-T4174-2026-12-15.md). Escalado a Neo; sin commit ni [x].
+- 2026-12-15 morpheus: commit local dd6591d (T4174 HKDF 9/9). Sin push/PR. Pendiente: firmas [x] de Neo y T4207.

@@ -31,8 +31,7 @@ import { SlidingWindowRateLimiterAdapter, rateLimitsFrom } from '../adapters/sli
 import { ScryptPasswordHasherAdapter } from '../adapters/scrypt-password-hasher.adapter.ts';
 import { SystemClockAdapter } from '../adapters/system-clock.adapter.ts';
 import { UsageCountingEmailSender } from '../adapters/usage-counting-email-sender.adapter.ts';
-import { ADMIN_GOOGLE_CALLBACK_PATH, DEVELOPMENT_AUDIT_HMAC_SECRET, TEST_SCENE_QUOTA_HMAC_SECRET, loadAppConfig, type AppConfig } from '../config/app-config.ts';
-import { DEVELOPMENT_SHARE_IP_HMAC_SECRET, loadShareConfig } from '../config/share-config.ts';
+import { ADMIN_GOOGLE_CALLBACK_PATH, loadAppConfig, type AppConfig } from '../config/app-config.ts';
 import { loadEmergencyServicesFromProcess } from '../config/emergency-config.ts';
 import { CryptoTokenGenerator } from '../adapters/crypto-token-generator.adapter.ts';
 import { SharedAccessLimiter } from '../../application/sharing/shared-access-limiter.ts';
@@ -199,7 +198,6 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   // 006 (T873): generador simulado y despachador en proceso en desarrollo y CI; el worker se resuelve perezosamente porque necesita las `deps` que contienen la escena.
   const sceneRunner: { current: RunSceneGenerationUseCase | null } = { current: null };
   const runScene = (job: { sceneId: string; attemptId: string }, signal: AbortSignal) => sceneRunner.current!.execute(job, signal);
-  const shareSecret = options.shareIpHmacSecret ?? (config.host === '0.0.0.0' ? null : DEVELOPMENT_SHARE_IP_HMAC_SECRET);
   // 012 (Bloque D, #32): sin `PHONE_HMAC_KEY` la ficha no se compone (null); con ella se validan la clave y `ARGOS_PUBLIC_BASE_URL` y un valor inválido detiene el arranque (EmergencyConfigError).
   // 022/006 (orden de Neo 2026-12-09): respaldo de DESARROLLO del token de Vertex, universal (Asistente y Escenas); `null` con NODE_ENV=production o sin variable (entonces rige el metadata server).
   const localAccessToken = loadLocalAiAccessToken();
@@ -212,7 +210,10 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
   assertLegacySecretsPresent();
   const emergency = loadEmergencyServicesFromProcess(config.publicBaseUrl, master);
   if (master.source === 'development') console.warn('[secrets] ARGOS_MASTER_KEY no definida: rige la clave maestra CONSTANTE de desarrollo (nunca en produccion ni con correo conectado).');
-  const auditHmacSecret = config.auditHmacSecret ?? DEVELOPMENT_AUDIT_HMAC_SECRET;
+  // 024 (T4174, orden de Neo: 9/9 propositos desde la maestra): auditoria, IP del enlace veterinario y cuota de escenas se DERIVAN de `ARGOS_MASTER_KEY` (HKDF, k1); ya no se leen de variables legadas.
+  const auditHmacSecret = derivedKeyring(master, 'audit').current.hex;
+  const shareSecret = options.shareIpHmacSecret ?? derivedKeyring(master, 'share-ip').current.hex;
+  const sceneQuotaSecret = derivedKeyring(master, 'scene-quota').current.hex;
   // 023 F (C-4): clave dedicada del correo de invitaciones; obligatoria con Resend, distinta de la de auditoria.
   const inviteHmac = loadInviteHmacConfig({ emailConnected: emailConfig !== null, auditSecret: auditHmacSecret, master });
   // 023 F R4 (T3761/T3763): claves PROPIAS de la baja en un clic y de la supresion (distintas entre si, de invitaciones y de auditoria) y secreto del webhook de Resend; solo por entorno.
@@ -245,7 +246,7 @@ export async function createProductionApp(config: AppConfig, logger: boolean = t
     ...(inviteEmailEnc === null ? {} : { inviteEmailCipher: new AesGcmInviteEmailCipher(inviteEmailEnc.current, inviteEmailEnc.previous) }),
     emailLists: { unsubscribeKey: emailLists.unsubscribeKey, suppressionKey: emailLists.suppressionKey, previousUnsubscribeKey: emailLists.previousUnsubscribeKey, previousSuppressionKey: emailLists.previousSuppressionKey, webhook: new ResendWebhookVerifier(emailLists.webhookSecret) },
     // 017 (AD-17-30): clave de la cuota por correo con el secreto DEDICADO (arranque cerrado fuera de test; solo con NODE_ENV=test cae a la clave fija de pruebas).
-    sceneQuotaKey: new HmacSceneQuotaKeyAdapter(config.scene.quotaHmacSecret ?? TEST_SCENE_QUOTA_HMAC_SECRET),
+    sceneQuotaKey: new HmacSceneQuotaKeyAdapter(sceneQuotaSecret),
     auditIds: ids,
     // 016 (T2232, REQ-EMI16-009): la emisión best-effort corre DESPUÉS de la respuesta (siguiente turno del bucle de eventos) con el plazo firmado de 2 s; vencido, se abandona y se registra sin identificadores.
     emitAfterResponse: (task) => {
@@ -381,7 +382,7 @@ function scheduleMaintenance(app: FastifyInstance, deps: ApplicationDeps): void 
 
 /** @implements INV-ARCH-006 */
 export async function startServer(config: AppConfig = loadAppConfig()): Promise<FastifyInstance> {
-  const app = await createProductionApp(config, true, { shareIpHmacSecret: loadShareConfig().ipHmacSecret });
+  const app = await createProductionApp(config, true);
   if (config.dbDriver === 'sqlite') scheduleMaintenance(app, maintenanceDeps.get(app)!);
   await app.listen({ host: config.host, port: config.port });
   return app;
