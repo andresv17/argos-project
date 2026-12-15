@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createUrlTabController } from '../../src/presentation/web/use-url-tab-state.ts';
+import { reloadAtTop, withoutFragment } from '../../src/presentation/web/reload-at-top.ts';
 
 interface Call { readonly kind: 'push' | 'replace'; readonly url: string }
 function makeEnv(initial: string): { env: Parameters<typeof createUrlTabController>[0]['env']; calls: Call[]; navigations: string[] } {
@@ -58,12 +59,64 @@ describe('clic en la pestaña activa recarga (HUM 024)', () => {
   it('PetsPage: el clic en el contexto activo recarga (navegación al mismo URL) antes de reiniciar nada', () => {
     const page = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');
     const body = /const onSelectContext = [\s\S]*?\n  };/.exec(page)?.[0] ?? '';
-    expect(body).toMatch(/if \(id === contextId\) \{\s*window\.location\.assign\(window\.location\.href\);\s*return;\s*\}/);
-    expect(body.indexOf('window.location.assign')).toBeLessThan(body.indexOf('setMode'));
+    expect(body).toMatch(/if \(id === contextId\) \{\s*reloadAtTop\(window\.location\.href\);\s*return;\s*\}/);
+    expect(body.indexOf('reloadAtTop(')).toBeLessThan(body.indexOf('setMode'));
   });
 
   it('Iniciar sesión / Crear cuenta: la pestaña actual navega a su propia ruta (recarga)', () => {
     const auth = readFileSync('src/presentation/web/pages/AuthPages.tsx', 'utf8');
-    expect(auth).toContain("tabs === key ? { 'aria-current': 'page' as const, onClick: (event: { preventDefault(): void }) => { event.preventDefault(); window.location.assign(to); } }");
+    expect(auth).toContain("tabs === key ? { 'aria-current': 'page' as const, onClick: (event: { preventDefault(): void }) => { event.preventDefault(); reloadAtTop(to); } }");
+  });
+
+  it('con #fragmento en la URL la recarga navega SIN el fragmento (con ancla no recargaría, solo se movería al ancla)', () => {
+    const { env, navigations } = makeEnv('/?pet=p1&tab=share#cuidados');
+    const ctrl = createUrlTabController({ screen: 'pet', env, allowance: ALLOW });
+    ctrl.restore();
+    ctrl.selectTab('share');
+    expect(navigations).toEqual(['/?pet=p1&tab=share']);
+    ctrl.selectSub('vacunas');
+    expect(withoutFragment('/x?a=1#ancla')).toBe('/x?a=1');
+    expect(withoutFragment('/x')).toBe('/x');
+  });
+
+  it('el administrador navega sin fragmento y sin restaurar el scroll', () => {
+    const src = readFileSync('src/presentation/admin/admin-url-tab-state.ts', 'utf8');
+    expect(src).toContain("window.history.scrollRestoration = 'manual'");
+    expect(src).toContain('window.scrollTo(0, 0)');
+    expect(src).toContain("url.indexOf('#')");
+  });
+});
+
+describe('recarga y cambio de pestaña dejan la página arriba del todo (024)', () => {
+  it('reloadAtTop: scrollRestoration manual, scrollTo(0,0) y asignación sin fragmento', () => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    const had = 'window' in g;
+    const assigned: string[] = [];
+    const scrolls: Array<[number, number]> = [];
+    const history = { scrollRestoration: 'auto' };
+    g.window = { history, scrollTo: (x: number, y: number) => scrolls.push([x, y]), location: { assign: (u: string) => assigned.push(u) } };
+    try {
+      reloadAtTop('http://argos.test/?tab=cuidador#cuidados');
+    } finally {
+      if (!had) delete g.window;
+    }
+    expect(history.scrollRestoration).toBe('manual');
+    expect(scrolls).toEqual([[0, 0]]);
+    expect(assigned).toEqual(['http://argos.test/?tab=cuidador']);
+  });
+
+  it('el hook sube al inicio solo si la pestaña cambió, en la ficha y en administración', () => {
+    for (const f of ['src/presentation/web/use-url-tab-state.ts', 'src/presentation/admin/admin-url-tab-state.ts']) {
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).toMatch(/const before = ctrl\.current\(\)\.tab;[\s\S]*?if \(ctrl\.current\(\)\.tab !== before && typeof window\.scrollTo === 'function'\) window\.scrollTo\(0, 0\)/);
+    }
+  });
+
+  it('la ficha (PetDashboard) sube al inicio al cambiar de pestaña y PetsPage reaplica el ancla explícita después', () => {
+    const dash = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8');
+    expect(dash).toMatch(/if \(!changed\) return;[\s\S]*?window\.scrollTo\(0, 0\);/);
+    const page = readFileSync('src/presentation/web/pages/PetsPage.tsx', 'utf8');
+    expect(page).toContain("location.hash === '#cuidados'");
+    expect(page).toContain('target.scrollIntoView?.({ block:');
   });
 });

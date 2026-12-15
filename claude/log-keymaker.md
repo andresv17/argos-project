@@ -507,3 +507,9 @@ Codigo ya cumple B (account-use-cases.ts eraseAccountInTransaction + applyLeave)
 ## 2026-12-14 — Revierte a5dfa10: clic en pestaña activa RECARGA (orden de Neo «b»)
 - TabEnv.navigate opcional (web y admin): selectTab/selectSub sobre la activa navegan al mismo URL (window.location.assign); PetsPage.onSelectContext y AuthPages recargan. Inactivas sin cambio.
 - t4200 y t2712b ajustados. Gates: tsc, vitest (7 suites, 327), oráculos, trazabilidad 024 OK. Playwright en /login: clic en «Iniciar sesión» activa destruyó el contexto y perdió marcador window (recarga).
+
+## 2026-12-14 — fix(024) recarga sin #fragmento y scroll arriba (orden de Neo)
+- Causas: navegar a la misma URL con #ancla no recarga; el navegador restauraba el scroll; el cambio de pestaña conservaba el scroll (PetDashboard, T2814).
+- Nuevo `web/reload-at-top.ts` (sin fragmento, scrollRestoration manual, scrollTo(0,0)); usado por use-url-tab-state, PetsPage, AuthPages; copia inline en admin-url-tab-state. Hooks y PetDashboard suben al inicio al cambiar de pestaña; el ancla #cuidados/#registros la reaplica PetsPage después.
+- Tests t4200, t2712b, t4096, t2814 ajustados. NOTA: t2814/REQ-CLI20-003 (conservar scroll) queda superado por la orden de Neo; spec no tocada.
+- Playwright /login#algo: clic en pestaña activa -> URL sin #, marcador JS borrado (recarga real), scrollY 0.

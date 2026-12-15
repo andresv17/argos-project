@@ -153,7 +153,17 @@ function browserEnv(): TabEnv {
       pushState: (data, unused, url) => window.history.pushState(data, unused, url),
       replaceState: (_data, unused, url) => window.history.replaceState(window.history.state, unused, url),
     },
-    navigate: (url) => window.location.assign(url),
+    navigate: (url) => {
+      // 024: recarga sin #fragmento (con ancla no recargaría) y sin restaurar el scroll: queda arriba del todo.
+      try {
+        window.history.scrollRestoration = 'manual';
+      } catch {
+        /* sin soporte */
+      }
+      window.scrollTo(0, 0);
+      const at = url.indexOf('#');
+      window.location.assign(at === -1 ? url : url.slice(0, at));
+    },
   };
 }
 
@@ -202,8 +212,10 @@ export function useUrlTabState(allowance: TabAllowance | null, onPop?: (prev: Ta
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
   const selectTab = useCallback((tab: string): void => {
+    const before = ctrl.current().tab;
     ctrl.selectTab(tab);
     publish(ctrl.current());
+    if (ctrl.current().tab !== before && typeof window.scrollTo === 'function') window.scrollTo(0, 0); // 024: cambiar de sección sube al inicio
   }, []);
   const reset = useCallback((): void => {
     ctrl.reset();

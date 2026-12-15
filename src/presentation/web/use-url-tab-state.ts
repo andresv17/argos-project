@@ -11,6 +11,7 @@
  * @implements REQ-TAB17-001, REQ-TAB17-002, REQ-TAB17-003, EDGE-017-001, SC-017-004, EDGE-017-030
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { reloadAtTop, withoutFragment } from './reload-at-top.ts';
 
 export type TabScreen = 'pet' | 'households' | 'admin' | 'account';
 export interface TabState {
@@ -235,7 +236,7 @@ export function createUrlTabController(options: { readonly screen: TabScreen; re
     selectTab(tab) {
       if (allow === null || state.pending || !allow.tabs.includes(tab)) return;
       if (tab === state.tab) {
-        env.navigate?.(`${env.location.pathname}${env.location.search}${hashOf()}`);
+        env.navigate?.(withoutFragment(`${env.location.pathname}${env.location.search}`));
         return;
       }
       const sub = screen === 'pet' && tab === 'registro' ? (lastSub !== null && allow.subs.includes(lastSub) ? lastSub : DEFAULT_PET_SUB) : null;
@@ -246,7 +247,7 @@ export function createUrlTabController(options: { readonly screen: TabScreen; re
     selectSub(sub) {
       if (screen !== 'pet' || allow === null || state.pending || state.tab !== 'registro' || !allow.subs.includes(sub)) return;
       if (sub === state.sub) {
-        env.navigate?.(`${env.location.pathname}${env.location.search}${env.location.hash}`);
+        env.navigate?.(withoutFragment(`${env.location.pathname}${env.location.search}`));
         return;
       }
       env.history.replaceState(null, '', buildTabUrl(env.location, screen, { tab: 'registro', sub }));
@@ -282,7 +283,7 @@ function browserEnv(): TabEnv {
       pushState: (data, unused, url) => window.history.pushState(data, unused, url),
       replaceState: (_data, unused, url) => window.history.replaceState(window.history.state, unused, url),
     },
-    navigate: (url) => window.location.assign(url),
+    navigate: reloadAtTop,
   };
 }
 
@@ -332,8 +333,10 @@ export function useUrlTabState(screen: TabScreen, allowance: TabAllowance | null
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
   const selectTab = useCallback((tab: string): void => {
+    const before = ctrl.current().tab;
     ctrl.selectTab(tab);
     publish(ctrl.current());
+    if (ctrl.current().tab !== before && typeof window.scrollTo === 'function') window.scrollTo(0, 0); // 024: cambiar de pestaña sube al inicio (un ancla explícita de aviso la reaplica la pantalla después)
   }, []);
   const selectSub = useCallback((sub: string): void => {
     ctrl.selectSub(sub);

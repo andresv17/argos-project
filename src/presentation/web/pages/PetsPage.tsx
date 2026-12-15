@@ -13,6 +13,7 @@ import { FormError } from '../components/Field.tsx';
 import { DeletePetDialog, PetDashboard, type ActiveTab } from '../components/PetDashboard.tsx';
 import { activeTabToUrl, qrTabPolicy, tabButtonId, urlToActiveTab } from '../pet-sections.ts';
 import { petAllowance, useUrlTabState } from '../use-url-tab-state.ts';
+import { reloadAtTop } from '../reload-at-top.ts';
 import { PetCardList, PetFilter, shouldShowSelectPrompt } from '../components/PetCards.tsx';
 import { PetsRailAddButton, nextModeOnAddToggle } from '../components/PetsRailAddButton.tsx';
 import { PetTransferPanel } from '../components/TransferOwnership.tsx';
@@ -324,7 +325,7 @@ export function PetsPage(): JSX.Element {
     if (id === TIPIS_TAB_ID) {
       // 020 (F6): el botón de Tipis muestra la vista de mascotas de siempre con un selector de Tipi; si ya estás en un Tipi no cambia, y si no, entra al primero (propios primero).
       if (contextId !== MINE_CONTEXT_ID) {
-        window.location.assign(window.location.href); // HUM 024: clic en la pestaña activa = recarga
+        reloadAtTop(window.location.href); // HUM 024: clic en la pestaña activa = recarga (sin #fragmento, arriba del todo)
         return;
       }
       const first = tipiSelectorOptions(households)[0];
@@ -333,7 +334,7 @@ export function PetsPage(): JSX.Element {
     }
     // HUM 024 (orden de Neo «b»): un clic en la pestaña de contexto en la que ya estás recarga la página (navegación al mismo URL), como una página web normal.
     if (id === contextId) {
-      window.location.assign(window.location.href);
+      reloadAtTop(window.location.href);
       return;
     }
     urlTab.reset();

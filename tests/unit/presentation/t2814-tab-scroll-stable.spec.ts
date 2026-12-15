@@ -13,7 +13,9 @@ describe('T2814 scroll estable al cambiar de pestaña', () => {
   });
   it('[AD-20-18] PetDashboard aplica el plan al cambiar `activeTab` en cualquier pestaña (incluida QR) sobre el contenedor común', () => {
     const src = readFileSync('src/presentation/web/components/PetDashboard.tsx', 'utf8');
-    expect(src).toContain('planTabScroll');
+    // 024 (orden de Neo, supersede la conservación de scroll): al cambiar de pestaña la página sube al inicio; ya no se reserva altura.
+    expect(src).toMatch(/if \(!changed\) return;[\s\S]*?window\.scrollTo\(0, 0\);[\s\S]*?\[activeTab\]\)/);
+    expect(src).not.toContain('planTabScroll');
     expect(src).toMatch(/useBrowserLayoutEffect\([\s\S]*?\[activeTab\]\)/);
     expect(src).toContain('ref={panelRef}');
   });
@@ -24,8 +26,7 @@ describe('T2814 scroll estable al cambiar de pestaña', () => {
     const tablistAt = src.indexOf('role="tablist" aria-label="Secciones de la ficha"');
     const panelAt = src.indexOf('ref={panelRef}');
     const panelsEnd = src.indexOf('</article>', panelAt);
-    expect(src).toContain('lastScrollY.current + window.innerHeight');
-    expect(src).toContain('wanted - doc.scrollHeight');
+    expect(src).not.toContain('wanted - doc.scrollHeight');
     expect(src).not.toContain('panelHeight');
     expect(src).toContain('panel.style.paddingBottom');
     expect(src).not.toContain('panel.style.minHeight');
